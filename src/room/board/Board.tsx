@@ -92,6 +92,9 @@ export function BoardMarkdown({ text, onToggle }: { text: string; onToggle: (lin
 
 // --- One sticky ------------------------------------------------------------
 
+/** How far a finger may wander and still count as a tap, in px. */
+const TAP_SLOP = 8;
+
 type Gesture =
   | { kind: "drag"; id: string; dx: number; dy: number }
   | { kind: "resize"; id: string; px: number; py: number; w0: number; h0: number; angle: number }
@@ -531,6 +534,7 @@ function StickyEditor({ s, onDone }: { s: BoardSticky; onDone: () => void }) {
 function StickyView({
   s,
   editing,
+  selected,
   lifted,
   fit,
   readout,
@@ -539,6 +543,8 @@ function StickyView({
 }: {
   s: BoardSticky;
   editing: boolean;
+  /** Touch only: the one sticky showing its handles (see `.is-selected`). */
+  selected: boolean;
   lifted: boolean;
   /** Grow to fit the text before the next paint (a delivery just landed). */
   fit: boolean;
@@ -588,7 +594,7 @@ function StickyView({
   return (
     <div
       ref={ref}
-      className="board-sticky group pointer-events-auto absolute touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+      className={`board-sticky group ${selected || editing ? "is-selected" : ""} pointer-events-auto absolute touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300`}
       style={{
         // Kept on screen when the window is narrower than where it was put.
         left: `max(0px, min(${s.x}%, calc(100% - ${s.w}px)))`,
@@ -656,6 +662,16 @@ export const Board = memo(function Board() {
   const fitting = useBoard((s) => s.fitting);
   const vibe = useMemo(() => stickies.find((s) => s.kind === "vibe"), [stickies]);
   const [active, setActive] = useState<string | null>(null);
+  // Touch: one sticky at a time shows its handles; a tap anywhere else lets it go.
+  const [selected, setSelected] = useState<string | null>(null);
+  useEffect(() => {
+    if (!selected) return;
+    const away = (e: PointerEvent) => {
+      if (!(e.target instanceof Element) || !e.target.closest(".board-sticky")) setSelected(null);
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [selected]);
   const [readout, setReadout] = useState<{ id: string; snapped: boolean } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const readoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -687,9 +703,16 @@ export const Board = memo(function Board() {
     if (st.editing && st.editing !== g.id) (document.activeElement as HTMLElement | null)?.blur();
     st.toFront(g.id);
     setActive(g.id);
+    // Touch: the first tap selects; a tap on the Selected sticky starts editing.
+    const touch = e.pointerType === "touch";
+    const wasSelected = selected === g.id;
+    if (touch) setSelected(g.id);
+    const x0 = e.clientX, y0 = e.clientY;
+    let travel = 0;
     let lastX = g.kind === "drag" ? g.dx : 0;
     let lastY = g.kind === "drag" ? g.dy : 0;
     const move = (ev: PointerEvent) => {
+      travel = Math.max(travel, Math.hypot(ev.clientX - x0, ev.clientY - y0));
       if (g.kind === "drag") {
         const rect = boardRef.current?.getBoundingClientRect();
         const s = boardStore.getState().stickies.find((x) => x.id === g.id);
@@ -714,8 +737,9 @@ export const Board = memo(function Board() {
         showReadout(g.id, snapped, false);
       }
     };
-    const up = () => {
+    const up = (ev: PointerEvent) => {
       setActive(null);
+      if (touch && wasSelected && g.kind === "drag" && ev.type === "pointerup" && travel < TAP_SLOP) st.setEditing(g.id);
       if (g.kind === "rotate") setReadout(null);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
@@ -741,6 +765,7 @@ export const Board = memo(function Board() {
           key={s.id}
           s={s}
           editing={editing === s.id}
+          selected={selected === s.id}
           lifted={active === s.id}
           fit={fitting.includes(s.id)}
           readout={readout?.id === s.id ? readout : null}
@@ -789,8 +814,12 @@ export const Board = memo(function Board() {
 const BOARD_CSS = `
 .board-sticky:hover .sticky-kind, .board-sticky:focus-within .sticky-kind { opacity: 0; }
 .paper-swatch:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
-/* No hover on touch screens: the handles stay visible. */
-@media (hover: none) { .sticky-handle { opacity: 1; } }
+/* Touch: only the Selected sticky shows its handles (a tap selects it). */
+@media (pointer: coarse) {
+  .sticky-handle { opacity: 0; pointer-events: none; }
+  .board-sticky.is-selected .sticky-handle { opacity: 1; pointer-events: auto; }
+}
+.board-sticky.is-selected .sticky-kind { opacity: 0; }
 /* A scroller resets touch-action, so a finger on the text would scroll it (and cancel the drag). Touch drags the sticky; the text scrolls with the wheel or while editing. */
 .sticky-scroll, .sticky-scroll * { touch-action: none; }
 .sticky-paper.is-lifted { box-shadow: 0 2px 4px rgba(0,0,0,.15), 0 22px 32px -10px rgba(0,0,0,.45); }
