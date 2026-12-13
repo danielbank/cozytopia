@@ -15,5 +15,5 @@ export const SOUND_CREDITS = [
 /** The code, for judges and anyone curious: the README has the full write-up. */
 export const REPO_URL = "https://github.com/danielbank/cozytopia";
 
-/** The one-minute demo video (YouTube or Loom). Empty until it's posted: the Welcome pad then says "demo soon". */
-export const DEMO_VIDEO_URL = "";
+/** The one-minute demo video. Empty shows "Demo soon" on the Welcome pad instead of a link. */
+export const DEMO_VIDEO_URL = "https://youtu.be/EVsJCb1nWdA";
