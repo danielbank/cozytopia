@@ -67,7 +67,8 @@ const subscribeReduced = (cb: () => void) => {
 const useReducedMotion = () =>
   useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED_MOTION_QUERY).matches, () => false);
 
-export function WelcomePad({ stickies, still }: { stickies: PadSticky[]; still: string }) {
+/** `above`: shown centred over the pad (the upvote button while voting is open); it stays put as the stickies peel. */
+export function WelcomePad({ stickies, still, above }: { stickies: PadSticky[]; still: string; above?: ReactNode }) {
   const size = usePadSize();
   const pages = useScrollPages();
   const reduced = useReducedMotion();
@@ -96,6 +97,7 @@ export function WelcomePad({ stickies, still }: { stickies: PadSticky[]; still: 
           style={{ backgroundImage: `url(${still})`, filter: "blur(7px) brightness(.42) saturate(.9)" }}
         />
         <div className="relative" style={{ width: size.w, height: size.h }}>
+          {above ? <div className="absolute bottom-full left-1/2 z-20 mb-6 -translate-x-1/2">{above}</div> : null}
           {/* Bottom-up, so the top sticky paints last. */}
           {stickies
             .map((s, i) => ({ s, i }))

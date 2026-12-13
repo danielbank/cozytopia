@@ -18,6 +18,9 @@ import { peelTo } from "@/room/peelTo";
 import { WelcomePad, type PadSticky } from "./WelcomePad";
 import { TIP_JAR_URL } from "@/room/TipJar";
 import { DEMO_VIDEO_URL, OPENUI_URL, REPO_URL, SOUND_CREDITS, THESYS_URL } from "@/room/credits";
+import { ENTRY_URL, upvoteWords } from "@/room/upvote";
+import { useVotingClock } from "@/room/UpvoteNote";
+import { FireUpvote } from "./FireUpvote";
 
 const FEATURES = [
   ["🗂️", "The plan", "Each question is a program too: the next question and the plan so far."],
@@ -69,6 +72,9 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
   const pages = placePages(placeGroups(RECORDED_SCENES));
   /** Something is typed in the hello sticky's search: its intro folds away to make room for the matches. */
   const [searching, setSearching] = useState(false);
+  /** Voting has closed: the hackathon link joins the hello sticky (the fiery button above the pad is gone). */
+  const clock = useVotingClock();
+  const closed = clock !== null && upvoteWords(clock).stage === "closed";
   const places: PadSticky[] = pages.map((g) => ({
     id: `pad-${g.id}-${g.page}`,
     color: REGION_PAPER[g.id],
@@ -128,6 +134,7 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
   return (
     <WelcomePad
       still="/welcome/kyiv-study-alcove.jpg"
+      above={<FireUpvote />}
       stickies={[
         {
           id: "pad-hello",
@@ -142,20 +149,33 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
                   <p className="mt-2.5 text-[15px] leading-snug">A plan for your schoolwork, pinned to the wall of a cozy room that builds itself while you watch.</p>
                   {/* Sound, the demo and the code on one line: the judges' way in, without pushing the main door down. */}
                   <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm">
-                    <span className="opacity-75">🎧 Sound on</span>
-                    <span aria-hidden className="opacity-50">·</span>
+                    {/* On a phone after voting closes, the row makes room for the hackathon link instead of wrapping. */}
+                    <span className={`opacity-75 ${closed ? "max-sm:hidden" : ""}`}>🎧 Sound on</span>
+                    <span aria-hidden className={`opacity-50 ${closed ? "max-sm:hidden" : ""}`}>·</span>
                     {DEMO_VIDEO_URL ? (
                       <a href={DEMO_VIDEO_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
-                        ▶ 1-minute demo
+                        ▶ {closed ? <span className="sm:hidden">Demo</span> : null}
+                        <span className={closed ? "max-sm:hidden" : undefined}>3-minute demo</span>
                       </a>
                     ) : (
                       <span className="opacity-75">▶ Demo soon</span>
                     )}
                     <span aria-hidden className="opacity-50">·</span>
                     <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
-                      <span className="max-[380px]:hidden">Code on </span>GitHub
+                      <span className={closed ? "max-sm:hidden" : "max-[380px]:hidden"}>Code on </span>GitHub
                     </a>
+                    {closed ? (
+                      <span className="contents sm:hidden">
+                        <span aria-hidden className="opacity-50">·</span>
+                        <HackathonLink />
+                      </span>
+                    ) : null}
                   </p>
+                  {closed ? (
+                    <p className="mt-1 text-sm max-sm:hidden">
+                      <HackathonLink />
+                    </p>
+                  ) : null}
                   {/* The main door, first: a plan on your wall. The places come after it. */}
                   <button onClick={onPlan} className={`${MAIN_ROW} mt-3 shrink-0`}>
                     <span aria-hidden className="text-2xl">
@@ -304,6 +324,15 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
         },
       ]}
     />
+  );
+}
+
+/** Cozytopia's Burn The Chat entry, looked back on once voting has closed. (While it's open, the fiery button above the pad asks instead.) */
+function HackathonLink() {
+  return (
+    <a href={ENTRY_URL} target="_blank" rel="noopener noreferrer" className={`${LINK} font-semibold`}>
+      Hackathon Project
+    </a>
   );
 }
 
