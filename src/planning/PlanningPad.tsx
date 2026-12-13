@@ -30,6 +30,7 @@ import { clipPath, flapPart, foldAt, keptPart } from "@/room/peel";
 import { REDUCED_MOTION_QUERY } from "@/room/peelTo";
 import { RECORDED_SCENES } from "@/room/scenes";
 import { useModal } from "@/room/modal";
+import { isResting } from "@/room/resting";
 import { forgetPlanning, lastChoice, rememberChoice, usePlanningSession, type LastChoice, type PlanningSession, type Saved } from "./usePlanningSession";
 
 const PRIVACY = "What you type goes to an AI to make your plan. Don't type passwords or private stuff. Your plan stays on this device.";
@@ -854,6 +855,7 @@ function AfterCheck({ st, next, plan }: { st: Saved; next: Next; plan: readonly 
 /** What the error sheet says: the key's own message, a dropped connection, or the AI not answering. */
 function errorSay(error: string): string {
   if (/API key/.test(error)) return error;
+  if (isResting(error)) return "The AI is resting for a few minutes. Your answers are saved; try again soon.";
   if (/failed to fetch|load failed|networkerror|network|offline/i.test(error)) return "The connection dropped. Your answers are saved.";
   return "The AI didn't answer that time. Your answers are saved.";
 }

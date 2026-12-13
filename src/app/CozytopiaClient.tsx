@@ -37,6 +37,7 @@ import { STICKY_CSS } from "@/room/Sticky";
 import { preloadStill, registerRooms } from "@/room/stills";
 import { useRoomStore } from "@/room/store";
 import { completePrefix, isNewRoom, mergePatch, patchNames, roomTitle, stillOf, type PatchStream } from "@/room/patch";
+import { failureMessage } from "@/room/resting";
 import { Recipe, RecipeToggle } from "@/room/RecipeDrawer";
 import { focusRecipe, useRecipeOpen } from "@/room/recipeOpen";
 import { Lobby } from "@/lobby/Lobby";
@@ -207,12 +208,7 @@ function useProgram(prompts: { full: string; patch: string }) {
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) {
-        const body = await res.text().catch(() => "");
-        let msg = body;
-        try {
-          msg = (JSON.parse(body) as { error?: string }).error ?? body;
-        } catch {}
-        throw new Error(res.status === 401 ? "No API key: set AI_GATEWAY_API_KEY (or OPENAI_API_KEY) in .env and restart the dev server." : msg || `HTTP ${res.status}`);
+        throw new Error(failureMessage(res.status, await res.text().catch(() => "")));
       }
       const reader = res.body.getReader();
       const dec = new TextDecoder();

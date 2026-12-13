@@ -5,6 +5,7 @@
 
 import { planningPrompt } from "./prompt";
 import type { Message } from "./session";
+import { failureMessage } from "@/room/resting";
 
 let prompt: string | null = null;
 const systemPrompt = () => (prompt ??= planningPrompt());
@@ -17,12 +18,7 @@ export async function streamTurn(messages: Message[], signal: AbortSignal, onTex
     signal,
   });
   if (!res.ok || !res.body) {
-    const body = await res.text().catch(() => "");
-    let msg = body;
-    try {
-      msg = (JSON.parse(body) as { error?: string }).error ?? body;
-    } catch {}
-    throw new Error(res.status === 401 ? "No API key: set AI_GATEWAY_API_KEY (or OPENAI_API_KEY) in .env and restart the dev server." : msg || `HTTP ${res.status}`);
+    throw new Error(failureMessage(res.status, await res.text().catch(() => "")));
   }
   const reader = res.body.getReader();
   const dec = new TextDecoder();

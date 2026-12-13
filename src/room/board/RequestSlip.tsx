@@ -19,6 +19,7 @@ import { MAX_CHARS } from "./model";
 import { keepDraft, sendRequest, useRequest, type RequestStatus } from "./request";
 import { BACK_CSS, SlipBack } from "./SlipBack";
 import { boardStore, useBoard } from "./store";
+import { isResting } from "../resting";
 
 const INK = "#2b4a8b";
 /** Line height of the request, and how many lines the writing area shows. */
@@ -81,7 +82,7 @@ function slipLine({ status, saved, shown, editing, unsent }: SlipState): { text:
   if (status.kind === "building") return say(editing || unsent ? "Building… you can send this once it's done." : "Building…");
   if (editing) return say("Enter sends · Esc cancels");
   if (unsent) return say("Not sent yet.");
-  if (status.kind === "error") return say("Didn't send.", true);
+  if (status.kind === "error") return say(isResting(status.message) ? "The AI is resting. Try again in a few minutes." : "Didn't send.", true);
   if (status.kind === "built") return say(saved ? "Playing. Tap to write your own." : `Built ${time(status.at)}`);
   return say(shown.trim() ? "Tap to change the room." : "Tap to write what you'd like.");
 }

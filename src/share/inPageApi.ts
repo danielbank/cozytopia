@@ -17,6 +17,7 @@ import { MAX_CHARS, stickyHeadline, type BoardSticky } from "@/room/board/model"
 import { currentSnapshot } from "./current";
 import { fromBefore, landingChange, loadPending } from "./landing";
 import { readSnapshot, type Opened } from "./snapshot";
+import { isResting } from "@/room/resting";
 
 /** What the page lends the API while it's mounted. */
 export interface PageHandlers {
@@ -113,7 +114,6 @@ async function open(input: unknown): Promise<{ ok: true; changed: string[] } | R
 }
 
 /** A failed request that hit the weekly budget, not a fault. */
-const isResting = (error: string | null | undefined) => /\b(402|429)\b|budget|credit|rate limit/i.test(error ?? "");
 
 async function request(text: unknown): Promise<{ ok: true; room: "patch" | "new-room"; summary: string } | Refusal> {
   if (!page) return notReady();
