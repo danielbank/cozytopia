@@ -237,11 +237,14 @@ export function RequestSlip({ s }: { s: BoardSticky }) {
     const root = document.documentElement.style;
     if (side === "back") root.setProperty("--slip-w", "min(340px, calc(100vw - 2rem))");
     else root.removeProperty("--slip-w");
+    // While fine-tuning, a phone gives the slip the screen: the pinned notes step aside (see SLIP_CSS).
+    document.documentElement.toggleAttribute("data-fine-tune", side === "back");
     // Focus follows a turn you made (never the first paint): the button you
     // pressed is gone, so hand focus to its counterpart on the other side.
     if (turns > 0) (side === "back" ? doneRef : flipRef).current?.focus();
     return () => {
       root.removeProperty("--slip-w");
+      document.documentElement.removeAttribute("data-fine-tune");
     };
   }, [side, turns]);
 
@@ -307,7 +310,7 @@ export function RequestSlip({ s }: { s: BoardSticky }) {
     <section
       data-keep-clear
       aria-label="Room request"
-      className="request-slip pointer-events-auto absolute bottom-4 left-4"
+      className={`request-slip pointer-events-auto absolute bottom-4 left-4 ${side === "back" ? "is-back" : ""}`}
       onKeyDown={(e) => {
         // Escape on a phone folds the slip (writing handles its own Escape first).
         if (e.key === "Escape" && phone && !e.defaultPrevented && side === "front" && !editing && !folded) {
@@ -407,6 +410,12 @@ export const SLIP_CSS = BACK_CSS + `
 /* Phones: the slip's controls line up from the left, clear of the pinned notes on the right. */
 @media ${PHONE} {
   .slip-top { justify-content: flex-start; gap: 12px; }
+  /* Fine-tune is a sheet across the bottom of the screen, Done first; the pinned notes wait until Done. */
+  .request-slip.is-back { left: 0; right: 0; bottom: 0; width: auto; }
+  .request-slip.is-back .slip-card { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .back-top { justify-content: flex-start; gap: 12px; }
+  .back-done { order: -1; margin: 0 0 0 -8px; }
+  :root[data-fine-tune] .pinned-notes { visibility: hidden; }
 }
 .slip-strip {
   display: flex; align-items: center; gap: 10px; width: var(--slip-w); min-height: 48px; padding: 6px 14px;

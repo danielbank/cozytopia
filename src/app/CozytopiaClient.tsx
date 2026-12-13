@@ -418,7 +418,7 @@ function RoomHeader({ title, currentScene, sceneChanged, busy, onHome, onPlaySce
         <RecipeToggle open={recipeOpen} buttonRef={recipeToggle} className={pill(false)} onToggle={onToggleRecipe} />
       </div>
       {/* The pinned notes hang side by side; an open one pushes its neighbour left. */}
-      <div className="pointer-events-none absolute right-4 top-full flex items-start gap-2">
+      <div className="pinned-notes pointer-events-none absolute right-4 top-full flex items-start gap-2">
         <UpvoteNote />
         <TipJar />
         <ShareTab title={title} />
