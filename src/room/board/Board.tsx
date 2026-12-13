@@ -30,6 +30,7 @@ import { resetTimer } from "./timer";
 import { boardStore, useBoard } from "./store";
 import { setRoughDay, useRoughDay } from "./roughDay";
 import { startBoardSync } from "./sync";
+import { pinchFrame, type PinchStart, type Pt } from "./pinch";
 import { bringBack, putAway, putAwayStore } from "./putAway";
 
 const UNDO_MS = 5000;
@@ -458,7 +459,7 @@ function StickyHandles({
           e.stopPropagation();
           nudge({ rotation: snapAngle(s.rotation + (e.key === "ArrowRight" ? 5 : -5)).angle });
         }}
-        className={`${HANDLE} -right-3 -top-3 cursor-grab`}
+        className={`${HANDLE} sticky-handle-fine -right-3 -top-3 cursor-grab`}
       >
         <HandleIcon d={HANDLE_ICONS.rotate} />
       </button>
@@ -475,7 +476,7 @@ function StickyHandles({
           e.stopPropagation();
           onGesture({ kind: "resize", id: s.id, px: e.clientX, py: e.clientY, w0: s.w, h0: s.h, angle: s.rotation }, e);
         }}
-        className="sticky-handle absolute -bottom-1 -right-1 z-10 h-5 w-5 cursor-nwse-resize opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
+        className="sticky-handle sticky-handle-fine absolute -bottom-1 -right-1 z-10 h-5 w-5 cursor-nwse-resize opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
         style={{ background: "linear-gradient(135deg, transparent 50%, rgba(0,0,0,.28) 50%, rgba(0,0,0,.28) 58%, transparent 58%, transparent 70%, rgba(0,0,0,.28) 70%, rgba(0,0,0,.28) 78%, transparent 78%)" }}
       />
     </>
@@ -711,9 +712,33 @@ export const Board = memo(function Board() {
     let travel = 0;
     let lastX = g.kind === "drag" ? g.dx : 0;
     let lastY = g.kind === "drag" ? g.dy : 0;
+    // Only the fingers in this gesture count. A second finger, anywhere, turns a touch drag into a pinch.
+    const fingers = new Map<number, Pt>([[e.pointerId, { x: e.clientX, y: e.clientY }]]);
+    let pinch: PinchStart | null = null;
+    const second = (ev: PointerEvent) => {
+      if (ev.pointerType !== "touch" || fingers.size !== 1 || g.kind !== "drag") return;
+      // Ours, not the room's: a second finger mustn't flip a lamp or start another gesture.
+      ev.stopPropagation();
+      ev.preventDefault();
+      const s = boardStore.getState().stickies.find((x) => x.id === g.id);
+      if (!s) return;
+      fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      const [a, b] = [...fingers.values()];
+      pinch = { a, b, w0: s.w, h0: s.h, r0: s.rotation, x0: s.x, y0: s.y };
+      travel = Infinity; // never a tap
+    };
     const move = (ev: PointerEvent) => {
+      if (!fingers.has(ev.pointerId)) return;
+      fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       travel = Math.max(travel, Math.hypot(ev.clientX - x0, ev.clientY - y0));
-      if (g.kind === "drag") {
+      if (pinch) {
+        const rect = boardRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        const [a, b] = [...fingers.values()];
+        const { snapped, ...frame } = pinchFrame(pinch, a, b, rect);
+        st.update(g.id, frame);
+        showReadout(g.id, snapped, false);
+      } else if (g.kind === "drag") {
         const rect = boardRef.current?.getBoundingClientRect();
         const s = boardStore.getState().stickies.find((x) => x.id === g.id);
         if (!rect || !s) return;
@@ -738,13 +763,27 @@ export const Board = memo(function Board() {
       }
     };
     const up = (ev: PointerEvent) => {
+      if (!fingers.has(ev.pointerId)) return;
+      if (pinch && ev.type === "pointerup") {
+        // One finger lifted: the other carries on dragging from where it is, without a jump.
+        fingers.delete(ev.pointerId);
+        pinch = null;
+        setReadout(null);
+        const [rest] = fingers.values();
+        lastX = rest.x;
+        lastY = rest.y;
+        return;
+      }
+      if (pinch) setReadout(null);
       setActive(null);
       if (touch && wasSelected && g.kind === "drag" && ev.type === "pointerup" && travel < TAP_SLOP) st.setEditing(g.id);
       if (g.kind === "rotate") setReadout(null);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
+      window.removeEventListener("pointerdown", second, true);
     };
+    if (touch) window.addEventListener("pointerdown", second, true);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
@@ -818,6 +857,8 @@ const BOARD_CSS = `
 @media (pointer: coarse) {
   .sticky-handle { opacity: 0; pointer-events: none; }
   .board-sticky.is-selected .sticky-handle { opacity: 1; pointer-events: auto; }
+  /* Two fingers pinch and twist instead. */
+  .sticky-handle-fine { display: none; }
 }
 .board-sticky.is-selected .sticky-kind { opacity: 0; }
 /* A scroller resets touch-action, so a finger on the text would scroll it (and cancel the drag). Touch drags the sticky; the text scrolls with the wheel or while editing. */
