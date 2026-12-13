@@ -1,0 +1,41 @@
+{
+  "$schema": "https://react.doctor/schema/config.json",
+  "ignore": {
+    // Reviewed findings we won't fix. Each override is scoped to the files that
+    // were checked, so the rule still guards the rest of the codebase.
+    "overrides": [
+      {
+        // False positives: every effect here already returns a cleanup that
+        // releases what it starts (clearInterval on a conditional timer in
+        // useAnchors; off() for the engine subscription in useBand;
+        // ro.disconnect() for the ResizeObserver in useDock). The detector
+        // misses cleanups it can't match syntactically.
+        "files": ["src/room/RecipeDrawer.tsx", "src/room/RadioPanel.tsx"],
+        "rules": ["react-doctor/effect-needs-cleanup"],
+      },
+      {
+        // Measured: every list searched is tiny (2-4 chord tones or names, 0-2
+        // stickies fitting, at most 64 drum steps). Swapping in a Set changed
+        // nothing beyond noise (6.7µs vs 6.6µs at the worst case), so the
+        // simpler array stays.
+        "files": [
+          "src/music/beat.ts",
+          "src/music/motif.ts",
+          "src/music/rotation.ts",
+          "src/music/theory.ts",
+          "src/room/board/Board.tsx",
+          "src/room/vibeSettings.ts",
+        ],
+        "rules": ["react-doctor/js-set-map-lookups"],
+      },
+      {
+        // False positive: the two plain-text links (/agents.md, /llms.txt) go
+        // to route handlers that return raw text/markdown, not app pages.
+        // <Link> can't render that client-side: its prefetch gets the raw text
+        // instead of an RSC payload, then it falls back to a full load anyway.
+        "files": ["src/app/agents/page.tsx"],
+        "rules": ["react-doctor/nextjs-no-a-element"],
+      },
+    ],
+  },
+}

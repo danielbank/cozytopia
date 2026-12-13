@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+/* The cursive for the name "Cozytopia" (loaded in app/layout.tsx). */
+.font-script {
+  font-family: var(--font-cozy-script), "Brush Script MT", cursive;
+  font-weight: 700;
+}
