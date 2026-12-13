@@ -557,11 +557,11 @@ export function placeInZones(
   planned: readonly Planned[],
   boardW: number,
   boardH: number,
-  opts: { keep?: readonly Rect[]; avoid?: (r: Rect) => number } = {},
+  opts: { keep?: readonly Rect[]; avoid?: (r: Rect) => number; band?: Band } = {},
 ): BoardSticky[] {
   // Narrow screens: no room for three Zones side by side, so the System fans
   // down in two columns in Zone order, each sticky's heading left showing.
-  if (boardW < 700) return fanOut(planned, boardW, boardH);
+  if (boardW < 700) return fanOut(planned, boardW, boardH, opts.band);
   const placed: Rect[] = [...(opts.keep ?? [])];
   const out: BoardSticky[] = [];
   for (const { sticky: s, zone } of planned) {
@@ -593,13 +593,16 @@ export function placeInZones(
   return out;
 }
 
-/** The narrow layout: two columns, half the Board wide each, overlapping just below each heading. */
-function fanOut(planned: readonly Planned[], boardW: number, boardH: number): BoardSticky[] {
+/** The free stretch of the Board between the page's top chrome and its bottom chrome, in % of its height. */
+export type Band = { top: number; bottom: number };
+
+/** The narrow layout: two columns, half the Board wide each, overlapping just below each heading, inside `band`. */
+function fanOut(planned: readonly Planned[], boardW: number, boardH: number, band: Band = { top: 9, bottom: 92 }): BoardSticky[] {
   const order: Zone[] = ["doing", "coming", "keeping"];
   const sorted = [...planned].sort((a, b) => order.indexOf(a.zone) - order.indexOf(b.zone));
   const w = Math.max(MIN_SIZE, Math.min(230, Math.floor(boardW * 0.47)));
   const perColumn = Math.ceil(sorted.length / 2);
-  const top = 9, bottom = 92;
+  const { top, bottom } = band;
   // Each sticky shows at least its heading (about 64px) above the next one.
   const step = Math.max(64 / boardH * 100, (bottom - top - (200 / boardH) * 100) / Math.max(1, perColumn - 1));
   return sorted.map(({ sticky: s }, i) => {
