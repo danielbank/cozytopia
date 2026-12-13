@@ -56,6 +56,7 @@ import { beforeCount, landBoard, landingStore, landPlan, planFor, showBar, type 
 import { LandingBar } from "@/share/LandingBar";
 import { ShareTab } from "@/share/ShareTab";
 import { TipJar } from "@/room/TipJar";
+import { UpvoteNote } from "@/room/UpvoteNote";
 import { useShareLinks } from "@/share/useShareLinks";
 
 /** The clock, for events and effects (never read during render). */
@@ -390,7 +391,7 @@ interface RoomHeaderProps {
   title: string;
 }
 
-/** Top bar: home, where you are (and every other place), and the room's panels; the Tip jar and Share hang under its right end. */
+/** Top bar: home, where you are (and every other place), and the room's panels; the upvote note, the Tip jar and Share hang under its right end. */
 function RoomHeader({ title, currentScene, sceneChanged, busy, onHome, onPlayScene, onPlan, showMask, onToggleMask, recipeOpen, recipeToggle, onToggleRecipe }: RoomHeaderProps) {
   return (
     <header data-keep-clear data-bar className="absolute inset-x-0 top-0 z-50 flex flex-wrap items-center gap-2 p-3">
@@ -418,6 +419,7 @@ function RoomHeader({ title, currentScene, sceneChanged, busy, onHome, onPlaySce
       </div>
       {/* The pinned notes hang side by side; an open one pushes its neighbour left. */}
       <div className="pointer-events-none absolute right-4 top-full flex items-start gap-2">
+        <UpvoteNote />
         <TipJar />
         <ShareTab title={title} />
       </div>
