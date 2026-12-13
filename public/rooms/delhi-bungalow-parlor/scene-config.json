@@ -1,0 +1,351 @@
+{
+  "schemaVersion": "1.0",
+  "scene": {
+    "id": "bungalow-parlor",
+    "name": "Bungalow Parlor",
+    "subtitle": "Open arched French doors · Shaded pillared veranda & brass ferns · Lodhi Garden dome",
+    "baseImage": "base-scene.jpg",
+    "aspectRatio": 1.7916666666666667
+  },
+  "anchors": {
+    "windowPanes": [
+      {
+        "id": "del4-l-fl",
+        "label": "Left Veranda Fan L",
+        "points": [
+          [
+            0.136,
+            0.118
+          ],
+          [
+            0.146,
+            0.056
+          ],
+          [
+            0.172,
+            0
+          ],
+          [
+            0.27,
+            0
+          ],
+          [
+            0.27,
+            0.118
+          ]
+        ]
+      },
+      {
+        "id": "del4-l-fr",
+        "label": "Left Veranda Fan R",
+        "points": [
+          [
+            0.282,
+            0
+          ],
+          [
+            0.382,
+            0
+          ],
+          [
+            0.404,
+            0.056
+          ],
+          [
+            0.412,
+            0.118
+          ],
+          [
+            0.282,
+            0.118
+          ]
+        ]
+      },
+      {
+        "id": "del4-l-door",
+        "label": "Left Veranda Doorway",
+        "points": [
+          [
+            0.136,
+            0.156
+          ],
+          [
+            0.402,
+            0.156
+          ],
+          [
+            0.402,
+            0.848
+          ],
+          [
+            0.136,
+            0.848
+          ]
+        ]
+      },
+      {
+        "id": "del4-r-fl",
+        "label": "Right Veranda Fan L",
+        "points": [
+          [
+            0.574,
+            0.118
+          ],
+          [
+            0.584,
+            0.056
+          ],
+          [
+            0.61,
+            0
+          ],
+          [
+            0.718,
+            0
+          ],
+          [
+            0.718,
+            0.118
+          ]
+        ]
+      },
+      {
+        "id": "del4-r-fr",
+        "label": "Right Veranda Fan R",
+        "points": [
+          [
+            0.73,
+            0
+          ],
+          [
+            0.838,
+            0
+          ],
+          [
+            0.864,
+            0.056
+          ],
+          [
+            0.874,
+            0.118
+          ],
+          [
+            0.73,
+            0.118
+          ]
+        ]
+      },
+      {
+        "id": "del4-r-door",
+        "label": "Right Veranda Archway",
+        "points": [
+          [
+            0.57,
+            0.156
+          ],
+          [
+            0.87,
+            0.156
+          ],
+          [
+            0.87,
+            0.514
+          ],
+          [
+            0.866,
+            0.526
+          ],
+          [
+            0.87,
+            0.534
+          ],
+          [
+            0.87,
+            0.634
+          ],
+          [
+            0.822,
+            0.638
+          ],
+          [
+            0.818,
+            0.674
+          ],
+          [
+            0.806,
+            0.58
+          ],
+          [
+            0.716,
+            0.584
+          ],
+          [
+            0.72,
+            0.684
+          ],
+          [
+            0.682,
+            0.684
+          ],
+          [
+            0.668,
+            0.672
+          ],
+          [
+            0.656,
+            0.68
+          ],
+          [
+            0.648,
+            0.672
+          ],
+          [
+            0.636,
+            0.686
+          ],
+          [
+            0.61,
+            0.686
+          ],
+          [
+            0.61,
+            0.664
+          ],
+          [
+            0.594,
+            0.66
+          ],
+          [
+            0.578,
+            0.664
+          ],
+          [
+            0.578,
+            0.688
+          ],
+          [
+            0.57,
+            0.688
+          ]
+        ]
+      }
+    ],
+    "lamp": {
+      "type": "table",
+      "label": "Hammered Brass Lamp",
+      "emitter": [
+        0.919,
+        0.47
+      ],
+      "shade": [
+        [
+          0.884,
+          0.402
+        ],
+        [
+          0.954,
+          0.402
+        ],
+        [
+          0.972,
+          0.528
+        ],
+        [
+          0.919,
+          0.538
+        ],
+        [
+          0.866,
+          0.528
+        ]
+      ],
+      "coneSpread": 0.36,
+      "upConeStrength": 0.52,
+      "downConeStrength": 0.92,
+      "cutbackRadius": 0.48
+    },
+    "distantLights": [
+      {
+        "id": "del4-b1",
+        "x": 0.73,
+        "y": 0.404,
+        "w": 0.024,
+        "h": 0.044,
+        "kind": "beacon",
+        "seed": 0.14
+      },
+      {
+        "id": "del4-b2",
+        "x": 0.274,
+        "y": 0.256,
+        "w": 0.016,
+        "h": 0.028,
+        "kind": "beacon",
+        "seed": 0.48
+      },
+      {
+        "id": "del4-w1",
+        "x": 0.672,
+        "y": 0.556,
+        "w": 0.012,
+        "h": 0.026,
+        "kind": "window",
+        "seed": 0.21
+      },
+      {
+        "id": "del4-w2",
+        "x": 0.692,
+        "y": 0.556,
+        "w": 0.012,
+        "h": 0.026,
+        "kind": "window",
+        "seed": 0.64
+      },
+      {
+        "id": "del4-w3",
+        "x": 0.752,
+        "y": 0.552,
+        "w": 0.012,
+        "h": 0.026,
+        "kind": "window",
+        "seed": 0.38
+      },
+      {
+        "id": "del4-w4",
+        "x": 0.782,
+        "y": 0.552,
+        "w": 0.012,
+        "h": 0.026,
+        "kind": "window",
+        "seed": 0.81
+      },
+      {
+        "id": "del4-w5",
+        "x": 0.22,
+        "y": 0.598,
+        "w": 0.01,
+        "h": 0.022,
+        "kind": "window",
+        "seed": 0.46
+      }
+    ],
+    "steam": {
+      "origin": [
+        0.594,
+        0.664
+      ],
+      "scale": 0.88
+    }
+  },
+  "initialState": {
+    "timeOfDay": "morning",
+    "weather": "clear",
+    "windDrift": 0.12,
+    "glassDrops": 0.65,
+    "lampOn": true,
+    "lampBrightness": 0.86,
+    "lampKelvin": 2550,
+    "dustMotes": true,
+    "steamIntensity": 0.78
+  }
+}

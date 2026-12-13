@@ -1,0 +1,22 @@
+{
+  "name": "Lemon Tree Corner Desk",
+  "place": "Amalfi: a bleached-oak corner desk by a lemon tree, shutters open on pastel houses climbing the cliffs and balcony doors onto the Tyrrhenian Sea",
+  "timezone": "Europe/Rome",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Lemons over the sea",
+    "words": [
+      "sunny",
+      "blue",
+      "lemons",
+      "breezy"
+    ],
+    "colors": [
+      "#2f6fa8",
+      "#e8c93a",
+      "#c7a27a",
+      "#b8418a"
+    ],
+    "music": "an easy swing with a bossa lilt, electric piano and flute (Fly Me to the Moon, Just Friends)"
+  }
+}

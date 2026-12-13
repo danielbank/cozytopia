@@ -1,0 +1,21 @@
+{
+  "place": "Paris, across from the Palais Garnier",
+  "timezone": "Europe/Paris",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Rainy evening at the Opéra",
+    "words": [
+      "rainy",
+      "literary",
+      "tea",
+      "old-world"
+    ],
+    "colors": [
+      "#c8c9a8",
+      "#8a6a43",
+      "#c9a253",
+      "#6b7585"
+    ],
+    "music": "a slow swing ballad, vibraphone lead, brushes (Misty, In a Sentimental Mood)"
+  }
+}

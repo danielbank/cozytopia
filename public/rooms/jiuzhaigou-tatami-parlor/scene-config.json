@@ -1,0 +1,211 @@
+{
+  "id": "tatami-parlor",
+  "name": "Tatami Window Parlor",
+  "fixtureSummary": "Chrome Table Lantern",
+  "vistaSummary": "Karst Gorge & Valley Village",
+  "imageUrl": "./base-scene.jpg",
+  "windowPanes": [
+    {
+      "id": "tatami-left",
+      "label": "Left Panorama Pane",
+      "points": [
+        {
+          "x": 0.123,
+          "y": 0.068
+        },
+        {
+          "x": 0.348,
+          "y": 0.068
+        },
+        {
+          "x": 0.348,
+          "y": 0.674
+        },
+        {
+          "x": 0.128,
+          "y": 0.674
+        }
+      ]
+    },
+    {
+      "id": "tatami-center",
+      "label": "Center Panorama Pane",
+      "points": [
+        {
+          "x": 0.363,
+          "y": 0.066
+        },
+        {
+          "x": 0.641,
+          "y": 0.066
+        },
+        {
+          "x": 0.641,
+          "y": 0.674
+        },
+        {
+          "x": 0.363,
+          "y": 0.674
+        }
+      ]
+    },
+    {
+      "id": "tatami-right",
+      "label": "Right Panorama Pane",
+      "points": [
+        {
+          "x": 0.656,
+          "y": 0.068
+        },
+        {
+          "x": 0.873,
+          "y": 0.068
+        },
+        {
+          "x": 0.869,
+          "y": 0.674
+        },
+        {
+          "x": 0.656,
+          "y": 0.674
+        }
+      ]
+    }
+  ],
+  "lamp": {
+    "label": "Modernist Chrome Table Lantern",
+    "style": "table",
+    "emitter": {
+      "x": 0.095,
+      "y": 0.556
+    },
+    "shadePolygon": [
+      {
+        "x": 0.063,
+        "y": 0.476
+      },
+      {
+        "x": 0.126,
+        "y": 0.476
+      },
+      {
+        "x": 0.15,
+        "y": 0.608
+      },
+      {
+        "x": 0.04,
+        "y": 0.608
+      }
+    ],
+    "occluderPolygon": [
+      {
+        "x": 0.088,
+        "y": 0.608
+      },
+      {
+        "x": 0.102,
+        "y": 0.608
+      },
+      {
+        "x": 0.102,
+        "y": 0.7
+      },
+      {
+        "x": 0.088,
+        "y": 0.7
+      }
+    ],
+    "coneSpread": 0.26,
+    "radius": 0.44,
+    "upwardCone": true
+  },
+  "distantWindows": [
+    {
+      "id": "t-dw-1",
+      "x": 0.398,
+      "y": 0.461,
+      "w": 0.008,
+      "h": 0.009,
+      "warmth": 0.85
+    },
+    {
+      "id": "t-dw-2",
+      "x": 0.415,
+      "y": 0.461,
+      "w": 0.008,
+      "h": 0.009,
+      "warmth": 0.65
+    },
+    {
+      "id": "t-dw-3",
+      "x": 0.43,
+      "y": 0.461,
+      "w": 0.007,
+      "h": 0.009,
+      "warmth": 0.9
+    },
+    {
+      "id": "t-dw-4",
+      "x": 0.466,
+      "y": 0.453,
+      "w": 0.008,
+      "h": 0.009,
+      "warmth": 0.5
+    },
+    {
+      "id": "t-dw-5",
+      "x": 0.487,
+      "y": 0.453,
+      "w": 0.009,
+      "h": 0.01,
+      "warmth": 0.95
+    },
+    {
+      "id": "t-dw-6",
+      "x": 0.502,
+      "y": 0.453,
+      "w": 0.009,
+      "h": 0.01,
+      "warmth": 0.8
+    },
+    {
+      "id": "t-dw-7",
+      "x": 0.542,
+      "y": 0.454,
+      "w": 0.007,
+      "h": 0.008,
+      "warmth": 0.7
+    },
+    {
+      "id": "t-dw-8",
+      "x": 0.567,
+      "y": 0.452,
+      "w": 0.007,
+      "h": 0.008,
+      "warmth": 0.85
+    },
+    {
+      "id": "t-dw-9",
+      "x": 0.733,
+      "y": 0.384,
+      "w": 0.016,
+      "h": 0.016,
+      "warmth": 1
+    }
+  ],
+  "steamOrigin": {
+    "x": 0.436,
+    "y": 0.784
+  },
+  "initialAtmosphere": {
+    "timeOfDay": "blueHour",
+    "weather": "rain",
+    "windDrift": 0.25,
+    "glassDrops": 0.72,
+    "lampOn": false,
+    "lampBrightness": 0.85,
+    "lampKelvin": 2650,
+    "dustMotes": true,
+    "steamEnabled": true
+  }
+}

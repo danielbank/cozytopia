@@ -1,0 +1,22 @@
+{
+  "name": "Malá Strana Attic Bench",
+  "place": "Prague: a window bench under the beams of a Malá Strana attic, looking over red roofs to St Nicholas's green dome, the Vltava, Charles Bridge and the castle",
+  "timezone": "Europe/Prague",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Red roofs to the bridge",
+    "words": [
+      "attic",
+      "books",
+      "coffee",
+      "old town"
+    ],
+    "colors": [
+      "#6b4a2e",
+      "#e8d6b0",
+      "#c0573a",
+      "#5f8a76"
+    ],
+    "music": "a medium swing, felt piano and vibes, brushes (There Will Never Be Another You, Autumn Leaves)"
+  }
+}

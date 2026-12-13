@@ -1,0 +1,22 @@
+{
+  "name": "Mahogany Corner Desk",
+  "place": "New York City: a corner sunroom on Fifth Avenue, looking west across Central Park to the Bow Bridge and the San Remo towers",
+  "timezone": "America/New_York",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Autumn over Central Park",
+    "words": [
+      "autumn",
+      "classic",
+      "tea",
+      "reading"
+    ],
+    "colors": [
+      "#b5652f",
+      "#2f5a3a",
+      "#5a2e22",
+      "#efe6d2"
+    ],
+    "music": "an easy swing, piano trio with brushes (Autumn in New York, Take the A Train)"
+  }
+}

@@ -1,0 +1,222 @@
+{
+  "version": "1.0",
+  "exportedAt": "2026-12-13T00:21:04.138Z",
+  "scene": {
+    "id": "heritage-salon",
+    "title": "1920s Condesa Heritage Salon & Iron Balcony",
+    "baseImage": "scene-base.jpg",
+    "windowPanes": [
+      {
+        "id": "pane-far-left-doorway",
+        "label": "Adjacent Room Balcony Glass",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.195
+          },
+          {
+            "x": 0.042,
+            "y": 0.195
+          },
+          {
+            "x": 0.042,
+            "y": 0.745
+          },
+          {
+            "x": 0,
+            "y": 0.745
+          }
+        ],
+        "isGlass": true
+      },
+      {
+        "id": "pane-left-sidelight",
+        "label": "Left French Sidelight (Art Deco Facade)",
+        "points": [
+          {
+            "x": 0.194,
+            "y": 0.184
+          },
+          {
+            "x": 0.308,
+            "y": 0.184
+          },
+          {
+            "x": 0.308,
+            "y": 0.662
+          },
+          {
+            "x": 0.194,
+            "y": 0.662
+          }
+        ]
+      },
+      {
+        "id": "pane-center-boulevard",
+        "label": "Open Balcony Doors (Leafy Promenade)",
+        "points": [
+          {
+            "x": 0.378,
+            "y": 0.184
+          },
+          {
+            "x": 0.622,
+            "y": 0.184
+          },
+          {
+            "x": 0.622,
+            "y": 0.665
+          },
+          {
+            "x": 0.378,
+            "y": 0.665
+          }
+        ]
+      },
+      {
+        "id": "pane-right-sidelight",
+        "label": "Right French Sidelight (Balconies & Bougainvillea)",
+        "points": [
+          {
+            "x": 0.692,
+            "y": 0.184
+          },
+          {
+            "x": 0.806,
+            "y": 0.184
+          },
+          {
+            "x": 0.806,
+            "y": 0.662
+          },
+          {
+            "x": 0.692,
+            "y": 0.662
+          }
+        ]
+      }
+    ],
+    "lamp": {
+      "emitter": {
+        "x": 0.89,
+        "y": 0.624
+      },
+      "coneTarget": {
+        "x": 0.72,
+        "y": 0.865
+      },
+      "shadePolygon": [
+        {
+          "x": 0.844,
+          "y": 0.44
+        },
+        {
+          "x": 0.935,
+          "y": 0.44
+        },
+        {
+          "x": 0.965,
+          "y": 0.625
+        },
+        {
+          "x": 0.89,
+          "y": 0.64
+        },
+        {
+          "x": 0.816,
+          "y": 0.625
+        }
+      ],
+      "shadeTint": "warm-fabric",
+      "coneSpread": 0.8,
+      "cutbackRadius": 0.32
+    },
+    "distantWindows": [
+      {
+        "id": "salon-left-1",
+        "x": 0.255,
+        "y": 0.345,
+        "w": 0.014,
+        "h": 0.02
+      },
+      {
+        "id": "salon-left-2",
+        "x": 0.255,
+        "y": 0.47,
+        "w": 0.014,
+        "h": 0.02
+      },
+      {
+        "id": "salon-left-3",
+        "x": 0.32,
+        "y": 0.365,
+        "w": 0.01,
+        "h": 0.016
+      },
+      {
+        "id": "salon-blvd-1",
+        "x": 0.47,
+        "y": 0.425,
+        "w": 0.008,
+        "h": 0.01
+      },
+      {
+        "id": "salon-blvd-2",
+        "x": 0.532,
+        "y": 0.415,
+        "w": 0.008,
+        "h": 0.01
+      },
+      {
+        "id": "salon-blvd-3",
+        "x": 0.585,
+        "y": 0.372,
+        "w": 0.01,
+        "h": 0.014
+      },
+      {
+        "id": "salon-right-1",
+        "x": 0.745,
+        "y": 0.335,
+        "w": 0.014,
+        "h": 0.02
+      },
+      {
+        "id": "salon-right-2",
+        "x": 0.745,
+        "y": 0.46,
+        "w": 0.014,
+        "h": 0.02
+      },
+      {
+        "id": "salon-right-3",
+        "x": 0.79,
+        "y": 0.335,
+        "w": 0.012,
+        "h": 0.018
+      },
+      {
+        "id": "salon-right-4",
+        "x": 0.79,
+        "y": 0.46,
+        "w": 0.012,
+        "h": 0.018
+      }
+    ],
+    "steamOrigin": {
+      "x": 0.62,
+      "y": 0.774
+    }
+  },
+  "initialAtmosphere": {
+    "timeOfDay": "neutral",
+    "weather": "neutral",
+    "wind": 0.2,
+    "raindropsOnGlass": true,
+    "lampOn": false,
+    "lampBrightness": 0.85,
+    "lampKelvin": 2600,
+    "dustMotes": true,
+    "steamEnabled": false
+  }
+}

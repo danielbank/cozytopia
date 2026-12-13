@@ -1,0 +1,223 @@
+{
+  "version": "1.0",
+  "exportedAt": "2026-12-13T00:14:17.570Z",
+  "scene": {
+    "id": "corner-desk",
+    "title": "Corner Bleached-Oak Desk & Cliffside Village",
+    "baseImage": "scene-base.jpg",
+    "windowPanes": [
+      {
+        "id": "pane-left-1",
+        "label": "Left Casement (Behind Vietri Lamp)",
+        "points": [
+          {
+            "x": 0.141,
+            "y": 0.018
+          },
+          {
+            "x": 0.246,
+            "y": 0.056
+          },
+          {
+            "x": 0.246,
+            "y": 0.654
+          },
+          {
+            "x": 0.19,
+            "y": 0.668
+          },
+          {
+            "x": 0.186,
+            "y": 0.606
+          },
+          {
+            "x": 0.218,
+            "y": 0.584
+          },
+          {
+            "x": 0.194,
+            "y": 0.418
+          },
+          {
+            "x": 0.141,
+            "y": 0.414
+          }
+        ]
+      },
+      {
+        "id": "pane-left-2",
+        "label": "Right Casement (Cliffside & Pergola)",
+        "points": [
+          {
+            "x": 0.278,
+            "y": 0.072
+          },
+          {
+            "x": 0.369,
+            "y": 0.106
+          },
+          {
+            "x": 0.369,
+            "y": 0.625
+          },
+          {
+            "x": 0.278,
+            "y": 0.648
+          }
+        ]
+      },
+      {
+        "id": "pane-french-left",
+        "label": "Left French Door (Coastal Headland)",
+        "points": [
+          {
+            "x": 0.646,
+            "y": 0.128
+          },
+          {
+            "x": 0.744,
+            "y": 0.106
+          },
+          {
+            "x": 0.744,
+            "y": 0.652
+          },
+          {
+            "x": 0.646,
+            "y": 0.638
+          }
+        ]
+      },
+      {
+        "id": "pane-french-right",
+        "label": "Right French Door (Tyrrhenian Sea)",
+        "points": [
+          {
+            "x": 0.774,
+            "y": 0.098
+          },
+          {
+            "x": 0.888,
+            "y": 0.076
+          },
+          {
+            "x": 0.888,
+            "y": 0.678
+          },
+          {
+            "x": 0.774,
+            "y": 0.658
+          }
+        ]
+      }
+    ],
+    "lamp": {
+      "emitter": {
+        "x": 0.146,
+        "y": 0.592
+      },
+      "coneTarget": {
+        "x": 0.285,
+        "y": 0.825
+      },
+      "shadePolygon": [
+        {
+          "x": 0.101,
+          "y": 0.417
+        },
+        {
+          "x": 0.191,
+          "y": 0.417
+        },
+        {
+          "x": 0.217,
+          "y": 0.582
+        },
+        {
+          "x": 0.146,
+          "y": 0.604
+        },
+        {
+          "x": 0.074,
+          "y": 0.584
+        }
+      ],
+      "shadeTint": "warm-fabric",
+      "coneSpread": 0.78,
+      "cutbackRadius": 0.31
+    },
+    "distantWindows": [
+      {
+        "id": "cliff-win-1",
+        "x": 0.154,
+        "y": 0.326,
+        "w": 0.008,
+        "h": 0.012
+      },
+      {
+        "id": "cliff-win-2",
+        "x": 0.205,
+        "y": 0.372,
+        "w": 0.01,
+        "h": 0.016
+      },
+      {
+        "id": "cliff-win-3",
+        "x": 0.232,
+        "y": 0.372,
+        "w": 0.01,
+        "h": 0.016
+      },
+      {
+        "id": "cliff-win-4",
+        "x": 0.292,
+        "y": 0.352,
+        "w": 0.009,
+        "h": 0.013
+      },
+      {
+        "id": "cliff-win-5",
+        "x": 0.312,
+        "y": 0.352,
+        "w": 0.009,
+        "h": 0.013
+      },
+      {
+        "id": "cliff-win-6",
+        "x": 0.33,
+        "y": 0.376,
+        "w": 0.008,
+        "h": 0.012
+      },
+      {
+        "id": "cliff-win-7",
+        "x": 0.31,
+        "y": 0.435,
+        "w": 0.01,
+        "h": 0.014
+      },
+      {
+        "id": "headland-win",
+        "x": 0.656,
+        "y": 0.402,
+        "w": 0.007,
+        "h": 0.009
+      }
+    ],
+    "steamOrigin": {
+      "x": 0.246,
+      "y": 0.748
+    }
+  },
+  "initialAtmosphere": {
+    "timeOfDay": "neutral",
+    "weather": "neutral",
+    "wind": 0.2,
+    "raindropsOnGlass": true,
+    "lampOn": false,
+    "lampBrightness": 0.85,
+    "lampKelvin": 2600,
+    "dustMotes": true,
+    "steamEnabled": false
+  }
+}

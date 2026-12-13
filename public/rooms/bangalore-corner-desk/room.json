@@ -1,0 +1,12 @@
+{
+  "name": "Jacaranda Corner Desk",
+  "place": "Bangalore: a teak corner desk with louvered shutters open onto rain trees, a jacaranda in bloom and Mangalore-tiled roofs",
+  "timezone": "Asia/Kolkata",
+  "vantage": "street",
+  "vibe": {
+    "name": "Filter coffee under the jacaranda",
+    "words": ["green", "misty", "jacaranda", "unhurried"],
+    "colors": ["#5f3b24", "#8f86d6", "#b9442f", "#6f9a4f"],
+    "music": "an easy medium swing, electric piano and vibes, light brushes (Lady Bird, Just Friends)"
+  }
+}

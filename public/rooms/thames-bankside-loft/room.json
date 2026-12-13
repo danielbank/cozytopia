@@ -1,0 +1,22 @@
+{
+  "name": "Bankside Warehouse Loft",
+  "place": "London: a brick warehouse loft on Bankside, black steel Crittall windows across the Thames to the Millennium Bridge and the dome of St Paul's",
+  "timezone": "Europe/London",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Tea by the Thames",
+    "words": [
+      "drizzle",
+      "brick",
+      "tea",
+      "focus"
+    ],
+    "colors": [
+      "#8a8f94",
+      "#9a4e32",
+      "#2f6b3e",
+      "#c9a76a"
+    ],
+    "music": "a soft minor ballad, vibraphone over felt piano, brushes (Autumn Leaves, In a Sentimental Mood)"
+  }
+}

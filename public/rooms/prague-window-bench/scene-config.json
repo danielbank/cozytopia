@@ -1,0 +1,369 @@
+{
+  "version": "1.0",
+  "exportedAt": "2026-12-13T01:17:47.851Z",
+  "scene": {
+    "id": "window-bench",
+    "title": "Panoramic Attic Bench & Charles Bridge Panorama",
+    "baseImage": "scene-base.jpg",
+    "windowPanes": [
+      {
+        "id": "pane-wing-left",
+        "label": "Far-Left Angled Dormer Wing",
+        "points": [
+          {
+            "x": 0.141,
+            "y": 0.236
+          },
+          {
+            "x": 0.162,
+            "y": 0.252
+          },
+          {
+            "x": 0.162,
+            "y": 0.535
+          },
+          {
+            "x": 0.141,
+            "y": 0.542
+          }
+        ]
+      },
+      {
+        "id": "pane-bay-1",
+        "label": "Bay 1 — Petřín Slope & Roofs",
+        "points": [
+          {
+            "x": 0.186,
+            "y": 0.262
+          },
+          {
+            "x": 0.24,
+            "y": 0.262
+          },
+          {
+            "x": 0.24,
+            "y": 0.572
+          },
+          {
+            "x": 0.186,
+            "y": 0.572
+          }
+        ]
+      },
+      {
+        "id": "pane-bay-2",
+        "label": "Bay 2 — Baroque Gable Facade",
+        "points": [
+          {
+            "x": 0.255,
+            "y": 0.262
+          },
+          {
+            "x": 0.313,
+            "y": 0.262
+          },
+          {
+            "x": 0.313,
+            "y": 0.572
+          },
+          {
+            "x": 0.255,
+            "y": 0.572
+          }
+        ]
+      },
+      {
+        "id": "pane-bay-3",
+        "label": "Bay 3 — St. Nicholas Copper Dome",
+        "points": [
+          {
+            "x": 0.327,
+            "y": 0.262
+          },
+          {
+            "x": 0.392,
+            "y": 0.262
+          },
+          {
+            "x": 0.392,
+            "y": 0.572
+          },
+          {
+            "x": 0.327,
+            "y": 0.572
+          }
+        ]
+      },
+      {
+        "id": "pane-bay-4",
+        "label": "Bay 4 — Center Red Rooftops",
+        "points": [
+          {
+            "x": 0.431,
+            "y": 0.262
+          },
+          {
+            "x": 0.493,
+            "y": 0.262
+          },
+          {
+            "x": 0.493,
+            "y": 0.572
+          },
+          {
+            "x": 0.431,
+            "y": 0.572
+          }
+        ]
+      },
+      {
+        "id": "pane-bay-5",
+        "label": "Bay 5 — Old Town Rooftop Ridge",
+        "points": [
+          {
+            "x": 0.508,
+            "y": 0.262
+          },
+          {
+            "x": 0.57,
+            "y": 0.262
+          },
+          {
+            "x": 0.57,
+            "y": 0.572
+          },
+          {
+            "x": 0.508,
+            "y": 0.572
+          }
+        ]
+      },
+      {
+        "id": "pane-bay-6",
+        "label": "Bay 6 — Vltava Riverbank",
+        "points": [
+          {
+            "x": 0.608,
+            "y": 0.262
+          },
+          {
+            "x": 0.672,
+            "y": 0.262
+          },
+          {
+            "x": 0.672,
+            "y": 0.572
+          },
+          {
+            "x": 0.608,
+            "y": 0.572
+          }
+        ]
+      },
+      {
+        "id": "pane-bay-7",
+        "label": "Bay 7 — Charles Bridge & Castle Spires",
+        "points": [
+          {
+            "x": 0.688,
+            "y": 0.262
+          },
+          {
+            "x": 0.747,
+            "y": 0.262
+          },
+          {
+            "x": 0.747,
+            "y": 0.572
+          },
+          {
+            "x": 0.688,
+            "y": 0.572
+          }
+        ]
+      },
+      {
+        "id": "pane-bay-8",
+        "label": "Bay 8 — Bridge Arches & Castle Wing",
+        "points": [
+          {
+            "x": 0.761,
+            "y": 0.262
+          },
+          {
+            "x": 0.816,
+            "y": 0.262
+          },
+          {
+            "x": 0.816,
+            "y": 0.562
+          },
+          {
+            "x": 0.761,
+            "y": 0.572
+          }
+        ]
+      },
+      {
+        "id": "pane-wing-right",
+        "label": "Far-Right Angled Dormer Wing",
+        "points": [
+          {
+            "x": 0.84,
+            "y": 0.252
+          },
+          {
+            "x": 0.858,
+            "y": 0.236
+          },
+          {
+            "x": 0.858,
+            "y": 0.545
+          },
+          {
+            "x": 0.84,
+            "y": 0.54
+          }
+        ]
+      }
+    ],
+    "lamp": {
+      "emitter": {
+        "x": 0.922,
+        "y": 0.422
+      },
+      "coneTarget": {
+        "x": 0.82,
+        "y": 0.72
+      },
+      "shadePolygon": [
+        {
+          "x": 0.903,
+          "y": 0.352
+        },
+        {
+          "x": 0.941,
+          "y": 0.352
+        },
+        {
+          "x": 0.955,
+          "y": 0.382
+        },
+        {
+          "x": 0.968,
+          "y": 0.415
+        },
+        {
+          "x": 0.964,
+          "y": 0.438
+        },
+        {
+          "x": 0.922,
+          "y": 0.444
+        },
+        {
+          "x": 0.88,
+          "y": 0.438
+        },
+        {
+          "x": 0.876,
+          "y": 0.415
+        },
+        {
+          "x": 0.89,
+          "y": 0.382
+        }
+      ],
+      "shadeTint": "bohemian-amber",
+      "coneSpread": 0.8,
+      "cutbackRadius": 0.31
+    },
+    "distantWindows": [
+      {
+        "id": "prague-b2-1",
+        "x": 0.214,
+        "y": 0.502,
+        "w": 0.008,
+        "h": 0.012
+      },
+      {
+        "id": "prague-b2-2",
+        "x": 0.282,
+        "y": 0.508,
+        "w": 0.008,
+        "h": 0.012
+      },
+      {
+        "id": "prague-b2-3",
+        "x": 0.354,
+        "y": 0.492,
+        "w": 0.008,
+        "h": 0.012
+      },
+      {
+        "id": "prague-b2-4",
+        "x": 0.46,
+        "y": 0.512,
+        "w": 0.007,
+        "h": 0.011
+      },
+      {
+        "id": "prague-b2-5",
+        "x": 0.538,
+        "y": 0.515,
+        "w": 0.007,
+        "h": 0.011
+      },
+      {
+        "id": "prague-b2-6",
+        "x": 0.635,
+        "y": 0.505,
+        "w": 0.007,
+        "h": 0.011
+      },
+      {
+        "id": "prague-b2-7",
+        "x": 0.652,
+        "y": 0.508,
+        "w": 0.007,
+        "h": 0.011
+      },
+      {
+        "id": "prague-b2-8",
+        "x": 0.712,
+        "y": 0.512,
+        "w": 0.006,
+        "h": 0.009
+      },
+      {
+        "id": "prague-b2-9",
+        "x": 0.735,
+        "y": 0.512,
+        "w": 0.006,
+        "h": 0.009
+      },
+      {
+        "id": "prague-b2-10",
+        "x": 0.778,
+        "y": 0.418,
+        "w": 0.007,
+        "h": 0.01
+      }
+    ],
+    "steamOrigin": {
+      "x": 0.353,
+      "y": 0.812
+    }
+  },
+  "initialAtmosphere": {
+    "timeOfDay": "neutral",
+    "weather": "neutral",
+    "wind": 0.2,
+    "raindropsOnGlass": true,
+    "lampOn": false,
+    "lampBrightness": 0.85,
+    "lampKelvin": 2600,
+    "dustMotes": true,
+    "steamEnabled": true
+  }
+}

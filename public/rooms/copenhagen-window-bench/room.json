@@ -1,0 +1,22 @@
+{
+  "name": "Nyhavn Window Bench",
+  "place": "Copenhagen: a sheepskin window bench over Nyhavn, painted gabled houses, wooden ships on the canal and a green copper spire",
+  "timezone": "Europe/Copenhagen",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Hygge over the canal",
+    "words": [
+      "hygge",
+      "grey",
+      "cozy",
+      "canal"
+    ],
+    "colors": [
+      "#e3a23b",
+      "#c9553a",
+      "#4f7f86",
+      "#f2ede4"
+    ],
+    "music": "a slow, soft ballad, felt piano and vibes, brushes (Autumn Leaves, Misty)"
+  }
+}

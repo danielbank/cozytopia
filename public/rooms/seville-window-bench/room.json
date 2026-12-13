@@ -1,0 +1,21 @@
+{
+  "place": "Seville: a woven window bench in Barrio Santa Cruz, shutters open over terracotta roofs to the bell towers and the orange trees",
+  "timezone": "Europe/Madrid",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Shutters over Santa Cruz",
+    "words": [
+      "sunny",
+      "warm",
+      "oranges",
+      "slow afternoon"
+    ],
+    "colors": [
+      "#c46a3e",
+      "#f1e6d2",
+      "#3a5f9e",
+      "#8a5a35"
+    ],
+    "music": "an easy bossa, electric piano and flute, light drums (Corcovado, Black Orpheus)"
+  }
+}

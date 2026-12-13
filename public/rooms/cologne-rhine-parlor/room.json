@@ -1,0 +1,21 @@
+{
+  "place": "Cologne: a parlor in Deutz with its French balcony doors open across the Rhine to the cathedral and the Hohenzollern Bridge",
+  "timezone": "Europe/Berlin",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Rain on the Rhine",
+    "words": [
+      "rainy",
+      "fresh air",
+      "coffee",
+      "writing"
+    ],
+    "colors": [
+      "#7d8a8f",
+      "#a8743f",
+      "#2f5a3a",
+      "#e8e4da"
+    ],
+    "music": "a mid-tempo ballad, keys and muted trumpet, brushes (Round Midnight, My Funny Valentine)"
+  }
+}

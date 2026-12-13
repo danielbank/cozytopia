@@ -1,0 +1,427 @@
+{
+  "schemaVersion": "1.0",
+  "scene": {
+    "id": "corner-desk",
+    "name": "Corner Desk",
+    "subtitle": "Walnut writing desk · Kastenfenster corner windows · Copper-green roofs & St. Stephen’s spire",
+    "baseImage": "base-scene.jpg",
+    "aspectRatio": 1.7916666666666667
+  },
+  "anchors": {
+    "windowPanes": [
+      {
+        "id": "vie1-l-top",
+        "label": "Left Transom",
+        "points": [
+          [
+            0.138,
+            0
+          ],
+          [
+            0.314,
+            0
+          ],
+          [
+            0.314,
+            0.044
+          ],
+          [
+            0.138,
+            0.008
+          ]
+        ]
+      },
+      {
+        "id": "vie1-l-left",
+        "label": "Left Window L",
+        "points": [
+          [
+            0.139,
+            0.084
+          ],
+          [
+            0.219,
+            0.098
+          ],
+          [
+            0.219,
+            0.556
+          ],
+          [
+            0.139,
+            0.562
+          ]
+        ]
+      },
+      {
+        "id": "vie1-l-right",
+        "label": "Left Window R",
+        "points": [
+          [
+            0.251,
+            0.103
+          ],
+          [
+            0.312,
+            0.114
+          ],
+          [
+            0.312,
+            0.548
+          ],
+          [
+            0.251,
+            0.553
+          ]
+        ]
+      },
+      {
+        "id": "vie1-c-top",
+        "label": "Center Transom",
+        "points": [
+          [
+            0.49,
+            0
+          ],
+          [
+            0.635,
+            0
+          ],
+          [
+            0.635,
+            0.022
+          ],
+          [
+            0.49,
+            0.072
+          ]
+        ]
+      },
+      {
+        "id": "vie1-c-left",
+        "label": "Center Window L",
+        "points": [
+          [
+            0.491,
+            0.132
+          ],
+          [
+            0.552,
+            0.115
+          ],
+          [
+            0.552,
+            0.548
+          ],
+          [
+            0.522,
+            0.546
+          ],
+          [
+            0.522,
+            0.472
+          ],
+          [
+            0.491,
+            0.466
+          ]
+        ]
+      },
+      {
+        "id": "vie1-c-right",
+        "label": "Center Window R",
+        "points": [
+          [
+            0.573,
+            0.11
+          ],
+          [
+            0.634,
+            0.094
+          ],
+          [
+            0.634,
+            0.374
+          ],
+          [
+            0.601,
+            0.374
+          ],
+          [
+            0.582,
+            0.476
+          ],
+          [
+            0.616,
+            0.486
+          ],
+          [
+            0.616,
+            0.552
+          ],
+          [
+            0.573,
+            0.55
+          ]
+        ]
+      },
+      {
+        "id": "vie1-c-right-sliver",
+        "label": "Center Window Under Lamp",
+        "points": [
+          [
+            0.628,
+            0.486
+          ],
+          [
+            0.634,
+            0.486
+          ],
+          [
+            0.634,
+            0.554
+          ],
+          [
+            0.628,
+            0.554
+          ]
+        ]
+      },
+      {
+        "id": "vie1-r-left",
+        "label": "Stephansdom Spire Pane",
+        "points": [
+          [
+            0.746,
+            0.056
+          ],
+          [
+            0.832,
+            0.032
+          ],
+          [
+            0.832,
+            0.574
+          ],
+          [
+            0.806,
+            0.582
+          ],
+          [
+            0.746,
+            0.568
+          ]
+        ]
+      },
+      {
+        "id": "vie1-r-right",
+        "label": "Far-Right Rooftop Pane",
+        "points": [
+          [
+            0.879,
+            0.016
+          ],
+          [
+            0.924,
+            0
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            0.664
+          ],
+          [
+            0.916,
+            0.632
+          ],
+          [
+            0.916,
+            0.624
+          ],
+          [
+            0.892,
+            0.608
+          ],
+          [
+            0.879,
+            0.608
+          ]
+        ]
+      }
+    ],
+    "lamp": {
+      "type": "table",
+      "label": "Secessionist Brass Lamp",
+      "emitter": [
+        0.622,
+        0.43
+      ],
+      "shade": [
+        [
+          0.601,
+          0.374
+        ],
+        [
+          0.644,
+          0.374
+        ],
+        [
+          0.662,
+          0.476
+        ],
+        [
+          0.622,
+          0.486
+        ],
+        [
+          0.582,
+          0.476
+        ]
+      ],
+      "coneSpread": 0.36,
+      "upConeStrength": 0.52,
+      "downConeStrength": 0.92,
+      "cutbackRadius": 0.48
+    },
+    "distantLights": [
+      {
+        "id": "vie1-b1",
+        "x": 0.8,
+        "y": 0.258,
+        "w": 0.022,
+        "h": 0.056,
+        "kind": "beacon",
+        "seed": 0.14
+      },
+      {
+        "id": "vie1-b2",
+        "x": 0.628,
+        "y": 0.32,
+        "w": 0.012,
+        "h": 0.026,
+        "kind": "beacon",
+        "seed": 0.52
+      },
+      {
+        "id": "vie1-w1",
+        "x": 0.155,
+        "y": 0.422,
+        "w": 0.012,
+        "h": 0.034,
+        "kind": "window",
+        "seed": 0.21
+      },
+      {
+        "id": "vie1-w2",
+        "x": 0.194,
+        "y": 0.422,
+        "w": 0.012,
+        "h": 0.034,
+        "kind": "window",
+        "seed": 0.67
+      },
+      {
+        "id": "vie1-w3",
+        "x": 0.155,
+        "y": 0.518,
+        "w": 0.012,
+        "h": 0.032,
+        "kind": "window",
+        "seed": 0.34
+      },
+      {
+        "id": "vie1-w4",
+        "x": 0.194,
+        "y": 0.518,
+        "w": 0.012,
+        "h": 0.032,
+        "kind": "window",
+        "seed": 0.81
+      },
+      {
+        "id": "vie1-w5",
+        "x": 0.518,
+        "y": 0.448,
+        "w": 0.008,
+        "h": 0.02,
+        "kind": "window",
+        "seed": 0.44
+      },
+      {
+        "id": "vie1-w6",
+        "x": 0.538,
+        "y": 0.448,
+        "w": 0.008,
+        "h": 0.02,
+        "kind": "window",
+        "seed": 0.72
+      },
+      {
+        "id": "vie1-w7",
+        "x": 0.76,
+        "y": 0.506,
+        "w": 0.01,
+        "h": 0.028,
+        "kind": "window",
+        "seed": 0.28
+      },
+      {
+        "id": "vie1-w8",
+        "x": 0.785,
+        "y": 0.508,
+        "w": 0.01,
+        "h": 0.028,
+        "kind": "window",
+        "seed": 0.63
+      },
+      {
+        "id": "vie1-w9",
+        "x": 0.808,
+        "y": 0.512,
+        "w": 0.01,
+        "h": 0.028,
+        "kind": "window",
+        "seed": 0.91
+      },
+      {
+        "id": "vie1-w10",
+        "x": 0.924,
+        "y": 0.592,
+        "w": 0.014,
+        "h": 0.036,
+        "kind": "window",
+        "seed": 0.38
+      },
+      {
+        "id": "vie1-w11",
+        "x": 0.972,
+        "y": 0.614,
+        "w": 0.014,
+        "h": 0.036,
+        "kind": "window",
+        "seed": 0.77
+      }
+    ],
+    "steam": {
+      "origin": [
+        0.742,
+        0.746
+      ],
+      "scale": 0.88
+    }
+  },
+  "initialState": {
+    "timeOfDay": "neutral",
+    "weather": "neutral",
+    "windDrift": 0.14,
+    "glassDrops": 0.65,
+    "lampOn": false,
+    "lampBrightness": 0.88,
+    "lampKelvin": 2550,
+    "dustMotes": true,
+    "steamIntensity": 0.78
+  }
+}

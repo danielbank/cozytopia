@@ -1,0 +1,226 @@
+{
+  "version": "1.0",
+  "exportedAt": "2026-12-12T23:06:56.542Z",
+  "scene": {
+    "id": "day-bench",
+    "title": "Panoramic Peranakan Day-Bench & Marble Table",
+    "baseImage": "scene-base.jpg",
+    "windowPanes": [
+      {
+        "id": "pane-far-left",
+        "label": "Far-Left Casement Glass",
+        "points": [
+          {
+            "x": 0.174,
+            "y": 0.115
+          },
+          {
+            "x": 0.224,
+            "y": 0.115
+          },
+          {
+            "x": 0.224,
+            "y": 0.568
+          },
+          {
+            "x": 0.174,
+            "y": 0.568
+          }
+        ]
+      },
+      {
+        "id": "pane-left-open",
+        "label": "Left Lilac Shophouse Window",
+        "points": [
+          {
+            "x": 0.246,
+            "y": 0.088
+          },
+          {
+            "x": 0.36,
+            "y": 0.088
+          },
+          {
+            "x": 0.36,
+            "y": 0.585
+          },
+          {
+            "x": 0.246,
+            "y": 0.585
+          }
+        ]
+      },
+      {
+        "id": "pane-center-open",
+        "label": "Center Penang Hill Panorama",
+        "points": [
+          {
+            "x": 0.41,
+            "y": 0.088
+          },
+          {
+            "x": 0.59,
+            "y": 0.088
+          },
+          {
+            "x": 0.59,
+            "y": 0.576
+          },
+          {
+            "x": 0.41,
+            "y": 0.576
+          }
+        ]
+      },
+      {
+        "id": "pane-right-open",
+        "label": "Right Mint Shophouse Window",
+        "points": [
+          {
+            "x": 0.64,
+            "y": 0.088
+          },
+          {
+            "x": 0.752,
+            "y": 0.088
+          },
+          {
+            "x": 0.752,
+            "y": 0.585
+          },
+          {
+            "x": 0.64,
+            "y": 0.585
+          }
+        ]
+      },
+      {
+        "id": "pane-far-right",
+        "label": "Far-Right Casement Glass",
+        "points": [
+          {
+            "x": 0.775,
+            "y": 0.115
+          },
+          {
+            "x": 0.824,
+            "y": 0.115
+          },
+          {
+            "x": 0.824,
+            "y": 0.445
+          },
+          {
+            "x": 0.82,
+            "y": 0.568
+          },
+          {
+            "x": 0.775,
+            "y": 0.568
+          }
+        ]
+      }
+    ],
+    "lamp": {
+      "emitter": {
+        "x": 0.868,
+        "y": 0.478
+      },
+      "coneTarget": {
+        "x": 0.76,
+        "y": 0.735
+      },
+      "shadePolygon": [
+        {
+          "x": 0.838,
+          "y": 0.372
+        },
+        {
+          "x": 0.896,
+          "y": 0.372
+        },
+        {
+          "x": 0.915,
+          "y": 0.484
+        },
+        {
+          "x": 0.868,
+          "y": 0.492
+        },
+        {
+          "x": 0.821,
+          "y": 0.484
+        }
+      ],
+      "shadeTint": "warm-silk",
+      "coneSpread": 0.76,
+      "cutbackRadius": 0.3
+    },
+    "distantWindows": [
+      {
+        "id": "bench-lilac-1",
+        "x": 0.315,
+        "y": 0.505,
+        "w": 0.011,
+        "h": 0.018
+      },
+      {
+        "id": "bench-lilac-2",
+        "x": 0.352,
+        "y": 0.505,
+        "w": 0.011,
+        "h": 0.018
+      },
+      {
+        "id": "bench-ochre-1",
+        "x": 0.468,
+        "y": 0.505,
+        "w": 0.012,
+        "h": 0.018
+      },
+      {
+        "id": "bench-ochre-2",
+        "x": 0.508,
+        "y": 0.505,
+        "w": 0.012,
+        "h": 0.018
+      },
+      {
+        "id": "bench-ochre-3",
+        "x": 0.55,
+        "y": 0.505,
+        "w": 0.012,
+        "h": 0.018
+      },
+      {
+        "id": "bench-mint-1",
+        "x": 0.66,
+        "y": 0.495,
+        "w": 0.011,
+        "h": 0.018
+      },
+      {
+        "id": "bench-mint-2",
+        "x": 0.702,
+        "y": 0.495,
+        "w": 0.011,
+        "h": 0.018
+      }
+    ],
+    "steamOrigin": {
+      "x": 0.391,
+      "y": 0.794
+    }
+  },
+  "initialAtmosphere": {
+    "timeOfDay": "golden-dusk",
+    "weather": "rain",
+    "wind": 0.2,
+    "raindropsOnGlass": true,
+    "lampOn": true,
+    "lampBrightness": 0.85,
+    "lampKelvin": 2600,
+    "dustMotes": true,
+    "steamEnabled": true
+  }
+}

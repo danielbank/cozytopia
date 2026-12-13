@@ -1,0 +1,387 @@
+{
+  "id": "canyon-adobe-loggia",
+  "title": "Covered Canyon-View Adobe Loggia",
+  "locationNote": "Oak Creek Canyon cliffs · Saltillo terrace & stucco archways",
+  "fixtureSummary": "Hammered copper pendant & wrought-iron wall sconce",
+  "aspectRatio": "16:9",
+  "baseImage": "base-scene.jpg",
+  "anchors": {
+    "windowPanes": [
+      {
+        "id": "loggia-far-left-upper",
+        "label": "Far-Left Arch Upper",
+        "isGlass": false,
+        "points": [
+          {
+            "x": 0,
+            "y": 0.095
+          },
+          {
+            "x": 0.018,
+            "y": 0.22
+          },
+          {
+            "x": 0.019,
+            "y": 0.614
+          },
+          {
+            "x": 0,
+            "y": 0.618
+          }
+        ]
+      },
+      {
+        "id": "loggia-far-left-lower",
+        "label": "Far-Left Glass Rail",
+        "points": [
+          {
+            "x": 0,
+            "y": 0.634
+          },
+          {
+            "x": 0.025,
+            "y": 0.632
+          },
+          {
+            "x": 0.024,
+            "y": 0.946
+          },
+          {
+            "x": 0,
+            "y": 0.962
+          }
+        ]
+      },
+      {
+        "id": "loggia-left-arch-upper",
+        "label": "Left Arch Upper",
+        "isGlass": false,
+        "points": [
+          {
+            "x": 0.136,
+            "y": 0.6
+          },
+          {
+            "x": 0.136,
+            "y": 0.228
+          },
+          {
+            "x": 0.144,
+            "y": 0.16
+          },
+          {
+            "x": 0.16,
+            "y": 0.124
+          },
+          {
+            "x": 0.195,
+            "y": 0.124
+          },
+          {
+            "x": 0.236,
+            "y": 0.148
+          },
+          {
+            "x": 0.272,
+            "y": 0.195
+          },
+          {
+            "x": 0.294,
+            "y": 0.262
+          },
+          {
+            "x": 0.3,
+            "y": 0.34
+          },
+          {
+            "x": 0.305,
+            "y": 0.587
+          }
+        ]
+      },
+      {
+        "id": "loggia-left-arch-glass",
+        "label": "Left Arch Glass Windbreak",
+        "points": [
+          {
+            "x": 0.136,
+            "y": 0.62
+          },
+          {
+            "x": 0.308,
+            "y": 0.603
+          },
+          {
+            "x": 0.309,
+            "y": 0.808
+          },
+          {
+            "x": 0.136,
+            "y": 0.88
+          }
+        ]
+      },
+      {
+        "id": "loggia-center-upper",
+        "label": "Main Canyon Arch Opening",
+        "isGlass": false,
+        "points": [
+          {
+            "x": 0.427,
+            "y": 0.585
+          },
+          {
+            "x": 0.429,
+            "y": 0.31
+          },
+          {
+            "x": 0.436,
+            "y": 0.266
+          },
+          {
+            "x": 0.448,
+            "y": 0.242
+          },
+          {
+            "x": 0.456,
+            "y": 0.226
+          },
+          {
+            "x": 0.612,
+            "y": 0.211
+          },
+          {
+            "x": 0.613,
+            "y": 0.237
+          },
+          {
+            "x": 0.628,
+            "y": 0.251
+          },
+          {
+            "x": 0.65,
+            "y": 0.254
+          },
+          {
+            "x": 0.673,
+            "y": 0.249
+          },
+          {
+            "x": 0.684,
+            "y": 0.233
+          },
+          {
+            "x": 0.685,
+            "y": 0.204
+          },
+          {
+            "x": 0.892,
+            "y": 0.181
+          },
+          {
+            "x": 0.903,
+            "y": 0.204
+          },
+          {
+            "x": 0.916,
+            "y": 0.225
+          },
+          {
+            "x": 0.925,
+            "y": 0.257
+          },
+          {
+            "x": 0.927,
+            "y": 0.305
+          },
+          {
+            "x": 0.927,
+            "y": 0.597
+          }
+        ]
+      },
+      {
+        "id": "loggia-center-glass-left",
+        "label": "Center-Left Glass Panel",
+        "points": [
+          {
+            "x": 0.427,
+            "y": 0.6
+          },
+          {
+            "x": 0.658,
+            "y": 0.605
+          },
+          {
+            "x": 0.658,
+            "y": 0.793
+          },
+          {
+            "x": 0.556,
+            "y": 0.792
+          },
+          {
+            "x": 0.427,
+            "y": 0.799
+          }
+        ]
+      },
+      {
+        "id": "loggia-center-glass-right",
+        "label": "Center-Right Glass Panel",
+        "points": [
+          {
+            "x": 0.667,
+            "y": 0.605
+          },
+          {
+            "x": 0.924,
+            "y": 0.614
+          },
+          {
+            "x": 0.923,
+            "y": 0.718
+          },
+          {
+            "x": 0.875,
+            "y": 0.742
+          },
+          {
+            "x": 0.822,
+            "y": 0.795
+          },
+          {
+            "x": 0.667,
+            "y": 0.794
+          }
+        ]
+      }
+    ],
+    "lamp": {
+      "fixtureName": "Hammered Copper Lantern & Wall Sconce",
+      "type": "pendant",
+      "shadePolygon": [
+        {
+          "x": 0.63,
+          "y": 0.114
+        },
+        {
+          "x": 0.663,
+          "y": 0.114
+        },
+        {
+          "x": 0.671,
+          "y": 0.145
+        },
+        {
+          "x": 0.684,
+          "y": 0.175
+        },
+        {
+          "x": 0.683,
+          "y": 0.225
+        },
+        {
+          "x": 0.67,
+          "y": 0.246
+        },
+        {
+          "x": 0.648,
+          "y": 0.252
+        },
+        {
+          "x": 0.625,
+          "y": 0.246
+        },
+        {
+          "x": 0.613,
+          "y": 0.225
+        },
+        {
+          "x": 0.613,
+          "y": 0.178
+        },
+        {
+          "x": 0.625,
+          "y": 0.146
+        }
+      ],
+      "emitter": {
+        "x": 0.648,
+        "y": 0.236
+      },
+      "coneUpStrength": 0.24,
+      "coneDownStrength": 0.92,
+      "coneSpread": 0.44,
+      "cutbackRadius": 0.48,
+      "secondaryEmitters": [
+        {
+          "id": "loggia-wall-sconce",
+          "label": "Wrought-Iron Wall Sconce",
+          "x": 0.117,
+          "y": 0.256,
+          "radius": 0.2
+        }
+      ]
+    },
+    "distantWindows": [
+      {
+        "id": "loggia-dw-1",
+        "x": 0.713,
+        "y": 0.576,
+        "w": 0.006,
+        "h": 0.008,
+        "warmth": 0.25
+      },
+      {
+        "id": "loggia-dw-2",
+        "x": 0.755,
+        "y": 0.574,
+        "w": 0.006,
+        "h": 0.008,
+        "warmth": 0.55
+      },
+      {
+        "id": "loggia-dw-3",
+        "x": 0.766,
+        "y": 0.578,
+        "w": 0.005,
+        "h": 0.007,
+        "warmth": 0.8
+      },
+      {
+        "id": "loggia-dw-4",
+        "x": 0.828,
+        "y": 0.581,
+        "w": 0.006,
+        "h": 0.008,
+        "warmth": 0.4
+      },
+      {
+        "id": "loggia-dw-5",
+        "x": 0.838,
+        "y": 0.582,
+        "w": 0.005,
+        "h": 0.007,
+        "warmth": 0.7
+      }
+    ],
+    "steamOrigin": {
+      "x": 0.601,
+      "y": 0.79
+    }
+  },
+  "atmosphere": {
+    "timeOfDay": "dusk",
+    "atmosphereIntensity": 0.92,
+    "weather": "rain",
+    "weatherIntensity": 0.62,
+    "windDrift": 0.24,
+    "glassRaindrops": 0.52,
+    "lampOn": true,
+    "lampBrightness": 0.88,
+    "lampKelvin": 2400,
+    "dustMotes": 0.55,
+    "mugSteam": 0.75
+  }
+}

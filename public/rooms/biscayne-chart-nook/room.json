@@ -1,0 +1,22 @@
+{
+  "name": "Starboard Chart Nook",
+  "place": "Biscayne Bay, Miami: a teak chart nook aboard a boat at anchor, wrap-around windows on mangrove islets, turquoise flats and the Stiltsville houses on their pilings",
+  "timezone": "America/New_York",
+  "vantage": "ground",
+  "vibe": {
+    "name": "Anchored off Stiltsville",
+    "words": [
+      "turquoise",
+      "breezy",
+      "charts",
+      "cafecito"
+    ],
+    "colors": [
+      "#5fc4c0",
+      "#9a5a2e",
+      "#f1ead8",
+      "#4f7a3a"
+    ],
+    "music": "a breezy bossa, vibraphone over electric piano, light drums (Blue Bossa, The Girl from Ipanema)"
+  }
+}

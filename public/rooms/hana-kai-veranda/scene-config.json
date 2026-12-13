@@ -1,0 +1,390 @@
+{
+  "version": "1.0.0",
+  "sceneId": "veranda-corner",
+  "title": "Upper Veranda Corner",
+  "location": "Hana Kai Maui — Looking Southeast Across Hana Bay",
+  "aspectRatio": "16:9",
+  "anchors": {
+    "horizonY": 0.474,
+    "windowPanes": [
+      {
+        "id": "center-bay",
+        "label": "Main Open Bay",
+        "isGlass": false,
+        "points": [
+          [
+            0.253,
+            0.052
+          ],
+          [
+            0.78,
+            0.052
+          ],
+          [
+            0.78,
+            0.628
+          ],
+          [
+            0.253,
+            0.628
+          ],
+          [
+            0.253,
+            0.296
+          ],
+          [
+            0.299,
+            0.296
+          ],
+          [
+            0.299,
+            0.18
+          ],
+          [
+            0.284,
+            0.102
+          ],
+          [
+            0.253,
+            0.102
+          ]
+        ]
+      },
+      {
+        "id": "left-top-inner",
+        "label": "Left Upper Pane",
+        "isGlass": true,
+        "points": [
+          [
+            0.129,
+            0
+          ],
+          [
+            0.18,
+            0
+          ],
+          [
+            0.18,
+            0.268
+          ],
+          [
+            0.129,
+            0.242
+          ]
+        ]
+      },
+      {
+        "id": "left-mid-outer",
+        "label": "Left Mid-Outer Pane",
+        "isGlass": true,
+        "points": [
+          [
+            0.091,
+            0.244
+          ],
+          [
+            0.118,
+            0.258
+          ],
+          [
+            0.118,
+            0.542
+          ],
+          [
+            0.063,
+            0.545
+          ]
+        ]
+      },
+      {
+        "id": "left-mid-inner",
+        "label": "Left Mid-Inner Pane",
+        "isGlass": true,
+        "points": [
+          [
+            0.129,
+            0.262
+          ],
+          [
+            0.18,
+            0.289
+          ],
+          [
+            0.18,
+            0.538
+          ],
+          [
+            0.129,
+            0.541
+          ]
+        ]
+      },
+      {
+        "id": "left-low-outer",
+        "label": "Left Lower-Outer Pane",
+        "isGlass": true,
+        "points": [
+          [
+            0.063,
+            0.56
+          ],
+          [
+            0.118,
+            0.557
+          ],
+          [
+            0.118,
+            0.658
+          ],
+          [
+            0.065,
+            0.678
+          ]
+        ]
+      },
+      {
+        "id": "left-low-inner",
+        "label": "Left Lower-Inner Pane",
+        "isGlass": true,
+        "points": [
+          [
+            0.129,
+            0.556
+          ],
+          [
+            0.18,
+            0.553
+          ],
+          [
+            0.18,
+            0.638
+          ],
+          [
+            0.129,
+            0.654
+          ]
+        ]
+      },
+      {
+        "id": "right-top-inner",
+        "label": "Right Upper-Inner Pane",
+        "isGlass": true,
+        "points": [
+          [
+            0.807,
+            0
+          ],
+          [
+            0.873,
+            0
+          ],
+          [
+            0.873,
+            0.247
+          ],
+          [
+            0.807,
+            0.247
+          ]
+        ]
+      },
+      {
+        "id": "right-top-outer",
+        "label": "Right Upper-Outer Pane",
+        "isGlass": true,
+        "points": [
+          [
+            0.888,
+            0
+          ],
+          [
+            0.9,
+            0
+          ],
+          [
+            0.911,
+            0.247
+          ],
+          [
+            0.888,
+            0.247
+          ]
+        ]
+      },
+      {
+        "id": "right-mid-inner",
+        "label": "Right Mid-Inner Pane",
+        "isGlass": true,
+        "points": [
+          [
+            0.807,
+            0.269
+          ],
+          [
+            0.873,
+            0.269
+          ],
+          [
+            0.873,
+            0.541
+          ],
+          [
+            0.807,
+            0.541
+          ]
+        ]
+      },
+      {
+        "id": "right-mid-outer",
+        "label": "Right Mid-Outer Pane",
+        "isGlass": true,
+        "points": [
+          [
+            0.888,
+            0.269
+          ],
+          [
+            0.914,
+            0.269
+          ],
+          [
+            0.946,
+            0.541
+          ],
+          [
+            0.888,
+            0.541
+          ]
+        ]
+      },
+      {
+        "id": "right-low-inner",
+        "label": "Right Lower-Inner Pane",
+        "isGlass": true,
+        "points": [
+          [
+            0.807,
+            0.562
+          ],
+          [
+            0.873,
+            0.562
+          ],
+          [
+            0.873,
+            0.635
+          ],
+          [
+            0.807,
+            0.635
+          ]
+        ]
+      },
+      {
+        "id": "right-low-outer",
+        "label": "Right Lower-Outer Pane",
+        "isGlass": true,
+        "points": [
+          [
+            0.888,
+            0.562
+          ],
+          [
+            0.948,
+            0.562
+          ],
+          [
+            0.946,
+            0.635
+          ],
+          [
+            0.888,
+            0.635
+          ]
+        ]
+      }
+    ],
+    "lamp": {
+      "emitter": {
+        "x": 0.274,
+        "y": 0.233
+      },
+      "shadePolygon": [
+        [
+          0.256,
+          0.197
+        ],
+        [
+          0.293,
+          0.197
+        ],
+        [
+          0.293,
+          0.273
+        ],
+        [
+          0.256,
+          0.273
+        ]
+      ],
+      "downConeSpread": 0.34,
+      "downConeLength": 0.72,
+      "upConeSpread": 0.22,
+      "upConeLength": 0.24,
+      "cutbackRadius": 0.48
+    },
+    "distantLights": [
+      {
+        "id": "cottage-1",
+        "x": 0.701,
+        "y": 0.501,
+        "size": 0.004,
+        "warmth": 0.9
+      },
+      {
+        "id": "cottage-2",
+        "x": 0.733,
+        "y": 0.502,
+        "size": 0.0042,
+        "warmth": 0.8
+      },
+      {
+        "id": "cottage-3",
+        "x": 0.761,
+        "y": 0.504,
+        "size": 0.004,
+        "warmth": 1
+      },
+      {
+        "id": "cottage-4",
+        "x": 0.822,
+        "y": 0.508,
+        "size": 0.0045,
+        "warmth": 0.85
+      },
+      {
+        "id": "cottage-5",
+        "x": 0.858,
+        "y": 0.517,
+        "size": 0.0045,
+        "warmth": 0.95
+      }
+    ],
+    "steamOrigin": {
+      "x": 0.413,
+      "y": 0.853,
+      "width": 0.028
+    }
+  },
+  "initialState": {
+    "timeOfDay": "neutral",
+    "weather": "neutral",
+    "wind": 0.25,
+    "glassDrops": 0.7,
+    "lampOn": false,
+    "lampBrightness": 0.85,
+    "lampKelvin": 2700,
+    "dustMotes": 0.65,
+    "steamEnabled": true
+  }
+}

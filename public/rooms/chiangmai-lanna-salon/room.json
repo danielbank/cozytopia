@@ -1,0 +1,21 @@
+{
+  "place": "Chiang Mai: a Lanna teak veranda salon, its folding doors open to temple roofs, golden chedis and the hills of Doi Suthep in the mist",
+  "timezone": "Asia/Bangkok",
+  "vantage": "street",
+  "vibe": {
+    "name": "Teak and temple roofs",
+    "words": [
+      "misty",
+      "green",
+      "temples",
+      "calm"
+    ],
+    "colors": [
+      "#6b4226",
+      "#d4a537",
+      "#5f8a4f",
+      "#c9cdc6"
+    ],
+    "music": "a slow, warm ballad, vibes over felt piano, brushes (Days of Wine and Roses, Stella by Starlight)"
+  }
+}

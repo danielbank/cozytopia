@@ -1,0 +1,266 @@
+{
+  "schemaVersion": "1.0",
+  "scene": {
+    "id": "corner-desk",
+    "name": "Corner Desk",
+    "subtitle": "Teakwood writing desk · Louvered corner windows · Rain trees, jacaranda & Mangalore-tiled roofs",
+    "baseImage": "base-scene.jpg",
+    "aspectRatio": 1.7916666666666667
+  },
+  "anchors": {
+    "windowPanes": [
+      {
+        "id": "blr1-fl",
+        "label": "Far-Left Corner Window",
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0.12,
+            0
+          ],
+          [
+            0.12,
+            0.352
+          ],
+          [
+            0.102,
+            0.352
+          ],
+          [
+            0.068,
+            0.52
+          ],
+          [
+            0.118,
+            0.534
+          ],
+          [
+            0.118,
+            0.652
+          ],
+          [
+            0,
+            0.702
+          ]
+        ]
+      },
+      {
+        "id": "blr1-lm",
+        "label": "Left Rain-Tree Window",
+        "points": [
+          [
+            0.23,
+            0
+          ],
+          [
+            0.296,
+            0
+          ],
+          [
+            0.432,
+            0.098
+          ],
+          [
+            0.418,
+            0.122
+          ],
+          [
+            0.418,
+            0.55
+          ],
+          [
+            0.23,
+            0.614
+          ]
+        ]
+      },
+      {
+        "id": "blr1-rc",
+        "label": "Jacaranda Center Window",
+        "points": [
+          [
+            0.534,
+            0.104
+          ],
+          [
+            0.678,
+            0.08
+          ],
+          [
+            0.678,
+            0.558
+          ],
+          [
+            0.622,
+            0.554
+          ],
+          [
+            0.608,
+            0.524
+          ],
+          [
+            0.578,
+            0.524
+          ],
+          [
+            0.568,
+            0.55
+          ],
+          [
+            0.558,
+            0.55
+          ],
+          [
+            0.558,
+            0.144
+          ]
+        ]
+      },
+      {
+        "id": "blr1-fr",
+        "label": "Right Bungalow Roof Window",
+        "points": [
+          [
+            0.706,
+            0.076
+          ],
+          [
+            0.896,
+            0.044
+          ],
+          [
+            0.896,
+            0.578
+          ],
+          [
+            0.712,
+            0.56
+          ],
+          [
+            0.728,
+            0.536
+          ],
+          [
+            0.728,
+            0.12
+          ]
+        ]
+      }
+    ],
+    "lamp": {
+      "type": "table",
+      "label": "Vintage Brass Desk Lamp",
+      "emitter": [
+        0.142,
+        0.448
+      ],
+      "shade": [
+        [
+          0.102,
+          0.354
+        ],
+        [
+          0.18,
+          0.354
+        ],
+        [
+          0.217,
+          0.518
+        ],
+        [
+          0.18,
+          0.532
+        ],
+        [
+          0.104,
+          0.532
+        ],
+        [
+          0.068,
+          0.518
+        ]
+      ],
+      "coneSpread": 0.36,
+      "upConeStrength": 0.54,
+      "downConeStrength": 0.92,
+      "cutbackRadius": 0.48
+    },
+    "distantLights": [
+      {
+        "id": "blr1-w1",
+        "x": 0.788,
+        "y": 0.546,
+        "w": 0.022,
+        "h": 0.026,
+        "kind": "window",
+        "seed": 0.19
+      },
+      {
+        "id": "blr1-w2",
+        "x": 0.278,
+        "y": 0.462,
+        "w": 0.014,
+        "h": 0.02,
+        "kind": "window",
+        "seed": 0.62
+      },
+      {
+        "id": "blr1-w3",
+        "x": 0.064,
+        "y": 0.44,
+        "w": 0.01,
+        "h": 0.018,
+        "kind": "window",
+        "seed": 0.37
+      },
+      {
+        "id": "blr1-b1",
+        "x": 0.642,
+        "y": 0.526,
+        "w": 0.012,
+        "h": 0.018,
+        "kind": "beacon",
+        "seed": 0.44
+      },
+      {
+        "id": "blr1-b2",
+        "x": 0.34,
+        "y": 0.514,
+        "w": 0.01,
+        "h": 0.014,
+        "kind": "beacon",
+        "seed": 0.78
+      },
+      {
+        "id": "blr1-b3",
+        "x": 0.044,
+        "y": 0.556,
+        "w": 0.01,
+        "h": 0.016,
+        "kind": "beacon",
+        "seed": 0.25
+      }
+    ],
+    "steam": {
+      "origin": [
+        0.226,
+        0.722
+      ],
+      "scale": 0.9
+    }
+  },
+  "initialState": {
+    "timeOfDay": "morning",
+    "weather": "mist",
+    "windDrift": 0.14,
+    "glassDrops": 0.68,
+    "lampOn": true,
+    "lampBrightness": 0.86,
+    "lampKelvin": 2650,
+    "dustMotes": true,
+    "steamIntensity": 0.78
+  }
+}

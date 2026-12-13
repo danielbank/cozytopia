@@ -1,0 +1,21 @@
+{
+  "place": "Cairo: a Belle Époque parlor in Garden City, its shutters thrown open on a balcony over the Nile, feluccas sailing and the pyramids on the horizon",
+  "timezone": "Africa/Cairo",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Shutters open on the Nile",
+    "words": [
+      "sunny",
+      "breezy",
+      "mint tea",
+      "history"
+    ],
+    "colors": [
+      "#e9e1d2",
+      "#b8409a",
+      "#7fa7b8",
+      "#b08a3e"
+    ],
+    "music": "a warm minor bossa, flute over electric piano, light drums (Song for My Father, Black Orpheus)"
+  }
+}

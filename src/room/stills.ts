@@ -1,0 +1,138 @@
+/**
+ * Stills: the designer's rooms, registered from `public/rooms/` at runtime.
+ * A Scene that names a room we don't have gets the Kyiv study alcove, the
+ * default room (never a stand-in drawing).
+ */
+
+import type { RoomEntry } from "./rooms";
+import type { LampKind, SceneState } from "./store";
+
+/** The room a Scene gets when it names one we don't have. */
+const DEFAULT_ROOM = "kyiv-study-alcove";
+
+export interface StillAsset {
+  /** Window glass as polygons of fractions, drawn into a mask on first use (when there's no mask image). */
+  windows?: [number, number][][];
+  /** Marked props, e.g. a teacup that steams. */
+  props?: Record<string, { x: number; y: number; kind: "steam" }>;
+  /** The glass panes among `windows`, when some are open air (drawn into `dropMask`). */
+  glass?: [number, number][][];
+  /** Where rain beads, when that isn't the whole window mask. */
+  dropMask?: string | null;
+  /** The still's pixel size, when known (a polygon mask is drawn in its shape). */
+  size?: [number, number];
+  still: string;
+  /** B/W window mask (single-image rooms). Null for two-layer rooms. */
+  mask: string | null;
+  /** Two-layer rooms: what's outside, drawn under the room PNG. */
+  view?: string | null;
+  /** Lamps marked on the Still, as fractions of its size. */
+  lamps: Record<string, { x: number; y: number; kind: LampKind }>;
+}
+
+/** Designer rooms registered at runtime (from `public/rooms/`), by id. */
+const registered = new Map<string, StillAsset>();
+
+/** Make designer rooms available to `Scene` by their folder id. */
+export function registerRooms(rooms: readonly RoomEntry[]): void {
+  for (const r of rooms) {
+    if (!r.manifest || !r.urls.still) continue;
+    registered.set(r.id, {
+      still: r.urls.still,
+      mask: r.urls.mask ?? null,
+      view: r.urls.view ?? null,
+      lamps: Object.fromEntries((r.manifest.lamps ?? []).map((l) => [l.name, { x: l.x, y: l.y, kind: l.kind }])),
+      windows: r.manifest.windows,
+      props: Object.fromEntries((r.manifest.props ?? []).map((p) => [p.name, { x: p.x, y: p.y, kind: p.kind }])),
+      glass: r.manifest.glass,
+      size: r.size,
+    });
+  }
+}
+
+/**
+ * Before the rooms are registered (they are, before any Scene mounts), the
+ * default room is known only by its image and its lamp and cup, with no
+ * windows yet, so no weather.
+ */
+const DEFAULT_FALLBACK: StillAsset = {
+  still: `/rooms/${DEFAULT_ROOM}/base-scene.jpg`,
+  mask: null,
+  lamps: { lamp: { x: 0.406, y: 0.576, kind: "warm" } },
+  props: { teacup: { x: 0.391, y: 0.754, kind: "steam" } },
+};
+
+/** The asset for a room id: a registered designer room, or the default room (Kyiv). */
+function resolve(id: string): StillAsset {
+  return registered.get(id) ?? registered.get(DEFAULT_ROOM) ?? DEFAULT_FALLBACK;
+}
+
+/** A registered designer room by id; any other id gets the default room. */
+export function loadStill(id: string): StillAsset {
+  const a = resolve(id);
+  // Window polygons instead of a mask image: draw the mask once (white glass on black).
+  if (!a.mask && !a.view && a.windows?.length && typeof document !== "undefined") {
+    a.mask = polygonMask(a.windows, a.size);
+  }
+  if (a.glass && a.dropMask === undefined && typeof document !== "undefined") {
+    a.dropMask = polygonMask(a.glass, a.size);
+  }
+  return a;
+}
+
+/** What the Room canvas needs from a Still. */
+export function sceneOf(a: StillAsset): SceneState {
+  return { still: a.still, mask: a.mask, view: a.view ?? null, marks: a.lamps, props: a.props ?? {}, dropMask: a.dropMask ?? null };
+}
+
+const warm = new Map<string, { ready: Promise<void>; images: HTMLImageElement[] }>();
+
+/**
+ * Fetch and decode a room's images before its Scene mounts, so the room is on
+ * screen as soon as its statement is written. Resolves when they're ready, or
+ * after `timeoutMs` (a slow network never holds the room back for long).
+ */
+export function preloadStill(id: string, timeoutMs = 1500): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  const a = resolve(id);
+  const urls = [a.still, a.view].filter((u): u is string => !!u);
+  const key = urls.join("|");
+  let entry = warm.get(key);
+  if (!entry) {
+    // The images are kept, so the decoded room stays in memory for the canvas.
+    const images = urls.map((url) => Object.assign(new Image(), { src: url }));
+    entry = { ready: Promise.all(images.map((img) => img.decode().catch(() => undefined))).then(() => undefined), images };
+    warm.set(key, entry);
+  }
+  return Promise.race([entry.ready, new Promise<void>((r) => setTimeout(r, timeoutMs))]);
+}
+
+/**
+ * The size to draw a polygon mask at: 1600 wide, in the still's shape. The
+ * Room canvas stretches any mask onto the still, but the glass highlight is a
+ * CSS mask sized to cover the screen like the still, so the shapes must match.
+ */
+export function maskSizeFor(size: readonly [number, number] | undefined): [number, number] {
+  const [sw, sh] = size ?? [0, 0];
+  if (!(sw > 0 && sh > 0)) return [1600, 900];
+  return [1600, Math.max(1, Math.round((1600 * sh) / sw))];
+}
+
+/** A B/W mask from window polygons (fractions of the image), in the still's shape. */
+function polygonMask(windows: [number, number][][], size?: [number, number]): string {
+  const [w, h] = maskSizeFor(size);
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = "#fff";
+  for (const pane of windows) {
+    g.beginPath();
+    pane.forEach(([x, y], i) => (i ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h)));
+    g.closePath();
+    g.fill();
+  }
+  return c.toDataURL("image/png");
+}

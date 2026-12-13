@@ -1,0 +1,48 @@
+/**
+ * Designer-delivered rooms: one folder per room under `public/rooms/<id>/`
+ * with a `room.json` manifest, or a scene bundle (`scene-config.json`, with
+ * an optional `room.json` beside it for what the bundle lacks). See the
+ * designer brief for the format.
+ */
+
+export interface RoomManifest {
+  name: string;
+  /** The real or imagined place this room looks out on (the designer's choice). */
+  place?: string;
+  /** The place's IANA time zone (e.g. "Asia/Tokyo"), so the room's light follows its own clock. */
+  timezone?: string;
+  /** Roughly how high up the room is. */
+  vantage?: "street" | "mid-rise" | "high-rise" | "ground";
+  /**
+   * Two-layer ({room, view}), single-image with a B/W mask ({still, mask}),
+   * or a still whose glass is given as `windows` polygons ({still}).
+   */
+  files: { room: string; view: string } | { still: string; mask?: string };
+  /** Window glass as polygons of [x, y] fractions (instead of a mask image). */
+  windows?: [number, number][][];
+  /**
+   * Which of the `windows` are glass, where rain beads and runs. Absent:
+   * every window is glass. A bundle's open-air panes (a veranda's open bay)
+   * are left out: weather shows through them, but nothing clings.
+   */
+  glass?: [number, number][][];
+  /** Things that do something on their own, like a teacup that steams. */
+  props?: { name: string; x: number; y: number; kind: "steam" }[];
+  /** Light sources, positions as fractions of the image (0–1 from the top-left). */
+  lamps?: { name: string; x: number; y: number; kind: "warm" | "cool" | "candle" }[];
+  /** Optional: where floor light would land, as one polygon of fractions. */
+  floor?: [number, number][];
+  /** The vibe card. */
+  vibe?: { name: string; words: string[]; colors: string[]; music: string };
+}
+
+export interface RoomEntry {
+  id: string;
+  manifest: RoomManifest | null;
+  /** Problems found while reading the folder (shown in the preview). */
+  problems: string[];
+  /** Public URLs for the files, when present. */
+  urls: { still?: string; mask?: string; view?: string };
+  /** The still's pixel size, when it could be read (window polygons become a mask of this shape). */
+  size?: [number, number];
+}

@@ -1,0 +1,22 @@
+{
+  "name": "Gothic Window Study",
+  "place": "Venice: a study alcove between tall bookshelves, a Gothic ogee window over a green canal, chimney pots and a leaning campanile",
+  "timezone": "Europe/Rome",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Books above the canal",
+    "words": [
+      "quiet",
+      "books",
+      "canal",
+      "morning"
+    ],
+    "colors": [
+      "#5a3a24",
+      "#3f9a86",
+      "#d9a441",
+      "#c46a4a"
+    ],
+    "music": "a slow, tender ballad, felt piano and vibes (In a Sentimental Mood, Misty)"
+  }
+}

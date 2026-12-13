@@ -1,0 +1,21 @@
+{
+  "place": "Tokyo: an upper floor in Kachidoki, looking out over Tokyo Bay to Tokyo Tower and the Rainbow Bridge",
+  "timezone": "Asia/Tokyo",
+  "vantage": "high-rise",
+  "vibe": {
+    "name": "Tokyo Bay after dark",
+    "words": [
+      "quiet",
+      "city",
+      "rain",
+      "focus"
+    ],
+    "colors": [
+      "#5a6b85",
+      "#c0442f",
+      "#d9d4c8",
+      "#3d4a5c"
+    ],
+    "music": "lo-fi minor swing, keys and vibes, soft drums (Autumn Leaves, Blue in Green)"
+  }
+}

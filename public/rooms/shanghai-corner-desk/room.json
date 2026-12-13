@@ -1,0 +1,12 @@
+{
+  "name": "Rosewood Corner Desk",
+  "place": "Shanghai: a rosewood corner desk in the old French Concession, steel windows over plane trees and shikumen roofs to the Pudong skyline",
+  "timezone": "Asia/Shanghai",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Plane trees and the Pudong skyline",
+    "words": ["misty", "green", "art deco", "focus"],
+    "colors": ["#6a2f22", "#d9a441", "#5e8a4a", "#3c4650"],
+    "music": "a slow ballad, felt piano and vibes, brushes (Stella by Starlight, Misty)"
+  }
+}

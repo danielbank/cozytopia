@@ -1,0 +1,22 @@
+{
+  "name": "Lutyens Bungalow Parlor",
+  "place": "New Delhi: a bungalow parlor with arched French doors onto a pillared veranda, gulmohar and bougainvillea in the garden and a Lodhi Garden dome above the trees",
+  "timezone": "Asia/Kolkata",
+  "vantage": "ground",
+  "vibe": {
+    "name": "Chai under the gulmohar",
+    "words": [
+      "garden",
+      "chai",
+      "sunny",
+      "unhurried"
+    ],
+    "colors": [
+      "#ece3d2",
+      "#e0602a",
+      "#b8409a",
+      "#b08a3e"
+    ],
+    "music": "an easy swing, flute over felt piano, brushed drums (Just Friends, Maiden Voyage)"
+  }
+}

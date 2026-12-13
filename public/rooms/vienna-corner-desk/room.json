@@ -1,0 +1,22 @@
+{
+  "name": "Innere Stadt Corner Desk",
+  "place": "Vienna: a corner desk in an old Innere Stadt flat, tall double windows over mansard roofs to the spire of St Stephen's",
+  "timezone": "Europe/Vienna",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Coffee under St Stephen's",
+    "words": [
+      "grey",
+      "classic",
+      "coffeehouse",
+      "focus"
+    ],
+    "colors": [
+      "#4a2e22",
+      "#c9b89a",
+      "#b5553a",
+      "#6a7684"
+    ],
+    "music": "a medium swing, felt piano and vibes, brushes (All the Things You Are, Autumn Leaves)"
+  }
+}

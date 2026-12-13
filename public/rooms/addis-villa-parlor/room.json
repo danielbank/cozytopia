@@ -1,0 +1,22 @@
+{
+  "name": "Entoto Villa Parlor",
+  "place": "Addis Ababa: a timber villa parlor with French doors onto a covered veranda, eucalyptus on the slope and the Entoto ridge beyond tin and tiled roofs",
+  "timezone": "Africa/Addis_Ababa",
+  "vantage": "ground",
+  "vibe": {
+    "name": "Buna on the veranda",
+    "words": [
+      "highland",
+      "coffee",
+      "eucalyptus",
+      "calm"
+    ],
+    "colors": [
+      "#6f8f5a",
+      "#5a3a24",
+      "#8a99a8",
+      "#b8603a"
+    ],
+    "music": "a slow minor groove, vibraphone over electric piano, soft drums (Ethio-jazz, Yèkèrmo Sèw)"
+  }
+}

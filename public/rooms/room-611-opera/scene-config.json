@@ -1,0 +1,318 @@
+{
+  "room": {
+    "id": "room-611",
+    "roomNumber": "611",
+    "title": "Room 611 · Opera Parlor",
+    "subtitle": "French casement balcony, antique round tea table & view of the Grand Opera",
+    "aspectRatio": "16:9",
+    "baseImage": "room-611-opera-base.jpg"
+  },
+  "anchors": {
+    "windowBounds": {
+      "x": 0.16,
+      "y": 0.002,
+      "w": 0.354,
+      "h": 0.695
+    },
+    "windowPanes": [
+      [
+        {
+          "x": 0.211,
+          "y": 0.002
+        },
+        {
+          "x": 0.331,
+          "y": 0.002
+        },
+        {
+          "x": 0.331,
+          "y": 0.681
+        },
+        {
+          "x": 0.168,
+          "y": 0.695
+        },
+        {
+          "x": 0.163,
+          "y": 0.475
+        },
+        {
+          "x": 0.185,
+          "y": 0.275
+        },
+        {
+          "x": 0.202,
+          "y": 0.125
+        }
+      ],
+      [
+        {
+          "x": 0.361,
+          "y": 0.002
+        },
+        {
+          "x": 0.474,
+          "y": 0.002
+        },
+        {
+          "x": 0.491,
+          "y": 0.18
+        },
+        {
+          "x": 0.509,
+          "y": 0.37
+        },
+        {
+          "x": 0.511,
+          "y": 0.51
+        },
+        {
+          "x": 0.511,
+          "y": 0.663
+        },
+        {
+          "x": 0.361,
+          "y": 0.678
+        }
+      ]
+    ],
+    "lampCenter": {
+      "x": 0.804,
+      "y": 0.386
+    },
+    "lampShadeStyle": "trapezoid",
+    "lampShadePolygon": [
+      {
+        "x": 0.759,
+        "y": 0.276
+      },
+      {
+        "x": 0.848,
+        "y": 0.276
+      },
+      {
+        "x": 0.875,
+        "y": 0.469
+      },
+      {
+        "x": 0.734,
+        "y": 0.469
+      }
+    ],
+    "lampTopRim": [
+      {
+        "x": 0.759,
+        "y": 0.276
+      },
+      {
+        "x": 0.848,
+        "y": 0.276
+      }
+    ],
+    "lampBottomRim": [
+      {
+        "x": 0.734,
+        "y": 0.469
+      },
+      {
+        "x": 0.875,
+        "y": 0.469
+      }
+    ],
+    "teacupPoint": {
+      "x": 0.67,
+      "y": 0.69
+    },
+    "distantWindows": [
+      {
+        "x": 0.236,
+        "y": 0.402,
+        "w": 0.022,
+        "h": 0.068,
+        "warmth": 1,
+        "litThreshold": 0.2
+      },
+      {
+        "x": 0.175,
+        "y": 0.406,
+        "w": 0.017,
+        "h": 0.064,
+        "warmth": 0.85,
+        "litThreshold": 0.34
+      },
+      {
+        "x": 0.18,
+        "y": 0.524,
+        "w": 0.022,
+        "h": 0.072,
+        "warmth": 0.92,
+        "litThreshold": 0.25
+      },
+      {
+        "x": 0.236,
+        "y": 0.52,
+        "w": 0.024,
+        "h": 0.076,
+        "warmth": 0.98,
+        "litThreshold": 0.18
+      },
+      {
+        "x": 0.453,
+        "y": 0.398,
+        "w": 0.01,
+        "h": 0.026,
+        "warmth": 0.88,
+        "litThreshold": 0.3
+      },
+      {
+        "x": 0.474,
+        "y": 0.395,
+        "w": 0.01,
+        "h": 0.028,
+        "warmth": 0.95,
+        "litThreshold": 0.24
+      },
+      {
+        "x": 0.455,
+        "y": 0.506,
+        "w": 0.016,
+        "h": 0.036,
+        "warmth": 1,
+        "litThreshold": 0.22
+      },
+      {
+        "x": 0.479,
+        "y": 0.515,
+        "w": 0.016,
+        "h": 0.044,
+        "warmth": 0.92,
+        "litThreshold": 0.26
+      },
+      {
+        "x": 0.371,
+        "y": 0.388,
+        "w": 0.008,
+        "h": 0.022,
+        "warmth": 0.8,
+        "litThreshold": 0.42
+      }
+    ]
+  },
+  "initialState": {
+    "presetId": "rainy-midnight",
+    "timeOfDay": "night",
+    "weather": "rain",
+    "weatherIntensity": 0.72,
+    "wind": -0.28,
+    "lampOn": true,
+    "lampBrightness": 0.88,
+    "lampKelvin": 2550,
+    "glassDroplets": true,
+    "teacupSteam": true,
+    "filmGrain": true
+  },
+  "presets": [
+    {
+      "id": "rainy-midnight",
+      "label": "Rainy Midnight",
+      "summary": "Steady city rain against glass, deep night blue outside, warm tungsten lamp glow.",
+      "state": {
+        "timeOfDay": "night",
+        "weather": "rain",
+        "weatherIntensity": 0.72,
+        "wind": -0.28,
+        "lampOn": true,
+        "lampBrightness": 0.88,
+        "lampKelvin": 2550,
+        "glassDroplets": true,
+        "teacupSteam": true,
+        "filmGrain": true
+      }
+    },
+    {
+      "id": "golden-dusk",
+      "label": "Golden Dusk",
+      "summary": "Late afternoon amber light slanted through the window with soft drifting clouds.",
+      "state": {
+        "timeOfDay": "golden",
+        "weather": "clear",
+        "weatherIntensity": 0.45,
+        "wind": 0.15,
+        "lampOn": true,
+        "lampBrightness": 0.52,
+        "lampKelvin": 2700,
+        "glassDroplets": false,
+        "teacupSteam": true,
+        "filmGrain": true
+      }
+    },
+    {
+      "id": "snowy-evening",
+      "label": "Snowy Blue Hour",
+      "summary": "Quiet twilight snowfall drifting past limestone columns with a cozy amber lamp.",
+      "state": {
+        "timeOfDay": "blue",
+        "weather": "snow",
+        "weatherIntensity": 0.68,
+        "wind": -0.22,
+        "lampOn": true,
+        "lampBrightness": 0.92,
+        "lampKelvin": 2400,
+        "glassDroplets": false,
+        "teacupSteam": true,
+        "filmGrain": true
+      }
+    },
+    {
+      "id": "autumn-mist",
+      "label": "Morning Mist",
+      "summary": "Cool morning fog softening the avenue with light drizzle and gentle interior daylight.",
+      "state": {
+        "timeOfDay": "morning",
+        "weather": "mist",
+        "weatherIntensity": 0.65,
+        "wind": 0.12,
+        "lampOn": true,
+        "lampBrightness": 0.35,
+        "lampKelvin": 2950,
+        "glassDroplets": true,
+        "teacupSteam": true,
+        "filmGrain": false
+      }
+    },
+    {
+      "id": "city-storm",
+      "label": "Midnight Storm",
+      "summary": "Heavy wind-driven downpour and distant sheet lightning over the rooftops.",
+      "state": {
+        "timeOfDay": "night",
+        "weather": "storm",
+        "weatherIntensity": 0.92,
+        "wind": -0.58,
+        "lampOn": true,
+        "lampBrightness": 0.82,
+        "lampKelvin": 2450,
+        "glassDroplets": true,
+        "teacupSteam": true,
+        "filmGrain": true
+      }
+    },
+    {
+      "id": "neutral-base",
+      "label": "Neutral Base",
+      "summary": "Untouched neutral daylight artwork with zero programmatic lighting or weather overlays.",
+      "state": {
+        "timeOfDay": "neutral",
+        "weather": "neutral",
+        "weatherIntensity": 0,
+        "wind": 0,
+        "lampOn": false,
+        "lampBrightness": 0,
+        "lampKelvin": 2700,
+        "glassDroplets": false,
+        "teacupSteam": false,
+        "filmGrain": false
+      }
+    }
+  ]
+}

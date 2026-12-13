@@ -1,0 +1,254 @@
+{
+  "schemaVersion": 1,
+  "scene": {
+    "id": "chart-nook",
+    "slug": "starboard-chart-nook",
+    "title": "Starboard Navigation & Chart Nook",
+    "vantage": "Wrap-around panoramic corner banquette windows",
+    "landmark": "Coral Sandbars & Mangrove Islets",
+    "imageFile": "starboard-chart-nook.jpg",
+    "aspectRatio": "16:9"
+  },
+  "anchors": {
+    "horizonY": 0.415,
+    "windowPanes": [
+      {
+        "id": "left-pano",
+        "label": "Left Panoramic Window",
+        "points": [
+          {
+            "x": 0.122,
+            "y": 0.12
+          },
+          {
+            "x": 0.357,
+            "y": 0.166
+          },
+          {
+            "x": 0.357,
+            "y": 0.578
+          },
+          {
+            "x": 0.094,
+            "y": 0.606
+          },
+          {
+            "x": 0.084,
+            "y": 0.48
+          },
+          {
+            "x": 0.098,
+            "y": 0.365
+          }
+        ]
+      },
+      {
+        "id": "center-pano",
+        "label": "Center Panoramic Window",
+        "points": [
+          {
+            "x": 0.391,
+            "y": 0.175
+          },
+          {
+            "x": 0.578,
+            "y": 0.212
+          },
+          {
+            "x": 0.584,
+            "y": 0.335
+          },
+          {
+            "x": 0.6,
+            "y": 0.448
+          },
+          {
+            "x": 0.594,
+            "y": 0.552
+          },
+          {
+            "x": 0.391,
+            "y": 0.572
+          }
+        ]
+      },
+      {
+        "id": "right-pano",
+        "label": "Right Panoramic Window",
+        "points": [
+          {
+            "x": 0.72,
+            "y": 0.211
+          },
+          {
+            "x": 0.944,
+            "y": 0.172
+          },
+          {
+            "x": 0.962,
+            "y": 0.34
+          },
+          {
+            "x": 0.978,
+            "y": 0.456
+          },
+          {
+            "x": 0.973,
+            "y": 0.568
+          },
+          {
+            "x": 0.703,
+            "y": 0.546
+          },
+          {
+            "x": 0.703,
+            "y": 0.435
+          },
+          {
+            "x": 0.715,
+            "y": 0.428
+          },
+          {
+            "x": 0.706,
+            "y": 0.36
+          }
+        ]
+      }
+    ],
+    "lampshadePolygon": [
+      {
+        "x": 0.646,
+        "y": 0.313
+      },
+      {
+        "x": 0.69,
+        "y": 0.313
+      },
+      {
+        "x": 0.715,
+        "y": 0.431
+      },
+      {
+        "x": 0.621,
+        "y": 0.431
+      }
+    ],
+    "lampEmitter": {
+      "x": 0.668,
+      "y": 0.38
+    },
+    "lampConeSpread": 0.18,
+    "secondaryFixtures": [
+      {
+        "id": "sconce-l",
+        "kind": "sconce",
+        "x": 0.05,
+        "y": 0.235,
+        "radius": 0.18
+      },
+      {
+        "id": "dome-1",
+        "kind": "dome",
+        "x": 0.413,
+        "y": 0.018,
+        "radius": 0.14
+      },
+      {
+        "id": "dome-2",
+        "kind": "dome",
+        "x": 0.62,
+        "y": 0.094,
+        "radius": 0.14
+      },
+      {
+        "id": "dome-3",
+        "kind": "dome",
+        "x": 0.778,
+        "y": 0.052,
+        "radius": 0.14
+      }
+    ],
+    "distantWindows": [
+      {
+        "id": "stilt-1a",
+        "x": 0.747,
+        "y": 0.409,
+        "w": 0.005,
+        "h": 0.008
+      },
+      {
+        "id": "stilt-1b",
+        "x": 0.755,
+        "y": 0.409,
+        "w": 0.005,
+        "h": 0.008
+      },
+      {
+        "id": "stilt-2a",
+        "x": 0.8,
+        "y": 0.405,
+        "w": 0.006,
+        "h": 0.011
+      },
+      {
+        "id": "stilt-2b",
+        "x": 0.814,
+        "y": 0.405,
+        "w": 0.006,
+        "h": 0.011
+      },
+      {
+        "id": "stilt-2c",
+        "x": 0.827,
+        "y": 0.405,
+        "w": 0.006,
+        "h": 0.011
+      },
+      {
+        "id": "stilt-3a",
+        "x": 0.906,
+        "y": 0.403,
+        "w": 0.007,
+        "h": 0.012
+      },
+      {
+        "id": "stilt-3b",
+        "x": 0.924,
+        "y": 0.403,
+        "w": 0.007,
+        "h": 0.012
+      },
+      {
+        "id": "stilt-3c",
+        "x": 0.946,
+        "y": 0.404,
+        "w": 0.007,
+        "h": 0.012
+      },
+      {
+        "id": "stilt-3d",
+        "x": 0.961,
+        "y": 0.404,
+        "w": 0.007,
+        "h": 0.012
+      }
+    ],
+    "steamOrigin": {
+      "x": 0.576,
+      "y": 0.822
+    }
+  },
+  "atmosphere": {
+    "timeOfDay": "dusk",
+    "gradeIntensity": 0.9,
+    "weather": "drizzle",
+    "wind": 0.18,
+    "raindrops": 0.55,
+    "lampOn": true,
+    "lampBrightness": 0.85,
+    "lampKelvin": 2650,
+    "secondaryLightsOn": true,
+    "dustMotes": true,
+    "steamEnabled": true
+  }
+}

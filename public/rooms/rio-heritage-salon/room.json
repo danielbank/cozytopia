@@ -1,0 +1,22 @@
+{
+  "name": "Santa Teresa Veranda Salon",
+  "place": "Rio de Janeiro: a heritage salon in Santa Teresa, doors open onto an iron veranda over tiled roofs and Guanabara Bay to Sugarloaf",
+  "timezone": "America/Sao_Paulo",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Sugarloaf from the veranda",
+    "words": [
+      "tropical",
+      "green",
+      "bay",
+      "bossa"
+    ],
+    "colors": [
+      "#3f7a4a",
+      "#b85a3a",
+      "#6f9fb8",
+      "#5a3a24"
+    ],
+    "music": "a gentle bossa, felt piano and vibes, soft brushes (Corcovado, Blue Bossa)"
+  }
+}

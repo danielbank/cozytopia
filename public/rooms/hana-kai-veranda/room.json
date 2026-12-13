@@ -1,0 +1,21 @@
+{
+  "place": "Hana Bay, Maui, Hawaii",
+  "timezone": "Pacific/Honolulu",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Morning on Hana Bay",
+    "words": [
+      "breezy",
+      "green",
+      "salt air",
+      "coffee"
+    ],
+    "colors": [
+      "#7fb3b5",
+      "#4f7a4a",
+      "#d8d2c4",
+      "#8a7a66"
+    ],
+    "music": "bossa nova, flute lead, light drums (Blue Bossa, Summertime)"
+  }
+}

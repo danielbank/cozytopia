@@ -1,0 +1,22 @@
+{
+  "name": "Condesa Balcony Salon",
+  "place": "Mexico City: a 1920s salon in Condesa, iron balcony doors open on a leafy promenade of jacarandas and art deco apartments",
+  "timezone": "America/Mexico_City",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Jacarandas on the promenade",
+    "words": [
+      "leafy",
+      "jacaranda",
+      "warm",
+      "late morning"
+    ],
+    "colors": [
+      "#8f7bc8",
+      "#2f4f9e",
+      "#c46a3e",
+      "#5f8a4a"
+    ],
+    "music": "a lazy, warm groove, electric piano and vibes, light drums (Summertime, Song for My Father)"
+  }
+}

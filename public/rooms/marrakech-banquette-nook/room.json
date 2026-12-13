@@ -1,0 +1,12 @@
+{
+  "name": "Kilim Banquette Nook",
+  "place": "Marrakech: a kilim-cushioned banquette under horseshoe arches, looking over the medina's rooftops to the Koutoubia minaret and the snowy Atlas",
+  "timezone": "Africa/Casablanca",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Mint tea over the medina",
+    "words": ["golden", "warm", "rooftops", "mint tea"],
+    "colors": ["#c8734a", "#b8302f", "#d4a537", "#5a3a24"],
+    "music": "a warm minor bossa, felt piano and flute, hand-light drums (Black Orpheus, Song for My Father)"
+  }
+}

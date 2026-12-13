@@ -1,0 +1,22 @@
+{
+  "name": "Parlor Balcony",
+  "place": "San Francisco: an Edwardian corner parlor with a French balcony looking down the street to the Golden Gate Bridge",
+  "timezone": "America/Los_Angeles",
+  "vantage": "street",
+  "vibe": {
+    "name": "Fog over the Golden Gate",
+    "words": [
+      "foggy",
+      "airy",
+      "afternoon",
+      "reading"
+    ],
+    "colors": [
+      "#c0442f",
+      "#8a9a6b",
+      "#e8e2d4",
+      "#b07a4a"
+    ],
+    "music": "easygoing bossa or light swing, keys and bass (Fly Me to the Moon, Satin Doll)"
+  }
+}

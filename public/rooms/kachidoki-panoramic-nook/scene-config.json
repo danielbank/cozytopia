@@ -1,0 +1,259 @@
+{
+  "id": "panoramic-nook",
+  "name": "Panoramic Bay Nook",
+  "vantageNote": "The Tokyo Towers · West Upper Floor · Kachidoki, Chuo Ward",
+  "imageFileName": "panoramic-nook-base.jpg",
+  "width": 1376,
+  "height": 768,
+  "horizonY": 0.585,
+  "windowPanes": [
+    {
+      "id": "left-pane",
+      "label": "Left Curtain Pane",
+      "polygon": [
+        [
+          0.126,
+          0.111
+        ],
+        [
+          0.268,
+          0.111
+        ],
+        [
+          0.268,
+          0.726
+        ],
+        [
+          0.126,
+          0.726
+        ]
+      ]
+    },
+    {
+      "id": "center-panoramic",
+      "label": "Center Panoramic Pane",
+      "polygon": [
+        [
+          0.285,
+          0.104
+        ],
+        [
+          0.72,
+          0.104
+        ],
+        [
+          0.72,
+          0.742
+        ],
+        [
+          0.285,
+          0.742
+        ]
+      ]
+    },
+    {
+      "id": "right-pane",
+      "label": "Right Console Pane",
+      "polygon": [
+        [
+          0.748,
+          0.112
+        ],
+        [
+          0.876,
+          0.112
+        ],
+        [
+          0.876,
+          0.726
+        ],
+        [
+          0.748,
+          0.726
+        ]
+      ]
+    }
+  ],
+  "lamp": {
+    "shadePolygon": [
+      [
+        0.79,
+        0.529
+      ],
+      [
+        0.834,
+        0.529
+      ],
+      [
+        0.853,
+        0.638
+      ],
+      [
+        0.812,
+        0.648
+      ],
+      [
+        0.771,
+        0.638
+      ]
+    ],
+    "emitter": [
+      0.812,
+      0.588
+    ],
+    "aimAngle": 90,
+    "coneSpread": 44,
+    "coneLength": 0.44,
+    "shadeTranslucency": 0.94,
+    "hasUpwardSpill": true
+  },
+  "steamOrigins": [
+    [
+      0.482,
+      0.905
+    ]
+  ],
+  "buildingClusters": [
+    {
+      "id": "left-tower-a",
+      "bounds": [
+        0.172,
+        0.498,
+        0.033,
+        0.214
+      ],
+      "cols": 3,
+      "rows": 16,
+      "density": 0.48,
+      "seed": 201
+    },
+    {
+      "id": "left-tower-b",
+      "bounds": [
+        0.215,
+        0.494,
+        0.04,
+        0.22
+      ],
+      "cols": 4,
+      "rows": 16,
+      "density": 0.46,
+      "seed": 202
+    },
+    {
+      "id": "mid-skyline",
+      "bounds": [
+        0.485,
+        0.51,
+        0.082,
+        0.068
+      ],
+      "cols": 7,
+      "rows": 5,
+      "density": 0.4,
+      "seed": 203
+    },
+    {
+      "id": "center-fg-left",
+      "bounds": [
+        0.544,
+        0.628,
+        0.062,
+        0.108
+      ],
+      "cols": 6,
+      "rows": 8,
+      "density": 0.52,
+      "seed": 204
+    },
+    {
+      "id": "center-fg-right",
+      "bounds": [
+        0.63,
+        0.62,
+        0.084,
+        0.114
+      ],
+      "cols": 7,
+      "rows": 8,
+      "density": 0.5,
+      "seed": 205
+    },
+    {
+      "id": "right-fg-1",
+      "bounds": [
+        0.75,
+        0.614,
+        0.022,
+        0.104
+      ],
+      "cols": 2,
+      "rows": 8,
+      "density": 0.45,
+      "seed": 206
+    },
+    {
+      "id": "right-fg-2",
+      "bounds": [
+        0.842,
+        0.506,
+        0.03,
+        0.205
+      ],
+      "cols": 3,
+      "rows": 14,
+      "density": 0.44,
+      "seed": 207
+    }
+  ],
+  "landmarks": {
+    "tokyoTower": {
+      "tip": [
+        0.65,
+        0.252
+      ],
+      "upperDeck": [
+        0.65,
+        0.345
+      ],
+      "mainDeck": [
+        0.65,
+        0.495
+      ],
+      "base": [
+        0.65,
+        0.632
+      ]
+    },
+    "rainbowBridge": {
+      "leftPylon": [
+        0.365,
+        0.502
+      ],
+      "rightPylon": [
+        0.452,
+        0.506
+      ],
+      "deckStart": [
+        0.312,
+        0.588
+      ],
+      "deckEnd": [
+        0.474,
+        0.562
+      ],
+      "waterY": 0.618
+    }
+  },
+  "defaultAtmosphere": {
+    "timeOfDay": "neutral",
+    "weather": "neutral",
+    "windDrift": 0.22,
+    "glassDroplets": 0.72,
+    "lampOn": false,
+    "lampBrightness": 0.85,
+    "lampKelvin": 2850,
+    "dustMotes": true,
+    "teaSteam": true
+  }
+}

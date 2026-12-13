@@ -1,0 +1,421 @@
+{
+  "schemaVersion": "1.0",
+  "scene": {
+    "id": "window-bench",
+    "name": "Window Bench",
+    "subtitle": "Andalusian woven window seat · Santa Cruz bell towers & orange trees · Side-shelf Talavera lamp",
+    "baseImage": "base-scene.jpg",
+    "aspectRatio": 1.7916666666666667
+  },
+  "anchors": {
+    "windowPanes": [
+      {
+        "id": "sb-balcony",
+        "label": "Juliet Balcony Doorway",
+        "points": [
+          [
+            0.145,
+            0.078
+          ],
+          [
+            0.305,
+            0.078
+          ],
+          [
+            0.305,
+            0.822
+          ],
+          [
+            0.145,
+            0.822
+          ]
+        ]
+      },
+      {
+        "id": "sb-od-1",
+        "label": "Open Door Top Glass",
+        "points": [
+          [
+            0.323,
+            0.068
+          ],
+          [
+            0.34,
+            0.088
+          ],
+          [
+            0.34,
+            0.228
+          ],
+          [
+            0.323,
+            0.205
+          ]
+        ]
+      },
+      {
+        "id": "sb-od-2",
+        "label": "Open Door Main Glass",
+        "points": [
+          [
+            0.323,
+            0.234
+          ],
+          [
+            0.34,
+            0.253
+          ],
+          [
+            0.34,
+            0.542
+          ],
+          [
+            0.323,
+            0.558
+          ]
+        ]
+      },
+      {
+        "id": "sb-c1-u",
+        "label": "Window Col 1 Top",
+        "points": [
+          [
+            0.394,
+            0.107
+          ],
+          [
+            0.478,
+            0.107
+          ],
+          [
+            0.478,
+            0.24
+          ],
+          [
+            0.394,
+            0.24
+          ]
+        ]
+      },
+      {
+        "id": "sb-c1-l",
+        "label": "Window Col 1 Main",
+        "points": [
+          [
+            0.394,
+            0.256
+          ],
+          [
+            0.478,
+            0.256
+          ],
+          [
+            0.478,
+            0.531
+          ],
+          [
+            0.394,
+            0.531
+          ]
+        ]
+      },
+      {
+        "id": "sb-c2-u",
+        "label": "Window Col 2 Top",
+        "points": [
+          [
+            0.498,
+            0.107
+          ],
+          [
+            0.579,
+            0.107
+          ],
+          [
+            0.579,
+            0.24
+          ],
+          [
+            0.498,
+            0.24
+          ]
+        ]
+      },
+      {
+        "id": "sb-c2-l",
+        "label": "Window Col 2 Main",
+        "points": [
+          [
+            0.498,
+            0.256
+          ],
+          [
+            0.579,
+            0.256
+          ],
+          [
+            0.579,
+            0.531
+          ],
+          [
+            0.498,
+            0.531
+          ]
+        ]
+      },
+      {
+        "id": "sb-c3-u",
+        "label": "Window Col 3 Top",
+        "points": [
+          [
+            0.629,
+            0.107
+          ],
+          [
+            0.695,
+            0.107
+          ],
+          [
+            0.695,
+            0.24
+          ],
+          [
+            0.629,
+            0.24
+          ]
+        ]
+      },
+      {
+        "id": "sb-c3-l",
+        "label": "Window Col 3 Main",
+        "points": [
+          [
+            0.629,
+            0.256
+          ],
+          [
+            0.695,
+            0.256
+          ],
+          [
+            0.695,
+            0.531
+          ],
+          [
+            0.629,
+            0.531
+          ]
+        ]
+      },
+      {
+        "id": "sb-c4-u",
+        "label": "Window Col 4 Top",
+        "points": [
+          [
+            0.718,
+            0.107
+          ],
+          [
+            0.794,
+            0.107
+          ],
+          [
+            0.794,
+            0.24
+          ],
+          [
+            0.718,
+            0.24
+          ]
+        ]
+      },
+      {
+        "id": "sb-c4-l",
+        "label": "Window Col 4 Orange Trees",
+        "points": [
+          [
+            0.718,
+            0.256
+          ],
+          [
+            0.794,
+            0.256
+          ],
+          [
+            0.794,
+            0.531
+          ],
+          [
+            0.718,
+            0.531
+          ]
+        ]
+      }
+    ],
+    "lamp": {
+      "type": "table",
+      "label": "Talavera Shelf Lamp",
+      "emitter": [
+        0.927,
+        0.472
+      ],
+      "shade": [
+        [
+          0.896,
+          0.382
+        ],
+        [
+          0.927,
+          0.379
+        ],
+        [
+          0.958,
+          0.382
+        ],
+        [
+          0.983,
+          0.52
+        ],
+        [
+          0.958,
+          0.532
+        ],
+        [
+          0.927,
+          0.536
+        ],
+        [
+          0.896,
+          0.532
+        ],
+        [
+          0.871,
+          0.52
+        ]
+      ],
+      "coneSpread": 0.28,
+      "upConeStrength": 0.6,
+      "downConeStrength": 0.94,
+      "cutbackRadius": 0.44
+    },
+    "distantLights": [
+      {
+        "id": "sb-b1",
+        "x": 0.27,
+        "y": 0.285,
+        "w": 0.02,
+        "h": 0.042,
+        "kind": "beacon",
+        "seed": 0.15
+      },
+      {
+        "id": "sb-b2",
+        "x": 0.181,
+        "y": 0.258,
+        "w": 0.014,
+        "h": 0.026,
+        "kind": "beacon",
+        "seed": 0.47
+      },
+      {
+        "id": "sb-b3",
+        "x": 0.416,
+        "y": 0.374,
+        "w": 0.012,
+        "h": 0.028,
+        "kind": "beacon",
+        "seed": 0.74
+      },
+      {
+        "id": "sb-w1",
+        "x": 0.273,
+        "y": 0.398,
+        "w": 0.009,
+        "h": 0.018,
+        "kind": "window",
+        "seed": 0.23
+      },
+      {
+        "id": "sb-w2",
+        "x": 0.24,
+        "y": 0.628,
+        "w": 0.01,
+        "h": 0.024,
+        "kind": "window",
+        "seed": 0.61
+      },
+      {
+        "id": "sb-w3",
+        "x": 0.182,
+        "y": 0.692,
+        "w": 0.011,
+        "h": 0.026,
+        "kind": "window",
+        "seed": 0.38
+      },
+      {
+        "id": "sb-w4",
+        "x": 0.254,
+        "y": 0.718,
+        "w": 0.009,
+        "h": 0.02,
+        "kind": "window",
+        "seed": 0.85
+      },
+      {
+        "id": "sb-w5",
+        "x": 0.412,
+        "y": 0.465,
+        "w": 0.008,
+        "h": 0.016,
+        "kind": "window",
+        "seed": 0.19
+      },
+      {
+        "id": "sb-w6",
+        "x": 0.534,
+        "y": 0.422,
+        "w": 0.008,
+        "h": 0.015,
+        "kind": "window",
+        "seed": 0.54
+      },
+      {
+        "id": "sb-w7",
+        "x": 0.653,
+        "y": 0.428,
+        "w": 0.009,
+        "h": 0.018,
+        "kind": "window",
+        "seed": 0.78
+      },
+      {
+        "id": "sb-w8",
+        "x": 0.744,
+        "y": 0.365,
+        "w": 0.009,
+        "h": 0.016,
+        "kind": "window",
+        "seed": 0.92
+      }
+    ],
+    "steam": {
+      "origin": [
+        0.461,
+        0.77
+      ],
+      "scale": 0.9
+    }
+  },
+  "initialState": {
+    "timeOfDay": "neutral",
+    "weather": "neutral",
+    "windDrift": 0.16,
+    "glassDrops": 0.68,
+    "lampOn": true,
+    "lampBrightness": 0.86,
+    "lampKelvin": 2650,
+    "dustMotes": true,
+    "steamIntensity": 0.72
+  }
+}

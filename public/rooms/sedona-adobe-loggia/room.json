@@ -1,0 +1,22 @@
+{
+  "name": "Canyon Adobe Loggia",
+  "place": "Sedona, Arizona: a covered adobe loggia, stucco arches and a glass rail over juniper and the red rock spires of Oak Creek Canyon",
+  "timezone": "America/Phoenix",
+  "vantage": "ground",
+  "vibe": {
+    "name": "Red rock morning",
+    "words": [
+      "desert",
+      "red rock",
+      "juniper",
+      "still"
+    ],
+    "colors": [
+      "#c0583a",
+      "#7a8c5c",
+      "#e6d2b4",
+      "#8a8fa8"
+    ],
+    "music": "a slow, open ballad, harp over felt piano, soft brushes (Summertime, Stella by Starlight)"
+  }
+}

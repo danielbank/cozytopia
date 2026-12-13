@@ -1,0 +1,12 @@
+{
+  "name": "Peranakan Day-Bench",
+  "place": "Penang: a carved Peranakan day-bench in George Town, casements open onto pastel shophouses, tiled roofs and the green slopes of Penang Hill",
+  "timezone": "Asia/Kuala_Lumpur",
+  "vantage": "street",
+  "vibe": {
+    "name": "Kopi and kuih by the shophouses",
+    "words": ["tropical", "pastel", "rain", "slow afternoon"],
+    "colors": ["#6fa39a", "#e9c9a0", "#b9573a", "#5a3a26"],
+    "music": "a breezy bossa, electric piano and flute, soft shakers (The Girl from Ipanema, Blue Bossa)"
+  }
+}
