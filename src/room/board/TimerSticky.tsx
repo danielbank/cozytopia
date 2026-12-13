@@ -1,0 +1,248 @@
+"use client";
+
+/**
+ * The face of a Timer sticky: its label, the clock, and the controls.
+ *
+ * Stopped: pick a length (5/15/25/50, or −/+ one minute), then Start.
+ * Running: Pause or Reset. Paused: Resume or Reset. About two minutes before
+ * the end, a quiet heads-up: one soft note and "Almost time". Finished: a soft
+ * chime, the sticky glows until it's touched, and it offers Break or Keep
+ * going, never an order. Keep going counts up past the end until Done.
+ *
+ * Only start, pause, the heads-up and finish are announced; the ticking clock isn't.
+ */
+
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { PAPER } from "../paper";
+import { playChime, playNudge } from "../chime";
+import type { BoardSticky } from "./model";
+import { boardStore } from "./store";
+import {
+  TIMER_MAX,
+  TIMER_MIN,
+  TIMER_PRESETS,
+  HEADS_UP_MS,
+  finishTimer,
+  formatClock,
+  inHeadsUp,
+  keepGoing,
+  makeTimer,
+  overMs,
+  pauseTimer,
+  remainingMs,
+  resetTimer,
+  setTimerMinutes,
+  startTimer,
+  timerPhase,
+  type TimerPhase,
+  type TimerState,
+} from "./timer";
+
+/** A timer that ended longer ago than this (page closed) finishes quietly. */
+const CHIME_GRACE_MS = 15_000;
+
+const Icon = ({ d }: { d: string }) => (
+  <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} />
+  </svg>
+);
+const PLAY = "M5 3.5v9l7-4.5z";
+const PAUSE = "M5.5 3.5v9M10.5 3.5v9";
+const RESET = "M3 8a5 5 0 1 0 1.5-3.6M3 3v2.5h2.5";
+const MINUS = "M3.5 8h9";
+const PLUS = "M3.5 8h9M8 3.5v9";
+const CHECK = "m3 8.5 3.2 3L13 4.5";
+const CUP = "M3.5 6.5h7v3a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3zM10.5 7.5h1a1.5 1.5 0 0 1 0 3h-1M6 2.5v2M8.5 2.5v2";
+const ON = "M3 8h9M9 4.5 12.5 8 9 11.5";
+
+const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
+/** The wall clock, read in event handlers and timers (never during render). */
+const clockNow = () => Date.now();
+
+function TmButton(props: { onClick: () => void; label: string; children: React.ReactNode; primary?: boolean; pressed?: boolean; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label={props.label}
+      aria-pressed={props.pressed}
+      disabled={props.disabled}
+      // Buttons don't start a drag or open the editor.
+      onPointerDown={stop}
+      onDoubleClick={stop}
+      onClick={props.onClick}
+      className={`tm-btn${props.primary ? " tm-primary" : ""}`}
+    >
+      {props.children}
+    </button>
+  );
+}
+
+/** How the clock reads to a screen reader after the time, per phase. */
+const CLOCK_SUFFIX: Record<TimerPhase, string> = { stopped: "", running: "left", paused: "left, paused", done: ", time's up", over: "past the end" };
+
+/**
+ * The buttons for where the timer is: pick a length and Start, Pause or Resume
+ * and Reset, Break or Keep going once it's finished, or Done after keeping going.
+ */
+function TimerControls({ t, phase, set }: { t: TimerState; phase: TimerPhase; set: (next: TimerState, say?: string) => void }) {
+  if (phase === "done") {
+    // Two equal choices: neither is the one you're meant to pick.
+    return (
+      <div className="tm-row" role="group" aria-label="Time's up. Break, or keep going?">
+        <TmButton onClick={() => set(resetTimer(t), "Timer reset for later.")} label="Break: reset the timer">
+          <Icon d={CUP} /> Break
+        </TmButton>
+        <TmButton onClick={() => set(keepGoing(t, clockNow()), "Keeping going. The clock counts up.")} label="Keep going past the end">
+          <Icon d={ON} /> Keep going
+        </TmButton>
+      </div>
+    );
+  }
+  if (phase === "over") {
+    return (
+      <div className="tm-row">
+        <TmButton onClick={() => set(resetTimer(t), "Timer reset.")} label="Done: stop and reset the timer" primary>
+          <Icon d={CHECK} /> Done
+        </TmButton>
+      </div>
+    );
+  }
+  if (phase === "running" || phase === "paused") {
+    return (
+      <div className="tm-row">
+        {phase === "running" ? (
+          <TmButton onClick={() => set(pauseTimer(t, clockNow()), "Timer paused.")} label="Pause" primary>
+            <Icon d={PAUSE} /> Pause
+          </TmButton>
+        ) : (
+          <TmButton onClick={() => set(startTimer(t, clockNow()), "Timer resumed.")} label="Resume" primary>
+            <Icon d={PLAY} /> Resume
+          </TmButton>
+        )}
+        <TmButton onClick={() => set(resetTimer(t), "Timer reset.")} label="Reset">
+          <Icon d={RESET} /> Reset
+        </TmButton>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="tm-row" role="group" aria-label="Length">
+        {TIMER_PRESETS.map((m) => (
+          <TmButton key={m} onClick={() => set(setTimerMinutes(t, m))} label={`${m} minutes`} pressed={t.minutes === m}>
+            {m}
+          </TmButton>
+        ))}
+      </div>
+      <div className="tm-row">
+        <TmButton onClick={() => set(setTimerMinutes(t, t.minutes - 1))} label="One minute less" disabled={t.minutes <= TIMER_MIN}>
+          <Icon d={MINUS} />
+        </TmButton>
+        <TmButton onClick={() => set(setTimerMinutes(t, t.minutes + 1))} label="One minute more" disabled={t.minutes >= TIMER_MAX}>
+          <Icon d={PLUS} />
+        </TmButton>
+        <TmButton onClick={() => set(startTimer(t, clockNow()), `Timer started: ${t.minutes} minutes.`)} label={`Start ${t.minutes} minute timer`} primary>
+          <Icon d={PLAY} /> Start
+        </TmButton>
+      </div>
+    </>
+  );
+}
+
+export function TimerFace({ s }: { s: BoardSticky }) {
+  const t: TimerState = s.timer ?? makeTimer();
+  const [now, setNow] = useState(clockNow);
+  const [said, setSaid] = useState("");
+  const phase = timerPhase(t, now);
+  const paper = PAPER[s.color] ?? PAPER.sky;
+  const label = s.text.trim() || "Timer";
+
+  // Tick while running, and while counting up past the end.
+  useEffect(() => {
+    if (phase !== "running" && phase !== "over") return;
+    const iv = setInterval(() => setNow(clockNow()), 250);
+    return () => clearInterval(iv);
+  }, [phase]);
+
+  // Ran out (now, or while the page was closed): mark it finished, chime once.
+  const chimed = useRef(false);
+  useEffect(() => {
+    if (t.endsAt === null || t.done || now < t.endsAt) return;
+    const late = now - t.endsAt;
+    // Not a user change: keep a recorded scene's timer temporary.
+    boardStore.setState((b) => ({ stickies: b.stickies.map((x) => (x.id === s.id ? { ...x, timer: finishTimer(t) } : x)) }));
+    if (late < CHIME_GRACE_MS && !chimed.current) {
+      chimed.current = true;
+      void playChime();
+    }
+  }, [now, t, s.id]);
+
+  // The heads-up: one soft note as it crosses into the last two minutes (not
+  // when the page reopens well inside them, or on Resume there).
+  const headsUp = inHeadsUp(t, now);
+  const nudged = useRef(false);
+  useEffect(() => {
+    if (!headsUp || nudged.current) return;
+    nudged.current = true;
+    if (remainingMs(t, now) > HEADS_UP_MS - CHIME_GRACE_MS) void playNudge();
+  }, [headsUp, now, t]);
+
+  const set = (next: TimerState, say?: string) => {
+    setNow(clockNow());
+    chimed.current = false;
+    nudged.current = false;
+    boardStore.getState().setTimer(s.id, next);
+    if (say) setSaid(say);
+  };
+  const style = { "--ink": paper.ink, "--paper": paper.bg } as CSSProperties;
+  const clock = phase === "done" ? "00:00" : phase === "over" ? `+${formatClock(overMs(t, now))}` : formatClock(remainingMs(t, now));
+  const note = headsUp ? "Almost time" : phase === "over" ? "Past the end" : "";
+  const live = phase === "done" ? `Time's up: ${label}. Break, or keep going?` : headsUp ? "About 2 minutes left." : said;
+
+  return (
+    <div className="tm-face" style={style}>
+      <div className="tm-top">
+        <div className="tm-label" title={label}>
+          {label}
+        </div>
+        {note ? <span className="tm-note">{note}</span> : null}
+      </div>
+      <div className="tm-clock" role="timer" aria-label={`${label}: ${clock} ${CLOCK_SUFFIX[phase]}`}>
+        {phase === "done" ? "Time's up" : clock}
+      </div>
+
+      <TimerControls t={t} phase={phase} set={set} />
+      <p className="sr-only" aria-live="polite">
+        {live}
+      </p>
+    </div>
+  );
+}
+
+export const TIMER_CSS = `
+.tm-face { position: relative; display: flex; flex-direction: column; gap: 6px; height: 100%; color: var(--ink); }
+.tm-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.tm-label { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm-note { flex: none; font-size: 11px; font-style: italic; line-height: 1.2; opacity: .75; }
+.tm-clock { font-family: ui-serif, Georgia, serif; font-size: 34px; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.tm-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.tm-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-width: 32px; min-height: 30px; padding: 0 9px; border-radius: 999px;
+  border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
+  font: 600 12px/1 ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.tm-btn:hover:enabled { background: rgba(0,0,0,.06); }
+.tm-btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.tm-btn.tm-primary { background: var(--ink); color: var(--paper); padding: 0 12px; }
+.tm-btn.tm-primary:hover:enabled { filter: brightness(1.15); }
+.tm-btn:disabled { opacity: .45; cursor: default; }
+.tm-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* A finished timer's paper glows until it's touched (set on the paper by the Board). */
+.sticky-paper.timer-done {
+  box-shadow: 0 0 0 3px rgba(240,160,40,.95), 0 6px 26px 8px rgba(240,160,40,.55);
+  animation: tm-pulse 1.6s ease-in-out infinite;
+}
+@keyframes tm-pulse { 50% { box-shadow: 0 0 0 3px rgba(240,160,40,.65), 0 6px 16px 4px rgba(240,160,40,.3); } }
+@media (prefers-reduced-motion: reduce) { .sticky-paper.timer-done { animation: none; } }
+`;

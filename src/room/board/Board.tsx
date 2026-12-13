@@ -1,0 +1,821 @@
+"use client";
+
+/**
+ * The Board: free-placement stickies over the Room.
+ *
+ * - Drag anywhere; the touched sticky comes to the front.
+ * - Hover for handles: × delete (5 s Undo), ↻ rotate, and a resize grip.
+ * - ⌥ + scroll also rotates. Rotation snaps at 0/90/180/270° (±4°) with an
+ *   angle readout and a guide line.
+ * - Double-click to edit the markdown in place; task-list checkboxes tick.
+ * - Saved to localStorage (debounced), synced across tabs.
+ *
+ * Nothing animates here: arrival animation is reserved for model writing.
+ */
+
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
+import { createPortal } from "react-dom";
+import ReactMarkdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { useStore } from "zustand";
+import { STICKY_CSS } from "../Sticky";
+import { PAPER, PAPER_COLORS, paperStyle } from "../paper";
+import { LEVEL_SAY, RESET_ROUGH, roughDayLead, soonOf, MAX_CHARS, MAX_SIZE, MAX_STICKIES, snapAngle, stickyLabel, tickedCount, type BoardSticky, type PlanLevel } from "./model";
+import { usePlanAgainHandler } from "./planAgain";
+import { RequestSlip, SLIP_CSS } from "./RequestSlip";
+import { countdownSummary, makeCountdown } from "./countdown";
+import { COUNTDOWN_CSS, CountdownEditor, CountdownFace, useLocalDate } from "./CountdownSticky";
+import { TIMER_CSS, TimerFace } from "./TimerSticky";
+import { resetTimer } from "./timer";
+import { boardStore, useBoard } from "./store";
+import { setRoughDay, useRoughDay } from "./roughDay";
+import { startBoardSync } from "./sync";
+import { bringBack, putAway, putAwayStore } from "./putAway";
+
+const UNDO_MS = 5000;
+const NOTICE_MS = 3000;
+
+// --- Markdown with live checkboxes ----------------------------------------
+
+export function BoardMarkdown({ text, onToggle }: { text: string; onToggle: (line: number) => void }) {
+  const toggle = useRef(onToggle);
+  useEffect(() => {
+    toggle.current = onToggle;
+  });
+  // Stable per text: new component types each render would remount the
+  // checkboxes mid-click.
+  const components = useMemo<Components>(() => {
+    const lines = text.split("\n");
+    return {
+      li({ node, className, children }) {
+        if (!className?.includes("task-list-item")) return <li>{children}</li>;
+        const line = (node?.position?.start.line ?? 1) - 1;
+        const done = /\[[xX]\]/.test(lines[line] ?? "");
+        return (
+          <li className="board-task">
+            <input
+              type="checkbox"
+              checked={done}
+              onChange={() => toggle.current(line)}
+              onPointerDown={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
+              aria-label={done ? "Mark not done" : "Mark done"}
+            />
+            <span className={done ? "line-through opacity-60" : ""}>{children}</span>
+          </li>
+        );
+      },
+      // GFM's own (disabled) checkbox is replaced by ours above.
+      input({ type, ...rest }) {
+        return type === "checkbox" ? null : <input type={type} {...rest} />;
+      },
+      a({ children, href }) {
+        return (
+          <a href={href} target="_blank" rel="noopener noreferrer" className="underline" onPointerDown={(e) => e.stopPropagation()}>
+            {children}
+          </a>
+        );
+      },
+    };
+  }, [text]);
+  return (
+    <div className="sticky-md text-[13px] leading-snug">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={components}
+      >
+        {text}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+// --- One sticky ------------------------------------------------------------
+
+type Gesture =
+  | { kind: "drag"; id: string; dx: number; dy: number }
+  | { kind: "resize"; id: string; px: number; py: number; w0: number; h0: number; angle: number }
+  | { kind: "rotate"; id: string; cx: number; cy: number; a0: number; r0: number };
+
+/** What a screen reader hears for a sticky: its kind and the start of its text. */
+function stickyAria(s: BoardSticky, day: string): string {
+  if (s.kind === "timer") return `Timer: ${s.text.trim() || "untitled"}, ${s.timer?.minutes ?? 25} minutes`;
+  if (s.kind === "countdown") return countdownSummary(s.countdown ?? makeCountdown(), s.text, day);
+  const first = s.text.split("\n").find((l) => l.trim()) ?? "";
+  return `${stickyLabel(s)}: ${first.replace(/[#*_`>\[\]-]/g, "").trim().slice(0, 60) || "empty"}`;
+}
+
+/** The angle while rotating, with a guide line when it snaps to a right angle. */
+function RotateReadout({ snapped, rotation }: { snapped: boolean; rotation: number }) {
+  return (
+    <>
+      {snapped ? <div className="pointer-events-none absolute left-1/2 top-1/2 h-px w-[220%] -translate-x-1/2 bg-amber-300/90" /> : null}
+      <div
+        className={`pointer-events-none absolute -top-9 left-1/2 z-20 -translate-x-1/2 rounded-full px-2 py-0.5 font-mono text-[11px] ${snapped ? "bg-amber-300 text-stone-900" : "bg-black/75 text-white"}`}
+        style={{ transform: `translateX(-50%) rotate(${-rotation}deg)` }}
+      >
+        {Math.round(rotation)}°
+      </div>
+    </>
+  );
+}
+
+/** Stop a press inside a sticky's controls from dragging or editing the sticky. */
+const keepInside = {
+  onPointerDown: (e: ReactPointerEvent) => e.stopPropagation(),
+  onDoubleClick: (e: { stopPropagation: () => void }) => e.stopPropagation(),
+};
+
+/**
+ * A System sticky's footer: the why line (tuck it away, or double-click to
+ * reword it) and, on Today, tomorrow's first step and the Rough day? switch.
+ */
+function PlanFooter({ s, rough }: { s: BoardSticky; rough: boolean }) {
+  const plan = s.plan!;
+  const [editing, setEditing] = useState(false);
+  const st = boardStore.getState();
+  return (
+    <div className="plan-foot" {...keepInside}>
+      {plan.part === "today" && plan.tomorrow ? <p className="plan-tomorrow">Tomorrow, first: {plan.tomorrow}</p> : null}
+      {plan.part === "today" ? (
+        <button type="button" className="board-fresh plan-rough" aria-pressed={rough} onClick={() => setRoughDay(!rough)}>
+          {rough ? "Rough day: on until midnight" : "Rough day?"}
+        </button>
+      ) : null}
+      {plan.part === "reset" ? <PutAwayLine /> : null}
+      {plan.part === "reset" && plan.level ? <PlanLevelLine level={plan.level} /> : null}
+      {plan.why ? (
+        plan.tucked ? (
+          <button type="button" className="plan-why-tab" onClick={() => st.setPlan(s.id, { tucked: false })} aria-label={`Show why: ${plan.why}`}>
+            why?
+          </button>
+        ) : editing ? (
+          <input
+            autoFocus
+            defaultValue={plan.why}
+            maxLength={200}
+            aria-label="Why this sticky helps"
+            className="plan-why-edit"
+            onBlur={(e) => {
+              if (e.currentTarget.value.trim()) st.setPlan(s.id, { why: e.currentTarget.value.trim() });
+              setEditing(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+            }}
+          />
+        ) : (
+          <p className="plan-why" onDoubleClick={() => setEditing(true)} title="Double-click to reword">
+            {/* First, so it sits beside the words however short the last line wraps, and where "why?" comes back. */}
+            <button type="button" onClick={() => st.setPlan(s.id, { tucked: true })} aria-label="Tuck the why line away">
+              ×
+            </button>
+            <span>{plan.why}</span>
+          </p>
+        )
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The Weekly reset's put-away line: the notes a plan took off the wall, and
+ * one tap to bring them all back (with an Undo). Gone when the pile is empty.
+ */
+function PutAwayLine() {
+  const notes = useStore(putAwayStore, (p) => p.notes);
+  if (!notes.length) return null;
+  const n = notes.length;
+  const back = () => {
+    const ids = notes.map((s) => s.id);
+    const came = bringBack();
+    if (!came) return boardStore.getState().notify(`The board is full (${MAX_STICKIES} stickies). Delete one to bring notes back.`);
+    boardStore.getState().notify(came === 1 ? "1 note is back on the wall." : `${came} notes are back on the wall.`, () => {
+      const st = boardStore.getState();
+      const returned = st.stickies.filter((s) => ids.includes(s.id));
+      putAway(returned);
+      boardStore.setState({ stickies: st.stickies.filter((s) => !ids.includes(s.id)) });
+    });
+  };
+  return (
+    <p className="plan-level">
+      Put away: {n === 1 ? "1 note" : `${n} notes`}
+      {" · "}
+      <button type="button" onClick={back}>
+        {n === 1 ? "Bring it back" : "Bring them back"}
+      </button>
+    </p>
+  );
+}
+
+/**
+ * The Weekly reset's foot line: the level the plan was built at, in the
+ * student's own words, and Plan again (asked on the sticky first; no dialog).
+ */
+function PlanLevelLine({ level }: { level: PlanLevel }) {
+  const [asking, setAsking] = useState(false);
+  const planAgain = usePlanAgainHandler();
+  if (asking && planAgain) {
+    return (
+      <p className="plan-level" role="group" aria-label="Plan again?">
+        Plan again? Your stickies come along.{" "}
+        <button
+          type="button"
+          onClick={() => {
+            setAsking(false);
+            planAgain();
+          }}
+        >
+          Yes
+        </button>
+        {" · "}
+        <button type="button" autoFocus onClick={() => setAsking(false)}>
+          Not now
+        </button>
+      </p>
+    );
+  }
+  return (
+    <p className="plan-level">
+      {/* Quoted as on the Planning pad, where the student chose it. */}
+      Your plan: &ldquo;{LEVEL_SAY[level]}&rdquo;
+      {planAgain ? (
+        <>
+          {" · "}
+          <button type="button" onClick={() => setAsking(true)}>
+            Plan again
+          </button>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+/** A sticky as it reads: a timer's face, its markdown, or a hint to write. */
+function StickyBody({ s }: { s: BoardSticky }) {
+  if (s.kind === "timer") return <TimerFace s={s} />;
+  if (s.kind === "countdown") return <CountdownFace s={s} />;
+  if (!s.text.trim() && !s.plan) return <p className="text-[12px] italic opacity-80">Double-click to write</p>;
+  return <NoteBody s={s} />;
+}
+
+/**
+ * On a rough day, a sticky with a Rough day line leads with it. Today and a
+ * Routine fold their list away behind it (a list in sight is still a list of
+ * demands); the Focus block's note keeps its task in sight, quieter.
+ * Once a week has no line of its own: on a rough day it just waits.
+ */
+function roughDayLine(s: BoardSticky, rough: boolean): { lowDay: string | null; folds: boolean } {
+  if (!rough) return { lowDay: null, folds: false };
+  const part = s.plan?.part;
+  const lowDay = s.plan?.lowDay || (part === "reset" ? RESET_ROUGH : null);
+  return { lowDay, folds: !!lowDay && (part === "today" || part === "routine" || part === "reset") };
+}
+
+/** The Rough day line at the top of a sticky: a word of comfort, or the one task to do, tickable. */
+function RoughDayLead({ s, lead, onToggle }: { s: BoardSticky; lead: ReturnType<typeof roughDayLead>; onToggle: (line: number) => void }) {
+  if (!("task" in lead)) return <p className="plan-lowday">Rough day: {lead.say}</p>;
+  // Something the student named that's due soon stays in sight, folded list or not.
+  const soon = s.plan?.part === "today" ? soonOf(s.text) : null;
+  return (
+    <div className="plan-lowday">
+      <p>Rough day: just this one</p>
+      <BoardMarkdown text={lead.task.text} onToggle={() => onToggle(lead.task.line)} />
+      {soon ? <p className="plan-soon">Coming up: {soon}</p> : null}
+    </div>
+  );
+}
+
+/** A written sticky: its markdown (behind its Rough day line on a rough day), Start fresh, and its plan footer. */
+function NoteBody({ s }: { s: BoardSticky }) {
+  const day = useLocalDate();
+  const rough = useRoughDay(day);
+  // Unfolded for one day only: the next rough day folds again.
+  const [unfoldedOn, setUnfoldedOn] = useState("");
+  const { lowDay, folds } = roughDayLine(s, rough);
+  const folded = folds && unfoldedOn !== day;
+  // A generic line ("Only the first Must") shows that first task itself, tickable.
+  const lead = lowDay ? roughDayLead(s.text, lowDay) : null;
+  const toggle = (line: number) => boardStore.getState().toggleTask(s.id, line);
+  return (
+    <>
+      {lead ? <RoughDayLead s={s} lead={lead} onToggle={toggle} /> : null}
+      {folded ? (
+        <button type="button" className="board-fresh" {...keepInside} onClick={() => setUnfoldedOn(day)}>
+          {s.plan?.part === "routine" ? "Show the full routine" : "Show the full list"}
+        </button>
+      ) : (
+        <div className={lowDay && !folds ? "opacity-75" : undefined}>
+          <BoardMarkdown text={s.text} onToggle={toggle} />
+        </div>
+      )}
+      <StartFresh s={s} day={day} />
+      {s.plan ? <PlanFooter s={s} rough={rough} /> : null}
+    </>
+  );
+}
+
+/** Start fresh: how a Routine or Reset checklist repeats. Only once something is ticked, or today's tomorrow line is due. */
+function StartFresh({ s, day }: { s: BoardSticky; day: string }) {
+  const ticked = tickedCount(s.text);
+  // Today's tomorrow line moves up with Start fresh, once the day it was written has passed.
+  const plan = s.plan;
+  const freshTomorrow = plan?.part === "today" && !!plan.tomorrow && !!plan.day && !!day && plan.day < day;
+  if (!ticked && !freshTomorrow) return null;
+  return (
+    <button
+      type="button"
+      className="board-fresh"
+      onPointerDown={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onClick={() => boardStore.getState().startFresh(s.id)}
+      aria-label={`Start fresh: untick ${ticked === 1 ? "the ticked item" : `all ${ticked} ticked items`}`}
+    >
+      <HandleIcon d={HANDLE_ICONS.rotate} /> Start fresh
+    </button>
+  );
+}
+
+/** While editing: the paper colours, and how much room the text has left. */
+function PaperPicker({ s }: { s: BoardSticky }) {
+  const st = boardStore.getState();
+  return (
+    <div className="mt-1 flex items-center gap-0.5" role="group" aria-label="Paper colour">
+      {PAPER_COLORS.map((c) => (
+        <button
+          key={c}
+          type="button"
+          aria-label={`${c} paper`}
+          aria-pressed={s.color === c}
+          // pointerdown + preventDefault keeps the text field focused; click is for the keyboard.
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            st.update(s.id, { color: c });
+          }}
+          onClick={() => st.update(s.id, { color: c })}
+          className="paper-swatch flex h-6 w-6 items-center justify-center rounded-full"
+        >
+          <span
+            className={`block h-4 w-4 rounded-full ring-1 ${s.color === c ? "ring-2 ring-black/50" : "ring-black/15"}`}
+            style={{ background: PAPER[c].bg }}
+          />
+        </button>
+      ))}
+      {s.kind === "countdown" ? null : (
+        <span className={`ml-auto font-mono text-[10px] ${s.text.length >= MAX_CHARS ? "font-bold" : "opacity-50"}`}>
+          {s.text.length}/{MAX_CHARS}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The hover handles: × delete (not on the vibe sticky), ✎ edit, ↻ rotate, and the resize grip. */
+/** The handles' icons: one stroke, one weight. */
+const HANDLE_ICONS = {
+  remove: "M4.5 4.5l7 7M11.5 4.5l-7 7",
+  edit: "M10.5 3.5l2 2-7 7H3.5v-2zM9 5l2 2",
+  done: "m3.5 8.5 3 3 6-7",
+  rotate: "M12.5 8a4.5 4.5 0 1 1-1.4-3.3M12.5 2.5v3h-3",
+} as const;
+const HandleIcon = ({ d }: { d: string }) => (
+  <svg aria-hidden width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} />
+  </svg>
+);
+/** Shown on hover or focus; always shown where there's no hover (touch). */
+const HANDLE = "sticky-handle absolute z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white text-stone-700 opacity-0 shadow ring-1 ring-black/10 transition-opacity focus:opacity-100 group-hover:opacity-100";
+
+/** The hover handles: × delete (not on the vibe sticky), ✎ edit (✓ done while editing), ↻ rotate, and the resize grip. */
+function StickyHandles({
+  s,
+  editing,
+  nudge,
+  onRotate,
+  onGesture,
+}: {
+  s: BoardSticky;
+  editing: boolean;
+  nudge: (patch: Partial<BoardSticky>) => void;
+  onRotate: (e: ReactPointerEvent) => void;
+  onGesture: (g: Gesture, e: ReactPointerEvent) => void;
+}) {
+  const st = boardStore.getState();
+  const noun = s.kind === "timer" ? "timer" : s.kind === "countdown" ? "countdown" : "sticky";
+  const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
+  return (
+    <>
+      {s.kind !== "vibe" ? (
+        <button
+          aria-label={`Delete ${noun}`}
+          title="Delete"
+          onPointerDown={stop}
+          onClick={() => st.remove(s.id)}
+          className={`${HANDLE} -left-3 -top-3 hover:bg-rose-100 hover:text-rose-700`}
+        >
+          <HandleIcon d={HANDLE_ICONS.remove} />
+        </button>
+      ) : null}
+      {editing ? (
+        <button
+          aria-label="Done editing"
+          title="Done (or Escape)"
+          onPointerDown={stop}
+          onClick={(e) => {
+            const el = e.currentTarget.closest<HTMLElement>(".board-sticky");
+            st.setEditing(null);
+            el?.focus();
+          }}
+          className={`${HANDLE} -top-3 right-5 opacity-100`}
+        >
+          <HandleIcon d={HANDLE_ICONS.done} />
+        </button>
+      ) : (
+        <button
+          aria-label={s.kind === "timer" ? "Edit timer label" : s.kind === "countdown" ? "Edit countdown dates" : "Edit sticky"}
+          title={s.kind === "timer" ? "Edit the label (or double-click)" : s.kind === "countdown" ? "Edit the dates (or double-click)" : "Edit (or double-click)"}
+          onPointerDown={stop}
+          onClick={() => st.setEditing(s.id)}
+          className={`${HANDLE} -top-3 right-5`}
+        >
+          <HandleIcon d={HANDLE_ICONS.edit} />
+        </button>
+      )}
+      <button
+        aria-label={`Rotate ${noun}, ${Math.round(s.rotation)} degrees`}
+        title="Drag to rotate (or ⌥ + scroll; arrow keys when focused)"
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          onRotate(e);
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          e.stopPropagation();
+          nudge({ rotation: snapAngle(s.rotation + (e.key === "ArrowRight" ? 5 : -5)).angle });
+        }}
+        className={`${HANDLE} -right-3 -top-3 cursor-grab`}
+      >
+        <HandleIcon d={HANDLE_ICONS.rotate} />
+      </button>
+      <button
+        aria-label={`Resize ${noun}, ${Math.round(s.w)} by ${Math.round(s.h)} pixels`}
+        title="Drag to resize (arrow keys when focused)"
+        onKeyDown={(e) => {
+          if (!e.key.startsWith("Arrow")) return;
+          e.preventDefault();
+          e.stopPropagation();
+          nudge({ w: s.w + (e.key === "ArrowRight" ? 20 : e.key === "ArrowLeft" ? -20 : 0), h: s.h + (e.key === "ArrowDown" ? 20 : e.key === "ArrowUp" ? -20 : 0) });
+        }}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          onGesture({ kind: "resize", id: s.id, px: e.clientX, py: e.clientY, w0: s.w, h0: s.h, angle: s.rotation }, e);
+        }}
+        className="sticky-handle absolute -bottom-1 -right-1 z-10 h-5 w-5 cursor-nwse-resize opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
+        style={{ background: "linear-gradient(135deg, transparent 50%, rgba(0,0,0,.28) 50%, rgba(0,0,0,.28) 58%, transparent 58%, transparent 70%, rgba(0,0,0,.28) 70%, rgba(0,0,0,.28) 78%, transparent 78%)" }}
+      />
+    </>
+  );
+}
+
+
+/** Edit mode: a countdown's dates, or the markdown (a timer's label), plus the paper colours. */
+function StickyEditor({ s, onDone }: { s: BoardSticky; onDone: () => void }) {
+  const st = boardStore.getState();
+  const timer = s.kind === "timer";
+  const paper = PAPER[s.color] ?? PAPER.butter;
+  const area = useRef<HTMLTextAreaElement>(null);
+  // Opening the editor (a double-click, ✎ or Enter) puts you in the text.
+  useEffect(() => area.current?.focus(), []);
+  if (s.kind === "countdown") {
+    return (
+      <CountdownEditor s={s} onDone={onDone}>
+        <PaperPicker s={s} />
+      </CountdownEditor>
+    );
+  }
+  return (
+    <>
+      <textarea
+        ref={area}
+        value={s.text}
+        maxLength={MAX_CHARS}
+        onChange={(e) => st.update(s.id, { text: e.target.value })}
+        onBlur={onDone}
+        aria-label={timer ? "Timer label" : "Sticky text (markdown)"}
+        // The caret starts at the end (a checklist's first item is ready to type).
+        onFocus={(e) => {
+          const end = e.currentTarget.value.length;
+          e.currentTarget.setSelectionRange(end, end);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" || (timer && e.key === "Enter")) {
+            e.preventDefault();
+            // Back to the sticky itself, so the keyboard keeps its place (the blur finishes editing).
+            const el = e.currentTarget.closest<HTMLElement>(".board-sticky");
+            if (el) el.focus();
+            else e.currentTarget.blur();
+          }
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+        placeholder={timer ? "A label, e.g. Focus block" : "Write in markdown…\n## A heading\n- [ ] a checkbox"}
+        className="min-h-0 w-full flex-1 resize-none bg-transparent font-mono text-[12px] leading-snug outline-none placeholder:opacity-40"
+        style={{ color: paper.ink }}
+      />
+      <PaperPicker s={s} />
+    </>
+  );
+}
+
+function StickyView({
+  s,
+  editing,
+  lifted,
+  fit,
+  readout,
+  onGesture,
+  onWheel,
+}: {
+  s: BoardSticky;
+  editing: boolean;
+  lifted: boolean;
+  /** Grow to fit the text before the next paint (a delivery just landed). */
+  fit: boolean;
+  readout: { snapped: boolean } | null;
+  onGesture: (g: Gesture, e: ReactPointerEvent) => void;
+  onWheel: (e: ReactWheelEvent) => void;
+}) {
+  const st = boardStore.getState();
+  const ref = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  // Readability wins over keeping the size: grow taller (then wider) until
+  // the delivered text fits. Not a user change, so it doesn't make a
+  // temporary sticky permanent.
+  useLayoutEffect(() => {
+    if (!fit) return;
+    const el = contentRef.current;
+    if (el && !editing) {
+      const extra = el.scrollHeight - el.clientHeight;
+      if (extra > 1) {
+        const want = s.h + extra + 4;
+        const h = Math.min(MAX_SIZE, want);
+        const w = want > MAX_SIZE ? Math.min(MAX_SIZE, Math.round((s.w * want) / MAX_SIZE)) : s.w;
+        // Grown past the bottom of the Board? Move up so it stays on screen.
+        const boardH = ref.current?.offsetParent?.clientHeight ?? 0;
+        const y = boardH && (s.y / 100) * boardH + h > boardH - 8 ? Math.max(0, ((boardH - h - 8) / boardH) * 100) : s.y;
+        boardStore.setState((b) => ({ stickies: b.stickies.map((x) => (x.id === s.id ? { ...x, h, w, y } : x)) }));
+      }
+    }
+    boardStore.getState().fitted(s.id);
+  }, [fit, editing, s.id, s.h, s.w, s.y, s.text]);
+
+  const nudge = (patch: Partial<BoardSticky>) => st.update(s.id, patch);
+  const timer = s.kind === "timer";
+  const day = useLocalDate();
+  const label = stickyAria(s, day);
+
+  // A sticky left blank stays on the Board (it shows "Double-click to write").
+  const stopEditing = () => st.setEditing(null);
+
+  const startRotate = (e: ReactPointerEvent) => {
+    const r = ref.current!.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    onGesture({ kind: "rotate", id: s.id, cx, cy, a0: (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI, r0: s.rotation }, e);
+  };
+
+  return (
+    <div
+      ref={ref}
+      className="board-sticky group pointer-events-auto absolute touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+      style={{
+        // Kept on screen when the window is narrower than where it was put.
+        left: `max(0px, min(${s.x}%, calc(100% - ${s.w}px)))`,
+        top: `max(0px, min(${s.y}%, calc(100% - ${s.h}px)))`,
+        width: s.w,
+        // A countdown grows while you edit its dates, then goes back to its size.
+        ...(editing && s.kind === "countdown" ? { minHeight: s.h, maxHeight: "min(560px, 85vh)" } : { height: s.h }),
+        transform: `rotate(${s.rotation}deg)`,
+      }}
+      role="group"
+      aria-label={label}
+      data-sticky-id={s.id}
+      tabIndex={editing ? -1 : 0}
+      onKeyDown={(e) => {
+        if (editing || e.target !== e.currentTarget) return;
+        if (e.key === "Enter") {
+          e.preventDefault();
+          st.setEditing(s.id);
+        } else if ((e.key === "Delete" || e.key === "Backspace") && s.kind !== "vibe") {
+          e.preventDefault();
+          st.remove(s.id);
+        } else if (e.key.startsWith("Arrow")) {
+          e.preventDefault();
+          const d = e.shiftKey ? 5 : 1;
+          nudge({ x: s.x + (e.key === "ArrowRight" ? d : e.key === "ArrowLeft" ? -d : 0), y: s.y + (e.key === "ArrowDown" ? d : e.key === "ArrowUp" ? -d : 0) });
+        }
+      }}
+      onPointerDown={(e) => {
+        // A finished timer glows until it's touched.
+        if (timer && s.timer?.done) st.setTimer(s.id, resetTimer(s.timer));
+        if (editing || e.button !== 0) return;
+        onGesture({ kind: "drag", id: s.id, dx: e.clientX, dy: e.clientY }, e);
+      }}
+      onWheel={onWheel}
+    >
+      {readout ? <RotateReadout snapped={readout.snapped} rotation={s.rotation} /> : null}
+
+      <StickyHandles s={s} editing={editing} nudge={nudge} onRotate={startRotate} onGesture={onGesture} />
+
+      <div
+        onDoubleClick={() => st.setEditing(s.id)}
+        className={`sticky-paper ${lifted ? "is-lifted" : ""} ${timer && s.timer?.done ? "timer-done" : ""} relative flex h-full cursor-grab flex-col px-4 pb-4 pt-5 active:cursor-grabbing`}
+        style={paperStyle(s.color)}
+      >
+        <span className="sticky-kind">{stickyLabel(s)}</span>
+        {editing ? (
+          <StickyEditor s={s} onDone={stopEditing} />
+        ) : (
+          <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto pr-1" onWheel={(e) => !e.altKey && e.stopPropagation()}>
+            <StickyBody s={s} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// --- The Board -------------------------------------------------------------
+
+/** Memoized: the page around it re-renders on every beat of the music. */
+export const Board = memo(function Board() {
+  const stickies = useBoard((s) => s.stickies);
+  const editing = useBoard((s) => s.editing);
+  const notice = useBoard((s) => s.notice);
+  const fitting = useBoard((s) => s.fitting);
+  const vibe = useMemo(() => stickies.find((s) => s.kind === "vibe"), [stickies]);
+  const [active, setActive] = useState<string | null>(null);
+  const [readout, setReadout] = useState<{ id: string; snapped: boolean } | null>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const readoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(startBoardSync, []);
+
+  // Notices fade on their own (Undo stays 5 s), but not while you're
+  // pointing at or focused on one: the clock restarts when you leave.
+  const [noticeHeld, setNoticeHeld] = useState(false);
+  useEffect(() => {
+    if (!notice || noticeHeld) return;
+    const t = setTimeout(() => boardStore.getState().dismiss(notice.id), notice.ms ?? (notice.undo ? UNDO_MS : NOTICE_MS));
+    return () => clearTimeout(t);
+  }, [notice, noticeHeld]);
+
+  const showReadout = (id: string, snapped: boolean, linger: boolean) => {
+    setReadout({ id, snapped });
+    if (readoutTimer.current) clearTimeout(readoutTimer.current);
+    if (linger) readoutTimer.current = setTimeout(() => setReadout(null), 900);
+  };
+
+  /**
+   * Start a gesture and follow the pointer anywhere on the page. Listeners are
+   * attached right here, not in an effect, so even a fast drag's first moves count.
+   */
+  const begin = (g: Gesture, e: ReactPointerEvent) => {
+    e.preventDefault(); // no text selection; also keeps focus, so close any open editor by hand
+    const st = boardStore.getState();
+    if (st.editing && st.editing !== g.id) (document.activeElement as HTMLElement | null)?.blur();
+    st.toFront(g.id);
+    setActive(g.id);
+    let lastX = g.kind === "drag" ? g.dx : 0;
+    let lastY = g.kind === "drag" ? g.dy : 0;
+    const move = (ev: PointerEvent) => {
+      if (g.kind === "drag") {
+        const rect = boardRef.current?.getBoundingClientRect();
+        const s = boardStore.getState().stickies.find((x) => x.id === g.id);
+        if (!rect || !s) return;
+        st.update(g.id, {
+          x: s.x + ((ev.clientX - lastX) / rect.width) * 100,
+          y: s.y + ((ev.clientY - lastY) / rect.height) * 100,
+        });
+        lastX = ev.clientX;
+        lastY = ev.clientY;
+      } else if (g.kind === "resize") {
+        // Project the pointer delta onto the sticky's own (rotated) axes.
+        const a = (-g.angle * Math.PI) / 180;
+        const dx = ev.clientX - g.px, dy = ev.clientY - g.py;
+        const lx = dx * Math.cos(a) - dy * Math.sin(a);
+        const ly = dx * Math.sin(a) + dy * Math.cos(a);
+        st.update(g.id, { w: Math.round(g.w0 + lx), h: Math.round(g.h0 + ly) });
+      } else {
+        const now = (Math.atan2(ev.clientY - g.cy, ev.clientX - g.cx) * 180) / Math.PI;
+        const { angle, snapped } = snapAngle(g.r0 + (now - g.a0));
+        st.update(g.id, { rotation: angle });
+        showReadout(g.id, snapped, false);
+      }
+    };
+    const up = () => {
+      setActive(null);
+      if (g.kind === "rotate") setReadout(null);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
+
+  const wheelRotate = (s: BoardSticky, e: ReactWheelEvent) => {
+    if (!e.altKey) return;
+    const { angle, snapped } = snapAngle(s.rotation + e.deltaY * 0.25);
+    boardStore.getState().update(s.id, { rotation: angle });
+    showReadout(s.id, snapped, true);
+  };
+
+  return (
+    <div ref={boardRef} className="pointer-events-none absolute inset-0 z-40">
+      <style>{STICKY_CSS + BOARD_CSS + SLIP_CSS + TIMER_CSS + COUNTDOWN_CSS}</style>
+      {stickies.filter((s) => s.kind !== "vibe").map((s) => (
+        <StickyView
+          key={s.id}
+          s={s}
+          editing={editing === s.id}
+          lifted={active === s.id}
+          fit={fitting.includes(s.id)}
+          readout={readout?.id === s.id ? readout : null}
+          onGesture={begin}
+          onWheel={(e) => wheelRotate(s, e)}
+        />
+      ))}
+      {vibe ? <RequestSlip s={vibe} /> : null}
+      {/* Above all page chrome (the code panel, the top bar), and announced. */}
+      {typeof document !== "undefined"
+        ? createPortal(
+            <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex justify-center px-4">
+              <div role="status" aria-live="polite">
+                {notice ? (
+                  <div
+                    onPointerEnter={() => setNoticeHeld(true)}
+                    onPointerLeave={() => setNoticeHeld(false)}
+                    onFocus={() => setNoticeHeld(true)}
+                    onBlur={() => setNoticeHeld(false)}
+                    className="pointer-events-auto flex items-center gap-3 rounded-full bg-stone-950/90 px-4 py-2 text-sm text-amber-50 shadow-xl backdrop-blur"
+                  >
+                    <span>{notice.msg}</span>
+                    {notice.undo ? (
+                      <button
+                        onClick={() => {
+                          notice.undo?.();
+                          boardStore.getState().dismiss(notice.id);
+                          setNoticeHeld(false);
+                        }}
+                        className="min-h-8 font-semibold text-amber-300 hover:underline focus-visible:underline focus-visible:outline-none"
+                      >
+                        Undo
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+    </div>
+  );
+});
+
+const BOARD_CSS = `
+.board-sticky:hover .sticky-kind, .board-sticky:focus-within .sticky-kind { opacity: 0; }
+.paper-swatch:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+/* No hover on touch screens: the handles stay visible. */
+@media (hover: none) { .sticky-handle { opacity: 1; } }
+.sticky-paper.is-lifted { box-shadow: 0 2px 4px rgba(0,0,0,.15), 0 22px 32px -10px rgba(0,0,0,.45); }
+.sticky-md table { width: 100%; }
+.sticky-md th, .sticky-md td { height: 1.7em; min-width: 2em; text-align: left; }
+.sticky-md li.board-task { list-style: none; margin-left: -1.1em; display: flex; gap: .45em; align-items: flex-start; }
+.sticky-md li.board-task input { margin: .2em 0 0; accent-color: currentColor; cursor: pointer; }
+.board-fresh {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: .6em; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: transparent; color: inherit;
+  font: 600 11px/1.4 ui-sans-serif, system-ui, sans-serif; opacity: .8; cursor: pointer;
+}
+.board-fresh:hover { opacity: 1; background: rgba(0,0,0,.06); }
+.board-fresh:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; opacity: 1; }
+.board-fresh[aria-pressed="true"] { opacity: 1; background: color-mix(in srgb, currentColor 12%, transparent); }
+.plan-foot { margin-top: .5em; display: flex; flex-direction: column; align-items: flex-start; gap: .35em; }
+.plan-tomorrow { font-size: 12px; opacity: .9; }
+.plan-level { font-size: 11px; opacity: .8; margin: .3em 0 0; }
+.plan-level button { text-decoration: underline; text-underline-offset: 2px; }
+.plan-lowday { font-size: 12px; font-weight: 600; margin-bottom: .4em; padding: 3px 8px; border-radius: 6px; background: rgba(0,0,0,.06); }
+.plan-lowday ul { margin: .25em 0 .1em; font-size: 13px; font-weight: 400; }
+.plan-soon { margin: .2em 0 0; font-size: 12px; font-weight: 400; }
+.plan-why { display: flex; gap: 4px; align-items: flex-start; font: italic 12px/1.35 ui-sans-serif, system-ui, sans-serif; opacity: .85; }
+.plan-why button { opacity: 0; padding: 0 3px; font-style: normal; line-height: 1; border-radius: 3px; }
+.plan-why:hover button, .plan-why button:focus-visible { opacity: 1; }
+@media (hover: none) { .plan-why button { opacity: .8; } }
+.plan-why-tab { font: italic 12px/1.3 ui-sans-serif, system-ui, sans-serif; opacity: .75; padding: 0 4px; border-radius: 3px; }
+.plan-why-tab:hover, .plan-why-tab:focus-visible { opacity: .9; }
+.plan-why-edit { width: 100%; font: italic 11px/1.35 ui-sans-serif, system-ui, sans-serif; background: rgba(255,255,255,.5); border-radius: 4px; padding: 2px 4px; color: inherit; }
+`;
