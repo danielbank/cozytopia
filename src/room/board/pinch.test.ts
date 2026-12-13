@@ -36,6 +36,13 @@ describe("pinchFrame", () => {
     expect(f).toMatchObject({ rotation: 90, snapped: true });
   });
 
+  it("on a scaled-down Board, grows from the middle in on-screen pixels", () => {
+    const f = pinchFrame(start, { x: 75, y: 100 }, { x: 225, y: 100 }, board, 0.5);
+    expect([f.w, f.h]).toEqual([300, 240]);
+    expect(f.x).toBeCloseTo(10 - 25 / 10);
+    expect(f.y).toBeCloseTo(10 - 20 / 5);
+  });
+
   it("follows the point between the fingers", () => {
     const f = pinchFrame(start, { x: 200, y: 150 }, { x: 300, y: 150 }, board);
     expect(f.x).toBeCloseTo(10 + 100 / 10);

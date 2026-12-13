@@ -13,7 +13,7 @@
  * Nothing animates here: arrival animation is reserved for model writing.
  */
 
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject, type WheelEvent as ReactWheelEvent } from "react";
 import { createPortal } from "react-dom";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -92,6 +92,32 @@ export function BoardMarkdown({ text, onToggle }: { text: string; onToggle: (lin
 }
 
 // --- One sticky ------------------------------------------------------------
+
+/** Under the md breakpoint the Board is drawn at `width / SCALE_WIDTH` (never above 1), so a phone sees the room like a desktop does. */
+const SCALE_WIDTH = 600;
+
+/**
+ * How big the Board draws its stickies. Sizes stay stored in desktop px, so one
+ * Board looks right on both; only the paper is drawn smaller (handles keep
+ * their touch size). `?boardScale=0.6` overrides it in development, for tuning on a phone.
+ */
+function useBoardScale(ref: RefObject<HTMLDivElement | null>): number {
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const override = process.env.NODE_ENV === "production" ? 0 : Number(new URLSearchParams(window.location.search).get("boardScale"));
+    const measure = () => {
+      const w = el.clientWidth;
+      setScale(override > 0 ? override : w < 768 ? Math.min(1, w / SCALE_WIDTH) : 1);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return scale;
+}
 
 /** How far a finger may wander and still count as a tap, in px. */
 const TAP_SLOP = 8;
@@ -536,6 +562,7 @@ function StickyView({
   s,
   editing,
   selected,
+  scale,
   lifted,
   fit,
   readout,
@@ -546,6 +573,8 @@ function StickyView({
   editing: boolean;
   /** Touch only: the one sticky showing its handles (see `.is-selected`). */
   selected: boolean;
+  /** How big the Board draws stickies (1 on desktop). A sticky being edited is drawn full size, so its text is readable. */
+  scale: number;
   lifted: boolean;
   /** Grow to fit the text before the next paint (a delivery just landed). */
   fit: boolean;
@@ -571,15 +600,17 @@ function StickyView({
         const w = want > MAX_SIZE ? Math.min(MAX_SIZE, Math.round((s.w * want) / MAX_SIZE)) : s.w;
         // Grown past the bottom of the Board? Move up so it stays on screen.
         const boardH = ref.current?.offsetParent?.clientHeight ?? 0;
-        const y = boardH && (s.y / 100) * boardH + h > boardH - 8 ? Math.max(0, ((boardH - h - 8) / boardH) * 100) : s.y;
+        const shown = h * scale;
+        const y = boardH && (s.y / 100) * boardH + shown > boardH - 8 ? Math.max(0, ((boardH - shown - 8) / boardH) * 100) : s.y;
         boardStore.setState((b) => ({ stickies: b.stickies.map((x) => (x.id === s.id ? { ...x, h, w, y } : x)) }));
       }
     }
     boardStore.getState().fitted(s.id);
-  }, [fit, editing, s.id, s.h, s.w, s.y, s.text]);
+  }, [fit, editing, scale, s.id, s.h, s.w, s.y, s.text]);
 
   const nudge = (patch: Partial<BoardSticky>) => st.update(s.id, patch);
   const timer = s.kind === "timer";
+  const k = editing ? 1 : scale;
   const day = useLocalDate();
   const label = stickyAria(s, day);
 
@@ -598,11 +629,11 @@ function StickyView({
       className={`board-sticky group ${selected || editing ? "is-selected" : ""} pointer-events-auto absolute touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300`}
       style={{
         // Kept on screen when the window is narrower than where it was put.
-        left: `max(0px, min(${s.x}%, calc(100% - ${s.w}px)))`,
-        top: `max(0px, min(${s.y}%, calc(100% - ${s.h}px)))`,
-        width: s.w,
+        left: `max(0px, min(${s.x}%, calc(100% - ${s.w * k}px)))`,
+        top: `max(0px, min(${s.y}%, calc(100% - ${s.h * k}px)))`,
+        width: s.w * k,
         // A countdown grows while you edit its dates, then goes back to its size.
-        ...(editing && s.kind === "countdown" ? { minHeight: s.h, maxHeight: "min(560px, 85dvh)" } : { height: s.h }),
+        ...(editing && s.kind === "countdown" ? { minHeight: s.h, maxHeight: "min(560px, 85dvh)" } : { height: s.h * k }),
         transform: `rotate(${s.rotation}deg)`,
       }}
       role="group"
@@ -635,19 +666,22 @@ function StickyView({
 
       <StickyHandles s={s} editing={editing} nudge={nudge} onRotate={startRotate} onGesture={onGesture} />
 
-      <div
-        onDoubleClick={() => st.setEditing(s.id)}
-        className={`sticky-paper ${lifted ? "is-lifted" : ""} ${timer && s.timer?.done ? "timer-done" : ""} relative flex h-full cursor-grab flex-col px-4 pb-4 pt-5 active:cursor-grabbing`}
-        style={paperStyle(s.color)}
-      >
-        <span className="sticky-kind">{stickyLabel(s)}</span>
-        {editing ? (
-          <StickyEditor s={s} onDone={stopEditing} />
-        ) : (
-          <div ref={contentRef} className="sticky-scroll min-h-0 flex-1 overflow-y-auto pr-1" onWheel={(e) => !e.altKey && e.stopPropagation()}>
-            <StickyBody s={s} />
-          </div>
-        )}
+      {/* Drawn smaller on a phone: the paper is laid out at its stored size, then scaled into the sticky's box. */}
+      <div className={k === 1 ? "contents" : "origin-top-left"} style={k === 1 ? undefined : { width: s.w, height: s.h, transform: `scale(${k})` }}>
+        <div
+          onDoubleClick={() => st.setEditing(s.id)}
+          className={`sticky-paper ${lifted ? "is-lifted" : ""} ${timer && s.timer?.done ? "timer-done" : ""} relative flex h-full cursor-grab flex-col px-4 pb-4 pt-5 active:cursor-grabbing`}
+          style={paperStyle(s.color)}
+        >
+          <span className="sticky-kind">{stickyLabel(s)}</span>
+          {editing ? (
+            <StickyEditor s={s} onDone={stopEditing} />
+          ) : (
+            <div ref={contentRef} className="sticky-scroll min-h-0 flex-1 overflow-y-auto pr-1" onWheel={(e) => !e.altKey && e.stopPropagation()}>
+              <StickyBody s={s} />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -675,6 +709,7 @@ export const Board = memo(function Board() {
   }, [selected]);
   const [readout, setReadout] = useState<{ id: string; snapped: boolean } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+  const boardScale = useBoardScale(boardRef);
   const readoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(startBoardSync, []);
@@ -735,7 +770,7 @@ export const Board = memo(function Board() {
         const rect = boardRef.current?.getBoundingClientRect();
         if (!rect) return;
         const [a, b] = [...fingers.values()];
-        const { snapped, ...frame } = pinchFrame(pinch, a, b, rect);
+        const { snapped, ...frame } = pinchFrame(pinch, a, b, rect, boardScale);
         st.update(g.id, frame);
         showReadout(g.id, snapped, false);
       } else if (g.kind === "drag") {
@@ -754,7 +789,7 @@ export const Board = memo(function Board() {
         const dx = ev.clientX - g.px, dy = ev.clientY - g.py;
         const lx = dx * Math.cos(a) - dy * Math.sin(a);
         const ly = dx * Math.sin(a) + dy * Math.cos(a);
-        st.update(g.id, { w: Math.round(g.w0 + lx), h: Math.round(g.h0 + ly) });
+        st.update(g.id, { w: Math.round(g.w0 + lx / boardScale), h: Math.round(g.h0 + ly / boardScale) });
       } else {
         const now = (Math.atan2(ev.clientY - g.cy, ev.clientX - g.cx) * 180) / Math.PI;
         const { angle, snapped } = snapAngle(g.r0 + (now - g.a0));
@@ -805,6 +840,7 @@ export const Board = memo(function Board() {
           s={s}
           editing={editing === s.id}
           selected={selected === s.id}
+          scale={boardScale}
           lifted={active === s.id}
           fit={fitting.includes(s.id)}
           readout={readout?.id === s.id ? readout : null}
