@@ -873,7 +873,7 @@ export const Board = memo(function Board() {
       {/* Above all page chrome (the code panel, the top bar), and announced. */}
       {typeof document !== "undefined"
         ? createPortal(
-            <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex justify-center px-4">
+            <div className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4" style={{ bottom: "max(5rem, calc(var(--radio-h, 0px) + 12px))" }}>
               <div role="status" aria-live="polite">
                 {notice ? (
                   <div

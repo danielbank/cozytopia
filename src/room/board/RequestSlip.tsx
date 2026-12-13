@@ -411,7 +411,10 @@ export const SLIP_CSS = BACK_CSS + `
 @media ${PHONE} {
   .slip-top { justify-content: flex-start; gap: 12px; }
   /* Fine-tune is a sheet across the bottom of the screen, Done first; the pinned notes wait until Done. */
-  .request-slip.is-back { left: 0; right: 0; bottom: 0; width: auto; }
+  /* The Radio is a bar on the bottom edge (it sets --radio-h): the slip sits just above it. */
+  .request-slip { bottom: calc(var(--radio-h, 0px) + 8px); }
+  .request-slip.is-back { left: 0; right: 0; bottom: var(--radio-h, 0px); width: auto; }
+  .request-slip.is-back .slip-back { max-height: calc(100dvh - 7rem - var(--radio-h, 0px)); }
   .request-slip.is-back .slip-card { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
   .back-top { justify-content: flex-start; gap: 12px; }
   .back-done { order: -1; margin: 0 0 0 -8px; }

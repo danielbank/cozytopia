@@ -22,6 +22,7 @@ import { PART_NAMES, effectiveSettings, type HandSettings } from "./vibeSettings
 import { chordName, type Bar } from "@/music/chords";
 import { pinKey, substitutionsFor } from "@/music/reharm";
 import { getStandard } from "@/music/standards";
+import { PHONE, useMediaQuery } from "./media";
 import { LEAD_VOICES, type LeadVoice } from "@/music/instruments";
 
 const PART_LABEL: Record<PartName, string> = { keys: "keys", bass: "bass", drums: "drums", lead: "lead" };
@@ -165,6 +166,26 @@ export function RadioPanel({ children }: { children?: ReactNode }) {
   const rowEscapeRef = useRef<(() => boolean) | null>(null);
   const dock = useDock();
   const playing = !!band && band.liveParts.length > 0;
+  // Phones: a full-width bar on the bottom edge. Its height goes on the root as
+  // --radio-h, so the slip, Fine-tune and notices sit just above it.
+  const phone = useMediaQuery(PHONE);
+  const shown = playing || !!children;
+  useEffect(() => {
+    const el = root.current;
+    const rootStyle = document.documentElement.style;
+    if (!phone || !shown || !el) {
+      rootStyle.removeProperty("--radio-h");
+      return;
+    }
+    const measure = () => rootStyle.setProperty("--radio-h", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      rootStyle.removeProperty("--radio-h");
+    };
+  }, [phone, shown]);
 
   const close = useCallback(() => {
     setRow(null);
@@ -229,16 +250,22 @@ export function RadioPanel({ children }: { children?: ReactNode }) {
       ref={root}
       data-keep-clear
       data-radio
-      className="pointer-events-auto fixed z-[45] flex flex-col items-end gap-1.5"
-      style={{ bottom: dock.bottom, right: dock.right, maxWidth: dock.maxWidth }}
+      className={`pointer-events-auto fixed z-[45] flex flex-col gap-1.5 ${phone ? "inset-x-0 bottom-0 items-stretch" : "items-end"}`}
+      style={phone ? undefined : { bottom: dock.bottom, right: dock.right, maxWidth: dock.maxWidth }}
     >
       {children ? (
-        <div data-radio-chips className="flex flex-wrap justify-end gap-1.5" role="group" aria-label="Suggestions for this room">
+        <div
+          data-radio-chips
+          // A phone keeps the chips to one row that scrolls sideways.
+          className={phone ? "flex gap-1.5 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none]" : "flex flex-wrap justify-end gap-1.5"}
+          role="group"
+          aria-label="Suggestions for this room"
+        >
           {children}
         </div>
       ) : null}
       {playing ? (
-        <Strip band={band} row={row} toggle={toggle} queued={queued?.what ?? null} queue={queue} rowEscapeRef={rowEscapeRef} width={Math.min(STRIP_W, dock.maxWidth)} />
+        <Strip band={band} row={row} toggle={toggle} queued={queued?.what ?? null} queue={queue} rowEscapeRef={rowEscapeRef} width={phone ? "100%" : Math.min(STRIP_W, dock.maxWidth)} phone={phone} />
       ) : null}
     </div>,
     document.body,
@@ -262,6 +289,7 @@ function Strip({
   queue,
   rowEscapeRef,
   width,
+  phone,
 }: {
   band: EngineState;
   row: Row;
@@ -269,12 +297,18 @@ function Strip({
   queued: Queued | null;
   queue: (q: Queued) => void;
   rowEscapeRef: React.RefObject<(() => boolean) | null>;
-  width: number;
+  width: number | string;
+  /** A full-width bar on the bottom edge: square bottom corners, clear of the home indicator. */
+  phone: boolean;
 }) {
   const progress = band.bars ? band.bar / band.bars : 0;
 
   return (
-    <div data-band style={{ width }} className="flex flex-col-reverse overflow-hidden rounded-xl bg-stone-900/85 text-xs text-amber-100/90 shadow-lg backdrop-blur">
+    <div
+      data-band
+      style={{ width, paddingBottom: phone ? "env(safe-area-inset-bottom, 0px)" : undefined }}
+      className={`flex flex-col-reverse overflow-hidden ${phone ? "rounded-t-xl" : "rounded-xl"} bg-stone-900/85 text-xs text-amber-100/90 shadow-lg backdrop-blur`}
+    >
       <div className="flex items-stretch">
         <TransportKeys band={band} queue={queue} />
         <div className="relative flex min-w-0 flex-1 flex-col justify-center px-3 py-1.5">

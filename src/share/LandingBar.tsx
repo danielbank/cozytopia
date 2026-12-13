@@ -195,7 +195,7 @@ function StartMusicOnly({ onStartMusic }: { onStartMusic: () => void }) {
     <button
       data-keep-clear
       className={`${START} fixed inset-x-0 z-[60] mx-auto w-fit px-4 py-2 text-xs shadow-lg`}
-      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 64px)" }}
+      style={{ bottom: "max(calc(env(safe-area-inset-bottom, 0px) + 64px), calc(var(--radio-h, 0px) + 12px))" }}
       onClick={onStartMusic}
     >
       <PlayIcon />
@@ -220,7 +220,7 @@ export function LandingBar({ title, onStartMusic }: { title: string; onStartMusi
       <div
         data-keep-clear
         className="fixed inset-x-0 z-[60] mx-auto flex w-fit max-w-[calc(100vw-24px)] flex-col gap-1 rounded-3xl bg-black/75 px-4 py-2 text-xs text-amber-50 backdrop-blur max-sm:px-3"
-        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 64px)" }}
+        style={{ bottom: "max(calc(env(safe-area-inset-bottom, 0px) + 64px), calc(var(--radio-h, 0px) + 12px))" }}
       >
         {/* One line, even on a phone: a short lead there, and the close on the same row. */}
         <div className="flex items-center gap-x-3 max-sm:gap-x-2.5">
