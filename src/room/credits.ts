@@ -11,3 +11,9 @@ export const SOUND_CREDITS = [
   ["Ivy Audio", "https://github.com/sgossner/VSCO-2-CE"],
   ["Karoryfer Samples", "https://karoryfer.com"],
 ] as const;
+
+/** The code, for judges and anyone curious: the README has the full write-up. */
+export const REPO_URL = "https://github.com/danielbank/cozytopia";
+
+/** The one-minute demo video (YouTube or Loom). Empty until it's posted: the Welcome pad then says "demo soon". */
+export const DEMO_VIDEO_URL = "";

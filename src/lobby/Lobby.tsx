@@ -17,15 +17,15 @@ import { RECORDED_SCENES, LIVE_IDEAS } from "@/room/scenes";
 import { peelTo } from "@/room/peelTo";
 import { WelcomePad, type PadSticky } from "./WelcomePad";
 import { TIP_JAR_URL } from "@/room/TipJar";
-import { OPENUI_URL, SOUND_CREDITS, THESYS_URL } from "@/room/credits";
+import { DEMO_VIDEO_URL, OPENUI_URL, REPO_URL, SOUND_CREDITS, THESYS_URL } from "@/room/credits";
 
 const FEATURES = [
-  ["🗂️", "Your plan", "A few taps. It fits your energy and how much help you want. No red, no “overdue”."],
+  ["🗂️", "The plan", "Each question is a program too: the next question and the plan so far."],
   ["✨", "OpenUI Lang", "The AI writes a tiny program, and each line turns into part of the room as it streams in."],
   ["🏠", "The room", "Light follows the time of day, lamps glow, and weather only falls past the glass."],
   ["🎷", "The music", "Lo-fi jazz made up live on the chords of a jazz song, over real rain, fire, wind and vinyl."],
   ["📝", "Stickies", "Notes in markdown land on the wall, and you can write your own."],
-  ["🤖", "Your AI", "“Copy for your AI” keeps your room and plan, and can hand them back."],
+  ["🤖", "Your AI", "window.cozytopia and /agents let any AI read and change your room."],
 ] as const;
 
 const ROW = `flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left ring-1 ring-black/10 transition hover:bg-black/5 ${PAPER_FOCUS}`;
@@ -44,6 +44,20 @@ interface LobbyProps {
   /** Open the Planning pad ("Help me get organized"). */
   onPlan: () => void;
 }
+
+/** An inked link on paper. */
+const LINK = `underline underline-offset-2 ${PAPER_FOCUS}`;
+
+/** The pitch stickies between hello and the places: why it helps, then how it's built. */
+const PITCH = ["pad-why", "pad-how"] as const;
+
+/** Why it helps, in the student's words: each line one thing the app does for them, never a diagnosis. */
+const WHY = [
+  ["🗂️", "A plan that fits today.", "A few taps about what's due. You get today's must-dos as steps small enough to start, a countdown for each deadline, and big projects broken into pieces."],
+  ["🌙", "Less on a rough day.", "Low on energy? Fewer questions and smaller steps. No red, no “overdue”, no streaks."],
+  ["🌧️", "A room you want to sit down in.", "Rain on the window, a lamp, and a jazz band that keeps playing while you work."],
+  ["🤖", "Your AI keeps it.", "No account. Copy your room and plan to Claude, ChatGPT or Gemini, and it hands them back."],
+] as const;
 
 /** Each region's sticky colour (hello is butter, how it's built mint, your own peach; Africa shares peach, its warm roofs). */
 const REGION_PAPER: Record<GroupId, PaperColor> = { europe: "sky", africa: "peach", asia: "lavender", americas: "blush", elsewhere: "butter" };
@@ -77,7 +91,40 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
     ),
   }));
   /** Each region's first sticky, for the hello sticky's links (the pad's index: hello is 0). */
-  const regionLinks = pages.flatMap((g, i) => (g.page === 1 ? [{ id: `pad-${g.id}-1`, index: i + 1, title: g.title }] : []));
+  const regionLinks = pages.flatMap((g, i) => (g.page === 1 ? [{ id: `pad-${g.id}-1`, index: i + 1 + PITCH.length, title: g.title }] : []));
+  const why: PadSticky = {
+    id: PITCH[0],
+    color: "peach",
+    label: "why it helps",
+    name: "why it helps",
+    body: (
+      <>
+        <h2 className="mb-2 font-serif text-2xl max-sm:mb-1 max-sm:text-xl">Why it helps</h2>
+        <ul className="flex flex-col gap-2 text-[13px] leading-snug max-sm:gap-1.5">
+          {WHY.map(([icon, title, text]) => (
+            <li key={title}>
+              <b>
+                <span aria-hidden>{icon} </span>
+                {title}
+              </b>{" "}
+              <span className="opacity-80">{text}</span>
+            </li>
+          ))}
+        </ul>
+        {/* The main door again, for anyone the pitch just won over. */}
+        {/* Sized to its words, so it never peeks out from under the hello sticky's edge. */}
+        <button onClick={onPlan} className={`${MAIN_ROW.replace("w-full ", "")} mt-auto shrink-0 self-start pr-4`}>
+          <span aria-hidden className="text-2xl">
+            🗂️
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-sm font-semibold">Help me get organized</span>
+            <span className="truncate text-xs opacity-90">A few quick questions, then a plan on your wall</span>
+          </span>
+        </button>
+      </>
+    ),
+  };
   return (
     <WelcomePad
       still="/welcome/kyiv-study-alcove.jpg"
@@ -92,8 +139,23 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
               <h1 className="font-script text-5xl leading-none sm:text-6xl">Cozytopia</h1>
               {searching ? null : (
                 <>
-                  <p className="mt-2.5 text-[15px] leading-snug">A cozy study room that builds itself while you watch: the room, the weather, a jazz band and sticky notes.</p>
-                  <p className="mt-1.5 text-sm opacity-75">Turn your sound on 🎧</p>
+                  <p className="mt-2.5 text-[15px] leading-snug">A plan for your schoolwork, pinned to the wall of a cozy room that builds itself while you watch.</p>
+                  {/* Sound, the demo and the code on one line: the judges' way in, without pushing the main door down. */}
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm">
+                    <span className="opacity-75">🎧 Sound on</span>
+                    <span aria-hidden className="opacity-50">·</span>
+                    {DEMO_VIDEO_URL ? (
+                      <a href={DEMO_VIDEO_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
+                        ▶ 1-minute demo
+                      </a>
+                    ) : (
+                      <span className="opacity-75">▶ Demo soon</span>
+                    )}
+                    <span aria-hidden className="opacity-50">·</span>
+                    <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
+                      <span className="max-[380px]:hidden">Code on </span>GitHub
+                    </a>
+                  </p>
                   {/* The main door, first: a plan on your wall. The places come after it. */}
                   <button onClick={onPlan} className={`${MAIN_ROW} mt-3 shrink-0`}>
                     <span aria-hidden className="text-2xl">
@@ -156,15 +218,21 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
             </>
           ),
         },
-        ...places,
+        why,
         {
-          id: "pad-how",
+          id: PITCH[1],
           color: "mint",
           label: "how it's built",
           name: "how it's built",
           body: (
             <>
-              <h2 className="mb-2 font-serif text-2xl max-sm:mb-1 max-sm:text-xl">How it&apos;s built</h2>
+              <div className="mb-2 flex items-baseline justify-between gap-2 max-sm:mb-1">
+                <h2 className="font-serif text-2xl max-sm:text-xl">How it&apos;s built</h2>
+                {/* For judges and builders: the write-up and the code. */}
+                <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={`${LINK} shrink-0 text-[12px] font-semibold`}>
+                  Code and write-up ↗
+                </a>
+              </div>
               {/* A phone's sheet is shorter: smaller type and tighter rows keep the tip jar on the paper. */}
               <ul className="flex flex-col gap-1.5 text-[13px] leading-snug max-sm:gap-1 max-sm:text-[12px]">
                 {FEATURES.map(([icon, title, text]) => (
@@ -220,6 +288,7 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
             </>
           ),
         },
+        ...places,
         {
           id: "pad-own",
           color: "peach",
