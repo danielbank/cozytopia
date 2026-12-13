@@ -5,3 +5,8 @@
   font-family: var(--font-cozy-script), "Brush Script MT", cursive;
   font-weight: 700;
 }
+
+/* In a Room the page itself never moves: no scroll, no bounce, no pull-to-refresh under a dragged sticky. */
+:root:has(.cozy-room) {
+  overscroll-behavior: none;
+}

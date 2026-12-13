@@ -595,7 +595,7 @@ function StickyView({
         top: `max(0px, min(${s.y}%, calc(100% - ${s.h}px)))`,
         width: s.w,
         // A countdown grows while you edit its dates, then goes back to its size.
-        ...(editing && s.kind === "countdown" ? { minHeight: s.h, maxHeight: "min(560px, 85vh)" } : { height: s.h }),
+        ...(editing && s.kind === "countdown" ? { minHeight: s.h, maxHeight: "min(560px, 85dvh)" } : { height: s.h }),
         transform: `rotate(${s.rotation}deg)`,
       }}
       role="group"
@@ -637,7 +637,7 @@ function StickyView({
         {editing ? (
           <StickyEditor s={s} onDone={stopEditing} />
         ) : (
-          <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto pr-1" onWheel={(e) => !e.altKey && e.stopPropagation()}>
+          <div ref={contentRef} className="sticky-scroll min-h-0 flex-1 overflow-y-auto pr-1" onWheel={(e) => !e.altKey && e.stopPropagation()}>
             <StickyBody s={s} />
           </div>
         )}
@@ -791,6 +791,8 @@ const BOARD_CSS = `
 .paper-swatch:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 /* No hover on touch screens: the handles stay visible. */
 @media (hover: none) { .sticky-handle { opacity: 1; } }
+/* A scroller resets touch-action, so a finger on the text would scroll it (and cancel the drag). Touch drags the sticky; the text scrolls with the wheel or while editing. */
+.sticky-scroll, .sticky-scroll * { touch-action: none; }
 .sticky-paper.is-lifted { box-shadow: 0 2px 4px rgba(0,0,0,.15), 0 22px 32px -10px rgba(0,0,0,.45); }
 .sticky-md table { width: 100%; }
 .sticky-md th, .sticky-md td { height: 1.7em; min-width: 2em; text-align: left; }

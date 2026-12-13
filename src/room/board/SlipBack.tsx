@@ -288,7 +288,7 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
 }
 
 export const BACK_CSS = `
-.slip-back { padding: 0 2px 6px 0; max-height: calc(100vh - 7rem); overflow-y: auto; overscroll-behavior: contain; }
+.slip-back { padding: 0 2px 6px 0; max-height: calc(100dvh - 7rem); overflow-y: auto; overscroll-behavior: contain; }
 .back-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .back-top .slip-head { margin: 0; }
 .back-done {

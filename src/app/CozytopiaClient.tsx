@@ -476,7 +476,7 @@ function RoomView({ program, opening, currentScene, sceneChanged, planning, onHo
     return () => setPlanAgainHandler(null);
   }, []);
   return (
-    <main className="relative h-screen w-screen overflow-clip bg-[#120e0b] text-amber-50">
+    <main className="cozy-room relative h-dvh w-screen overflow-clip bg-[#120e0b] text-amber-50">
       <style>{STICKY_CSS + ADD_MENU_CSS + PAPER_MENU_CSS + TRASH_CSS + PILL_CSS}</style>
       <QuietWall />
       {program.text ? (
