@@ -27,7 +27,7 @@ import { countdownSummary, makeCountdown } from "./countdown";
 import { COUNTDOWN_CSS, CountdownEditor, CountdownFace, useLocalDate } from "./CountdownSticky";
 import { TIMER_CSS, TimerFace } from "./TimerSticky";
 import { resetTimer } from "./timer";
-import { boardStore, useBoard } from "./store";
+import { boardStore, useBoard, type BoardState } from "./store";
 import { setRoughDay, useRoughDay } from "./roughDay";
 import { startBoardSync } from "./sync";
 import { pinchFrame, type PinchStart, type Pt } from "./pinch";
@@ -709,6 +709,90 @@ function StickyView({
   );
 }
 
+// --- The notice -------------------------------------------------------------
+
+/** How far a sideways swipe takes the notice away, or a quicker flick of at least FLICK_PX. */
+const SWIPE_PX = 80;
+const FLICK_PX = 30;
+
+/**
+ * The notice under the room ("Deleted · Undo", "Your plan is up…"). It fades on
+ * its own, and a sideways swipe takes it away sooner: it follows the finger,
+ * goes once dragged far enough (or flicked), and springs back otherwise.
+ */
+function NoticeToast({ notice, onHold }: { notice: NonNullable<BoardState["notice"]>; onHold: (held: boolean) => void }) {
+  const [dx, setDx] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const start = useRef<{ x: number; t: number; id: number } | null>(null);
+  const swiped = useRef(false);
+  const dismiss = () => boardStore.getState().dismiss(notice.id);
+  const end = (e: ReactPointerEvent, cancelled: boolean) => {
+    const s = start.current;
+    start.current = null;
+    setDragging(false);
+    if (!s || e.pointerId !== s.id) return;
+    const d = e.clientX - s.x;
+    const speed = Math.abs(d) / Math.max(1, performance.now() - s.t);
+    if (!cancelled && (Math.abs(d) > SWIPE_PX || (Math.abs(d) > FLICK_PX && speed > 0.5))) {
+      setDx(Math.sign(d) * 480);
+      setTimeout(dismiss, 160);
+    } else setDx(0);
+  };
+  return (
+    <div
+      onPointerEnter={() => onHold(true)}
+      onPointerLeave={() => onHold(false)}
+      onFocus={() => onHold(true)}
+      onBlur={() => onHold(false)}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        start.current = { x: e.clientX, t: performance.now(), id: e.pointerId };
+        swiped.current = false;
+        setDragging(true);
+      }}
+      onPointerMove={(e) => {
+        const s = start.current;
+        if (!s || e.pointerId !== s.id) return;
+        const d = e.clientX - s.x;
+        if (!swiped.current && Math.abs(d) > 6) {
+          swiped.current = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
+        if (swiped.current) setDx(d);
+      }}
+      onPointerUp={(e) => end(e, false)}
+      onPointerCancel={(e) => end(e, true)}
+      // A swipe that started on Undo isn't a tap on it.
+      onClickCapture={(e) => {
+        if (!swiped.current) return;
+        e.preventDefault();
+        e.stopPropagation();
+        swiped.current = false;
+      }}
+      style={{
+        transform: dx ? `translateX(${dx}px)` : undefined,
+        opacity: dx ? Math.max(0, 1 - Math.abs(dx) / 200) : undefined,
+        transition: dragging ? "none" : "transform 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease-out",
+      }}
+      className="pointer-events-auto flex touch-none select-none items-center gap-3 rounded-full bg-stone-950/90 px-4 py-2 text-sm text-amber-50 shadow-xl backdrop-blur"
+    >
+      <span>{notice.msg}</span>
+      {notice.undo ? (
+        <button
+          onClick={() => {
+            notice.undo?.();
+            dismiss();
+            onHold(false);
+          }}
+          className="min-h-8 font-semibold text-amber-300 hover:underline focus-visible:underline focus-visible:outline-none"
+        >
+          Undo
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 // --- The Board -------------------------------------------------------------
 
 /** Memoized: the page around it re-renders on every beat of the music. */
@@ -876,29 +960,7 @@ export const Board = memo(function Board() {
         ? createPortal(
             <div className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4" style={{ bottom: "max(5rem, calc(var(--radio-h, 0px) + 12px))" }}>
               <div role="status" aria-live="polite">
-                {notice ? (
-                  <div
-                    onPointerEnter={() => setNoticeHeld(true)}
-                    onPointerLeave={() => setNoticeHeld(false)}
-                    onFocus={() => setNoticeHeld(true)}
-                    onBlur={() => setNoticeHeld(false)}
-                    className="pointer-events-auto flex items-center gap-3 rounded-full bg-stone-950/90 px-4 py-2 text-sm text-amber-50 shadow-xl backdrop-blur"
-                  >
-                    <span>{notice.msg}</span>
-                    {notice.undo ? (
-                      <button
-                        onClick={() => {
-                          notice.undo?.();
-                          boardStore.getState().dismiss(notice.id);
-                          setNoticeHeld(false);
-                        }}
-                        className="min-h-8 font-semibold text-amber-300 hover:underline focus-visible:underline focus-visible:outline-none"
-                      >
-                        Undo
-                      </button>
-                    ) : null}
-                  </div>
-                ) : null}
+                {notice ? <NoticeToast key={notice.id} notice={notice} onHold={setNoticeHeld} /> : null}
               </div>
             </div>,
             document.body,
