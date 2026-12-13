@@ -20,7 +20,7 @@
  * the room on screen; then the rows it replaced flash in the full program.
  */
 
-import { useMediaQuery } from "./media";
+import { PHONE, useMediaQuery } from "./media";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { delivery, ledgerKey } from "@/room/board/delivery";
 import { PAPER } from "./paper";
@@ -92,8 +92,8 @@ interface Anchors {
 
 const sameAnchors = (a: Anchors, b: Anchors) => a.vw === b.vw && a.vh === b.vh && a.radioLeft === b.radioLeft && a.barBottom === b.barBottom && a.slipTop === b.slipTop && a.slipRight === b.slipRight;
 
-/** Whether the viewport is md+ (where the tape and the drawer show). */
-const useWide = () => useMediaQuery("(min-width: 768px)");
+/** Not a phone: the tape shows, and the drawer sits beside the slip rather than filling the screen. */
+const useWide = () => !useMediaQuery(PHONE);
 
 /**
  * The page chrome the recipe fits between, kept current as it mounts, resizes
@@ -511,7 +511,7 @@ function RecipeTape({ phase, patching, statements, patchStatements, markOf, isPa
         onOpen();
         focusRecipe();
       }}
-      className={`recipe-tape is-${phase} hidden md:flex`}
+      className={`recipe-tape is-${phase} flex phone:hidden`}
       style={{ left, ["--tape-w" as string]: `${width}px` }}
       aria-label={
         phase === "writing"
@@ -969,7 +969,7 @@ const RECIPE_CSS = `
 .recipe-drawer.is-beside.is-open { transform: none; opacity: 1; transition: transform 280ms ${EASE}, opacity 280ms ${EASE}, visibility 0s; }
 .recipe-drawer.is-open { transform: none; visibility: visible; transition: transform 340ms ${EASE}, visibility 0s; }
 /* A phone: a full-screen sheet over everything (the Radio and the top bar too), sliding up. */
-@media (max-width: 767px) {
+@media ${PHONE} {
   .recipe-drawer {
     position: fixed; inset: 0; z-index: 70; width: auto; border-radius: 0;
     padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);

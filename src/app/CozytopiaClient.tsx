@@ -401,7 +401,7 @@ function RoomHeader({ title, currentScene, sceneChanged, busy, onHome, onPlaySce
       <PlacePicker scenes={RECORDED_SCENES} currentId={currentScene} changed={sceneChanged} onPick={onPlayScene} onToSlip={toSlip} busy={busy} className={pill(false)} />
       <div className="ml-auto flex flex-wrap gap-1.5">
         {/* On a phone the folded slip is this button, one tap away; the room's recipe takes its place. */}
-        <button onClick={editRequest} className={`${pill(false)} max-md:hidden`}>
+        <button onClick={editRequest} className={`${pill(false)} phone:hidden`}>
           <PencilIcon />
           <span className="pill-word">Change the room</span>
         </button>
@@ -412,7 +412,7 @@ function RoomHeader({ title, currentScene, sceneChanged, busy, onHome, onPlaySce
         <AddStickyMenu className={pill(false)} />
         <TrashMenu className={pill(false)} />
         {/* Where the weather shows through: a desktop peek, like How it's built. */}
-        <button onClick={onToggleMask} aria-pressed={showMask} className={`${pill(showMask)} max-md:hidden`}>
+        <button onClick={onToggleMask} aria-pressed={showMask} className={`${pill(showMask)} phone:hidden`}>
           <WindowIcon />
           Windows
         </button>

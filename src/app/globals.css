@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Phones, held either way (the same query as PHONE in src/room/media.ts). */
+@custom-variant phone {
+  @media (max-width: 767px), (max-height: 499px) and (pointer: coarse) {
+    @slot;
+  }
+}
+
 /* The cursive for the name "Cozytopia" (loaded in app/layout.tsx). */
 .font-script {
   font-family: var(--font-cozy-script), "Brush Script MT", cursive;

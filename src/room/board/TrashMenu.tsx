@@ -14,6 +14,7 @@ import { useStore } from "zustand";
 import { PAPER } from "../paper";
 import { useModal } from "../modal";
 import { TRASH_DAYS, ago, emptyTrash, forgetTrashed, pruneTrash, restoreTrashed, trashRows, trashStore, unforget, type Row, type Trashed } from "./trash";
+import { PHONE } from "../media";
 
 const TrashIcon = () => (
   <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -67,7 +68,7 @@ function Sheet({ sheetRef, id, at, onClose, children }: { sheetRef: RefObject<HT
 }
 
 const UNDO_MS = 5000;
-const narrow = () => matchMedia("(max-width: 767px)").matches;
+const narrow = () => matchMedia(PHONE).matches;
 
 export function TrashMenu({ className }: { className: string }) {
   const items = useStore(trashStore, (t) => t.items);
@@ -260,7 +261,7 @@ export const TRASH_CSS = `
 .trash-sheet { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; max-width: none; max-height: none; width: min(340px, calc(100vw - 24px)); }
 .trash-sheet::backdrop { background: transparent; }
 /* A phone: a sheet up from the bottom, full width, every row in reach. */
-@media (max-width: 767px) {
+@media ${PHONE} {
   .trash-sheet {
     left: 12px !important; right: 12px !important; top: auto !important; width: auto;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);

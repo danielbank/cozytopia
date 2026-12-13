@@ -4,6 +4,8 @@
  * system and don't match the room's line work.
  */
 
+import { PHONE } from "./media";
+
 const Svg = ({ d }: { d: string }) => (
   <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
     <path d={d} />
@@ -21,7 +23,7 @@ export const WindowIcon = () => <Svg d="M2.5 2.5h11v11h-11zM8 2.5v11M2.5 8h11" /
 
 /** Pill labels hide below md (the icon stays, and the word stays for screen readers). */
 export const PILL_CSS = `
-@media (max-width: 767px) {
+@media ${PHONE} {
   .pill-word { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 }
 `;

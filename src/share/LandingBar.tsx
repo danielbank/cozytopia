@@ -19,6 +19,7 @@ import { useRoomStore } from "@/room/store";
 import { useModal } from "@/room/modal";
 import { CloseIcon, PlayIcon } from "@/room/chromeIcons";
 import { dismissLanding, fromBefore, landingChange, loadPending, undoLanding, useLanding, type LandingBar as Bar } from "./landing";
+import { PHONE } from "@/room/media";
 
 /** How many new stickies What changed? draws before "and N more". */
 const SHOWN = 6;
@@ -216,7 +217,7 @@ export function LandingBar({ title, onStartMusic }: { title: string; onStartMusi
   return (
     <>
       {/* On a phone the bar sits where the request slip is: the slip steps aside until the bar is gone. */}
-      <style>{`@media (max-width: 767px) { .request-slip { visibility: hidden; } }`}</style>
+      <style>{`@media ${PHONE} { .request-slip { visibility: hidden; } }`}</style>
       <div
         data-keep-clear
         className="fixed inset-x-0 z-[60] mx-auto flex w-fit max-w-[calc(100vw-24px)] flex-col gap-1 rounded-3xl bg-black/75 px-4 py-2 text-xs text-amber-50 backdrop-blur max-sm:px-3"

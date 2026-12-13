@@ -32,6 +32,7 @@ import { setRoughDay, useRoughDay } from "./roughDay";
 import { startBoardSync } from "./sync";
 import { pinchFrame, type PinchStart, type Pt } from "./pinch";
 import { bringBack, putAway, putAwayStore } from "./putAway";
+import { PHONE } from "../media";
 
 const UNDO_MS = 5000;
 const NOTICE_MS = 3000;
@@ -115,7 +116,7 @@ function useBoardScale(ref: RefObject<HTMLDivElement | null>): number {
     const override = process.env.NODE_ENV === "production" ? 0 : Number(new URLSearchParams(window.location.search).get("boardScale"));
     const measure = () => {
       const w = el.clientWidth, h = el.clientHeight;
-      const phone = w < 768 || (h < 500 && window.matchMedia("(pointer: coarse)").matches);
+      const phone = window.matchMedia(PHONE).matches;
       setScale(override > 0 ? override : phone ? Math.min(1, Math.max(SCALE_MIN, Math.min(w, h) / SCALE_EDGE)) : 1);
     };
     measure();
