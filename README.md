@@ -151,7 +151,7 @@ git log --reverse --stat
 
 The room first runs at "Add the room's picture": `npm run dev`, then open <http://localhost:3000/preview>.
 
-This history was rewritten on December 13, 2026 so it reads clearly. The original day-by-day history, with every false start, is on the [`backup/cozytopia-pre-rewrite`](https://github.com/danielbank/cozytopia/commits/backup/cozytopia-pre-rewrite) branch.
+This history was rewritten on December 13, 2026 so it reads clearly, layer by layer, instead of in the order it was first written over the buildathon.
 
 ## License
 
