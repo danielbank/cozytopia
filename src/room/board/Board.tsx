@@ -465,7 +465,7 @@ function StickyHandles({
             st.setEditing(null);
             el?.focus();
           }}
-          className={`${HANDLE} -top-3 right-5 opacity-100`}
+          className={`${HANDLE} sticky-handle-edit -top-3 right-5 opacity-100`}
         >
           <HandleIcon d={HANDLE_ICONS.done} />
         </button>
@@ -475,7 +475,7 @@ function StickyHandles({
           title={s.kind === "timer" ? "Edit the label (or double-click)" : s.kind === "countdown" ? "Edit the dates (or double-click)" : "Edit (or double-click)"}
           onPointerDown={stop}
           onClick={() => st.setEditing(s.id)}
-          className={`${HANDLE} -top-3 right-5`}
+          className={`${HANDLE} sticky-handle-edit -top-3 right-5`}
         >
           <HandleIcon d={HANDLE_ICONS.edit} />
         </button>
@@ -917,6 +917,8 @@ const BOARD_CSS = `
   .board-sticky.is-selected .sticky-handle { opacity: 1; pointer-events: auto; }
   /* Two fingers pinch and twist instead. */
   .sticky-handle-fine { display: none; }
+  /* With the rotate handle gone, edit (and Done) takes the top-right corner. */
+  .sticky-handle-edit { right: -0.75rem; }
 }
 .board-sticky.is-selected .sticky-kind { opacity: 0; }
 :root[data-sticky-editing] .pinned-notes { visibility: hidden; }
