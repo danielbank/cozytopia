@@ -20,6 +20,7 @@
  * the room on screen; then the rows it replaced flash in the full program.
  */
 
+import { useMediaQuery } from "./media";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { delivery, ledgerKey } from "@/room/board/delivery";
 import { PAPER } from "./paper";
@@ -92,17 +93,7 @@ interface Anchors {
 const sameAnchors = (a: Anchors, b: Anchors) => a.vw === b.vw && a.vh === b.vh && a.radioLeft === b.radioLeft && a.barBottom === b.barBottom && a.slipTop === b.slipTop && a.slipRight === b.slipRight;
 
 /** Whether the viewport is md+ (where the tape and the drawer show). */
-function useWide(): boolean {
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 768px)");
-    const on = () => setWide(mq.matches);
-    on();
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return wide;
-}
+const useWide = () => useMediaQuery("(min-width: 768px)");
 
 /**
  * The page chrome the recipe fits between, kept current as it mounts, resizes
