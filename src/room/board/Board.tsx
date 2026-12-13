@@ -93,8 +93,14 @@ export function BoardMarkdown({ text, onToggle }: { text: string; onToggle: (lin
 
 // --- One sticky ------------------------------------------------------------
 
-/** Under the md breakpoint the Board is drawn at `width / SCALE_WIDTH` (never above 1), so a phone sees the room like a desktop does. */
-const SCALE_WIDTH = 600;
+/**
+ * On a phone the Board is drawn at `shorter screen edge / SCALE_EDGE`, kept
+ * between SCALE_MIN and 1: about 0.5 on a phone held either way, so it sees
+ * the room much as a desktop does. A phone is under the md width, or a
+ * short touch screen (a phone on its side).
+ */
+const SCALE_EDGE = 820;
+const SCALE_MIN = 0.4;
 
 /**
  * How big the Board draws its stickies. Sizes stay stored in desktop px, so one
@@ -108,8 +114,9 @@ function useBoardScale(ref: RefObject<HTMLDivElement | null>): number {
     if (!el) return;
     const override = process.env.NODE_ENV === "production" ? 0 : Number(new URLSearchParams(window.location.search).get("boardScale"));
     const measure = () => {
-      const w = el.clientWidth;
-      setScale(override > 0 ? override : w < 768 ? Math.min(1, w / SCALE_WIDTH) : 1);
+      const w = el.clientWidth, h = el.clientHeight;
+      const phone = w < 768 || (h < 500 && window.matchMedia("(pointer: coarse)").matches);
+      setScale(override > 0 ? override : phone ? Math.min(1, Math.max(SCALE_MIN, Math.min(w, h) / SCALE_EDGE)) : 1);
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -611,6 +618,14 @@ function StickyView({
   const nudge = (patch: Partial<BoardSticky>) => st.update(s.id, patch);
   const timer = s.kind === "timer";
   const k = editing ? 1 : scale;
+  // Editing on a phone: the sticky becomes a straight, full-width card near the top, clear of the keyboard.
+  const phoneEdit = editing && scale < 1;
+  // …and the pinned notes under the top bar step aside, as they do for Fine-tune.
+  useEffect(() => {
+    if (!phoneEdit) return;
+    document.documentElement.setAttribute("data-sticky-editing", "");
+    return () => document.documentElement.removeAttribute("data-sticky-editing");
+  }, [phoneEdit]);
   const day = useLocalDate();
   const label = stickyAria(s, day);
 
@@ -627,7 +642,13 @@ function StickyView({
     <div
       ref={ref}
       className={`board-sticky group ${selected || editing ? "is-selected" : ""} pointer-events-auto absolute touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300`}
-      style={{
+      style={phoneEdit ? {
+        left: 16,
+        top: 80,
+        width: "calc(100% - 32px)",
+        ...(s.kind === "countdown" ? { minHeight: Math.min(s.h, 200), maxHeight: "45dvh" } : { height: `min(${s.h}px, 45dvh)` }),
+        zIndex: 1,
+      } : {
         // Kept on screen when the window is narrower than where it was put.
         left: `max(0px, min(${s.x}%, calc(100% - ${s.w * k}px)))`,
         top: `max(0px, min(${s.y}%, calc(100% - ${s.h * k}px)))`,
@@ -897,6 +918,7 @@ const BOARD_CSS = `
   .sticky-handle-fine { display: none; }
 }
 .board-sticky.is-selected .sticky-kind { opacity: 0; }
+:root[data-sticky-editing] .pinned-notes { visibility: hidden; }
 /* A scroller resets touch-action, so a finger on the text would scroll it (and cancel the drag). Touch drags the sticky; the text scrolls with the wheel or while editing. */
 .sticky-scroll, .sticky-scroll * { touch-action: none; }
 .sticky-paper.is-lifted { box-shadow: 0 2px 4px rgba(0,0,0,.15), 0 22px 32px -10px rgba(0,0,0,.45); }
