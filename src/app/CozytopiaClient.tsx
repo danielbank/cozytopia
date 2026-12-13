@@ -400,7 +400,8 @@ function RoomHeader({ title, currentScene, sceneChanged, busy, onHome, onPlaySce
       </button>
       <PlacePicker scenes={RECORDED_SCENES} currentId={currentScene} changed={sceneChanged} onPick={onPlayScene} onToSlip={toSlip} busy={busy} className={pill(false)} />
       <div className="ml-auto flex flex-wrap gap-1.5">
-        <button onClick={editRequest} className={pill(false)}>
+        {/* On a phone the folded slip is this button, one tap away; the room's recipe takes its place. */}
+        <button onClick={editRequest} className={`${pill(false)} max-md:hidden`}>
           <PencilIcon />
           <span className="pill-word">Change the room</span>
         </button>

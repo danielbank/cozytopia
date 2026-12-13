@@ -40,12 +40,12 @@ import {
 import { RECIPE_LINES, focusRecipe } from "./recipeOpen";
 import { OPENUI_URL } from "./credits";
 
-/** The header's quiet toggle (desktop only: the recipe isn't shown on phones). */
+/** The header's quiet toggle. On a phone it's just the icon, and the recipe opens as a full-screen sheet. */
 export function RecipeToggle({ open, onToggle, buttonRef, className }: { open: boolean; onToggle: () => void; buttonRef: RefObject<HTMLButtonElement | null>; className: string }) {
   return (
-    <button ref={buttonRef} type="button" aria-pressed={open} onClick={onToggle} className={`${className} recipe-toggle hidden md:inline-flex`}>
+    <button ref={buttonRef} type="button" aria-pressed={open} onClick={onToggle} className={`${className} recipe-toggle`} aria-label="How it's built">
       <CardIcon />
-      How it&rsquo;s built
+      <span className="pill-word">How it&rsquo;s built</span>
     </button>
   );
 }
@@ -684,7 +684,8 @@ interface DrawerProps {
   scrollRef: RefObject<HTMLDivElement | null>;
   open: boolean;
   beside: boolean;
-  style: CSSProperties;
+  /** Where it sits on a desktop; none on a phone, where it's a full-screen sheet. */
+  style?: CSSProperties;
   onClose: () => void;
   onScroll: () => void;
   behind: boolean;
@@ -699,7 +700,7 @@ function RecipeDrawer({ drawerRef, scrollRef, open, beside, style, onClose, onSc
       ref={drawerRef}
       role="region"
       aria-labelledby="recipe-title"
-      className={`recipe-drawer hidden md:flex ${open ? "is-open" : ""} ${beside ? "is-beside" : ""}`}
+      className={`recipe-drawer ${open ? "is-open" : ""} ${beside ? "is-beside" : ""}`}
       style={style}
       inert={!open}
       data-keep-clear={open ? "" : undefined}
@@ -837,7 +838,8 @@ export function Recipe({ text, streaming, patch, roomKey, open, onOpen, onClose,
 
   // Over the stickies, between the top bar and the request slip (which stays usable below it).
   // When the slip is tall (turned over to Fine-tune) there's no room above it: the drawer stands beside it instead.
-  const { beside, style: drawerStyle } = drawerPlacement(anchors);
+  // On a phone the drawer is a full-screen sheet (RECIPE_CSS), so it isn't placed against the slip.
+  const { beside, style: drawerStyle } = wide ? drawerPlacement(anchors) : { beside: false, style: undefined };
 
   return (
     <>
@@ -910,8 +912,7 @@ const GLOW = "255, 226, 150";
 const MIN_DRAWER_H = 260;
 
 const RECIPE_CSS = `
-.recipe-toggle { display: none; align-items: center; gap: 6px; }
-@media (min-width: 768px) { .recipe-toggle { display: inline-flex; } }
+.recipe-toggle { display: inline-flex; align-items: center; gap: 6px; }
 .recipe-toggle[aria-pressed="true"] { box-shadow: inset 0 0 0 1px rgba(253, 230, 138, .65); color: #fef3c7; }
 
 /* The stickies' paper, in the request slip's cream. */
@@ -953,6 +954,7 @@ const RECIPE_CSS = `
 
 /* --- The drawer --- */
 .recipe-drawer {
+  display: flex;
   position: absolute; left: 0; z-index: 45;
   width: min(380px, calc(100vw - 2rem)); flex-direction: column;
   border-radius: 0 2px 2px 0;
@@ -966,6 +968,15 @@ const RECIPE_CSS = `
 .recipe-drawer.is-beside { border-radius: 2px; transform: translateY(8px); opacity: 0; transition: transform 200ms ease-in, opacity 200ms ease-in, visibility 0s linear 200ms; }
 .recipe-drawer.is-beside.is-open { transform: none; opacity: 1; transition: transform 280ms ${EASE}, opacity 280ms ${EASE}, visibility 0s; }
 .recipe-drawer.is-open { transform: none; visibility: visible; transition: transform 340ms ${EASE}, visibility 0s; }
+/* A phone: a full-screen sheet over everything (the Radio and the top bar too), sliding up. */
+@media (max-width: 767px) {
+  .recipe-drawer {
+    position: fixed; inset: 0; z-index: 70; width: auto; border-radius: 0;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+    transform: translateY(100%);
+  }
+  .recipe-close { width: 44px; height: 44px; }
+}
 .recipe-head { flex: none; padding: 20px 14px 8px 16px; border-bottom: 1px solid rgba(0,0,0,.08); }
 .recipe-head-row { display: flex; align-items: center; gap: 8px; }
 .recipe-title { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.3; color: #2a2f45; }
