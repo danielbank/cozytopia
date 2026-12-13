@@ -1,0 +1,189 @@
+import { NextRequest } from "next/server";
+import OpenAI from "openai";
+
+const MAX_API_KEY_LENGTH = 512;
+
+const GATEWAY = "https://ai-gateway.vercel.sh/v1";
+
+/**
+ * Where requests go: OPENAI_BASE_URL when set; else the AI Gateway when the
+ * server's own gateway key is the one in use; else straight to OpenAI.
+ */
+const baseUrlFor = (usingServerGatewayKey: boolean) =>
+  process.env.OPENAI_BASE_URL || (usingServerGatewayKey ? GATEWAY : undefined);
+
+/**
+ * The model: OPENAI_MODEL when set; an OpenAI model id when requests go
+ * straight to OpenAI; otherwise (the gateway, or a proxy such as LiteLLM) the
+ * pick from scripts/model-eval.ts.
+ */
+const modelFor = (baseURL: string | undefined) =>
+  process.env.OPENAI_MODEL || (baseURL ? "google/gemini-3.1-flash-lite" : "gpt-5.4-mini");
+
+/**
+ * The Planning session's default at the gateway: Sonnet with low reasoning,
+ * the pick from scripts/planning-run.ts (no invented dates in 18 sessions,
+ * where Flash Lite invented them in half). Only Planning uses it; rooms stay
+ * on the room model.
+ */
+const PLANNING_DEFAULT = { model: "anthropic/claude-sonnet-5.5", reasoning: "low" };
+
+const REASONING = new Set(["none", "minimal", "low", "medium", "high"]);
+/** PLANNING_REASONING, if it's an effort the API knows; "" when unset. */
+const reasoningEnv = () => {
+  const r = process.env.PLANNING_REASONING?.trim().toLowerCase() ?? "";
+  if (r && !REASONING.has(r)) console.warn(`[generate] PLANNING_REASONING=${r} isn't one of ${[...REASONING].join(", ")}; sending none.`);
+  return REASONING.has(r) ? r : "";
+};
+
+/**
+ * The Planning session's model and reasoning effort (sent as
+ * reasoning_effort; nothing when ""): PLANNING_MODEL (with PLANNING_REASONING)
+ * when set; else at the gateway the default above (OPENAI_MODEL is the
+ * rooms' model and doesn't move it); else the room model.
+ */
+function planningFor(baseURL: string | undefined): { model: string; reasoning: string } {
+  if (process.env.PLANNING_MODEL) return { model: process.env.PLANNING_MODEL, reasoning: reasoningEnv() };
+  if (baseURL && /ai-gateway\.vercel\.sh/.test(baseURL)) {
+    return { model: PLANNING_DEFAULT.model, reasoning: reasoningEnv() || PLANNING_DEFAULT.reasoning };
+  }
+  return { model: modelFor(baseURL), reasoning: reasoningEnv() };
+}
+
+const MAX_MESSAGES = 40;
+const MAX_MESSAGE_CHARS = 12_000;
+
+type ChatMessage = { role: "user" | "assistant"; content: string };
+
+/** A conversation from the client (the Planning pad keeps it; nothing is stored here), or null if it's malformed. */
+function readMessages(raw: unknown): ChatMessage[] | null {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_MESSAGES) return null;
+  const out: ChatMessage[] = [];
+  for (const m of raw) {
+    const r = m as { role?: unknown; content?: unknown } | null;
+    if (!r || (r.role !== "user" && r.role !== "assistant") || typeof r.content !== "string" || r.content.length > MAX_MESSAGE_CHARS) return null;
+    out.push({ role: r.role, content: r.content });
+  }
+  return out[out.length - 1]!.role === "user" ? out : null;
+}
+
+function bearerApiKey(req: NextRequest): string | null {
+  const raw = req.headers.get("authorization");
+  if (!raw) return null;
+  const m = /^Bearer\s+(.+)$/i.exec(raw.trim());
+  const key = m?.[1]?.trim();
+  if (!key || key.length > MAX_API_KEY_LENGTH) return null;
+  return key;
+}
+
+/**
+ * The server's own key for local demos: OPENAI_API_KEY, or AI_GATEWAY_API_KEY
+ * (which sends requests through the gateway unless OPENAI_BASE_URL says otherwise).
+ */
+function serverApiKey(): { key: string; gateway: boolean } | null {
+  const atGateway = /ai-gateway\.vercel\.sh/.test(process.env.OPENAI_BASE_URL ?? "");
+  if (atGateway && process.env.AI_GATEWAY_API_KEY) return { key: process.env.AI_GATEWAY_API_KEY, gateway: true };
+  if (process.env.OPENAI_API_KEY) return { key: process.env.OPENAI_API_KEY, gateway: false };
+  if (process.env.AI_GATEWAY_API_KEY) return { key: process.env.AI_GATEWAY_API_KEY, gateway: true };
+  return null;
+}
+
+/**
+ * Streams the model's OpenUI Lang output as raw text deltas. The client feeds
+ * the accumulating text into OpenUI's <Renderer>, so the control layout appears as it streams.
+ *
+ * Expects `Authorization: Bearer <api_key>` on each request (an OpenAI key,
+ * or the gateway's when OPENAI_BASE_URL points at one). The key is
+ * not persisted server-side. Without one, falls back to the server's own
+ * key when set (local demos; see `serverApiKey`). Deployments shouldn't set one.
+ */
+export async function POST(req: NextRequest) {
+  try {
+    const bearer = bearerApiKey(req);
+    const server = bearer ? null : serverApiKey();
+    const apiKey = bearer ?? server?.key;
+    const baseURL = baseUrlFor(server?.gateway ?? false);
+    if (!apiKey) {
+      return new Response(
+        JSON.stringify({
+          error: "Missing API key. Send Authorization: Bearer <your API key>.",
+        }),
+        { status: 401, headers: { "Content-Type": "application/json" } },
+      );
+    }
+
+    const client = new OpenAI({
+      apiKey,
+      baseURL,
+    });
+
+    const body = (await req.json()) as {
+      systemPrompt?: string;
+      /** A single request (rooms). */
+      prompt?: string;
+      /** Or a whole conversation, oldest first, ending with the user's turn (the Planning session). */
+      messages?: unknown;
+      purpose?: "room" | "planning";
+    };
+    const { systemPrompt, prompt } = body;
+    const history = body.messages === undefined ? null : readMessages(body.messages);
+
+    if (!systemPrompt || (!prompt && !history)) {
+      return new Response(JSON.stringify({ error: "Missing systemPrompt, or a prompt or messages" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    const planning = body.purpose === "planning";
+    const { model, reasoning } = planning ? planningFor(baseURL) : { model: modelFor(baseURL), reasoning: "" };
+    // Planning resends the whole conversation every turn: at the gateway, cache it.
+    // `caching: "auto"` puts Anthropic's cache markers on the prefix (91% of input
+    // read from cache, a session's cost down about 60%, in scripts/planning-run.ts).
+    // A gateway extension field, so never sent straight to OpenAI.
+    const cache = planning && !!baseURL && /ai-gateway\.vercel\.sh/.test(baseURL);
+    const completion = await client.chat.completions.create({
+      model,
+      ...(reasoning ? { reasoning_effort: reasoning as "low" } : {}),
+      ...(cache ? { providerOptions: { gateway: { caching: "auto" } } } : {}),
+      stream: true,
+      stream_options: { include_usage: true },
+      messages: [{ role: "system", content: systemPrompt }, ...(history ?? [{ role: "user" as const, content: prompt! }])],
+    });
+
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        try {
+          for await (const chunk of completion) {
+            const delta = chunk.choices[0]?.delta?.content ?? "";
+            if (delta) controller.enqueue(encoder.encode(delta));
+            // Token counts, for working out what a session costs (the server's log only).
+            if (chunk.usage && process.env.NODE_ENV !== "production") {
+              const cached = chunk.usage.prompt_tokens_details?.cached_tokens;
+              console.info(`[generate] ${body.purpose ?? "room"} ${model}: ${chunk.usage.prompt_tokens} in${cached ? ` (${cached} cached)` : ""}, ${chunk.usage.completion_tokens} out`);
+            }
+          }
+        } catch (err) {
+          controller.error(err);
+          return;
+        }
+        controller.close();
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    const message = err instanceof Error ? err.message : "Unknown error";
+    return new Response(JSON.stringify({ error: message }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+}
