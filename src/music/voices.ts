@@ -88,7 +88,8 @@ export function createKeys(tone: KeysTone): Voice {
   return polyVoice(synth, lp, [lp]);
 }
 
-export function createLead(voice: LeadVoice): Voice {
+/** `lite`: a phone's vibes ring shorter and cap their voices, so a phrase doesn't pile up FM voices. */
+export function createLead(voice: LeadVoice, lite = false): Voice {
   if (voice === "sax" || voice === "harp" || voice === "xylophone") return sampledVoice(voice);
   if (voice === "vibes") {
     // Vibraphone: a metallic mallet strike (strong 1:4 FM partial that dies in
@@ -101,15 +102,15 @@ export function createLead(voice: LeadVoice): Voice {
       modulation: { type: "sine" },
       // Linear decay: Tone's exponential curve dies far faster than `decay`
       // suggests (measured: 1.5% left after 1 s with decay 2.4).
-      envelope: { attack: 0.001, decay: 4, decayCurve: "linear", sustain: 0, release: 2 },
+      envelope: { attack: 0.001, decay: 4, decayCurve: "linear", sustain: 0, release: lite ? 1.2 : 2 },
       modulationEnvelope: { attack: 0.001, decay: 0.25, sustain: 0.02, release: 0.3 },
       volume: -9,
     });
-    synth.maxPolyphony = 24;
+    synth.maxPolyphony = lite ? 16 : 24;
     const motor = new Tone.Tremolo({ frequency: 5.2, depth: 0.35 }).start();
     synth.connect(motor);
     return {
-      play: (notes, duration, time, velocity) => synth.triggerAttackRelease(notes, Math.max(duration, 1.6), time, velocity),
+      play: (notes, duration, time, velocity) => synth.triggerAttackRelease(notes, Math.max(duration, lite ? 0.9 : 1.6), time, velocity),
       output: motor,
       ready: always,
       dispose: () => [synth, motor].forEach((n) => n.dispose()),

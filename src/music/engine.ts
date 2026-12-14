@@ -194,8 +194,9 @@ function mergeVibe(base: Vibe, patch: Partial<Vibe>): Vibe {
 }
 
 /**
- * `lite`: a phone's lighter mix (a shorter reverb tail, the costliest single
- * effect), so its audio thread keeps up instead of crackling and stalling.
+ * `lite`: a phone's lighter mix, so its audio thread keeps up instead of
+ * crackling and stalling: a shorter reverb tail, no tape wow and flutter on the
+ * whole mix (the keys keep their own), and a vibes lead that rings shorter.
  */
 export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }: { lite?: boolean } = {}): TrackEngine {
   let vibe: Vibe = mergeVibe(DEFAULT_VIBE, initial);
@@ -242,7 +243,8 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   // wobble and the compressor, so the band can't make it pump.
   const crackleWarmth = new Tone.Filter({ type: "lowpass", frequency: warmthHz(vibe.warmth), rolloff: -24, Q: 0.4 }).connect(limiter);
   const BUS_GAIN = 0.9;
-  const bus = new Tone.Gain(BUS_GAIN).connect(mixWobble);
+  // A phone skips the whole-mix wow and flutter: two modulated delay lines on every sample of the mix.
+  const bus = new Tone.Gain(BUS_GAIN).connect(lite ? warmth : mixWobble);
 
   const reverb = new Tone.Reverb({ decay: lite ? 1.6 : 3.2, preDelay: 0.02, wet: 1 });
   const reverbReturn = new Tone.Channel({ volume: roomReturnDb(vibe.room) }).connect(bus);
@@ -280,7 +282,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   // --- instruments --------------------------------------------------------
   let keys: Voice = createKeys(vibe.keysTone);
   keys.output.connect(keysTremolo);
-  let lead: Voice = createLead(vibe.leadVoice);
+  let lead: Voice = createLead(vibe.leadVoice, lite);
   lead.output.connect(leadClear);
 
   let bass: Voice = createBass(vibe.bassSound);
@@ -667,7 +669,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       }
       if (vibe.leadVoice !== prev.leadVoice) {
         const old = lead;
-        lead = createLead(vibe.leadVoice);
+        lead = createLead(vibe.leadVoice, lite);
         lead.output.connect(leadClear);
         setTimeout(() => old.dispose(), 3000);
       }
