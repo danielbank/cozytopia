@@ -59,7 +59,7 @@ const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
 /** The wall clock, read in event handlers and timers (never during render). */
 const clockNow = () => Date.now();
 
-function TmButton(props: { onClick: () => void; label: string; children: React.ReactNode; primary?: boolean; pressed?: boolean; disabled?: boolean }) {
+function TmButton(props: { onClick: () => void; label: string; children: React.ReactNode; primary?: boolean; quiet?: boolean; pressed?: boolean; disabled?: boolean }) {
   return (
     <button
       type="button"
@@ -70,7 +70,7 @@ function TmButton(props: { onClick: () => void; label: string; children: React.R
       onPointerDown={stop}
       onDoubleClick={stop}
       onClick={props.onClick}
-      className={`tm-btn${props.primary ? " tm-primary" : ""}`}
+      className={`tm-btn${props.primary ? " tm-primary" : ""}${props.quiet ? " tm-quiet" : ""}`}
     >
       {props.children}
     </button>
@@ -119,33 +119,44 @@ function TimerControls({ t, phase, set }: { t: TimerState; phase: TimerPhase; se
             <Icon d={PLAY} /> Resume
           </TmButton>
         )}
-        <TmButton onClick={() => set(resetTimer(t), "Timer reset.")} label="Reset">
+        <TmButton onClick={() => set(resetTimer(t), "Timer reset.")} label="Reset" quiet>
           <Icon d={RESET} /> Reset
         </TmButton>
       </div>
     );
   }
+  // The minus and plus sit beside the clock (TimerFace). Here: the presets, quieter and set
+  // apart, then Start alone on its own row, so a slip can't pick a preset or start by mistake.
   return (
     <>
-      <div className="tm-row" role="group" aria-label="Length">
+      <div className="tm-row tm-presets" role="group" aria-label="Length">
         {TIMER_PRESETS.map((m) => (
           <TmButton key={m} onClick={() => set(setTimerMinutes(t, m))} label={`${m} minutes`} pressed={t.minutes === m}>
             {m}
           </TmButton>
         ))}
       </div>
-      <div className="tm-row">
-        <TmButton onClick={() => set(setTimerMinutes(t, t.minutes - 1))} label="One minute less" disabled={t.minutes <= TIMER_MIN}>
-          <Icon d={MINUS} />
-        </TmButton>
-        <TmButton onClick={() => set(setTimerMinutes(t, t.minutes + 1))} label="One minute more" disabled={t.minutes >= TIMER_MAX}>
-          <Icon d={PLUS} />
-        </TmButton>
+      <div className="tm-row tm-go">
         <TmButton onClick={() => set(startTimer(t, clockNow()), `Timer started: ${t.minutes} minutes.`)} label={`Start ${t.minutes} minute timer`} primary>
           <Icon d={PLAY} /> Start
         </TmButton>
       </div>
     </>
+  );
+}
+
+/** Minus and plus, either side of the clock: they change the number they sit beside (stopped only). */
+function Stepper({ t, set, children }: { t: TimerState; set: (next: TimerState, say?: string) => void; children: React.ReactNode }) {
+  return (
+    <div className="tm-dial">
+      <TmButton onClick={() => set(setTimerMinutes(t, t.minutes - 1))} label="One minute less" disabled={t.minutes <= TIMER_MIN}>
+        <Icon d={MINUS} />
+      </TmButton>
+      {children}
+      <TmButton onClick={() => set(setTimerMinutes(t, t.minutes + 1))} label="One minute more" disabled={t.minutes >= TIMER_MAX}>
+        <Icon d={PLUS} />
+      </TmButton>
+    </div>
   );
 }
 
@@ -209,9 +220,19 @@ export function TimerFace({ s }: { s: BoardSticky }) {
       </div>
       {/* The clock and its buttons fill whatever shape the sticky is: stacked when it's tall, side by side when it's wide. */}
       <div className="tm-main">
-        <div className="tm-clock" role="timer" aria-label={`${label}: ${clock} ${CLOCK_SUFFIX[phase]}`}>
-          {phase === "done" ? "Time's up" : clock}
-        </div>
+        {phase === "stopped" ? (
+          <Stepper t={t} set={set}>
+            <div className="tm-clock" role="timer" aria-label={`${label}: ${clock} ${CLOCK_SUFFIX[phase]}`}>
+              {clock}
+            </div>
+          </Stepper>
+        ) : (
+          <div className="tm-dial">
+            <div className="tm-clock" role="timer" aria-label={`${label}: ${clock} ${CLOCK_SUFFIX[phase]}`}>
+              {phase === "done" ? "Time's up" : clock}
+            </div>
+          </div>
+        )}
         <div className="tm-controls">
           <TimerControls t={t} phase={phase} set={set} />
         </div>
@@ -229,6 +250,14 @@ export const TIMER_CSS = `
 .tm-face { position: relative; display: flex; flex-direction: column; gap: 6px; height: 100%; color: var(--ink); container-type: size; }
 .tm-main { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: max(6px, 4cqmin); }
 .tm-controls { display: flex; flex-direction: column; gap: max(4px, 2.5cqmin); }
+/* The clock with its stepper either side; the presets quieter and set apart; Start alone and wide. */
+.tm-dial { display: flex; align-items: center; gap: max(6px, 3cqmin); }
+.tm-presets .tm-btn { min-height: max(26px, 2.1em); border-width: 1px; font-weight: 500; opacity: .85; }
+.tm-presets .tm-btn[aria-pressed="true"] { opacity: 1; }
+.tm-go { margin-top: max(6px, 3cqmin); }
+.tm-go .tm-btn { flex: 1; min-height: max(36px, 2.8em); }
+.tm-btn.tm-quiet { border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.tm-btn svg { width: max(12px, .9em); height: max(12px, .9em); }
 
 .tm-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .tm-label { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -251,7 +280,10 @@ export const TIMER_CSS = `
 /* A wide sticky: the clock on the left, its buttons beside it, the clock sized by the height. */
 @container (min-aspect-ratio: 8 / 5) {
   .tm-face .tm-main { flex-direction: row; align-items: center; justify-content: flex-start; gap: max(10px, 5cqw); }
-  .tm-face .tm-clock { font-size: clamp(34px, min(17cqw, 52cqh), 160px); }
+  .tm-face .tm-clock { font-size: clamp(34px, min(12cqw, 50cqh), 160px); }
+  .tm-face .tm-controls { min-width: 0; }
+  .tm-face .tm-presets { flex-wrap: nowrap; }
+  .tm-face .tm-presets .tm-btn { min-width: 2.2em; padding: 0 .5em; }
 }
 /* A finished timer's paper glows until it's touched (set on the paper by the Board). */
 .sticky-paper.timer-done {
