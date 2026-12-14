@@ -49,7 +49,7 @@ export function TipJar() {
         <span aria-hidden>☕ </span>The tokens are on me
       </p>
       <p className="mt-1 text-[12px] leading-snug text-stone-800">Every room and plan here is written by an AI I pay for myself. If Cozytopia helps you focus, a tip keeps it free for everyone.</p>
-      <a ref={link} href={TIP_JAR_URL} target="_blank" rel="noopener noreferrer" className={`${PINNED_INK} mt-3 block text-center`}>
+      <a ref={link} href={TIP_JAR_URL} target="_blank" rel="noopener noreferrer" className={`${PINNED_INK} mt-3 text-center`}>
         Chip in on Ko-fi
       </a>
       <p className="mt-2 text-xs text-stone-700">It goes to me, not a charity.</p>

@@ -75,7 +75,7 @@ export function UpvoteNote() {
       <FoldButton label="Fold the upvote note" onFold={() => close(true)} />
       <p className="pr-6 text-[15px] font-semibold leading-tight tabular-nums">{w.title}</p>
       <p className="mt-1 text-[12px] leading-snug text-stone-800">{w.body}</p>
-      <a ref={link} href={ENTRY_URL} target="_blank" rel="noopener noreferrer" className={`${PINNED_INK} mt-3 block text-center`}>
+      <a ref={link} href={ENTRY_URL} target="_blank" rel="noopener noreferrer" className={`${PINNED_INK} mt-3 text-center`}>
         {closed ? null : <UpvoteArrow />}
         {w.action}
       </a>
