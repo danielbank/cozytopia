@@ -207,11 +207,15 @@ export function TimerFace({ s }: { s: BoardSticky }) {
         </div>
         {note ? <span className="tm-note">{note}</span> : null}
       </div>
-      <div className="tm-clock" role="timer" aria-label={`${label}: ${clock} ${CLOCK_SUFFIX[phase]}`}>
-        {phase === "done" ? "Time's up" : clock}
+      {/* The clock and its buttons fill whatever shape the sticky is: stacked when it's tall, side by side when it's wide. */}
+      <div className="tm-main">
+        <div className="tm-clock" role="timer" aria-label={`${label}: ${clock} ${CLOCK_SUFFIX[phase]}`}>
+          {phase === "done" ? "Time's up" : clock}
+        </div>
+        <div className="tm-controls">
+          <TimerControls t={t} phase={phase} set={set} />
+        </div>
       </div>
-
-      <TimerControls t={t} phase={phase} set={set} />
       <p className="sr-only" aria-live="polite">
         {live}
       </p>
@@ -220,24 +224,35 @@ export function TimerFace({ s }: { s: BoardSticky }) {
 }
 
 export const TIMER_CSS = `
-.tm-face { position: relative; display: flex; flex-direction: column; gap: 6px; height: 100%; color: var(--ink); }
+/* The face sizes itself to the sticky (a container): the clock and the buttons grow with the paper,
+   stacked in a tall sticky and side by side in a wide one. At the usual size it reads as it always has. */
+.tm-face { position: relative; display: flex; flex-direction: column; gap: 6px; height: 100%; color: var(--ink); container-type: size; }
+.tm-main { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: max(6px, 4cqmin); }
+.tm-controls { display: flex; flex-direction: column; gap: max(4px, 2.5cqmin); }
+
 .tm-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .tm-label { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tm-note { flex: none; font-size: 11px; font-style: italic; line-height: 1.2; opacity: .75; }
-.tm-clock { font-family: ui-serif, Georgia, serif; font-size: 34px; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
-.tm-row { display: flex; flex-wrap: wrap; gap: 4px; }
+/* 34px at the usual size, then growing with the width (and never taller than the paper allows). */
+.tm-clock { font-family: ui-serif, Georgia, serif; font-size: clamp(34px, min(calc(30cqw - 23px), 26cqh), 160px); line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.tm-row { display: flex; flex-wrap: wrap; gap: max(4px, 1.5cqmin); }
 .tm-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  min-width: 32px; min-height: 30px; padding: 0 9px; border-radius: 999px;
+  min-width: max(32px, 2.6em); min-height: max(30px, 2.5em); padding: 0 .75em; border-radius: 999px;
   border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
-  font: 600 12px/1 ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer;
+  font: 600 clamp(12px, 5.5cqmin, 24px)/1 ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer;
 }
 .tm-btn:hover:enabled { background: rgba(0,0,0,.06); }
 .tm-btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-.tm-btn.tm-primary { background: var(--ink); color: var(--paper); padding: 0 12px; }
+.tm-btn.tm-primary { background: var(--ink); color: var(--paper); padding: 0 1em; }
 .tm-btn.tm-primary:hover:enabled { filter: brightness(1.15); }
 .tm-btn:disabled { opacity: .45; cursor: default; }
 .tm-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* A wide sticky: the clock on the left, its buttons beside it, the clock sized by the height. */
+@container (min-aspect-ratio: 8 / 5) {
+  .tm-face .tm-main { flex-direction: row; align-items: center; justify-content: flex-start; gap: max(10px, 5cqw); }
+  .tm-face .tm-clock { font-size: clamp(34px, min(17cqw, 52cqh), 160px); }
+}
 /* A finished timer's paper glows until it's touched (set on the paper by the Board). */
 .sticky-paper.timer-done {
   box-shadow: 0 0 0 3px rgba(240,160,40,.95), 0 6px 26px 8px rgba(240,160,40,.55);
