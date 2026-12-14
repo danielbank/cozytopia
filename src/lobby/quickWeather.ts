@@ -24,39 +24,44 @@ interface QuickWeather {
   load(id: string): Promise<LocalWeather | null>;
 }
 
-const inflight = new Map<string, Promise<LocalWeather | null>>();
+/** The one lookup in flight: every place's weather comes back in one answer. */
+let inflight: Promise<void> | null = null;
 
-const useQuickWeather = create<QuickWeather>((set, get) => ({
-  byId: {},
-  load(id) {
-    const have = get().byId[id];
-    if (have && Date.now() - have.at < FRESH_MS) return Promise.resolve(have.weather);
-    if (!QUICK_PLACES[id]) return Promise.resolve(null);
-    const running = inflight.get(id);
-    if (running) return running;
-    const p = (async () => {
-      let weather: LocalWeather | null = null;
+const useQuickWeather = create<QuickWeather>((set, get) => {
+  const fetchAll = () =>
+    (inflight ??= (async () => {
+      const byId: Record<string, Entry> = {};
       try {
-        const res = await fetch(`/api/weather?scene=${encodeURIComponent(id)}`, { signal: AbortSignal.timeout(WAIT_MS) });
+        const res = await fetch("/api/weather", { signal: AbortSignal.timeout(WAIT_MS) });
         if (res.ok) {
-          const body = (await res.json()) as { conditions?: Parameters<typeof weatherFrom>[0] };
-          if (body.conditions) weather = weatherFrom(body.conditions);
+          const body = (await res.json()) as { byId?: Record<string, Parameters<typeof weatherFrom>[0] | null> };
+          for (const [id, c] of Object.entries(body.byId ?? {})) byId[id] = { weather: c ? weatherFrom(c) : null, at: Date.now() };
         }
       } catch {
-        // Offline or slow: the scene plays as designed.
+        // Offline or slow: the scenes play as designed.
       }
-      set((s) => ({ byId: { ...s.byId, [id]: { weather, at: Date.now() } } }));
-      inflight.delete(id);
-      return weather;
-    })();
-    inflight.set(id, p);
-    return p;
-  },
-}));
+      // A place missing from the answer is unavailable until the next lookup.
+      for (const id of Object.keys(QUICK_PLACES)) byId[id] ??= { weather: null, at: Date.now() };
+      set({ byId });
+      inflight = null;
+    })());
 
-/** Look up every quick scene's weather (the lobby shows them). */
+  return {
+    byId: {},
+    async load(id) {
+      if (!QUICK_PLACES[id]) return null;
+      const have = get().byId[id];
+      if (have && Date.now() - have.at < FRESH_MS) return have.weather;
+      await fetchAll();
+      return get().byId[id]?.weather ?? null;
+    },
+  };
+});
+
+/** Look up every quick scene's weather (the lobby shows them): one request for them all. */
 export function prefetchQuickWeather(ids: readonly string[]): void {
-  ids.forEach((id) => void useQuickWeather.getState().load(id));
+  const first = ids.find((id) => QUICK_PLACES[id]);
+  if (first) void useQuickWeather.getState().load(first);
 }
 
 /** The scene's city's hour now. */

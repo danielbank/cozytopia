@@ -1,9 +1,17 @@
 import { NextRequest } from "next/server";
 import OpenAI from "openai";
+import { MAX_PROMPT_CHARS, MAX_SYSTEM_PROMPT_CHARS, clientIp, createRateLimiter, sameOrigin } from "./guard";
 
 const MAX_API_KEY_LENGTH = 512;
 
 const GATEWAY = "https://ai-gateway.vercel.sh/v1";
+
+/**
+ * The longest a reply may run, in seconds. A room or a Planning turn takes
+ * well under this; the cap only stops a stalled upstream from holding the
+ * function (and its memory) open until the platform's own five-minute limit.
+ */
+export const maxDuration = 90;
 
 /**
  * Where requests go: OPENAI_BASE_URL when set; else the AI Gateway when the
@@ -50,6 +58,12 @@ function planningFor(baseURL: string | undefined): { model: string; reasoning: s
   return { model: modelFor(baseURL), reasoning: reasoningEnv() };
 }
 
+/** Per visitor, on the server's own key (see ./guard). */
+const limiter = createRateLimiter();
+
+const json = (status: number, error: string) =>
+  new Response(JSON.stringify({ error }), { status, headers: { "Content-Type": "application/json" } });
+
 const MAX_MESSAGES = 40;
 const MAX_MESSAGE_CHARS = 12_000;
 
@@ -95,12 +109,17 @@ function serverApiKey(): { key: string; gateway: boolean } | null {
  * Expects `Authorization: Bearer <api_key>` on each request (an OpenAI key,
  * or the gateway's when OPENAI_BASE_URL points at one). The key is
  * not persisted server-side. Without one, falls back to the server's own
- * key when set (local demos; see `serverApiKey`). Deployments shouldn't set one.
+ * key (see `serverApiKey`), which is how the deployed site runs: the page
+ * never sends a key. So the route only answers pages of this site, a fair
+ * number of times per visitor, with prompts the size the page sends (./guard).
  */
 export async function POST(req: NextRequest) {
   try {
+    if (!sameOrigin(req.headers)) return json(403, "The room's AI only answers Cozytopia's own pages.");
     const bearer = bearerApiKey(req);
     const server = bearer ? null : serverApiKey();
+    // 429 reads as "resting" in the page and to window.cozytopia (see room/resting).
+    if (server && !limiter.allow(clientIp(req.headers))) return json(429, "Resting: too many requests for now. Try again in a few minutes.");
     const apiKey = bearer ?? server?.key;
     const baseURL = baseUrlFor(server?.gateway ?? false);
     if (!apiKey) {
@@ -127,6 +146,9 @@ export async function POST(req: NextRequest) {
     };
     const { systemPrompt, prompt } = body;
     const history = body.messages === undefined ? null : readMessages(body.messages);
+    if ((systemPrompt?.length ?? 0) > MAX_SYSTEM_PROMPT_CHARS || (prompt?.length ?? 0) > MAX_PROMPT_CHARS) {
+      return json(413, "That request is too long.");
+    }
 
     if (!systemPrompt || (!prompt && !history)) {
       return new Response(JSON.stringify({ error: "Missing systemPrompt, or a prompt or messages" }), {
@@ -149,7 +171,7 @@ export async function POST(req: NextRequest) {
       stream: true,
       stream_options: { include_usage: true },
       messages: [{ role: "system", content: systemPrompt }, ...(history ?? [{ role: "user" as const, content: prompt! }])],
-    });
+    }, { signal: req.signal });
 
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
@@ -165,10 +187,17 @@ export async function POST(req: NextRequest) {
             }
           }
         } catch (err) {
+          // The visitor left (or cancel() below ran): nothing is listening.
+          if (req.signal.aborted) return;
           controller.error(err);
           return;
         }
         controller.close();
+      },
+      // The visitor closed the tab or stopped the room: stop the model too,
+      // so the function isn't kept open (and billed) for a reply no one reads.
+      cancel() {
+        completion.controller.abort();
       },
     });
 
