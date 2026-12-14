@@ -13,7 +13,7 @@
  * <body> so an open row sits above the Board's stickies.
  */
 
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { EngineState, PartName } from "@/music/engine";
 import { getEngine, setMasterVolume } from "./audio";
@@ -170,29 +170,7 @@ export function RadioPanel({ children }: { children?: ReactNode }) {
   // --radio-h, so the slip, Fine-tune and notices sit just above it.
   const phone = useMediaQuery(PHONE);
   const shown = playing || !!children;
-  // An open row lies over the slip like a sheet: --radio-h keeps the closed height.
-  const rowOpen = useRef(false);
-  useLayoutEffect(() => {
-    rowOpen.current = row !== null;
-  }, [row]);
-  useEffect(() => {
-    const el = root.current;
-    const rootStyle = document.documentElement.style;
-    if (!phone || !shown || !el) {
-      rootStyle.removeProperty("--radio-h");
-      return;
-    }
-    const measure = () => {
-      if (!rowOpen.current) rootStyle.setProperty("--radio-h", `${Math.ceil(el.getBoundingClientRect().height)}px`);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      rootStyle.removeProperty("--radio-h");
-    };
-  }, [phone, shown]);
+  useBarHeight(root, phone && shown, row !== null);
 
   const close = useCallback(() => {
     setRow(null);
@@ -204,8 +182,6 @@ export function RadioPanel({ children }: { children?: ReactNode }) {
     opener.current = el;
     setRow((r) => (r === which ? null : which));
   }, []);
-  // N's "next song" shows as queued; it reads the band as it is when the key is pressed.
-  const queueNext = useEffectEvent(() => queue("next"));
 
   // Esc or a click elsewhere closes the open row (Esc first lets the row undo its own pick).
   useEffect(() => {
@@ -224,7 +200,77 @@ export function RadioPanel({ children }: { children?: ReactNode }) {
     };
   }, [row, close]);
 
-  // Shortcuts while nothing is being typed: Space pauses or plays, N moves to the next song, C shows the changes.
+  useBandShortcuts(playing, root, toggle, queue);
+
+  // The chips stay usable even while the band is silent.
+  if (!shown || typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      ref={root}
+      data-keep-clear
+      data-radio
+      className={`pointer-events-auto fixed z-[45] flex flex-col gap-1.5 ${phone ? "inset-x-0 bottom-0 items-stretch" : "items-end"}`}
+      style={phone ? undefined : { bottom: dock.bottom, right: dock.right, maxWidth: dock.maxWidth }}
+    >
+      {/* On a phone an open row has the screen: its chips wait until it closes. */}
+      {children && !(phone && row) ? <RadioChips phone={phone}>{children}</RadioChips> : null}
+      {playing ? (
+        <Strip band={band} row={row} toggle={toggle} queued={queued?.what ?? null} queue={queue} rowEscapeRef={rowEscapeRef} width={phone ? "100%" : Math.min(STRIP_W, dock.maxWidth)} phone={phone} />
+      ) : null}
+    </div>,
+    document.body,
+  );
+}
+
+/** The room's suggestion chips, above the strip. A phone keeps them to one row that scrolls sideways. */
+function RadioChips({ phone, children }: { phone: boolean; children: ReactNode }) {
+  return (
+    <div
+      data-radio-chips
+      className={phone ? "flex gap-1.5 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none]" : "flex flex-wrap justify-end gap-1.5"}
+      role="group"
+      aria-label="Suggestions for this room"
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Phones: a full-width bar on the bottom edge. While `on`, its height goes on the root as
+ * --radio-h, so the slip, Fine-tune and notices sit just above it. An open row lies over the
+ * slip like a sheet, so while `rowOpen` the closed height is kept.
+ */
+function useBarHeight(root: RefObject<HTMLDivElement | null>, on: boolean, rowOpen: boolean) {
+  const rowOpenRef = useRef(false);
+  useLayoutEffect(() => {
+    rowOpenRef.current = rowOpen;
+  }, [rowOpen]);
+  useEffect(() => {
+    const el = root.current;
+    const rootStyle = document.documentElement.style;
+    if (!on || !el) {
+      rootStyle.removeProperty("--radio-h");
+      return;
+    }
+    const measure = () => {
+      if (!rowOpenRef.current) rootStyle.setProperty("--radio-h", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      rootStyle.removeProperty("--radio-h");
+    };
+  }, [root, on]);
+}
+
+/** Shortcuts while the band plays and nothing is being typed: Space pauses or plays, N moves to the next song, C shows the changes. */
+function useBandShortcuts(playing: boolean, root: RefObject<HTMLDivElement | null>, toggle: Toggle, queue: (q: Queued) => void) {
+  // N's "next song" shows as queued; it reads the band as it is when the key is pressed.
+  const queueNext = useEffectEvent(() => queue("next"));
   useEffect(() => {
     if (!playing) return;
     const key = (e: KeyboardEvent) => {
@@ -246,38 +292,7 @@ export function RadioPanel({ children }: { children?: ReactNode }) {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [playing, toggle]);
-
-  // The chips stay usable even while the band is silent.
-  if (!playing && !children) return null;
-  if (typeof document === "undefined") return null;
-
-  return createPortal(
-    <div
-      ref={root}
-      data-keep-clear
-      data-radio
-      className={`pointer-events-auto fixed z-[45] flex flex-col gap-1.5 ${phone ? "inset-x-0 bottom-0 items-stretch" : "items-end"}`}
-      style={phone ? undefined : { bottom: dock.bottom, right: dock.right, maxWidth: dock.maxWidth }}
-    >
-      {/* On a phone an open row has the screen: its chips wait until it closes. */}
-      {children && !(phone && row) ? (
-        <div
-          data-radio-chips
-          // A phone keeps the chips to one row that scrolls sideways.
-          className={phone ? "flex gap-1.5 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none]" : "flex flex-wrap justify-end gap-1.5"}
-          role="group"
-          aria-label="Suggestions for this room"
-        >
-          {children}
-        </div>
-      ) : null}
-      {playing ? (
-        <Strip band={band} row={row} toggle={toggle} queued={queued?.what ?? null} queue={queue} rowEscapeRef={rowEscapeRef} width={phone ? "100%" : Math.min(STRIP_W, dock.maxWidth)} phone={phone} />
-      ) : null}
-    </div>,
-    document.body,
-  );
+  }, [playing, root, toggle]);
 }
 
 /** A square transport key (Pause/Play, Next). */

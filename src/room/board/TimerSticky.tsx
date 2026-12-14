@@ -195,18 +195,90 @@ export function TimerFace({ s }: { s: BoardSticky }) {
     return () => clearInterval(iv);
   }, [phase]);
 
+  const { headsUp, rearm } = useTimerSounds(s.id, t, now, phase);
+
+  const set = (next: TimerState, say?: string) => {
+    setNow(clockNow());
+    rearm();
+    boardStore.getState().setTimer(s.id, next);
+    if (say) setSaid(say);
+  };
+  const style = { "--ink": paper.ink, "--paper": paper.bg } as CSSProperties;
+  const live = phase === "done" ? `Time's up: ${label}. Break, or keep going?` : headsUp ? "About 2 minutes left." : said;
+
+  return (
+    <div className="tm-face" style={style}>
+      <div className="tm-top">
+        <div className="tm-label" title={label}>
+          {label}
+        </div>
+        <TimerNote phase={phase} headsUp={headsUp} onBreak={t.breakFor !== undefined} />
+      </div>
+      {/* The clock and its buttons fill whatever shape the sticky is: stacked when it's tall, side by side when it's wide. */}
+      <div className="tm-main">
+        <TimerClock t={t} phase={phase} now={now} label={label} set={set} />
+        <div className="tm-controls">
+          <TimerControls t={t} phase={phase} set={set} />
+        </div>
+      </div>
+      <p className="sr-only" aria-live="polite">
+        {live}
+      </p>
+    </div>
+  );
+}
+
+/** A word beside the label: almost time, past the end, or on a break. */
+function TimerNote({ phase, headsUp, onBreak }: { phase: TimerPhase; headsUp: boolean; onBreak: boolean }) {
+  let note = "";
+  if (headsUp) note = "Almost time";
+  else if (phase === "over") note = "Past the end";
+  else if (onBreak && phase !== "done") note = "On a break";
+  return note ? <span className="tm-note">{note}</span> : null;
+}
+
+/** The clock: what's left (with minus and plus while stopped), what's past the end, or the words when it's done. */
+function TimerClock({ t, phase, now, label, set }: { t: TimerState; phase: TimerPhase; now: number; label: string; set: (next: TimerState, say?: string) => void }) {
+  let clock = formatClock(remainingMs(t, now));
+  if (phase === "done") clock = "00:00";
+  else if (phase === "over") clock = `+${formatClock(overMs(t, now))}`;
+  const aria = `${label}: ${clock} ${CLOCK_SUFFIX[phase]}`;
+  if (phase === "stopped") {
+    return (
+      <Stepper t={t} set={set}>
+        <div className="tm-clock" role="timer" aria-label={aria}>
+          {clock}
+        </div>
+      </Stepper>
+    );
+  }
+  const doneWords = t.breakFor !== undefined ? "Break's over" : "Time's up";
+  return (
+    <div className="tm-dial">
+      <div className="tm-clock" role="timer" aria-label={aria}>
+        {phase === "done" ? doneWords : clock}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The timer's sounds: a chime as it runs out, again every so often until it's answered,
+ * and one soft note at the last two minutes. `rearm` lets a fresh start chime again.
+ */
+function useTimerSounds(id: string, t: TimerState, now: number, phase: TimerPhase) {
   // Ran out (now, or while the page was closed): mark it finished, and chime.
   const chimed = useRef(false);
   useEffect(() => {
     if (t.endsAt === null || t.done || now < t.endsAt) return;
     const late = now - t.endsAt;
     // Not a user change: keep a recorded scene's timer temporary.
-    boardStore.setState((b) => ({ stickies: b.stickies.map((x) => (x.id === s.id ? { ...x, timer: finishTimer(t) } : x)) }));
+    boardStore.setState((b) => ({ stickies: b.stickies.map((x) => (x.id === id ? { ...x, timer: finishTimer(t) } : x)) }));
     if (late < CHIME_GRACE_MS && !chimed.current) {
       chimed.current = true;
       void playChime();
     }
-  }, [now, t, s.id]);
+  }, [now, t, id]);
 
   // Finished: chime again every so often (it's easy to miss once) until it's answered
   // (Break, Keep going, Back to it, Not yet), for a few minutes at most. Touching the
@@ -230,51 +302,11 @@ export function TimerFace({ s }: { s: BoardSticky }) {
     if (remainingMs(t, now) > HEADS_UP_MS - CHIME_GRACE_MS) void playNudge();
   }, [headsUp, now, t]);
 
-  const set = (next: TimerState, say?: string) => {
-    setNow(clockNow());
+  const rearm = () => {
     chimed.current = false;
     nudged.current = false;
-    boardStore.getState().setTimer(s.id, next);
-    if (say) setSaid(say);
   };
-  const style = { "--ink": paper.ink, "--paper": paper.bg } as CSSProperties;
-  const clock = phase === "done" ? "00:00" : phase === "over" ? `+${formatClock(overMs(t, now))}` : formatClock(remainingMs(t, now));
-  const onBreak = t.breakFor !== undefined;
-  const note = headsUp ? "Almost time" : phase === "over" ? "Past the end" : onBreak && phase !== "done" ? "On a break" : "";
-  const live = phase === "done" ? `Time's up: ${label}. Break, or keep going?` : headsUp ? "About 2 minutes left." : said;
-
-  return (
-    <div className="tm-face" style={style}>
-      <div className="tm-top">
-        <div className="tm-label" title={label}>
-          {label}
-        </div>
-        {note ? <span className="tm-note">{note}</span> : null}
-      </div>
-      {/* The clock and its buttons fill whatever shape the sticky is: stacked when it's tall, side by side when it's wide. */}
-      <div className="tm-main">
-        {phase === "stopped" ? (
-          <Stepper t={t} set={set}>
-            <div className="tm-clock" role="timer" aria-label={`${label}: ${clock} ${CLOCK_SUFFIX[phase]}`}>
-              {clock}
-            </div>
-          </Stepper>
-        ) : (
-          <div className="tm-dial">
-            <div className="tm-clock" role="timer" aria-label={`${label}: ${clock} ${CLOCK_SUFFIX[phase]}`}>
-              {phase === "done" ? (onBreak ? "Break's over" : "Time's up") : clock}
-            </div>
-          </div>
-        )}
-        <div className="tm-controls">
-          <TimerControls t={t} phase={phase} set={set} />
-        </div>
-      </div>
-      <p className="sr-only" aria-live="polite">
-        {live}
-      </p>
-    </div>
-  );
+  return { headsUp, rearm };
 }
 
 export const TIMER_CSS = `

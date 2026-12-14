@@ -13,7 +13,7 @@
  * Nothing animates here: arrival animation is reserved for model writing.
  */
 
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject, type WheelEvent as ReactWheelEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type CSSProperties, type RefObject, type WheelEvent as ReactWheelEvent } from "react";
 import { createPortal } from "react-dom";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -600,32 +600,10 @@ function StickyView({
   const st = boardStore.getState();
   const ref = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-
-  // Readability wins over keeping the size: grow taller (then wider) until
-  // the delivered text fits. Not a user change, so it doesn't make a
-  // temporary sticky permanent.
-  useLayoutEffect(() => {
-    if (!fit) return;
-    const el = contentRef.current;
-    if (el && !editing) {
-      const extra = el.scrollHeight - el.clientHeight;
-      if (extra > 1) {
-        const want = s.h + extra + 4;
-        const h = Math.min(MAX_SIZE, want);
-        const w = want > MAX_SIZE ? Math.min(MAX_SIZE, Math.round((s.w * want) / MAX_SIZE)) : s.w;
-        // Grown past the bottom of the Board? Move up so it stays on screen.
-        const boardH = ref.current?.offsetParent?.clientHeight ?? 0;
-        const shown = h * scale;
-        const y = boardH && (s.y / 100) * boardH + shown > boardH - 8 ? Math.max(0, ((boardH - shown - 8) / boardH) * 100) : s.y;
-        boardStore.setState((b) => ({ stickies: b.stickies.map((x) => (x.id === s.id ? { ...x, h, w, y } : x)) }));
-      }
-    }
-    boardStore.getState().fitted(s.id);
-  }, [fit, editing, scale, s.id, s.h, s.w, s.y, s.text]);
+  useFitToText(s, { fit, editing, scale }, ref, contentRef);
 
   const nudge = (patch: Partial<BoardSticky>) =>
     st.update(s.id, { ...patch, ...(patch.w !== undefined ? { w: clamp(patch.w, MIN_SIZE, maxSize) } : {}), ...(patch.h !== undefined ? { h: clamp(patch.h, MIN_SIZE, maxSize) } : {}) });
-  const timer = s.kind === "timer";
   const k = editing ? 1 : scale;
   // Drawn no bigger than this screen allows (a sticky grown wide on a phone, opened on a desktop); the stored size is kept.
   const w = Math.min(s.w, maxSize), h = Math.min(s.h, maxSize);
@@ -638,11 +616,7 @@ function StickyView({
   // Editing on a phone: the sticky becomes a straight, full-width card near the top, clear of the keyboard.
   const phoneEdit = editing && scale < 1;
   // …and the pinned notes under the top bar step aside, as they do for Fine-tune.
-  useEffect(() => {
-    if (!phoneEdit) return;
-    document.documentElement.setAttribute("data-sticky-editing", "");
-    return () => document.documentElement.removeAttribute("data-sticky-editing");
-  }, [phoneEdit]);
+  useRootFlag("data-sticky-editing", phoneEdit);
   const day = useLocalDate();
   const label = stickyAria(s, day);
 
@@ -671,21 +645,7 @@ function StickyView({
     <div
       ref={ref}
       className={`board-sticky group ${selected || editing ? "is-selected" : ""} pointer-events-auto absolute touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300`}
-      style={phoneEdit ? {
-        left: 16,
-        top: 80,
-        width: "calc(100% - 32px)",
-        ...(s.kind === "countdown" ? { minHeight: Math.min(s.h, 200), maxHeight: "45dvh" } : { height: `min(${s.h}px, 45dvh)` }),
-        zIndex: 1,
-      } : {
-        // Kept on screen when the window is narrower than where it was put.
-        left: `max(0px, min(${s.x}%, calc(100% - ${w * k}px)))`,
-        top: `max(0px, min(${s.y}%, calc(100% - ${h * k}px)))`,
-        width: w * k,
-        // A countdown grows while you edit its dates, then goes back to its size.
-        ...(editing && s.kind === "countdown" ? { minHeight: h, maxHeight: "min(560px, 85dvh)" } : { height: h * k }),
-        transform: `rotate(${s.rotation}deg)`,
-      }}
+      style={phoneEdit ? phoneEditFrame(s) : stickyFrame(s, { w, h, k, editing })}
       role="group"
       aria-label={label}
       data-sticky-id={s.id}
@@ -732,23 +692,95 @@ function StickyView({
 
       {/* Drawn smaller on a phone: the paper is laid out at its stored size, then scaled into the sticky's box. */}
       <div className={z === 1 ? "contents" : "origin-top-left"} style={z === 1 ? undefined : { width: w / zoom, height: h / zoom, transform: `scale(${z})` }}>
-        <div
-          onDoubleClick={() => st.setEditing(s.id)}
-          className={`sticky-paper ${lifted ? "is-lifted" : ""} ${timer && s.timer?.done ? "timer-done" : ""} relative flex h-full cursor-grab flex-col px-4 pb-4 pt-5 active:cursor-grabbing`}
-          style={paperStyle(s.color)}
-        >
-          <span className="sticky-kind">{stickyLabel(s)}</span>
-          {editing ? (
-            <StickyEditor s={s} onDone={stopEditing} />
-          ) : (
-            <div ref={contentRef} className="sticky-scroll min-h-0 flex-1 overflow-y-auto pr-1" onWheel={(e) => !e.altKey && e.stopPropagation()}>
-              <StickyBody s={s} />
-            </div>
-          )}
-        </div>
+        <StickyPaper s={s} editing={editing} lifted={lifted} contentRef={contentRef} onDone={stopEditing} />
       </div>
     </div>
   );
+}
+
+/** The paper: its kind in the corner, then the words, or the editor while you write. */
+function StickyPaper({ s, editing, lifted, contentRef, onDone }: { s: BoardSticky; editing: boolean; lifted: boolean; contentRef: RefObject<HTMLDivElement | null>; onDone: () => void }) {
+  const ringing = s.kind === "timer" && s.timer?.done;
+  return (
+    <div
+      onDoubleClick={() => boardStore.getState().setEditing(s.id)}
+      className={`sticky-paper ${lifted ? "is-lifted" : ""} ${ringing ? "timer-done" : ""} relative flex h-full cursor-grab flex-col px-4 pb-4 pt-5 active:cursor-grabbing`}
+      style={paperStyle(s.color)}
+    >
+      <span className="sticky-kind">{stickyLabel(s)}</span>
+      {editing ? (
+        <StickyEditor s={s} onDone={onDone} />
+      ) : (
+        <div ref={contentRef} className="sticky-scroll min-h-0 flex-1 overflow-y-auto pr-1" onWheel={(e) => !e.altKey && e.stopPropagation()}>
+          <StickyBody s={s} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Editing on a phone: a straight, full-width card near the top, clear of the keyboard. */
+function phoneEditFrame(s: BoardSticky): CSSProperties {
+  return {
+    left: 16,
+    top: 80,
+    width: "calc(100% - 32px)",
+    ...(s.kind === "countdown" ? { minHeight: Math.min(s.h, 200), maxHeight: "45dvh" } : { height: `min(${s.h}px, 45dvh)` }),
+    zIndex: 1,
+  };
+}
+
+/** Where a sticky sits and how big it's drawn (`k` is the Board's scale; 1 while editing). */
+function stickyFrame(s: BoardSticky, { w, h, k, editing }: { w: number; h: number; k: number; editing: boolean }): CSSProperties {
+  return {
+    // Kept on screen when the window is narrower than where it was put.
+    left: `max(0px, min(${s.x}%, calc(100% - ${w * k}px)))`,
+    top: `max(0px, min(${s.y}%, calc(100% - ${h * k}px)))`,
+    width: w * k,
+    // A countdown grows while you edit its dates, then goes back to its size.
+    ...(editing && s.kind === "countdown" ? { minHeight: h, maxHeight: "min(560px, 85dvh)" } : { height: h * k }),
+    transform: `rotate(${s.rotation}deg)`,
+  };
+}
+
+/** Sets an attribute on the page's root while `on`, for CSS elsewhere to step aside. */
+function useRootFlag(name: string, on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    document.documentElement.setAttribute(name, "");
+    return () => document.documentElement.removeAttribute(name);
+  }, [name, on]);
+}
+
+/**
+ * Readability wins over keeping the size: when `fit` is set (a delivery just landed), grow
+ * taller (then wider) until the text fits, before the next paint. Not a user change, so it
+ * doesn't make a temporary sticky permanent.
+ */
+function useFitToText(
+  s: BoardSticky,
+  { fit, editing, scale }: { fit: boolean; editing: boolean; scale: number },
+  ref: RefObject<HTMLDivElement | null>,
+  contentRef: RefObject<HTMLDivElement | null>,
+) {
+  useLayoutEffect(() => {
+    if (!fit) return;
+    const el = contentRef.current;
+    if (el && !editing) {
+      const extra = el.scrollHeight - el.clientHeight;
+      if (extra > 1) {
+        const want = s.h + extra + 4;
+        const h = Math.min(MAX_SIZE, want);
+        const w = want > MAX_SIZE ? Math.min(MAX_SIZE, Math.round((s.w * want) / MAX_SIZE)) : s.w;
+        // Grown past the bottom of the Board? Move up so it stays on screen.
+        const boardH = ref.current?.offsetParent?.clientHeight ?? 0;
+        const shown = h * scale;
+        const y = boardH && (s.y / 100) * boardH + shown > boardH - 8 ? Math.max(0, ((boardH - shown - 8) / boardH) * 100) : s.y;
+        boardStore.setState((b) => ({ stickies: b.stickies.map((x) => (x.id === s.id ? { ...x, h, w, y } : x)) }));
+      }
+    }
+    boardStore.getState().fitted(s.id);
+  }, [fit, editing, scale, s.id, s.h, s.w, s.y, s.text, ref, contentRef]);
 }
 
 // --- The notice -------------------------------------------------------------
@@ -804,13 +836,6 @@ function NoticeToast({ notice, onHold }: { notice: NonNullable<BoardState["notic
       }}
       onPointerUp={(e) => end(e, false)}
       onPointerCancel={(e) => end(e, true)}
-      // A swipe that started on Undo isn't a tap on it.
-      onClickCapture={(e) => {
-        if (!swiped.current) return;
-        e.preventDefault();
-        e.stopPropagation();
-        swiped.current = false;
-      }}
       style={{
         transform: dx ? `translateX(${dx}px)` : undefined,
         opacity: dx ? Math.max(0, 1 - Math.abs(dx) / 200) : undefined,
@@ -821,7 +846,9 @@ function NoticeToast({ notice, onHold }: { notice: NonNullable<BoardState["notic
       <span>{notice.msg}</span>
       {notice.undo ? (
         <button
-          onClick={() => {
+          onClick={(e) => {
+            // A swipe that started on Undo isn't a tap on it; a key press always is (it has no pointer, so detail is 0).
+            if (swiped.current && e.detail > 0) return;
             notice.undo?.();
             dismiss();
             onHold(false);

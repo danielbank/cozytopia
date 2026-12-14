@@ -11,7 +11,7 @@
  * either way. Desktop has no docks.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { create } from "zustand";
 import { PHONE, useMediaQuery } from "./media";
 import { useRequest } from "./board/request";
@@ -126,22 +126,29 @@ export function Dock() {
 
 /** A tucked dock's tab: a tap, or a swipe out from its edge, brings the dock back. */
 function Tab({ edge, label, onOpen }: { edge: Edge; label: string; onOpen: () => void }) {
-  const [from, setFrom] = useState<number | null>(null);
+  /** Where the press began; only the handlers read it, so it never redraws the tab. */
+  const from = useRef<number | null>(null);
   return (
     <button
       type="button"
       aria-label={label}
       className={`dock-tab is-${edge}`}
       onClick={onOpen}
-      onPointerDown={(e) => setFrom(e.clientY)}
+      onPointerDown={(e) => {
+        from.current = e.clientY;
+      }}
       onPointerMove={(e) => {
-        if (from !== null && (e.clientY - from) * (edge === "bottom" ? -1 : 1) > 24) {
-          setFrom(null);
+        if (from.current !== null && (e.clientY - from.current) * (edge === "bottom" ? -1 : 1) > 24) {
+          from.current = null;
           onOpen();
         }
       }}
-      onPointerUp={() => setFrom(null)}
-      onPointerCancel={() => setFrom(null)}
+      onPointerUp={() => {
+        from.current = null;
+      }}
+      onPointerCancel={() => {
+        from.current = null;
+      }}
     >
       <span aria-hidden className="dock-grip" />
     </button>

@@ -17,7 +17,7 @@
  * finishing folds it, and the strip or ⌄ toggles it by hand.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Ref, type RefObject } from "react";
 import type { BoardSticky } from "./model";
 import { MAX_CHARS } from "./model";
 import { keepDraft, sendRequest, useRequest, type RequestStatus } from "./request";
@@ -198,39 +198,10 @@ function SlipFoot({ slip, onSend }: { slip: SlipState; onSend: () => void }) {
   );
 }
 
-export function RequestSlip({ s }: { s: BoardSticky }) {
-  const editing = useBoard((b) => b.editing === s.id);
-  const status = useRequest((r) => r.status);
-  const saved = useRequest((r) => r.saved);
-  const [draft, setDraft] = useState<string | null>(null);
-  const textRef = useRef<HTMLTextAreaElement>(null);
-  /** Front: your request. Back: the room's settings by hand. */
+/** Which side faces you (front: your request; back: the room's settings by hand), and how many times you've turned it. */
+function useSlipSide(flipRef: RefObject<HTMLButtonElement | null>, doneRef: RefObject<HTMLButtonElement | null>) {
   const [side, setSide] = useState<"front" | "back">("front");
   const [turns, setTurns] = useState(0);
-  const flipRef = useRef<HTMLButtonElement>(null);
-  const doneRef = useRef<HTMLButtonElement>(null);
-  const stripRef = useRef<HTMLButtonElement>(null);
-  // Phones: the slip folds into a strip. A room that has built opens folded; a
-  // build starting opens it and a build finishing folds it again.
-  const phone = useMediaQuery(PHONE);
-  const [folded, setFolded] = useState(status.kind === "built");
-  const [folds, setFolds] = useState(0);
-  const [lastKind, setLastKind] = useState(status.kind);
-  if (status.kind !== lastKind) {
-    setLastKind(status.kind);
-    if (status.kind === "building") setFolded(false);
-    if (status.kind === "built") setFolded(true);
-  }
-  /** Fold or open by hand: focus follows to the counterpart control. */
-  const fold = (to: boolean) => {
-    setFolded(to);
-    setFolds((n) => n + 1);
-  };
-  const turn = (to: "front" | "back") => {
-    if (to === "back") stopEdit();
-    setSide(to);
-    setTurns((n) => n + 1);
-  };
 
   // The back is a little wider.
   useEffect(() => {
@@ -246,12 +217,168 @@ export function RequestSlip({ s }: { s: BoardSticky }) {
       root.removeProperty("--slip-w");
       document.documentElement.removeAttribute("data-fine-tune");
     };
-  }, [side, turns]);
+  }, [side, turns, flipRef, doneRef]);
+
+  const turnTo = (to: "front" | "back") => {
+    setSide(to);
+    setTurns((n) => n + 1);
+  };
+  return { side, turns, turnTo };
+}
+
+/**
+ * Phones: the slip folds into a strip. A room that has built opens folded; a
+ * build starting opens it and a build finishing folds it again.
+ */
+function useSlipFold(kind: RequestStatus["kind"], stripRef: RefObject<HTMLButtonElement | null>, flipRef: RefObject<HTMLButtonElement | null>) {
+  const [folded, setFolded] = useState(kind === "built");
+  const [folds, setFolds] = useState(0);
+  const [lastKind, setLastKind] = useState(kind);
+  if (kind !== lastKind) {
+    setLastKind(kind);
+    if (kind === "building") setFolded(false);
+    if (kind === "built") setFolded(true);
+  }
 
   // Focus follows a fold you made: the control you pressed is gone.
   useEffect(() => {
     if (folds > 0) (folded ? stripRef : flipRef).current?.focus();
-  }, [folds, folded]);
+  }, [folds, folded, stripRef, flipRef]);
+
+  /** Fold or open by hand: focus follows to the counterpart control. */
+  const fold = (to: boolean) => {
+    setFolded(to);
+    setFolds((n) => n + 1);
+  };
+  return { folded, fold };
+}
+
+/**
+ * Your writing, before it's sent. When the request changes underneath (sent,
+ * or synced from another tab), an unsent draft is kept: your writing is never
+ * thrown away. Adjusted during render, so the slip never paints the stale draft first.
+ */
+function useDraft(text: string) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [lastText, setLastText] = useState(text);
+  if (text !== lastText) {
+    setLastText(text);
+    setDraft((d) => keepDraft(d, lastText, text));
+  }
+  return [draft, setDraft] as const;
+}
+
+/** The front's heading, with Fine-tune and (on a phone) the fold. */
+function SlipTop({ phone, flipRef, onFlip, onFold }: { phone: boolean; flipRef: Ref<HTMLButtonElement>; onFlip: () => void; onFold: () => void }) {
+  return (
+    <div className="slip-top">
+      <h2 className="slip-head">Make the room…</h2>
+      <button ref={flipRef} type="button" onClick={onFlip} aria-label="Fine-tune the room: music, players, ambience, light and the board" className="slip-flip">
+        Fine-tune
+      </button>
+      {phone ? (
+        <button type="button" onClick={onFold} className="slip-fold" aria-label="Fold the slip away" title="Fold away (Escape)">
+          <ChevronIcon />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Writing the request: Enter sends, Shift+Enter starts a new line, Escape cancels. */
+function RequestEditor({
+  textRef,
+  value,
+  onChange,
+  onBlur,
+  onCancel,
+  onSend,
+}: {
+  textRef: Ref<HTMLTextAreaElement>;
+  value: string;
+  onChange: (text: string) => void;
+  onBlur: () => void;
+  onCancel: () => void;
+  onSend: () => void;
+}) {
+  return (
+    <textarea
+      ref={textRef}
+      value={value}
+      maxLength={MAX_CHARS}
+      rows={MIN_LINES}
+      aria-label="Your request. Enter sends it, Shift+Enter starts a new line, Escape cancels."
+      placeholder="a treehouse in a thunderstorm…"
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={onBlur}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onCancel();
+        } else if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          onSend();
+        }
+      }}
+      className="slip-text block w-full resize-none bg-transparent outline-none"
+    />
+  );
+}
+
+/** The front of the slip: the heading, your request (or the box you write it in), and where the build is. */
+function SlipFront({
+  slip,
+  phone,
+  flipRef,
+  textRef,
+  onFlip,
+  onFold,
+  onWrite,
+  onChange,
+  onBlur,
+  onCancel,
+  onSend,
+}: {
+  slip: SlipState;
+  phone: boolean;
+  flipRef: Ref<HTMLButtonElement>;
+  textRef: Ref<HTMLTextAreaElement>;
+  onFlip: () => void;
+  onFold: () => void;
+  onWrite: () => void;
+  onChange: (text: string) => void;
+  onBlur: () => void;
+  onCancel: () => void;
+  onSend: () => void;
+}) {
+  const { saved, shown, editing, unsent } = slip;
+  // A saved room shows its name; your own words stay underneath.
+  const showSaved = saved !== null && !editing && !unsent;
+  return (
+    <>
+      <SlipTop phone={phone} flipRef={flipRef} onFlip={onFlip} onFold={onFold} />
+      {editing ? (
+        <RequestEditor textRef={textRef} value={shown} onChange={onChange} onBlur={onBlur} onCancel={onCancel} onSend={onSend} />
+      ) : (
+        <ShownRequest saved={showSaved ? saved : null} shown={shown} unsent={unsent} onClick={onWrite} />
+      )}
+      <SlipFoot slip={slip} onSend={onSend} />
+    </>
+  );
+}
+
+export function RequestSlip({ s }: { s: BoardSticky }) {
+  const editing = useBoard((b) => b.editing === s.id);
+  const status = useRequest((r) => r.status);
+  const saved = useRequest((r) => r.saved);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const flipRef = useRef<HTMLButtonElement>(null);
+  const doneRef = useRef<HTMLButtonElement>(null);
+  const stripRef = useRef<HTMLButtonElement>(null);
+  const phone = useMediaQuery(PHONE);
+  const { side, turns, turnTo } = useSlipSide(flipRef, doneRef);
+  const { folded, fold } = useSlipFold(status.kind, stripRef, flipRef);
+  const [draft, setDraft] = useDraft(s.text);
 
   const shown = draft ?? s.text;
   const unsent = draft !== null && draft.trim() !== s.text.trim();
@@ -274,21 +401,16 @@ export function RequestSlip({ s }: { s: BoardSticky }) {
     el.style.height = `${Math.min(MAX_LINES * LINE, Math.max(MIN_LINES * LINE, el.scrollHeight))}px`;
   }, [editing, shown]);
 
-  // When the request changes underneath (sent, or synced from another tab),
-  // an unsent draft is kept: your writing is never thrown away. Adjusted
-  // during render, so the slip never paints the stale draft first.
-  const [lastText, setLastText] = useState(s.text);
-  if (s.text !== lastText) {
-    setLastText(s.text);
-    setDraft((d) => keepDraft(d, lastText, s.text));
-  }
-
   const startEdit = () => {
     if (draft === null) setDraft(s.text);
     boardStore.getState().setEditing(s.id);
   };
   const stopEdit = () => {
     if (boardStore.getState().editing === s.id) boardStore.getState().setEditing(null);
+  };
+  const turn = (to: "front" | "back") => {
+    if (to === "back") stopEdit();
+    turnTo(to);
   };
   const discard = () => {
     setDraft(null);
@@ -322,64 +444,29 @@ export function RequestSlip({ s }: { s: BoardSticky }) {
       {strip ? (
         <SlipStrip request={showSaved ? saved! : shown || "a treehouse in a thunderstorm…"} line={slipLine(slip)} busy={status.kind === "building"} onOpen={() => fold(false)} stripRef={stripRef} />
       ) : (
-      <>
-      {/* The turn animates a wrapper, never the paper itself: a transform on the paper would make it a
-          stacking context and paint its shadow pieces (z-index -1) on top of its own background. */}
-      <div key={turns} className={`slip-turn ${turns > 0 ? "is-turning" : ""}`}>
-      <div className="slip-card sticky-paper" style={slipPaper}>
-        {side === "back" ? (
-          <SlipBack onDone={() => turn("front")} doneRef={doneRef} />
-        ) : (
-        <>
-        <div className="slip-top">
-          <h2 className="slip-head">Make the room…</h2>
-          <button
-            ref={flipRef}
-            type="button"
-            onClick={() => turn("back")}
-            aria-label="Fine-tune the room: music, players, ambience, light and the board"
-            className="slip-flip"
-          >
-            Fine-tune
-          </button>
-          {phone ? (
-            <button type="button" onClick={() => fold(true)} className="slip-fold" aria-label="Fold the slip away" title="Fold away (Escape)">
-              <ChevronIcon />
-            </button>
-          ) : null}
+        // The turn animates a wrapper, never the paper itself: a transform on the paper would make it a
+        // stacking context and paint its shadow pieces (z-index -1) on top of its own background.
+        <div key={turns} className={`slip-turn ${turns > 0 ? "is-turning" : ""}`}>
+          <div className="slip-card sticky-paper" style={slipPaper}>
+            {side === "back" ? (
+              <SlipBack onDone={() => turn("front")} doneRef={doneRef} />
+            ) : (
+              <SlipFront
+                slip={slip}
+                phone={phone}
+                flipRef={flipRef}
+                textRef={textRef}
+                onFlip={() => turn("back")}
+                onFold={() => fold(true)}
+                onWrite={startEdit}
+                onChange={setDraft}
+                onBlur={stopEdit}
+                onCancel={discard}
+                onSend={send}
+              />
+            )}
+          </div>
         </div>
-
-        {editing ? (
-          <textarea
-            ref={textRef}
-            value={shown}
-            maxLength={MAX_CHARS}
-            rows={MIN_LINES}
-            aria-label="Your request. Enter sends it, Shift+Enter starts a new line, Escape cancels."
-            placeholder="a treehouse in a thunderstorm…"
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={stopEdit}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.preventDefault();
-                discard();
-              } else if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                send();
-              }
-            }}
-            className="slip-text block w-full resize-none bg-transparent outline-none"
-          />
-        ) : (
-          <ShownRequest saved={showSaved ? saved : null} shown={shown} unsent={unsent} onClick={startEdit} />
-        )}
-
-        <SlipFoot slip={slip} onSend={send} />
-        </>
-        )}
-      </div>
-      </div>
-      </>
       )}
       <p className="sr-only" aria-live="polite">
         {announce(status)}
