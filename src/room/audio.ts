@@ -36,19 +36,46 @@ export function patchVibe(patch: Partial<Vibe>): void {
   else pending = merge(pending, patch);
 }
 
-/** Call from a click handler. Safe to call more than once. */
+/** A touch screen: a phone or tablet, whose audio gets a bigger buffer and a lighter mix. */
+const touchDevice = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+
+/**
+ * Call from a click handler. Safe to call more than once.
+ *
+ * A touch device's audio context is made and resumed right here, inside the
+ * tap, before the music code downloads (Android doesn't always count a later
+ * start as part of the tap), and with a bigger buffer so a phone's audio
+ * thread keeps up. Desktop keeps Tone's own context.
+ */
 export function startAudio(): Promise<TrackEngine> {
   if (engine) return Promise.resolve(engine);
-  starting ??= (async () => {
-    const { createTrackEngine } = await import("@/music/engine");
-    const e = createTrackEngine(merge(SILENT, pending));
-    pending = {};
-    e.setVolume(loadVolume());
-    await e.start();
-    engine = e;
-    return e;
-  })();
+  if (!starting && touchDevice()) {
+    try {
+      const raw = new AudioContext({ latencyHint: "playback" });
+      void raw.resume();
+      starting = (async () => {
+        const Tone = await import("tone");
+        Tone.setContext(raw);
+        Tone.getContext().lookAhead = 0.25;
+        return create(true);
+      })();
+    } catch {
+      // No AudioContext options here: fall through to Tone's own context.
+    }
+  }
+  starting ??= create(false);
   return starting;
+}
+
+/** Build the engine on whichever audio context Tone has now, and start it. */
+async function create(lite: boolean): Promise<TrackEngine> {
+  const { createTrackEngine } = await import("@/music/engine");
+  const e = createTrackEngine(merge(SILENT, pending), { lite });
+  pending = {};
+  e.setVolume(loadVolume());
+  await e.start();
+  engine = e;
+  return e;
 }
 
 export function getEngine(): TrackEngine | null {

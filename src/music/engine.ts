@@ -193,7 +193,11 @@ function mergeVibe(base: Vibe, patch: Partial<Vibe>): Vibe {
   };
 }
 
-export function createTrackEngine(initial: Partial<Vibe> = {}): TrackEngine {
+/**
+ * `lite`: a phone's lighter mix (a shorter reverb tail, the costliest single
+ * effect), so its audio thread keeps up instead of crackling and stalling.
+ */
+export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }: { lite?: boolean } = {}): TrackEngine {
   let vibe: Vibe = mergeVibe(DEFAULT_VIBE, initial);
   const transport = Tone.getTransport();
   transport.bpm.value = vibe.bpm;
@@ -240,7 +244,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}): TrackEngine {
   const BUS_GAIN = 0.9;
   const bus = new Tone.Gain(BUS_GAIN).connect(mixWobble);
 
-  const reverb = new Tone.Reverb({ decay: 3.2, preDelay: 0.02, wet: 1 });
+  const reverb = new Tone.Reverb({ decay: lite ? 1.6 : 3.2, preDelay: 0.02, wet: 1 });
   const reverbReturn = new Tone.Channel({ volume: roomReturnDb(vibe.room) }).connect(bus);
   reverb.connect(reverbReturn);
   const reverbSend = new Tone.Channel().connect(reverb);
