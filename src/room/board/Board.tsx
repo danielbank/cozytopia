@@ -31,6 +31,7 @@ import { boardStore, useBoard, type BoardState } from "./store";
 import { setRoughDay, useRoughDay } from "./roughDay";
 import { startBoardSync } from "./sync";
 import { pinchFrame, type PinchStart, type Pt } from "./pinch";
+import { edgeAt, edgeResize, type Edge, type EdgeStart } from "./edges";
 import { bringBack, putAway, putAwayStore } from "./putAway";
 import { PHONE } from "../media";
 import { TOAST, TOAST_ACTION, TOAST_BOTTOM } from "../toast";
@@ -133,7 +134,7 @@ const TAP_SLOP = 8;
 
 type Gesture =
   | { kind: "drag"; id: string; dx: number; dy: number }
-  | { kind: "resize"; id: string; px: number; py: number; w0: number; h0: number; angle: number }
+  | ({ kind: "resize"; id: string; px: number; py: number } & EdgeStart)
   | { kind: "rotate"; id: string; cx: number; cy: number; a0: number; r0: number };
 
 /** What a screen reader hears for a sticky: its kind and the start of its text. */
@@ -509,7 +510,7 @@ function StickyHandles({
         }}
         onPointerDown={(e) => {
           e.stopPropagation();
-          onGesture({ kind: "resize", id: s.id, px: e.clientX, py: e.clientY, w0: s.w, h0: s.h, angle: s.rotation }, e);
+          onGesture({ kind: "resize", id: s.id, px: e.clientX, py: e.clientY, w0: s.w, h0: s.h, angle: s.rotation, ex: 1, ey: 1, x0: s.x, y0: s.y }, e);
         }}
         className="sticky-handle sticky-handle-fine absolute -bottom-1 -right-1 z-10 h-5 w-5 cursor-nwse-resize opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
         style={{ background: "linear-gradient(135deg, transparent 50%, rgba(0,0,0,.28) 50%, rgba(0,0,0,.28) 58%, transparent 58%, transparent 70%, rgba(0,0,0,.28) 70%, rgba(0,0,0,.28) 78%, transparent 78%)" }}
@@ -634,6 +635,18 @@ function StickyView({
   // A sticky left blank stays on the Board (it shows "Double-click to write").
   const stopEditing = () => st.setEditing(null);
 
+  /** The edge under the pointer, in the sticky's own frame (touch: only once it's Selected, so small stickies still drag). */
+  const edgeUnder = (e: ReactPointerEvent): Edge | null => {
+    const el = ref.current;
+    if (!el || editing || (e.pointerType === "touch" && !selected)) return null;
+    const r = el.getBoundingClientRect();
+    const a = (-s.rotation * Math.PI) / 180;
+    const vx = e.clientX - (r.left + r.width / 2), vy = e.clientY - (r.top + r.height / 2);
+    const x = vx * Math.cos(a) - vy * Math.sin(a) + el.offsetWidth / 2;
+    const y = vx * Math.sin(a) + vy * Math.cos(a) + el.offsetHeight / 2;
+    return edgeAt(x, y, el.offsetWidth, el.offsetHeight, e.pointerType === "touch" ? 16 : 8);
+  };
+
   const startRotate = (e: ReactPointerEvent) => {
     const r = ref.current!.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -681,8 +694,22 @@ function StickyView({
         // A finished timer glows until it's touched.
         if (timer && s.timer?.done) st.setTimer(s.id, resetTimer(s.timer));
         if (editing || e.button !== 0) return;
-        onGesture({ kind: "drag", id: s.id, dx: e.clientX, dy: e.clientY }, e);
+        // Near a side or a bottom corner, a press resizes instead of moving it.
+        const edge = edgeUnder(e);
+        if (edge) onGesture({ kind: "resize", id: s.id, px: e.clientX, py: e.clientY, w0: s.w, h0: s.h, angle: s.rotation, x0: s.x, y0: s.y, ...edge }, e);
+        else onGesture({ kind: "drag", id: s.id, dx: e.clientX, dy: e.clientY }, e);
       }}
+      // A mouse over an edge shows which way it resizes.
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse" || e.buttons) return;
+        const edge = edgeUnder(e);
+        const code = edge ? `${edge.ex === -1 ? "l" : edge.ex === 1 ? "r" : ""}${edge.ey ? "b" : ""}` : "";
+        if ((e.currentTarget.dataset.edge ?? "") !== code) {
+          if (code) e.currentTarget.dataset.edge = code;
+          else delete e.currentTarget.dataset.edge;
+        }
+      }}
+      onPointerLeave={(e) => delete e.currentTarget.dataset.edge}
       onWheel={onWheel}
     >
       {readout ? <RotateReadout snapped={readout.snapped} rotation={s.rotation} /> : null}
@@ -891,12 +918,10 @@ export const Board = memo(function Board() {
         lastX = ev.clientX;
         lastY = ev.clientY;
       } else if (g.kind === "resize") {
-        // Project the pointer delta onto the sticky's own (rotated) axes.
-        const a = (-g.angle * Math.PI) / 180;
-        const dx = ev.clientX - g.px, dy = ev.clientY - g.py;
-        const lx = dx * Math.cos(a) - dy * Math.sin(a);
-        const ly = dx * Math.sin(a) + dy * Math.cos(a);
-        st.update(g.id, { w: Math.round(g.w0 + lx / boardScale), h: Math.round(g.h0 + ly / boardScale) });
+        // Along the sticky's own (tilted) axes, the far side staying put.
+        const rect = boardRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        st.update(g.id, edgeResize(g, ev.clientX - g.px, ev.clientY - g.py, rect, boardScale));
       } else {
         const now = (Math.atan2(ev.clientY - g.cy, ev.clientX - g.cx) * 180) / Math.PI;
         const { angle, snapped } = snapAngle(g.r0 + (now - g.a0));
@@ -984,6 +1009,11 @@ const BOARD_CSS = `
   .sticky-handle-edit { right: -0.75rem; }
 }
 .board-sticky.is-selected .sticky-kind { opacity: 0; }
+/* Over an edge, the cursor says which way it resizes. */
+.board-sticky[data-edge="l"] .sticky-paper, .board-sticky[data-edge="r"] .sticky-paper { cursor: ew-resize; }
+.board-sticky[data-edge="b"] .sticky-paper { cursor: ns-resize; }
+.board-sticky[data-edge="lb"] .sticky-paper { cursor: nesw-resize; }
+.board-sticky[data-edge="rb"] .sticky-paper { cursor: nwse-resize; }
 :root[data-sticky-editing] .pinned-notes { visibility: hidden; }
 /* A scroller resets touch-action, so a finger on the text would scroll it (and cancel the drag). Touch drags the sticky; the text scrolls with the wheel or while editing. */
 .sticky-scroll, .sticky-scroll * { touch-action: none; }
