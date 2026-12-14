@@ -11,16 +11,17 @@ export type Edge = { ex: -1 | 0 | 1; ey: 0 | 1 };
 
 /**
  * The edge under a point in the sticky's own (unrotated) frame, `x`/`y` from its
- * top-left, on a sticky drawn `w` × `h` px; null away from every edge. Corners
- * reach a little further than the sides, so they're easy to find.
+ * top-left, on a sticky drawn `w` × `h` px; null away from every edge. A point
+ * just outside the paper counts too (the Board gives a Selected sticky a little
+ * reach around it). Corners reach a little further than the sides.
  */
 export function edgeAt(x: number, y: number, w: number, h: number, band: number): Edge | null {
   const corner = band * 1.6;
   if (y > h - corner && x < corner) return { ex: -1, ey: 1 };
   if (y > h - corner && x > w - corner) return { ex: 1, ey: 1 };
   if (y > h - band) return { ex: 0, ey: 1 };
-  // The sides start below the top band, which drags.
-  if (y < band * 2) return null;
+  // The sides start below the top band, which drags (on a small sticky, a smaller share of it).
+  if (y < Math.min(band * 2, h * 0.3)) return null;
   if (x < band) return { ex: -1, ey: 0 };
   if (x > w - band) return { ex: 1, ey: 0 };
   return null;

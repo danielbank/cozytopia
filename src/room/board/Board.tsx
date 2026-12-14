@@ -729,6 +729,8 @@ function StickyView({
     >
       {readout ? <RotateReadout snapped={readout.snapped} rotation={s.rotation} /> : null}
 
+      {/* A little reach outside the sides and bottom, so a small sticky's edges are easy to grab. */}
+      <span aria-hidden className="sticky-reach" />
       <StickyHandles s={s} editing={editing} nudge={nudge} onRotate={startRotate} onGesture={onGesture} />
 
       {/* Drawn smaller on a phone: the paper is laid out at its stored size, then scaled into the sticky's box. */}
@@ -1025,6 +1027,10 @@ const BOARD_CSS = `
   .sticky-handle-edit { right: -0.75rem; }
 }
 .board-sticky.is-selected .sticky-kind { opacity: 0; }
+/* The reach: on the Selected sticky (touch) or under a mouse, the edges extend just past the paper. */
+.sticky-reach { position: absolute; left: -14px; right: -14px; bottom: -14px; top: 30%; z-index: -1; display: none; }
+.board-sticky.is-selected .sticky-reach { display: block; }
+@media (hover: hover) { .board-sticky:hover .sticky-reach { display: block; } }
 /* Over an edge, the cursor says which way it resizes. */
 .board-sticky[data-edge="l"] .sticky-paper, .board-sticky[data-edge="r"] .sticky-paper { cursor: ew-resize; }
 .board-sticky[data-edge="b"] .sticky-paper { cursor: ns-resize; }

@@ -15,6 +15,13 @@ describe("edgeAt", () => {
     expect(edgeAt(100, 80, 200, 160, 10)).toBeNull();
     expect(edgeAt(3, 8, 200, 160, 10)).toBeNull();
   });
+
+  it("counts a point just outside the paper, and lets a small sticky's sides run most of its height", () => {
+    expect(edgeAt(-8, 40, 70, 70, 16)).toEqual({ ex: -1, ey: 0 });
+    expect(edgeAt(78, 30, 70, 70, 16)).toEqual({ ex: 1, ey: 0 });
+    expect(edgeAt(35, 80, 70, 70, 16)).toEqual({ ex: 0, ey: 1 });
+    expect(edgeAt(-6, 76, 70, 70, 16)).toEqual({ ex: -1, ey: 1 });
+  });
 });
 
 describe("edgeResize", () => {
