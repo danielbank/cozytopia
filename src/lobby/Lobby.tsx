@@ -188,7 +188,8 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
                   </button>
                 </>
               )}
-              <div className="mt-3 flex min-h-0 flex-1 flex-col">
+              {/* On a phone it keeps its own height and the pad scrolls (WelcomePad), so nothing lands under "Continue your room". */}
+              <div className="mt-3 flex min-h-0 flex-1 flex-col phone:flex-none">
                 <p className="mb-1.5 text-sm font-semibold">Where to?</p>
                 {/* Every match, best first; the list scrolls (and says so) when they outgrow the sticky. */}
                 <PlaceFinder
@@ -198,7 +199,7 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
                   noMatch={{ label: (q) => `✨ Build a room from “${q}”`, run: onBuildLive }}
                   onSearching={setSearching}
                   idle={
-                    <nav aria-label="Places by region" className="flex flex-wrap gap-1.5 pt-2">
+                    <nav aria-label="Places by region" className="flex shrink-0 flex-wrap gap-1.5 pt-2">
                       {regionLinks.map((r) => (
                         <button
                           key={r.id}
