@@ -22,6 +22,8 @@ import {
   TIMER_MIN,
   TIMER_PRESETS,
   HEADS_UP_MS,
+  backToFocus,
+  breakMinutes,
   finishTimer,
   formatClock,
   inHeadsUp,
@@ -33,6 +35,7 @@ import {
   resetTimer,
   setTimerMinutes,
   startTimer,
+  takeBreak,
   timerPhase,
   type TimerPhase,
   type TimerState,
@@ -40,6 +43,9 @@ import {
 
 /** A timer that ended longer ago than this (page closed) finishes quietly. */
 const CHIME_GRACE_MS = 15_000;
+/** A finished timer chimes again this often until it's touched, for this long at most. */
+const RING_EVERY_MS = 15_000;
+const RING_FOR_MS = 5 * 60_000;
 
 const Icon = ({ d }: { d: string }) => (
   <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -85,12 +91,26 @@ const CLOCK_SUFFIX: Record<TimerPhase, string> = { stopped: "", running: "left",
  * and Reset, Break or Keep going once it's finished, or Done after keeping going.
  */
 function TimerControls({ t, phase, set }: { t: TimerState; phase: TimerPhase; set: (next: TimerState, say?: string) => void }) {
+  if (phase === "done" && t.breakFor !== undefined) {
+    // The break is over: back to the focus block, or not yet.
+    return (
+      <div className="tm-row" role="group" aria-label="Break's over. Back to it?">
+        <TmButton onClick={() => set(backToFocus(t, clockNow()), `Back to it: ${t.breakFor} minutes.`)} label={`Back to it: start ${t.breakFor} minutes`} primary>
+          <Icon d={PLAY} /> Back to it
+        </TmButton>
+        <TmButton onClick={() => set(resetTimer(t), "The timer is ready when you are.")} label="Not yet: set the timer back, stopped">
+          Not yet
+        </TmButton>
+      </div>
+    );
+  }
   if (phase === "done") {
     // Two equal choices: neither is the one you're meant to pick.
+    const rest = breakMinutes(t.minutes);
     return (
-      <div className="tm-row" role="group" aria-label="Time's up. Break, or keep going?">
-        <TmButton onClick={() => set(resetTimer(t), "Timer reset for later.")} label="Break: reset the timer">
-          <Icon d={CUP} /> Break
+      <div className="tm-row" role="group" aria-label={`Time's up. Take a ${rest} minute break, or keep going?`}>
+        <TmButton onClick={() => set(takeBreak(t, clockNow()), `Break: ${rest} minutes.`)} label={`Take a ${rest} minute break`}>
+          <Icon d={CUP} /> Break {rest}m
         </TmButton>
         <TmButton onClick={() => set(keepGoing(t, clockNow()), "Keeping going. The clock counts up.")} label="Keep going past the end">
           <Icon d={ON} /> Keep going
@@ -175,7 +195,7 @@ export function TimerFace({ s }: { s: BoardSticky }) {
     return () => clearInterval(iv);
   }, [phase]);
 
-  // Ran out (now, or while the page was closed): mark it finished, chime once.
+  // Ran out (now, or while the page was closed): mark it finished, and chime.
   const chimed = useRef(false);
   useEffect(() => {
     if (t.endsAt === null || t.done || now < t.endsAt) return;
@@ -187,6 +207,17 @@ export function TimerFace({ s }: { s: BoardSticky }) {
       void playChime();
     }
   }, [now, t, s.id]);
+
+  // Finished and not yet touched: chime again every so often (it's easy to miss once),
+  // until it's touched or a choice is made, and for a few minutes at most.
+  const ringing = phase === "done" && !t.seen && t.endedAt !== null && clockNow() - t.endedAt < RING_FOR_MS;
+  useEffect(() => {
+    if (!ringing) return;
+    const iv = setInterval(() => {
+      if (t.endedAt !== null && clockNow() - t.endedAt < RING_FOR_MS) void playChime();
+    }, RING_EVERY_MS);
+    return () => clearInterval(iv);
+  }, [ringing, t.endedAt]);
 
   // The heads-up: one soft note as it crosses into the last two minutes (not
   // when the page reopens well inside them, or on Resume there).
@@ -207,7 +238,8 @@ export function TimerFace({ s }: { s: BoardSticky }) {
   };
   const style = { "--ink": paper.ink, "--paper": paper.bg } as CSSProperties;
   const clock = phase === "done" ? "00:00" : phase === "over" ? `+${formatClock(overMs(t, now))}` : formatClock(remainingMs(t, now));
-  const note = headsUp ? "Almost time" : phase === "over" ? "Past the end" : "";
+  const onBreak = t.breakFor !== undefined;
+  const note = headsUp ? "Almost time" : phase === "over" ? "Past the end" : onBreak && phase !== "done" ? "On a break" : "";
   const live = phase === "done" ? `Time's up: ${label}. Break, or keep going?` : headsUp ? "About 2 minutes left." : said;
 
   return (
@@ -229,7 +261,7 @@ export function TimerFace({ s }: { s: BoardSticky }) {
         ) : (
           <div className="tm-dial">
             <div className="tm-clock" role="timer" aria-label={`${label}: ${clock} ${CLOCK_SUFFIX[phase]}`}>
-              {phase === "done" ? "Time's up" : clock}
+              {phase === "done" ? (onBreak ? "Break's over" : "Time's up") : clock}
             </div>
           </div>
         )}

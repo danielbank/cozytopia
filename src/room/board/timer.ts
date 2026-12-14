@@ -18,8 +18,12 @@ export interface TimerState {
   endsAt: number | null;
   /** Time left when paused; null when stopped or running. */
   leftMs: number | null;
-  /** Finished and not yet acknowledged (the sticky glows until touched). */
+  /** Finished: the choice of what next shows until one is made. */
   done: boolean;
+  /** Finished and touched: the chime and the glow stop, the choice stays. */
+  seen?: boolean;
+  /** On a break: the focus length to go back to (absent otherwise). */
+  breakFor?: number;
   /**
    * Epoch ms when it ran out. Kept while finished, and while the student
    * keeps going past the end (the clock then counts up from here).
@@ -79,9 +83,29 @@ export function pauseTimer(t: TimerState, now: number): TimerState {
   return { ...t, endsAt: null, leftMs: Math.max(0, t.endsAt - now) };
 }
 
-/** Back to the full length, stopped (also how a finished timer is acknowledged). */
+/** Back to the full length, stopped; a break ends, back to the focus length. */
 export function resetTimer(t: TimerState): TimerState {
-  return { ...t, endsAt: null, leftMs: null, done: false, endedAt: null };
+  return { minutes: t.breakFor ?? t.minutes, endsAt: null, leftMs: null, done: false, endedAt: null };
+}
+
+/** A finished timer, touched: it stops chiming and glowing, and still offers the choice. */
+export function seeTimer(t: TimerState): TimerState {
+  return t.done && !t.seen ? { ...t, seen: true } : t;
+}
+
+/** How long a break lasts after a focus block: 5 minutes, or 10 after a long one. */
+export const breakMinutes = (focus: number) => (focus >= 45 ? 10 : 5);
+
+/** "Take a break": a break counts down now, and remembers the focus length to go back to. */
+export function takeBreak(t: TimerState, now: number): TimerState {
+  const focus = t.breakFor ?? t.minutes;
+  const minutes = breakMinutes(focus);
+  return { minutes, endsAt: now + minutes * 60_000, leftMs: null, done: false, endedAt: null, breakFor: focus };
+}
+
+/** "Back to it" after a break: the focus timer starts again at its length. */
+export function backToFocus(t: TimerState, now: number): TimerState {
+  return startTimer(resetTimer(t), now);
 }
 
 /** Change the length; only while stopped. */
@@ -90,8 +114,15 @@ export function setTimerMinutes(t: TimerState, minutes: number): TimerState {
   return { ...t, minutes: clampMinutes(minutes) };
 }
 
+/** The timer without its "touched" mark (a newly finished timer chimes again). */
+function unseen(t: TimerState): TimerState {
+  const out = { ...t };
+  delete out.seen;
+  return out;
+}
+
 export function finishTimer(t: TimerState): TimerState {
-  return { ...t, endsAt: null, leftMs: null, done: true, endedAt: t.endsAt ?? t.endedAt };
+  return { ...unseen(t), endsAt: null, leftMs: null, done: true, endedAt: t.endsAt ?? t.endedAt };
 }
 
 /**
@@ -100,7 +131,7 @@ export function finishTimer(t: TimerState): TimerState {
  */
 export function keepGoing(t: TimerState, now: number): TimerState {
   if (!t.done) return t;
-  return { ...t, endsAt: null, leftMs: null, done: false, endedAt: t.endedAt ?? now };
+  return { ...unseen(t), endsAt: null, leftMs: null, done: false, endedAt: t.endedAt ?? now };
 }
 
 /** A stored timer, or a fresh default when it can't be trusted. */
@@ -120,6 +151,8 @@ export function sanitizeTimer(raw: unknown): TimerState {
     done: r.done === true,
     // Only a stopped clock can be finished or past its end.
     endedAt: endsAt === null && rawEnded !== null && rawEnded > 0 ? rawEnded : null,
+    ...(r.done === true && r.seen === true ? { seen: true } : {}),
+    ...(n(r.breakFor) !== null ? { breakFor: clampMinutes(n(r.breakFor)!) } : {}),
   };
 }
 
