@@ -16,6 +16,10 @@ export const PAPER = {
 export type PaperColor = keyof typeof PAPER;
 export const PAPER_COLORS = Object.keys(PAPER) as [PaperColor, ...PaperColor[]];
 
+/** The pinned notes' papers: the stickies' colours plus a red that only the notes use (it isn't in the stickies' picker). */
+const NOTE_PAPER = { ...PAPER, red: { bg: "#f4b4ae", ink: "#5c1a14", edge: "#eb9b93" } } as const;
+export type NoteColor = keyof typeof NOTE_PAPER;
+
 /** FNV-1a + murmur fmix → [0, 1). */
 function hash01(s: string, salt = 0): number {
   let h = 0x811c9dc5 ^ salt;
@@ -38,8 +42,8 @@ export function tiltFor(seed: string): number {
 }
 
 /** The paper face shared by Board stickies and streaming previews (so hand-off doesn't jump). */
-export function paperStyle(color: PaperColor): CSSProperties {
-  const paper = PAPER[color] ?? PAPER.butter;
+export function paperStyle(color: NoteColor): CSSProperties {
+  const paper = NOTE_PAPER[color] ?? PAPER.butter;
   return {
     color: paper.ink,
     backgroundColor: paper.bg,

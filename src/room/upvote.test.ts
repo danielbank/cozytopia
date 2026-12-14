@@ -41,8 +41,8 @@ describe("upvoteWords", () => {
     }
   });
 
-  it("turns blush on the last day, never red", () => {
-    expect([before(100 * H), before(48 * H), before(12 * H), before(H), before(-H)].map((w) => w.color)).toEqual(["sky", "sky", "blush", "blush", "sky"]);
+  it("is the red note in every phase, beside the blue Tip jar and the yellow Share", () => {
+    expect(new Set([before(100 * H), before(48 * H), before(12 * H), before(H), before(-H)].map((w) => w.color))).toEqual(new Set(["red"]));
   });
 });
 

@@ -5,7 +5,7 @@
  * No components here, so it can be tested against any clock.
  */
 
-import type { PaperColor } from "./paper";
+import type { NoteColor } from "./paper";
 
 /** Cozytopia's page on the Burn The Chat leaderboard. */
 export const ENTRY_URL = "https://www.burnthechat.com/?project=5d9ea924-71d7-4542-bf09-fbde1c0b5786";
@@ -29,7 +29,7 @@ export interface UpvoteWords {
   /** How long is left ("8 days left", "12h left", "2h 14m left"); null once voting has closed. */
   countdown: string | null;
   /** The tab's paper: sky (away from Share's butter and the Tip jar's peach), blush on the last day, sky again once it's over. */
-  color: PaperColor;
+  color: NoteColor;
 }
 
 /** "2h 14m", "45m", "under a minute". */
@@ -52,7 +52,7 @@ export function upvoteWords(now: number): UpvoteWords {
       body: "Cozytopia was made for Burn The Chat, the OpenUI buildathon, in December 2026. Voting has closed. Thank you to everyone who upvoted.",
       action: "See the entry",
       countdown: null,
-      color: "sky",
+      color: "red",
     };
   if (left <= 3 * HOUR)
     return {
@@ -62,7 +62,7 @@ export function upvoteWords(now: number): UpvoteWords {
       body: `Last call. ${pitch}`,
       action: "Upvote it now",
       countdown: `${timeLeft(left)} left`,
-      color: "blush",
+      color: "red",
     };
   if (left <= DAY) {
     const h = Math.ceil(left / HOUR);
@@ -73,7 +73,7 @@ export function upvoteWords(now: number): UpvoteWords {
       body: `${pitch} Voting closes Dec 21 at 11:59 PM Pacific.`,
       action: "Upvote Cozytopia",
       countdown: `${h}h left`,
-      color: "blush",
+      color: "red",
     };
   }
   if (left <= 3 * DAY) {
@@ -85,7 +85,7 @@ export function upvoteWords(now: number): UpvoteWords {
       body: `${pitch} Voting closes Dec 21 at 11:59 PM Pacific.`,
       action: "Upvote Cozytopia",
       countdown: `${d} days left`,
-      color: "sky",
+      color: "red",
     };
   }
   return {
@@ -95,6 +95,6 @@ export function upvoteWords(now: number): UpvoteWords {
     body: `${pitch} Voting closes Dec 21.`,
     action: "Upvote Cozytopia",
     countdown: `${Math.ceil(left / DAY)} days left`,
-    color: "sky",
+    color: "red",
   };
 }

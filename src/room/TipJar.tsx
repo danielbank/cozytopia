@@ -36,14 +36,14 @@ export function TipJar() {
           requestAnimationFrame(() => link.current?.focus());
         }}
         className={PINNED_TAB}
-        style={paperStyle("peach")}
+        style={paperStyle("sky")}
       >
         <span aria-hidden>☕ </span>Tip jar
       </button>
     );
 
   return (
-    <section ref={note} data-keep-clear="hard" aria-label="Tip jar" className={PINNED_NOTE} style={paperStyle("peach")}>
+    <section ref={note} data-keep-clear="hard" aria-label="Tip jar" className={PINNED_NOTE} style={paperStyle("sky")}>
       <FoldButton label="Fold the tip jar" onFold={() => close(true)} />
       <p className="pr-6 text-[15px] font-semibold leading-tight">
         <span aria-hidden>☕ </span>The tokens are on me
