@@ -1,28 +1,39 @@
 "use client";
 
 /**
- * The phone's dock: the folded request slip, the Radio's suggestions and the
- * Radio bar along the bottom of the screen. A swipe down on any of them tucks
- * all three below the bottom edge, leaving a small tab; a tap or a swipe up on
- * the tab brings them back. It's open whenever a room opens, and a build
- * starting opens it too, so you can watch the room come in. The music plays
- * on either way. Desktop has no dock.
+ * A phone's two docks, each tucked away with a swipe toward its edge:
+ *   - the bottom: the folded request slip, the Radio's suggestions and the
+ *     Radio bar (a swipe down);
+ *   - the top: the top bar and the notes pinned under it (a swipe up).
+ * A tucked dock leaves a small tab at its edge; a tap, or a swipe back out,
+ * brings it back. Both are open whenever a room opens, and a build starting
+ * opens the bottom one, so you can watch the room come in. The music plays on
+ * either way. Desktop has no docks.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { PHONE, useMediaQuery } from "./media";
 import { useRequest } from "./board/request";
 import { useBoard } from "./board/store";
 
-const useDock = create<{ hidden: boolean; set: (hidden: boolean) => void }>((set) => ({ hidden: false, set: (hidden) => set({ hidden }) }));
+type Edge = "top" | "bottom";
 
-/** How far down a finger must travel (more down than sideways) to tuck the dock away. */
+const useDock = create<{ top: boolean; bottom: boolean; set: (edge: Edge, hidden: boolean) => void }>((set) => ({
+  top: false,
+  bottom: false,
+  set: (edge, hidden) => set({ [edge]: hidden } as Record<Edge, boolean>),
+}));
+
+/** What each dock is made of. */
+const PARTS: Record<Edge, string> = { bottom: ".request-slip, [data-radio]", top: "header[data-bar]" };
+
+/** How far a finger must travel toward the edge (more than sideways) to tuck a dock away. */
 const SWIPE_PX = 48;
 
-/** Whether a swipe from `t` would scroll something in the dock (Fine-tune, the chord grid): that's scrolling, not tucking away. */
-function inScroller(t: Element): boolean {
-  for (let el: Element | null = t; el && !el.matches(".request-slip, [data-radio]"); el = el.parentElement) {
+/** Whether a swipe from `t` would scroll something in a dock (Fine-tune, the chord grid): that's scrolling, not tucking away. */
+function inScroller(t: Element, dock: string): boolean {
+  for (let el: Element | null = t; el && !el.matches(dock); el = el.parentElement) {
     const oy = getComputedStyle(el).overflowY;
     if ((oy === "auto" || oy === "scroll") && el.scrollHeight > el.clientHeight + 1) return true;
   }
@@ -31,40 +42,53 @@ function inScroller(t: Element): boolean {
 
 export function Dock() {
   const phone = useMediaQuery(PHONE);
-  const hidden = useDock((d) => d.hidden && phone);
+  const top = useDock((d) => d.top && phone);
+  const bottom = useDock((d) => d.bottom && phone);
   const set = useDock((d) => d.set);
   const building = useRequest((r) => r.status.kind === "building");
   const writing = useBoard((b) => b.editing !== null);
-  const tab = useRef<HTMLButtonElement>(null);
 
-  // Open with every room, and whenever a build starts.
-  useEffect(() => () => set(false), [set]);
+  // Open with every room, and the bottom whenever a build starts.
+  useEffect(
+    () => () => {
+      set("top", false);
+      set("bottom", false);
+    },
+    [set],
+  );
   useEffect(() => {
-    if (building) set(false);
+    if (building) set("bottom", false);
   }, [building, set]);
 
   useEffect(() => {
-    document.documentElement.toggleAttribute("data-dock-hidden", hidden);
-    return () => document.documentElement.removeAttribute("data-dock-hidden");
-  }, [hidden]);
+    const root = document.documentElement;
+    root.toggleAttribute("data-dock-hidden", bottom);
+    root.toggleAttribute("data-top-hidden", top);
+    return () => {
+      root.removeAttribute("data-dock-hidden");
+      root.removeAttribute("data-top-hidden");
+    };
+  }, [top, bottom]);
 
-  // A swipe down on the dock tucks it away; the tap it started isn't also a click.
+  // A swipe toward a dock's edge tucks it away; the tap it started isn't also a click.
   useEffect(() => {
-    if (!phone || hidden) return;
-    let start: { x: number; y: number; id: number } | null = null;
+    if (!phone) return;
+    let start: { x: number; y: number; id: number; edge: Edge } | null = null;
     let swallow = false;
     const down = (e: PointerEvent) => {
       const t = e.target as Element | null;
-      if (writing || !t?.closest(".request-slip, [data-radio]") || t.closest("input, textarea, select, [role=slider]") || inScroller(t)) return;
-      start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      if (writing || !t || t.closest("input, textarea, select, [role=slider], dialog")) return;
+      const edge: Edge | null = !bottom && t.closest(PARTS.bottom) ? "bottom" : !top && t.closest(PARTS.top) ? "top" : null;
+      if (!edge || inScroller(t, PARTS[edge])) return;
+      start = { x: e.clientX, y: e.clientY, id: e.pointerId, edge };
     };
     const move = (e: PointerEvent) => {
       if (!start || e.pointerId !== start.id) return;
-      const dy = e.clientY - start.y, dx = Math.abs(e.clientX - start.x);
-      if (dy > SWIPE_PX && dy > dx * 1.5) {
+      const toward = (e.clientY - start.y) * (start.edge === "bottom" ? 1 : -1);
+      if (toward > SWIPE_PX && toward > Math.abs(e.clientX - start.x) * 1.5) {
+        set(start.edge, true);
         start = null;
         swallow = true;
-        set(true);
       }
     };
     const up = () => {
@@ -88,50 +112,56 @@ export function Dock() {
       document.removeEventListener("pointercancel", up, true);
       document.removeEventListener("click", click, true);
     };
-  }, [phone, hidden, writing, set]);
+  }, [phone, top, bottom, writing, set]);
 
-  // The tab: a tap, or a swipe up from it, brings the dock back.
-  const [from, setFrom] = useState<number | null>(null);
   if (!phone) return null;
   return (
     <>
       <style>{DOCK_CSS}</style>
-      {hidden ? (
-        <button
-          ref={tab}
-          type="button"
-          aria-label="Show the slip and the Radio"
-          className="dock-tab"
-          onClick={() => set(false)}
-          onPointerDown={(e) => setFrom(e.clientY)}
-          onPointerMove={(e) => {
-            if (from !== null && from - e.clientY > 24) {
-              setFrom(null);
-              set(false);
-            }
-          }}
-          onPointerUp={() => setFrom(null)}
-          onPointerCancel={() => setFrom(null)}
-        >
-          <span aria-hidden className="dock-grip" />
-        </button>
-      ) : null}
+      {top ? <Tab edge="top" label="Show the top bar and the notes" onOpen={() => set("top", false)} /> : null}
+      {bottom ? <Tab edge="bottom" label="Show the slip and the Radio" onOpen={() => set("bottom", false)} /> : null}
     </>
   );
 }
 
+/** A tucked dock's tab: a tap, or a swipe out from its edge, brings the dock back. */
+function Tab({ edge, label, onOpen }: { edge: Edge; label: string; onOpen: () => void }) {
+  const [from, setFrom] = useState<number | null>(null);
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      className={`dock-tab is-${edge}`}
+      onClick={onOpen}
+      onPointerDown={(e) => setFrom(e.clientY)}
+      onPointerMove={(e) => {
+        if (from !== null && (e.clientY - from) * (edge === "bottom" ? -1 : 1) > 24) {
+          setFrom(null);
+          onOpen();
+        }
+      }}
+      onPointerUp={() => setFrom(null)}
+      onPointerCancel={() => setFrom(null)}
+    >
+      <span aria-hidden className="dock-grip" />
+    </button>
+  );
+}
+
 const DOCK_CSS = `
-/* Tucked away: the slip and the Radio (with its suggestions) slide below the bottom edge. */
-.request-slip, [data-radio] { transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out; }
+/* Tucked away: the slip and the Radio (with its suggestions) slide below the bottom edge,
+   the top bar (with its pinned notes) above the top. */
+.request-slip, [data-radio], header[data-bar] { transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out; }
 :root[data-dock-hidden] { --radio-h: 0px !important; }
 :root[data-dock-hidden] .request-slip { transform: translateY(calc(100% + 24px)); opacity: 0; pointer-events: none; }
 :root[data-dock-hidden] [data-radio] { transform: translateY(110%); opacity: 0; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .request-slip, [data-radio] { transition: opacity 160ms ease-out; } }
-/* A grip on the Radio bar says it can be swiped down. */
+:root[data-top-hidden] header[data-bar] { transform: translateY(calc(-100% - 140px)); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .request-slip, [data-radio], header[data-bar] { transition: opacity 160ms ease-out; } }
 @media ${PHONE} {
-  /* A vertical swipe on the dock is ours (sideways still scrolls the suggestions); its scrolling parts still scroll. */
-  .request-slip, [data-radio] { touch-action: pan-x; }
+  /* A vertical swipe on a dock is ours (sideways still scrolls the suggestions); its scrolling parts still scroll. */
+  .request-slip, [data-radio], header[data-bar] { touch-action: pan-x; }
   .request-slip .slip-back, [data-radio] .overflow-y-auto { touch-action: pan-y; }
+  /* A grip on the Radio bar says it can be swiped down. */
   [data-band] { position: relative; }
   [data-band]::before {
     content: ""; position: absolute; top: 5px; left: 50%; width: 32px; height: 4px; margin-left: -16px;
@@ -139,10 +169,17 @@ const DOCK_CSS = `
   }
 }
 .dock-tab {
-  position: fixed; left: 50%; bottom: 0; z-index: 46; width: 88px; height: calc(28px + env(safe-area-inset-bottom, 0px));
-  margin-left: -44px; padding-bottom: env(safe-area-inset-bottom, 0px);
-  display: grid; place-items: center; border: 0; border-radius: 14px 14px 0 0;
-  background: rgba(28, 25, 23, .85); box-shadow: 0 -2px 10px rgba(0,0,0,.25); backdrop-filter: blur(8px); touch-action: none;
+  position: fixed; left: 50%; z-index: 51; width: 88px; margin-left: -44px;
+  display: grid; place-items: center; border: 0;
+  background: rgba(28, 25, 23, .85); backdrop-filter: blur(8px); touch-action: none;
+}
+.dock-tab.is-bottom {
+  bottom: 0; height: calc(28px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-radius: 14px 14px 0 0; box-shadow: 0 -2px 10px rgba(0,0,0,.25);
+}
+.dock-tab.is-top {
+  top: 0; height: calc(28px + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px);
+  border-radius: 0 0 14px 14px; box-shadow: 0 2px 10px rgba(0,0,0,.25);
 }
 .dock-tab:focus-visible { outline: 2px solid #fcd34d; outline-offset: 2px; }
 .dock-grip { width: 32px; height: 4px; border-radius: 2px; background: rgba(254, 243, 199, .7); }
