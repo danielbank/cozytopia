@@ -196,7 +196,8 @@ function mergeVibe(base: Vibe, patch: Partial<Vibe>): Vibe {
 /**
  * `lite`: a phone's lighter mix, so its audio thread keeps up instead of
  * crackling and stalling: a shorter reverb tail, no tape wow and flutter on the
- * whole mix (the keys keep their own), and a vibes lead that rings shorter.
+ * whole mix (the keys keep their own), a vibes lead that rings shorter, and
+ * the crackle and fireplace Beds at half (harsh on a phone's speaker).
  */
 export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }: { lite?: boolean } = {}): TrackEngine {
   let vibe: Vibe = mergeVibe(DEFAULT_VIBE, initial);
@@ -278,6 +279,9 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   const keysTremolo = new Tone.Tremolo({ frequency: 3.5, depth: 0.25, spread: 60 }).connect(keysWobble).start();
   // Keep the Lead clear of the bass's low end so it doesn't get washed out.
   const leadClear = new Tone.Filter({ type: "highpass", frequency: 240, rolloff: -12 }).connect(channels.lead);
+
+  /** A Bed's level as played: a phone's small, bright speaker makes crackle and fire harsh, so they play at half. */
+  const bedLevel = (n: BedName) => vibe.beds[n] * (lite && (n === "crackle" || n === "fireplace") ? 0.5 : 1);
 
   // --- instruments --------------------------------------------------------
   let keys: Voice = createKeys(vibe.keysTone);
@@ -413,7 +417,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   // Beds report loading progress; wire them only once `emit` exists.
   BED_NAMES.forEach((n) => {
     beds[n].onStatus(() => emit({ beds: bedStatuses() }));
-    beds[n].setLevel(vibe.beds[n]);
+    beds[n].setLevel(bedLevel(n));
   });
 
   /** Whether the lead's current plan is a solo. */
@@ -654,7 +658,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
         flutter.depth.rampTo(w.flutter, 0.4);
         flutter.wet.value = w.flutter > 0 ? 1 : 0;
       }
-      if (patch.beds) BED_NAMES.forEach((n) => beds[n].setLevel(vibe.beds[n]));
+      if (patch.beds) BED_NAMES.forEach((n) => beds[n].setLevel(bedLevel(n)));
       if (vibe.keysTone !== prev.keysTone) {
         const old = keys;
         keys = createKeys(vibe.keysTone);
