@@ -357,7 +357,7 @@ function MaskPeek() {
 // --- The top bar ---
 
 const pill = (on: boolean) =>
-  `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs backdrop-blur transition pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 ${on ? "bg-amber-300 font-semibold text-stone-900" : "bg-black/45 text-amber-100/85 hover:bg-black/65"}`;
+  `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 phone:px-2.5 text-xs backdrop-blur transition pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 ${on ? "bg-amber-300 font-semibold text-stone-900" : "bg-black/45 text-amber-100/85 hover:bg-black/65"}`;
 
 /** Open the request slip for writing (the header's "Change the room"). */
 function editRequest() {
@@ -394,12 +394,12 @@ interface RoomHeaderProps {
 /** Top bar: home, where you are (and every other place), and the room's panels; the upvote note, the Tip jar and Share hang under its right end. */
 function RoomHeader({ title, currentScene, sceneChanged, busy, onHome, onPlayScene, onPlan, showMask, onToggleMask, recipeOpen, recipeToggle, onToggleRecipe }: RoomHeaderProps) {
   return (
-    <header data-keep-clear data-bar className="absolute inset-x-0 top-0 z-50 flex flex-wrap items-center gap-2 p-3">
-      <button onClick={onHome} className="mr-1 font-script text-2xl leading-none text-amber-50 drop-shadow">
+    <header data-keep-clear data-bar className="absolute inset-x-0 top-0 z-50 flex flex-wrap items-center gap-2 p-3 phone:flex-nowrap phone:gap-1.5">
+      <button onClick={onHome} className="mr-1 shrink-0 font-script text-2xl leading-none text-amber-50 drop-shadow phone:mr-0 phone:text-xl">
         Cozytopia
       </button>
       <PlacePicker scenes={RECORDED_SCENES} currentId={currentScene} changed={sceneChanged} onPick={onPlayScene} onToSlip={toSlip} busy={busy} className={pill(false)} />
-      <div className="ml-auto flex flex-wrap gap-1.5">
+      <div className="ml-auto flex shrink-0 flex-wrap gap-1.5 phone:flex-nowrap phone:gap-1">
         {/* On a phone the folded slip is this button, one tap away; the room's recipe takes its place. */}
         <button onClick={editRequest} className={`${pill(false)} phone:hidden`}>
           <PencilIcon />
