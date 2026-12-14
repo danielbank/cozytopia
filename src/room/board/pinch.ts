@@ -12,13 +12,13 @@ export type PinchStart = { a: Pt; b: Pt; w0: number; h0: number; r0: number; x0:
 
 /**
  * The sticky's size, rotation and place for fingers now at `a` and `b`, on a
- * Board of `board` px drawn at `scale` (sizes are stored unscaled; see `useBoardScale`).
+ * Board of `board` px drawn at `scale` (sizes are stored unscaled; see `useBoardScale`), no side over `max`.
  */
-export function pinchFrame(s: PinchStart, a: Pt, b: Pt, board: { width: number; height: number }, scale = 1) {
+export function pinchFrame(s: PinchStart, a: Pt, b: Pt, board: { width: number; height: number }, scale = 1, max = MAX_SIZE) {
   const d0 = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y) || 1;
   const d = Math.hypot(b.x - a.x, b.y - a.y);
   // One scale for both sides keeps the proportions; stop where either side hits a limit.
-  const k = clamp(d / d0, Math.max(MIN_SIZE / s.w0, MIN_SIZE / s.h0), Math.min(MAX_SIZE / s.w0, MAX_SIZE / s.h0));
+  const k = clamp(d / d0, Math.max(MIN_SIZE / s.w0, MIN_SIZE / s.h0), Math.min(max / s.w0, max / s.h0));
   const w = Math.round(s.w0 * k);
   const h = Math.round(s.h0 * k);
 

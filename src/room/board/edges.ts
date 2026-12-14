@@ -31,16 +31,16 @@ export type EdgeStart = Edge & { x0: number; y0: number; w0: number; h0: number;
 
 /**
  * The sticky's place and stored size after the pointer moved `dx`, `dy` screen
- * px, on a Board of `board` px drawn at `scale`. The far side stays put.
+ * px, on a Board of `board` px drawn at `scale`, no side over `max`. The far side stays put.
  */
-export function edgeResize(s: EdgeStart, dx: number, dy: number, board: { width: number; height: number }, scale = 1) {
+export function edgeResize(s: EdgeStart, dx: number, dy: number, board: { width: number; height: number }, scale = 1, max = MAX_SIZE) {
   const a = (s.angle * Math.PI) / 180;
   const cos = Math.cos(a), sin = Math.sin(a);
   // The move in the sticky's own frame.
   const lx = dx * cos + dy * sin;
   const ly = -dx * sin + dy * cos;
-  const w = s.ex ? Math.round(clamp(s.w0 + (s.ex * lx) / scale, MIN_SIZE, MAX_SIZE)) : s.w0;
-  const h = s.ey ? Math.round(clamp(s.h0 + (s.ey * ly) / scale, MIN_SIZE, MAX_SIZE)) : s.h0;
+  const w = s.ex ? Math.round(clamp(s.w0 + (s.ex * lx) / scale, MIN_SIZE, max)) : s.w0;
+  const h = s.ey ? Math.round(clamp(s.h0 + (s.ey * ly) / scale, MIN_SIZE, max)) : s.h0;
   // The centre moves half the growth, toward the edge you pulled (turned with the sticky).
   const gx = (s.ex * (w - s.w0) * scale) / 2, gy = (s.ey * (h - s.h0) * scale) / 2;
   const cx = (s.x0 / 100) * board.width + (s.w0 * scale) / 2 + gx * cos - gy * sin;

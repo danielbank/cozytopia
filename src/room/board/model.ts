@@ -15,6 +15,12 @@ export const MAX_CHARS = 2000;
 export const MAX_BYTES = 256 * 1024;
 export const MIN_SIZE = 140;
 export const MAX_SIZE = 480;
+/**
+ * The most a sticky may be stored at. A phone draws the Board at about half
+ * size, so its stickies may grow up to its own screen width (see the Board's
+ * size limit); a desktop still stops at MAX_SIZE.
+ */
+export const MAX_STORED = 960;
 export const DEFAULT_W = 220;
 export const DEFAULT_H = 200;
 /** Within this many degrees of a right angle, rotation snaps to it. */
@@ -226,8 +232,8 @@ export function sanitizeSticky(raw: unknown): BoardSticky | null {
     color: PAPER_COLORS.includes(r.color as PaperColor) ? (r.color as PaperColor) : "butter",
     x: num(r.x, 0, 95, 10),
     y: num(r.y, 0, 95, 10),
-    w: num(r.w, MIN_SIZE, MAX_SIZE, DEFAULT_W),
-    h: num(r.h, MIN_SIZE, MAX_SIZE, DEFAULT_H),
+    w: num(r.w, MIN_SIZE, MAX_STORED, DEFAULT_W),
+    h: num(r.h, MIN_SIZE, MAX_STORED, DEFAULT_H),
     rotation: normalizeAngle(num(r.rotation, -1e6, 1e6, 0)),
     ...vibeSettingsOf(kind, r.settings),
     ...(kind === "timer" ? { timer: sanitizeTimer(r.timer) } : {}),

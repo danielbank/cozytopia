@@ -20,7 +20,7 @@ import remarkGfm from "remark-gfm";
 import { useStore } from "zustand";
 import { STICKY_CSS } from "../Sticky";
 import { PAPER, PAPER_COLORS, paperStyle } from "../paper";
-import { LEVEL_SAY, RESET_ROUGH, roughDayLead, soonOf, MAX_CHARS, MAX_SIZE, MAX_STICKIES, snapAngle, stickyLabel, tickedCount, type BoardSticky, type PlanLevel } from "./model";
+import { LEVEL_SAY, RESET_ROUGH, roughDayLead, soonOf, MAX_CHARS, MAX_SIZE, MAX_STICKIES, MAX_STORED, MIN_SIZE, clamp, snapAngle, stickyLabel, tickedCount, type BoardSticky, type PlanLevel } from "./model";
 import { usePlanAgainHandler } from "./planAgain";
 import { RequestSlip, SLIP_CSS } from "./RequestSlip";
 import { countdownSummary, makeCountdown } from "./countdown";
@@ -110,8 +110,8 @@ const SCALE_MIN = 0.4;
  * Board looks right on both; only the paper is drawn smaller (handles keep
  * their touch size). `?boardScale=0.6` overrides it in development, for tuning on a phone.
  */
-function useBoardScale(ref: RefObject<HTMLDivElement | null>): number {
-  const [scale, setScale] = useState(1);
+function useBoardScale(ref: RefObject<HTMLDivElement | null>): { scale: number; max: number } {
+  const [size, setSize] = useState({ scale: 1, max: MAX_SIZE });
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -119,14 +119,17 @@ function useBoardScale(ref: RefObject<HTMLDivElement | null>): number {
     const measure = () => {
       const w = el.clientWidth, h = el.clientHeight;
       const phone = window.matchMedia(PHONE).matches;
-      setScale(override > 0 ? override : phone ? Math.min(1, Math.max(SCALE_MIN, Math.min(w, h) / SCALE_EDGE)) : 1);
+      const scale = override > 0 ? override : phone ? Math.min(1, Math.max(SCALE_MIN, Math.min(w, h) / SCALE_EDGE)) : 1;
+      // Drawn smaller, a sticky may grow until it nearly fills the screen's width (stopping where there's visibly no room).
+      const max = scale < 1 ? Math.round(clamp((w - 32) / scale, MAX_SIZE, MAX_STORED)) : MAX_SIZE;
+      setSize((s) => (s.scale === scale && s.max === max ? s : { scale, max }));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, [ref]);
-  return scale;
+  return size;
 }
 
 /** How far a finger may wander and still count as a tap, in px. */
@@ -573,6 +576,7 @@ function StickyView({
   editing,
   selected,
   scale,
+  maxSize,
   lifted,
   fit,
   readout,
@@ -585,6 +589,8 @@ function StickyView({
   selected: boolean;
   /** How big the Board draws stickies (1 on desktop). A sticky being edited is drawn full size, so its text is readable. */
   scale: number;
+  /** The most a side may be stored at here (MAX_SIZE on a desktop; about the screen's width on a phone). */
+  maxSize: number;
   lifted: boolean;
   /** Grow to fit the text before the next paint (a delivery just landed). */
   fit: boolean;
@@ -618,9 +624,12 @@ function StickyView({
     boardStore.getState().fitted(s.id);
   }, [fit, editing, scale, s.id, s.h, s.w, s.y, s.text]);
 
-  const nudge = (patch: Partial<BoardSticky>) => st.update(s.id, patch);
+  const nudge = (patch: Partial<BoardSticky>) =>
+    st.update(s.id, { ...patch, ...(patch.w !== undefined ? { w: clamp(patch.w, MIN_SIZE, maxSize) } : {}), ...(patch.h !== undefined ? { h: clamp(patch.h, MIN_SIZE, maxSize) } : {}) });
   const timer = s.kind === "timer";
   const k = editing ? 1 : scale;
+  // Drawn no bigger than this screen allows (a sticky grown wide on a phone, opened on a desktop); the stored size is kept.
+  const w = Math.min(s.w, maxSize), h = Math.min(s.h, maxSize);
   // Editing on a phone: the sticky becomes a straight, full-width card near the top, clear of the keyboard.
   const phoneEdit = editing && scale < 1;
   // …and the pinned notes under the top bar step aside, as they do for Fine-tune.
@@ -665,11 +674,11 @@ function StickyView({
         zIndex: 1,
       } : {
         // Kept on screen when the window is narrower than where it was put.
-        left: `max(0px, min(${s.x}%, calc(100% - ${s.w * k}px)))`,
-        top: `max(0px, min(${s.y}%, calc(100% - ${s.h * k}px)))`,
-        width: s.w * k,
+        left: `max(0px, min(${s.x}%, calc(100% - ${w * k}px)))`,
+        top: `max(0px, min(${s.y}%, calc(100% - ${h * k}px)))`,
+        width: w * k,
         // A countdown grows while you edit its dates, then goes back to its size.
-        ...(editing && s.kind === "countdown" ? { minHeight: s.h, maxHeight: "min(560px, 85dvh)" } : { height: s.h * k }),
+        ...(editing && s.kind === "countdown" ? { minHeight: h, maxHeight: "min(560px, 85dvh)" } : { height: h * k }),
         transform: `rotate(${s.rotation}deg)`,
       }}
       role="group"
@@ -717,7 +726,7 @@ function StickyView({
       <StickyHandles s={s} editing={editing} nudge={nudge} onRotate={startRotate} onGesture={onGesture} />
 
       {/* Drawn smaller on a phone: the paper is laid out at its stored size, then scaled into the sticky's box. */}
-      <div className={k === 1 ? "contents" : "origin-top-left"} style={k === 1 ? undefined : { width: s.w, height: s.h, transform: `scale(${k})` }}>
+      <div className={k === 1 ? "contents" : "origin-top-left"} style={k === 1 ? undefined : { width: w, height: h, transform: `scale(${k})` }}>
         <div
           onDoubleClick={() => st.setEditing(s.id)}
           className={`sticky-paper ${lifted ? "is-lifted" : ""} ${timer && s.timer?.done ? "timer-done" : ""} relative flex h-full cursor-grab flex-col px-4 pb-4 pt-5 active:cursor-grabbing`}
@@ -843,7 +852,7 @@ export const Board = memo(function Board() {
   }, [selected]);
   const [readout, setReadout] = useState<{ id: string; snapped: boolean } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
-  const boardScale = useBoardScale(boardRef);
+  const { scale: boardScale, max: maxSize } = useBoardScale(boardRef);
   const readoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(startBoardSync, []);
@@ -904,7 +913,7 @@ export const Board = memo(function Board() {
         const rect = boardRef.current?.getBoundingClientRect();
         if (!rect) return;
         const [a, b] = [...fingers.values()];
-        const { snapped, ...frame } = pinchFrame(pinch, a, b, rect, boardScale);
+        const { snapped, ...frame } = pinchFrame(pinch, a, b, rect, boardScale, maxSize);
         st.update(g.id, frame);
         showReadout(g.id, snapped, false);
       } else if (g.kind === "drag") {
@@ -921,7 +930,7 @@ export const Board = memo(function Board() {
         // Along the sticky's own (tilted) axes, the far side staying put.
         const rect = boardRef.current?.getBoundingClientRect();
         if (!rect) return;
-        st.update(g.id, edgeResize(g, ev.clientX - g.px, ev.clientY - g.py, rect, boardScale));
+        st.update(g.id, edgeResize(g, ev.clientX - g.px, ev.clientY - g.py, rect, boardScale, maxSize));
       } else {
         const now = (Math.atan2(ev.clientY - g.cy, ev.clientX - g.cx) * 180) / Math.PI;
         const { angle, snapped } = snapAngle(g.r0 + (now - g.a0));
@@ -973,6 +982,7 @@ export const Board = memo(function Board() {
           editing={editing === s.id}
           selected={selected === s.id}
           scale={boardScale}
+          maxSize={maxSize}
           lifted={active === s.id}
           fit={fitting.includes(s.id)}
           readout={readout?.id === s.id ? readout : null}

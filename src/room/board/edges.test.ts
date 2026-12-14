@@ -51,6 +51,10 @@ describe("edgeResize", () => {
     expect(cy - cy0).toBeCloseTo(25);
   });
 
+  it("a phone's limit lets a sticky grow past the desktop size, up to its own limit", () => {
+    expect(edgeResize(at(1, 0), 1000, 0, board, 0.5, 760).w).toBe(760);
+  });
+
   it("on a Board drawn smaller, a screen pixel is worth more stored pixels", () => {
     expect(edgeResize(at(1, 0), 20, 0, board, 0.5).w).toBe(240);
   });

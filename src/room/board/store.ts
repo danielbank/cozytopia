@@ -7,7 +7,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { isEmptyHand, type HandSettings } from "../vibeSettings";
-import { MAX_SIZE, MAX_STICKIES, MIN_SIZE, clamp, ensureOneVibe, makeSticky, makeVibe, normalizeAngle, tickedCount, toggleTask, truncate, untickAll, type BoardSticky, type PlanMeta } from "./model";
+import { MAX_STORED, MAX_STICKIES, MIN_SIZE, clamp, ensureOneVibe, makeSticky, makeVibe, normalizeAngle, tickedCount, toggleTask, truncate, untickAll, type BoardSticky, type PlanMeta } from "./model";
 import { makeCountdown, type CountdownState } from "./countdown";
 import { makeTimer, type TimerState } from "./timer";
 
@@ -71,8 +71,8 @@ function tidy(s: BoardSticky): BoardSticky {
     text: truncate(s.text),
     x: clamp(s.x, 0, 95),
     y: clamp(s.y, 0, 95),
-    w: clamp(s.w, MIN_SIZE, MAX_SIZE),
-    h: clamp(s.h, MIN_SIZE, MAX_SIZE),
+    w: clamp(s.w, MIN_SIZE, MAX_STORED),
+    h: clamp(s.h, MIN_SIZE, MAX_STORED),
     rotation: normalizeAngle(s.rotation),
   };
 }
