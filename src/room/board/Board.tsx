@@ -33,6 +33,7 @@ import { startBoardSync } from "./sync";
 import { pinchFrame, type PinchStart, type Pt } from "./pinch";
 import { bringBack, putAway, putAwayStore } from "./putAway";
 import { PHONE } from "../media";
+import { TOAST, TOAST_ACTION, TOAST_BOTTOM } from "../toast";
 
 const UNDO_MS = 5000;
 const NOTICE_MS = 3000;
@@ -774,7 +775,7 @@ function NoticeToast({ notice, onHold }: { notice: NonNullable<BoardState["notic
         opacity: dx ? Math.max(0, 1 - Math.abs(dx) / 200) : undefined,
         transition: dragging ? "none" : "transform 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease-out",
       }}
-      className="pointer-events-auto flex touch-none select-none items-center gap-3 rounded-full bg-stone-950/90 px-4 py-2 text-sm text-amber-50 shadow-xl backdrop-blur"
+      className={`${TOAST} flex touch-none select-none items-center gap-3`}
     >
       <span>{notice.msg}</span>
       {notice.undo ? (
@@ -784,7 +785,7 @@ function NoticeToast({ notice, onHold }: { notice: NonNullable<BoardState["notic
             dismiss();
             onHold(false);
           }}
-          className="min-h-8 font-semibold text-amber-300 hover:underline focus-visible:underline focus-visible:outline-none"
+          className={TOAST_ACTION}
         >
           Undo
         </button>
@@ -958,7 +959,7 @@ export const Board = memo(function Board() {
       {/* Above all page chrome (the code panel, the top bar), and announced. */}
       {typeof document !== "undefined"
         ? createPortal(
-            <div className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4" style={{ bottom: "max(5rem, calc(var(--radio-h, 0px) + 12px))" }}>
+            <div className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4" style={{ bottom: TOAST_BOTTOM }}>
               <div role="status" aria-live="polite">
                 {notice ? <NoticeToast key={notice.id} notice={notice} onHold={setNoticeHeld} /> : null}
               </div>
