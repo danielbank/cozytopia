@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isNewRoom, mergePatch, patchNames, roomTitle } from "./patch";
+import { holdPatchedHour, isNewRoom, mergePatch, patchNames, roomTitle } from "./patch";
+import { localHour } from "./clock";
 
 const BASE = [
   'root = Room("Rainy Tokyo", scene, track, board)',
@@ -127,6 +128,38 @@ describe("patchNames: the settings a patch changes", () => {
 describe("patchNames and the live clock", () => {
   it("giving the Scene a time zone names the hour (the live clock takes over from a hand-set hour)", () => {
     expect(patchNames(BASE, 'scene = Scene("kyiv-study-alcove", 2, [lamp, rain], "Asia/Tokyo")')).toEqual(["hour"]);
+  });
+});
+
+describe("holdPatchedHour: a time you ask for sticks", () => {
+  // 14:00 UTC is 23:00 in Tokyo.
+  const NOW = new Date("2026-12-13T14:00:00Z");
+  const LIVE = 'scene = Scene("kyiv-study-alcove", 23, [lamp, rain], "Asia/Tokyo")';
+
+  it("a Patch that moves the hour away from the place's time drops the time zone, so the clock can't pull it back", () => {
+    expect(holdPatchedHour(LIVE, 'scene = Scene("kyiv-study-alcove", 6, [lamp, rain], "Asia/Tokyo")', NOW)).toBe('scene = Scene("kyiv-study-alcove", 6, [lamp, rain])');
+  });
+
+  it("a Scene rewritten for its weather that restates about the current time stays live", () => {
+    const patch = 'scene = Scene("kyiv-study-alcove", 23.5, [lamp], "Asia/Tokyo")';
+    expect(holdPatchedHour(LIVE, patch, NOW)).toBe(patch);
+  });
+
+  it("leaves an unchanged hour, a new place, and everything that isn't the Scene alone", () => {
+    const same = 'scene = Scene("kyiv-study-alcove", 23, [lamp], "Asia/Tokyo")';
+    const newPlace = 'scene = Scene("paris-room-611", 6, [lamp], "Europe/Paris")';
+    expect(holdPatchedHour(LIVE, same, NOW)).toBe(same);
+    expect(holdPatchedHour(LIVE, newPlace, NOW)).toBe(newPlace);
+    expect(holdPatchedHour(LIVE, "rain = Rain(0.2, 0.1)", NOW)).toBe("rain = Rain(0.2, 0.1)");
+  });
+
+  it("merging such a Patch keeps the new hour", () => {
+    // Half a day from Tokyo's time right now, whenever the test runs.
+    const half = Math.round(((localHour("Asia/Tokyo") ?? 0) + 12) % 24);
+    const asked = half === 23 ? 22 : half; // never the base's own 23
+    const merged = mergePatch(LIVE, `scene = Scene("kyiv-study-alcove", ${asked}, [lamp, rain], "Asia/Tokyo")`, false);
+    expect(merged).toContain(`Scene("kyiv-study-alcove", ${asked}, [lamp, rain])`);
+    expect(merged).not.toContain("Asia/Tokyo");
   });
 });
 
