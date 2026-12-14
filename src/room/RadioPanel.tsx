@@ -13,7 +13,7 @@
  * <body> so an open row sits above the Board's stickies.
  */
 
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { EngineState, PartName } from "@/music/engine";
 import { getEngine, setMasterVolume } from "./audio";
@@ -170,6 +170,11 @@ export function RadioPanel({ children }: { children?: ReactNode }) {
   // --radio-h, so the slip, Fine-tune and notices sit just above it.
   const phone = useMediaQuery(PHONE);
   const shown = playing || !!children;
+  // An open row lies over the slip like a sheet: --radio-h keeps the closed height.
+  const rowOpen = useRef(false);
+  useLayoutEffect(() => {
+    rowOpen.current = row !== null;
+  }, [row]);
   useEffect(() => {
     const el = root.current;
     const rootStyle = document.documentElement.style;
@@ -177,7 +182,9 @@ export function RadioPanel({ children }: { children?: ReactNode }) {
       rootStyle.removeProperty("--radio-h");
       return;
     }
-    const measure = () => rootStyle.setProperty("--radio-h", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    const measure = () => {
+      if (!rowOpen.current) rootStyle.setProperty("--radio-h", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -253,7 +260,8 @@ export function RadioPanel({ children }: { children?: ReactNode }) {
       className={`pointer-events-auto fixed z-[45] flex flex-col gap-1.5 ${phone ? "inset-x-0 bottom-0 items-stretch" : "items-end"}`}
       style={phone ? undefined : { bottom: dock.bottom, right: dock.right, maxWidth: dock.maxWidth }}
     >
-      {children ? (
+      {/* On a phone an open row has the screen: its chips wait until it closes. */}
+      {children && !(phone && row) ? (
         <div
           data-radio-chips
           // A phone keeps the chips to one row that scrolls sideways.
@@ -663,7 +671,7 @@ function Changes({ band, rowEscapeRef }: { band: EngineState; rowEscapeRef: Reac
         <ScrollHint current={current} view={view} rows={rows} count={count} />
       </div>
       {/* Fixed height: one heading line and one line of chips (or the hint and legend), whatever is picked. */}
-      <div className="mt-2 h-[60px] text-xs">
+      <div className="mt-2 h-[60px] text-xs pointer-coarse:h-24">
         {picked === null || !standard ? (
           <ChangesLegend />
         ) : (
