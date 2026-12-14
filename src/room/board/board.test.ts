@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_BYTES, MAX_CHARS, MAX_SIZE, MAX_STICKIES, MIN_SIZE, STORAGE_KEY, makeSticky, makeVibe, parseBoard, roughDayLead, snapAngle, tickedCount, toggleTask, untickAll } from "./model";
+import { MAX_BYTES, MAX_CHARS, MAX_STICKIES, MAX_STORED, MIN_SIZE, STORAGE_KEY, makeSticky, makeVibe, parseBoard, roughDayLead, snapAngle, tickedCount, toggleTask, untickAll } from "./model";
 import { loadBoard, saveBoard, type StorageLike } from "./persist";
 import { createBoardStore } from "./store";
 
@@ -25,7 +25,7 @@ describe("store caps", () => {
     store.getState().update(r.id, { w: 10, h: 9999 });
     const s = store.getState().stickies.find((x) => x.id === r.id)!;
     expect(s.text).toHaveLength(MAX_CHARS);
-    expect([s.w, s.h]).toEqual([MIN_SIZE, MAX_SIZE]);
+    expect([s.w, s.h]).toEqual([MIN_SIZE, MAX_STORED]);
   });
 
   it("keeps the Vibe sticky: never deleted, always exactly one", () => {
@@ -95,7 +95,7 @@ describe("sanitizing on load", () => {
     });
     const out = parseBoard(json)!;
     expect(out.map((s) => s.id)).toEqual(["vibe", "a"]); // a Vibe sticky is added when missing
-    expect(out[1]).toMatchObject({ text: "", color: "butter", x: 0, y: 95, w: MIN_SIZE, h: MAX_SIZE, rotation: 90, kind: "study", origin: "user" });
+    expect(out[1]).toMatchObject({ text: "", color: "butter", x: 0, y: 95, w: MIN_SIZE, h: MAX_STORED, rotation: 90, kind: "study", origin: "user" });
   });
 
   it("keeps a plan's level on its Weekly reset, and drops a level it doesn't know", () => {

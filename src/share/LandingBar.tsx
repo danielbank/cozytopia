@@ -19,6 +19,8 @@ import { useRoomStore } from "@/room/store";
 import { useModal } from "@/room/modal";
 import { CloseIcon, PlayIcon } from "@/room/chromeIcons";
 import { dismissLanding, fromBefore, landingChange, loadPending, undoLanding, useLanding, type LandingBar as Bar } from "./landing";
+import { PHONE } from "@/room/media";
+import { TOAST, TOAST_ACTION, TOAST_BOTTOM } from "@/room/toast";
 
 /** How many new stickies What changed? draws before "and N more". */
 const SHOWN = 6;
@@ -195,7 +197,7 @@ function StartMusicOnly({ onStartMusic }: { onStartMusic: () => void }) {
     <button
       data-keep-clear
       className={`${START} fixed inset-x-0 z-[60] mx-auto w-fit px-4 py-2 text-xs shadow-lg`}
-      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 64px)" }}
+      style={{ bottom: TOAST_BOTTOM }}
       onClick={onStartMusic}
     >
       <PlayIcon />
@@ -215,12 +217,13 @@ export function LandingBar({ title, onStartMusic }: { title: string; onStartMusi
   const { lead, short } = headline(bar);
   return (
     <>
-      {/* On a phone the bar sits where the request slip is: the slip steps aside until the bar is gone. */}
-      <style>{`@media (max-width: 767px) { .request-slip { visibility: hidden; } }`}</style>
+      {/* On a phone the bar sits where the request slip is: the slip steps aside until the bar is gone.
+          Its words stay small there, so every action fits on its one row. */}
+      <style>{`@media ${PHONE} { .request-slip { visibility: hidden; } }`}</style>
       <div
         data-keep-clear
-        className="fixed inset-x-0 z-[60] mx-auto flex w-fit max-w-[calc(100vw-24px)] flex-col gap-1 rounded-3xl bg-black/75 px-4 py-2 text-xs text-amber-50 backdrop-blur max-sm:px-3"
-        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 64px)" }}
+        className={`${TOAST} fixed inset-x-0 z-[60] mx-auto flex w-fit max-w-[calc(100vw-24px)] flex-col gap-1 phone:text-xs`}
+        style={{ bottom: TOAST_BOTTOM }}
       >
         {/* One line, even on a phone: a short lead there, and the close on the same row. */}
         <div className="flex items-center gap-x-3 max-sm:gap-x-2.5">
@@ -236,10 +239,10 @@ export function LandingBar({ title, onStartMusic }: { title: string; onStartMusi
           ) : null}
           {plan ? (
             <>
-              <button className={`${LINK} whitespace-nowrap`} onClick={undoLanding}>
+              <button className={`${TOAST_ACTION} whitespace-nowrap`} onClick={undoLanding}>
                 Undo
               </button>
-              <button className={`${LINK} whitespace-nowrap`} onClick={() => setWhy(true)}>
+              <button className={`${TOAST_ACTION} whitespace-nowrap`} onClick={() => setWhy(true)}>
                 What changed?
               </button>
             </>

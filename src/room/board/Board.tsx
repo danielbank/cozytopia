@@ -13,24 +13,27 @@
  * Nothing animates here: arrival animation is reserved for model writing.
  */
 
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type CSSProperties, type RefObject, type WheelEvent as ReactWheelEvent } from "react";
 import { createPortal } from "react-dom";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useStore } from "zustand";
 import { STICKY_CSS } from "../Sticky";
 import { PAPER, PAPER_COLORS, paperStyle } from "../paper";
-import { LEVEL_SAY, RESET_ROUGH, roughDayLead, soonOf, MAX_CHARS, MAX_SIZE, MAX_STICKIES, snapAngle, stickyLabel, tickedCount, type BoardSticky, type PlanLevel } from "./model";
+import { LEVEL_SAY, RESET_ROUGH, roughDayLead, soonOf, MAX_CHARS, MAX_SIZE, MAX_STICKIES, MAX_STORED, MIN_SIZE, DEFAULT_W, DEFAULT_H, clamp, snapAngle, stickyLabel, tickedCount, type BoardSticky, type PlanLevel } from "./model";
 import { usePlanAgainHandler } from "./planAgain";
 import { RequestSlip, SLIP_CSS } from "./RequestSlip";
 import { countdownSummary, makeCountdown } from "./countdown";
 import { COUNTDOWN_CSS, CountdownEditor, CountdownFace, useLocalDate } from "./CountdownSticky";
 import { TIMER_CSS, TimerFace } from "./TimerSticky";
-import { resetTimer } from "./timer";
-import { boardStore, useBoard } from "./store";
+import { boardStore, useBoard, type BoardState } from "./store";
 import { setRoughDay, useRoughDay } from "./roughDay";
 import { startBoardSync } from "./sync";
+import { pinchFrame, type PinchStart, type Pt } from "./pinch";
+import { edgeAt, edgeResize, type Edge, type EdgeStart } from "./edges";
 import { bringBack, putAway, putAwayStore } from "./putAway";
+import { PHONE } from "../media";
+import { TOAST, TOAST_ACTION, TOAST_BOTTOM } from "../toast";
 
 const UNDO_MS = 5000;
 const NOTICE_MS = 3000;
@@ -92,9 +95,48 @@ export function BoardMarkdown({ text, onToggle }: { text: string; onToggle: (lin
 
 // --- One sticky ------------------------------------------------------------
 
+/**
+ * On a phone the Board is drawn at `shorter screen edge / SCALE_EDGE`, kept
+ * between SCALE_MIN and 1: about 0.5 on a phone held either way, so it sees
+ * the room much as a desktop does. A phone is under the md width, or a
+ * short touch screen (a phone on its side).
+ */
+const SCALE_EDGE = 820;
+const SCALE_MIN = 0.4;
+
+/**
+ * How big the Board draws its stickies. Sizes stay stored in desktop px, so one
+ * Board looks right on both; only the paper is drawn smaller (handles keep
+ * their touch size). `?boardScale=0.6` overrides it in development, for tuning on a phone.
+ */
+function useBoardScale(ref: RefObject<HTMLDivElement | null>): { scale: number; max: number } {
+  const [size, setSize] = useState({ scale: 1, max: MAX_SIZE });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const override = process.env.NODE_ENV === "production" ? 0 : Number(new URLSearchParams(window.location.search).get("boardScale"));
+    const measure = () => {
+      const w = el.clientWidth, h = el.clientHeight;
+      const phone = window.matchMedia(PHONE).matches;
+      const scale = override > 0 ? override : phone ? Math.min(1, Math.max(SCALE_MIN, Math.min(w, h) / SCALE_EDGE)) : 1;
+      // Drawn smaller, a sticky may grow until it nearly fills the screen's width (stopping where there's visibly no room).
+      const max = scale < 1 ? Math.round(clamp((w - 32) / scale, MAX_SIZE, MAX_STORED)) : MAX_SIZE;
+      setSize((s) => (s.scale === scale && s.max === max ? s : { scale, max }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return size;
+}
+
+/** How far a finger may wander and still count as a tap, in px. */
+const TAP_SLOP = 8;
+
 type Gesture =
   | { kind: "drag"; id: string; dx: number; dy: number }
-  | { kind: "resize"; id: string; px: number; py: number; w0: number; h0: number; angle: number }
+  | ({ kind: "resize"; id: string; px: number; py: number } & EdgeStart)
   | { kind: "rotate"; id: string; cx: number; cy: number; a0: number; r0: number };
 
 /** What a screen reader hears for a sticky: its kind and the start of its text. */
@@ -427,7 +469,7 @@ function StickyHandles({
             st.setEditing(null);
             el?.focus();
           }}
-          className={`${HANDLE} -top-3 right-5 opacity-100`}
+          className={`${HANDLE} sticky-handle-edit -top-3 right-5 opacity-100`}
         >
           <HandleIcon d={HANDLE_ICONS.done} />
         </button>
@@ -437,7 +479,7 @@ function StickyHandles({
           title={s.kind === "timer" ? "Edit the label (or double-click)" : s.kind === "countdown" ? "Edit the dates (or double-click)" : "Edit (or double-click)"}
           onPointerDown={stop}
           onClick={() => st.setEditing(s.id)}
-          className={`${HANDLE} -top-3 right-5`}
+          className={`${HANDLE} sticky-handle-edit -top-3 right-5`}
         >
           <HandleIcon d={HANDLE_ICONS.edit} />
         </button>
@@ -455,7 +497,7 @@ function StickyHandles({
           e.stopPropagation();
           nudge({ rotation: snapAngle(s.rotation + (e.key === "ArrowRight" ? 5 : -5)).angle });
         }}
-        className={`${HANDLE} -right-3 -top-3 cursor-grab`}
+        className={`${HANDLE} sticky-handle-fine -right-3 -top-3 cursor-grab`}
       >
         <HandleIcon d={HANDLE_ICONS.rotate} />
       </button>
@@ -470,9 +512,9 @@ function StickyHandles({
         }}
         onPointerDown={(e) => {
           e.stopPropagation();
-          onGesture({ kind: "resize", id: s.id, px: e.clientX, py: e.clientY, w0: s.w, h0: s.h, angle: s.rotation }, e);
+          onGesture({ kind: "resize", id: s.id, px: e.clientX, py: e.clientY, w0: s.w, h0: s.h, angle: s.rotation, ex: 1, ey: 1, x0: s.x, y0: s.y }, e);
         }}
-        className="sticky-handle absolute -bottom-1 -right-1 z-10 h-5 w-5 cursor-nwse-resize opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
+        className="sticky-handle sticky-handle-fine absolute -bottom-1 -right-1 z-10 h-5 w-5 cursor-nwse-resize opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
         style={{ background: "linear-gradient(135deg, transparent 50%, rgba(0,0,0,.28) 50%, rgba(0,0,0,.28) 58%, transparent 58%, transparent 70%, rgba(0,0,0,.28) 70%, rgba(0,0,0,.28) 78%, transparent 78%)" }}
       />
     </>
@@ -531,6 +573,9 @@ function StickyEditor({ s, onDone }: { s: BoardSticky; onDone: () => void }) {
 function StickyView({
   s,
   editing,
+  selected,
+  scale,
+  maxSize,
   lifted,
   fit,
   readout,
@@ -539,6 +584,12 @@ function StickyView({
 }: {
   s: BoardSticky;
   editing: boolean;
+  /** Touch only: the one sticky showing its handles (see `.is-selected`). */
+  selected: boolean;
+  /** How big the Board draws stickies (1 on desktop). A sticky being edited is drawn full size, so its text is readable. */
+  scale: number;
+  /** The most a side may be stored at here (MAX_SIZE on a desktop; about the screen's width on a phone). */
+  maxSize: number;
   lifted: boolean;
   /** Grow to fit the text before the next paint (a delivery just landed). */
   fit: boolean;
@@ -549,35 +600,40 @@ function StickyView({
   const st = boardStore.getState();
   const ref = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  useFitToText(s, { fit, editing, scale }, ref, contentRef);
 
-  // Readability wins over keeping the size: grow taller (then wider) until
-  // the delivered text fits. Not a user change, so it doesn't make a
-  // temporary sticky permanent.
-  useLayoutEffect(() => {
-    if (!fit) return;
-    const el = contentRef.current;
-    if (el && !editing) {
-      const extra = el.scrollHeight - el.clientHeight;
-      if (extra > 1) {
-        const want = s.h + extra + 4;
-        const h = Math.min(MAX_SIZE, want);
-        const w = want > MAX_SIZE ? Math.min(MAX_SIZE, Math.round((s.w * want) / MAX_SIZE)) : s.w;
-        // Grown past the bottom of the Board? Move up so it stays on screen.
-        const boardH = ref.current?.offsetParent?.clientHeight ?? 0;
-        const y = boardH && (s.y / 100) * boardH + h > boardH - 8 ? Math.max(0, ((boardH - h - 8) / boardH) * 100) : s.y;
-        boardStore.setState((b) => ({ stickies: b.stickies.map((x) => (x.id === s.id ? { ...x, h, w, y } : x)) }));
-      }
-    }
-    boardStore.getState().fitted(s.id);
-  }, [fit, editing, s.id, s.h, s.w, s.y, s.text]);
-
-  const nudge = (patch: Partial<BoardSticky>) => st.update(s.id, patch);
-  const timer = s.kind === "timer";
+  const nudge = (patch: Partial<BoardSticky>) =>
+    st.update(s.id, { ...patch, ...(patch.w !== undefined ? { w: clamp(patch.w, MIN_SIZE, maxSize) } : {}), ...(patch.h !== undefined ? { h: clamp(patch.h, MIN_SIZE, maxSize) } : {}) });
+  const k = editing ? 1 : scale;
+  // Drawn no bigger than this screen allows (a sticky grown wide on a phone, opened on a desktop); the stored size is kept.
+  const w = Math.min(s.w, maxSize), h = Math.min(s.h, maxSize);
+  // On a phone, a sticky grown past its usual size zooms its content with it (bigger words and
+  // controls, still readable at the Board's small scale), by the smaller of the two growths so
+  // nothing spills; one only made taller just shows more lines.
+  // At most a little bigger than on a desktop.
+  const zoom = scale < 1 && !editing ? Math.max(1, Math.min(w / DEFAULT_W, h / DEFAULT_H, 1.25 / scale)) : 1;
+  const z = k * zoom;
+  // Editing on a phone: the sticky becomes a straight, full-width card near the top, clear of the keyboard.
+  const phoneEdit = editing && scale < 1;
+  // …and the pinned notes under the top bar step aside, as they do for Fine-tune.
+  useRootFlag("data-sticky-editing", phoneEdit);
   const day = useLocalDate();
   const label = stickyAria(s, day);
 
   // A sticky left blank stays on the Board (it shows "Double-click to write").
   const stopEditing = () => st.setEditing(null);
+
+  /** The edge under the pointer, in the sticky's own frame (touch: only once it's Selected, so small stickies still drag). */
+  const edgeUnder = (e: ReactPointerEvent): Edge | null => {
+    const el = ref.current;
+    if (!el || editing || (e.pointerType === "touch" && !selected)) return null;
+    const r = el.getBoundingClientRect();
+    const a = (-s.rotation * Math.PI) / 180;
+    const vx = e.clientX - (r.left + r.width / 2), vy = e.clientY - (r.top + r.height / 2);
+    const x = vx * Math.cos(a) - vy * Math.sin(a) + el.offsetWidth / 2;
+    const y = vx * Math.sin(a) + vy * Math.cos(a) + el.offsetHeight / 2;
+    return edgeAt(x, y, el.offsetWidth, el.offsetHeight, e.pointerType === "touch" ? 16 : 8);
+  };
 
   const startRotate = (e: ReactPointerEvent) => {
     const r = ref.current!.getBoundingClientRect();
@@ -588,16 +644,8 @@ function StickyView({
   return (
     <div
       ref={ref}
-      className="board-sticky group pointer-events-auto absolute touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-      style={{
-        // Kept on screen when the window is narrower than where it was put.
-        left: `max(0px, min(${s.x}%, calc(100% - ${s.w}px)))`,
-        top: `max(0px, min(${s.y}%, calc(100% - ${s.h}px)))`,
-        width: s.w,
-        // A countdown grows while you edit its dates, then goes back to its size.
-        ...(editing && s.kind === "countdown" ? { minHeight: s.h, maxHeight: "min(560px, 85vh)" } : { height: s.h }),
-        transform: `rotate(${s.rotation}deg)`,
-      }}
+      className={`board-sticky group ${selected || editing ? "is-selected" : ""} pointer-events-auto absolute touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-amber-300`}
+      style={phoneEdit ? phoneEditFrame(s) : stickyFrame(s, { w, h, k, editing })}
       role="group"
       aria-label={label}
       data-sticky-id={s.id}
@@ -617,31 +665,199 @@ function StickyView({
         }
       }}
       onPointerDown={(e) => {
-        // A finished timer glows until it's touched.
-        if (timer && s.timer?.done) st.setTimer(s.id, resetTimer(s.timer));
         if (editing || e.button !== 0) return;
-        onGesture({ kind: "drag", id: s.id, dx: e.clientX, dy: e.clientY }, e);
+        // Near a side or a bottom corner, a press resizes instead of moving it.
+        const edge = edgeUnder(e);
+        if (edge) onGesture({ kind: "resize", id: s.id, px: e.clientX, py: e.clientY, w0: s.w, h0: s.h, angle: s.rotation, x0: s.x, y0: s.y, ...edge }, e);
+        else onGesture({ kind: "drag", id: s.id, dx: e.clientX, dy: e.clientY }, e);
       }}
+      // A mouse over an edge shows which way it resizes.
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse" || e.buttons) return;
+        const edge = edgeUnder(e);
+        const code = edge ? `${edge.ex === -1 ? "l" : edge.ex === 1 ? "r" : ""}${edge.ey ? "b" : ""}` : "";
+        if ((e.currentTarget.dataset.edge ?? "") !== code) {
+          if (code) e.currentTarget.dataset.edge = code;
+          else delete e.currentTarget.dataset.edge;
+        }
+      }}
+      onPointerLeave={(e) => delete e.currentTarget.dataset.edge}
       onWheel={onWheel}
     >
       {readout ? <RotateReadout snapped={readout.snapped} rotation={s.rotation} /> : null}
 
+      {/* A little reach outside the sides and bottom, so a small sticky's edges are easy to grab. */}
+      <span aria-hidden className="sticky-reach" />
       <StickyHandles s={s} editing={editing} nudge={nudge} onRotate={startRotate} onGesture={onGesture} />
 
-      <div
-        onDoubleClick={() => st.setEditing(s.id)}
-        className={`sticky-paper ${lifted ? "is-lifted" : ""} ${timer && s.timer?.done ? "timer-done" : ""} relative flex h-full cursor-grab flex-col px-4 pb-4 pt-5 active:cursor-grabbing`}
-        style={paperStyle(s.color)}
-      >
-        <span className="sticky-kind">{stickyLabel(s)}</span>
-        {editing ? (
-          <StickyEditor s={s} onDone={stopEditing} />
-        ) : (
-          <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto pr-1" onWheel={(e) => !e.altKey && e.stopPropagation()}>
-            <StickyBody s={s} />
-          </div>
-        )}
+      {/* Drawn smaller on a phone: the paper is laid out at its stored size, then scaled into the sticky's box. */}
+      <div className={z === 1 ? "contents" : "origin-top-left"} style={z === 1 ? undefined : { width: w / zoom, height: h / zoom, transform: `scale(${z})` }}>
+        <StickyPaper s={s} editing={editing} lifted={lifted} contentRef={contentRef} onDone={stopEditing} />
       </div>
+    </div>
+  );
+}
+
+/** The paper: its kind in the corner, then the words, or the editor while you write. */
+function StickyPaper({ s, editing, lifted, contentRef, onDone }: { s: BoardSticky; editing: boolean; lifted: boolean; contentRef: RefObject<HTMLDivElement | null>; onDone: () => void }) {
+  const ringing = s.kind === "timer" && s.timer?.done;
+  return (
+    <div
+      onDoubleClick={() => boardStore.getState().setEditing(s.id)}
+      className={`sticky-paper ${lifted ? "is-lifted" : ""} ${ringing ? "timer-done" : ""} relative flex h-full cursor-grab flex-col px-4 pb-4 pt-5 active:cursor-grabbing`}
+      style={paperStyle(s.color)}
+    >
+      <span className="sticky-kind">{stickyLabel(s)}</span>
+      {editing ? (
+        <StickyEditor s={s} onDone={onDone} />
+      ) : (
+        <div ref={contentRef} className="sticky-scroll min-h-0 flex-1 overflow-y-auto pr-1" onWheel={(e) => !e.altKey && e.stopPropagation()}>
+          <StickyBody s={s} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Editing on a phone: a straight, full-width card near the top, clear of the keyboard. */
+function phoneEditFrame(s: BoardSticky): CSSProperties {
+  return {
+    left: 16,
+    top: 80,
+    width: "calc(100% - 32px)",
+    ...(s.kind === "countdown" ? { minHeight: Math.min(s.h, 200), maxHeight: "45dvh" } : { height: `min(${s.h}px, 45dvh)` }),
+    zIndex: 1,
+  };
+}
+
+/** Where a sticky sits and how big it's drawn (`k` is the Board's scale; 1 while editing). */
+function stickyFrame(s: BoardSticky, { w, h, k, editing }: { w: number; h: number; k: number; editing: boolean }): CSSProperties {
+  return {
+    // Kept on screen when the window is narrower than where it was put.
+    left: `max(0px, min(${s.x}%, calc(100% - ${w * k}px)))`,
+    top: `max(0px, min(${s.y}%, calc(100% - ${h * k}px)))`,
+    width: w * k,
+    // A countdown grows while you edit its dates, then goes back to its size.
+    ...(editing && s.kind === "countdown" ? { minHeight: h, maxHeight: "min(560px, 85dvh)" } : { height: h * k }),
+    transform: `rotate(${s.rotation}deg)`,
+  };
+}
+
+/** Sets an attribute on the page's root while `on`, for CSS elsewhere to step aside. */
+function useRootFlag(name: string, on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    document.documentElement.setAttribute(name, "");
+    return () => document.documentElement.removeAttribute(name);
+  }, [name, on]);
+}
+
+/**
+ * Readability wins over keeping the size: when `fit` is set (a delivery just landed), grow
+ * taller (then wider) until the text fits, before the next paint. Not a user change, so it
+ * doesn't make a temporary sticky permanent.
+ */
+function useFitToText(
+  s: BoardSticky,
+  { fit, editing, scale }: { fit: boolean; editing: boolean; scale: number },
+  ref: RefObject<HTMLDivElement | null>,
+  contentRef: RefObject<HTMLDivElement | null>,
+) {
+  useLayoutEffect(() => {
+    if (!fit) return;
+    const el = contentRef.current;
+    if (el && !editing) {
+      const extra = el.scrollHeight - el.clientHeight;
+      if (extra > 1) {
+        const want = s.h + extra + 4;
+        const h = Math.min(MAX_SIZE, want);
+        const w = want > MAX_SIZE ? Math.min(MAX_SIZE, Math.round((s.w * want) / MAX_SIZE)) : s.w;
+        // Grown past the bottom of the Board? Move up so it stays on screen.
+        const boardH = ref.current?.offsetParent?.clientHeight ?? 0;
+        const shown = h * scale;
+        const y = boardH && (s.y / 100) * boardH + shown > boardH - 8 ? Math.max(0, ((boardH - shown - 8) / boardH) * 100) : s.y;
+        boardStore.setState((b) => ({ stickies: b.stickies.map((x) => (x.id === s.id ? { ...x, h, w, y } : x)) }));
+      }
+    }
+    boardStore.getState().fitted(s.id);
+  }, [fit, editing, scale, s.id, s.h, s.w, s.y, s.text, ref, contentRef]);
+}
+
+// --- The notice -------------------------------------------------------------
+
+/** How far a sideways swipe takes the notice away, or a quicker flick of at least FLICK_PX. */
+const SWIPE_PX = 80;
+const FLICK_PX = 30;
+
+/**
+ * The notice under the room ("Deleted · Undo", "Your plan is up…"). It fades on
+ * its own, and a sideways swipe takes it away sooner: it follows the finger,
+ * goes once dragged far enough (or flicked), and springs back otherwise.
+ */
+function NoticeToast({ notice, onHold }: { notice: NonNullable<BoardState["notice"]>; onHold: (held: boolean) => void }) {
+  const [dx, setDx] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const start = useRef<{ x: number; t: number; id: number } | null>(null);
+  const swiped = useRef(false);
+  const dismiss = () => boardStore.getState().dismiss(notice.id);
+  const end = (e: ReactPointerEvent, cancelled: boolean) => {
+    const s = start.current;
+    start.current = null;
+    setDragging(false);
+    if (!s || e.pointerId !== s.id) return;
+    const d = e.clientX - s.x;
+    const speed = Math.abs(d) / Math.max(1, performance.now() - s.t);
+    if (!cancelled && (Math.abs(d) > SWIPE_PX || (Math.abs(d) > FLICK_PX && speed > 0.5))) {
+      setDx(Math.sign(d) * 480);
+      setTimeout(dismiss, 160);
+    } else setDx(0);
+  };
+  return (
+    <div
+      onPointerEnter={() => onHold(true)}
+      onPointerLeave={() => onHold(false)}
+      onFocus={() => onHold(true)}
+      onBlur={() => onHold(false)}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        start.current = { x: e.clientX, t: performance.now(), id: e.pointerId };
+        swiped.current = false;
+        setDragging(true);
+      }}
+      onPointerMove={(e) => {
+        const s = start.current;
+        if (!s || e.pointerId !== s.id) return;
+        const d = e.clientX - s.x;
+        if (!swiped.current && Math.abs(d) > 6) {
+          swiped.current = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
+        if (swiped.current) setDx(d);
+      }}
+      onPointerUp={(e) => end(e, false)}
+      onPointerCancel={(e) => end(e, true)}
+      style={{
+        transform: dx ? `translateX(${dx}px)` : undefined,
+        opacity: dx ? Math.max(0, 1 - Math.abs(dx) / 200) : undefined,
+        transition: dragging ? "none" : "transform 220ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease-out",
+      }}
+      className={`${TOAST} flex touch-none select-none items-center gap-3`}
+    >
+      <span>{notice.msg}</span>
+      {notice.undo ? (
+        <button
+          onClick={(e) => {
+            // A swipe that started on Undo isn't a tap on it; a key press always is (it has no pointer, so detail is 0).
+            if (swiped.current && e.detail > 0) return;
+            notice.undo?.();
+            dismiss();
+            onHold(false);
+          }}
+          className={TOAST_ACTION}
+        >
+          Undo
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -656,8 +872,19 @@ export const Board = memo(function Board() {
   const fitting = useBoard((s) => s.fitting);
   const vibe = useMemo(() => stickies.find((s) => s.kind === "vibe"), [stickies]);
   const [active, setActive] = useState<string | null>(null);
+  // Touch: one sticky at a time shows its handles; a tap anywhere else lets it go.
+  const [selected, setSelected] = useState<string | null>(null);
+  useEffect(() => {
+    if (!selected) return;
+    const away = (e: PointerEvent) => {
+      if (!(e.target instanceof Element) || !e.target.closest(".board-sticky")) setSelected(null);
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [selected]);
   const [readout, setReadout] = useState<{ id: string; snapped: boolean } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+  const { scale: boardScale, max: maxSize } = useBoardScale(boardRef);
   const readoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(startBoardSync, []);
@@ -687,10 +914,41 @@ export const Board = memo(function Board() {
     if (st.editing && st.editing !== g.id) (document.activeElement as HTMLElement | null)?.blur();
     st.toFront(g.id);
     setActive(g.id);
+    // Touch: the first tap selects; a tap on the Selected sticky starts editing.
+    const touch = e.pointerType === "touch";
+    const wasSelected = selected === g.id;
+    if (touch) setSelected(g.id);
+    const x0 = e.clientX, y0 = e.clientY;
+    let travel = 0;
     let lastX = g.kind === "drag" ? g.dx : 0;
     let lastY = g.kind === "drag" ? g.dy : 0;
+    // Only the fingers in this gesture count. A second finger, anywhere, turns a touch drag into a pinch.
+    const fingers = new Map<number, Pt>([[e.pointerId, { x: e.clientX, y: e.clientY }]]);
+    let pinch: PinchStart | null = null;
+    const second = (ev: PointerEvent) => {
+      if (ev.pointerType !== "touch" || fingers.size !== 1 || g.kind !== "drag") return;
+      // Ours, not the room's: a second finger mustn't flip a lamp or start another gesture.
+      ev.stopPropagation();
+      ev.preventDefault();
+      const s = boardStore.getState().stickies.find((x) => x.id === g.id);
+      if (!s) return;
+      fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      const [a, b] = [...fingers.values()];
+      pinch = { a, b, w0: s.w, h0: s.h, r0: s.rotation, x0: s.x, y0: s.y };
+      travel = Infinity; // never a tap
+    };
     const move = (ev: PointerEvent) => {
-      if (g.kind === "drag") {
+      if (!fingers.has(ev.pointerId)) return;
+      fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      travel = Math.max(travel, Math.hypot(ev.clientX - x0, ev.clientY - y0));
+      if (pinch) {
+        const rect = boardRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        const [a, b] = [...fingers.values()];
+        const { snapped, ...frame } = pinchFrame(pinch, a, b, rect, boardScale, maxSize);
+        st.update(g.id, frame);
+        showReadout(g.id, snapped, false);
+      } else if (g.kind === "drag") {
         const rect = boardRef.current?.getBoundingClientRect();
         const s = boardStore.getState().stickies.find((x) => x.id === g.id);
         if (!rect || !s) return;
@@ -701,12 +959,10 @@ export const Board = memo(function Board() {
         lastX = ev.clientX;
         lastY = ev.clientY;
       } else if (g.kind === "resize") {
-        // Project the pointer delta onto the sticky's own (rotated) axes.
-        const a = (-g.angle * Math.PI) / 180;
-        const dx = ev.clientX - g.px, dy = ev.clientY - g.py;
-        const lx = dx * Math.cos(a) - dy * Math.sin(a);
-        const ly = dx * Math.sin(a) + dy * Math.cos(a);
-        st.update(g.id, { w: Math.round(g.w0 + lx), h: Math.round(g.h0 + ly) });
+        // Along the sticky's own (tilted) axes, the far side staying put.
+        const rect = boardRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        st.update(g.id, edgeResize(g, ev.clientX - g.px, ev.clientY - g.py, rect, boardScale, maxSize));
       } else {
         const now = (Math.atan2(ev.clientY - g.cy, ev.clientX - g.cx) * 180) / Math.PI;
         const { angle, snapped } = snapAngle(g.r0 + (now - g.a0));
@@ -714,13 +970,28 @@ export const Board = memo(function Board() {
         showReadout(g.id, snapped, false);
       }
     };
-    const up = () => {
+    const up = (ev: PointerEvent) => {
+      if (!fingers.has(ev.pointerId)) return;
+      if (pinch && ev.type === "pointerup") {
+        // One finger lifted: the other carries on dragging from where it is, without a jump.
+        fingers.delete(ev.pointerId);
+        pinch = null;
+        setReadout(null);
+        const [rest] = fingers.values();
+        lastX = rest.x;
+        lastY = rest.y;
+        return;
+      }
+      if (pinch) setReadout(null);
       setActive(null);
+      if (touch && wasSelected && g.kind === "drag" && ev.type === "pointerup" && travel < TAP_SLOP) st.setEditing(g.id);
       if (g.kind === "rotate") setReadout(null);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
+      window.removeEventListener("pointerdown", second, true);
     };
+    if (touch) window.addEventListener("pointerdown", second, true);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
@@ -741,6 +1012,9 @@ export const Board = memo(function Board() {
           key={s.id}
           s={s}
           editing={editing === s.id}
+          selected={selected === s.id}
+          scale={boardScale}
+          maxSize={maxSize}
           lifted={active === s.id}
           fit={fitting.includes(s.id)}
           readout={readout?.id === s.id ? readout : null}
@@ -752,31 +1026,9 @@ export const Board = memo(function Board() {
       {/* Above all page chrome (the code panel, the top bar), and announced. */}
       {typeof document !== "undefined"
         ? createPortal(
-            <div className="pointer-events-none fixed inset-x-0 bottom-20 z-[60] flex justify-center px-4">
+            <div className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4" style={{ bottom: TOAST_BOTTOM }}>
               <div role="status" aria-live="polite">
-                {notice ? (
-                  <div
-                    onPointerEnter={() => setNoticeHeld(true)}
-                    onPointerLeave={() => setNoticeHeld(false)}
-                    onFocus={() => setNoticeHeld(true)}
-                    onBlur={() => setNoticeHeld(false)}
-                    className="pointer-events-auto flex items-center gap-3 rounded-full bg-stone-950/90 px-4 py-2 text-sm text-amber-50 shadow-xl backdrop-blur"
-                  >
-                    <span>{notice.msg}</span>
-                    {notice.undo ? (
-                      <button
-                        onClick={() => {
-                          notice.undo?.();
-                          boardStore.getState().dismiss(notice.id);
-                          setNoticeHeld(false);
-                        }}
-                        className="min-h-8 font-semibold text-amber-300 hover:underline focus-visible:underline focus-visible:outline-none"
-                      >
-                        Undo
-                      </button>
-                    ) : null}
-                  </div>
-                ) : null}
+                {notice ? <NoticeToast key={notice.id} notice={notice} onHold={setNoticeHeld} /> : null}
               </div>
             </div>,
             document.body,
@@ -789,8 +1041,34 @@ export const Board = memo(function Board() {
 const BOARD_CSS = `
 .board-sticky:hover .sticky-kind, .board-sticky:focus-within .sticky-kind { opacity: 0; }
 .paper-swatch:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
-/* No hover on touch screens: the handles stay visible. */
-@media (hover: none) { .sticky-handle { opacity: 1; } }
+/* Touch: only the Selected sticky shows its handles (a tap selects it). */
+@media (pointer: coarse) {
+  .sticky-handle { opacity: 0; pointer-events: none; }
+  .board-sticky.is-selected .sticky-handle { opacity: 1; pointer-events: auto; }
+  /* Two fingers pinch and twist instead. */
+  .sticky-handle-fine { display: none; }
+  /* With the rotate handle gone, edit (and Done) takes the top-right corner. */
+  .sticky-handle-edit { right: -0.75rem; }
+  /* Bigger for a finger: 32px circles (still centred on the corners), each reaching 44px all round. */
+  .sticky-handle:not(.sticky-handle-fine) { width: 32px; height: 32px; top: -16px; }
+  .sticky-handle:not(.sticky-handle-fine) svg { width: 16px; height: 16px; }
+  .sticky-handle:not(.sticky-handle-fine)::after { content: ""; position: absolute; inset: -6px; border-radius: 999px; }
+  .sticky-handle[aria-label^="Delete"] { left: -16px; }
+  .sticky-handle-edit { right: -16px; }
+}
+.board-sticky.is-selected .sticky-kind { opacity: 0; }
+/* The reach: on the Selected sticky (touch) or under a mouse, the edges extend just past the paper. */
+.sticky-reach { position: absolute; left: -14px; right: -14px; bottom: -14px; top: 30%; z-index: -1; display: none; }
+.board-sticky.is-selected .sticky-reach { display: block; }
+@media (hover: hover) { .board-sticky:hover .sticky-reach { display: block; } }
+/* Over an edge, the cursor says which way it resizes. */
+.board-sticky[data-edge="l"] .sticky-paper, .board-sticky[data-edge="r"] .sticky-paper { cursor: ew-resize; }
+.board-sticky[data-edge="b"] .sticky-paper { cursor: ns-resize; }
+.board-sticky[data-edge="lb"] .sticky-paper { cursor: nesw-resize; }
+.board-sticky[data-edge="rb"] .sticky-paper { cursor: nwse-resize; }
+:root[data-sticky-editing] .pinned-notes { visibility: hidden; }
+/* A scroller resets touch-action, so a finger on the text would scroll it (and cancel the drag). Touch drags the sticky; the text scrolls with the wheel or while editing. */
+.sticky-scroll, .sticky-scroll * { touch-action: none; }
 .sticky-paper.is-lifted { box-shadow: 0 2px 4px rgba(0,0,0,.15), 0 22px 32px -10px rgba(0,0,0,.45); }
 .sticky-md table { width: 100%; }
 .sticky-md th, .sticky-md td { height: 1.7em; min-width: 2em; text-align: left; }

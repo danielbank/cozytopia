@@ -15,7 +15,8 @@
  * is dropped once the plan is built.
  */
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { PHONE } from "@/room/media";
 import { Paper, STICKY_CSS } from "@/room/Sticky";
 import { PAPER, paperStyle, tiltFor, type PaperColor } from "@/room/paper";
 import { boardStore } from "@/room/board/store";
@@ -60,7 +61,9 @@ function usePadSize() {
       const room = window.innerWidth >= 900 ? window.innerWidth * 0.4 : window.innerWidth - 32;
       const w = Math.round(Math.min(400, room));
       // Tall enough for a check or the room list, not so tall a short question floats in blank paper.
-      setSize({ w, h: Math.round(Math.max(320, Math.min(w * 1.02, window.innerHeight * 0.7))) });
+      // A phone is narrow but tall: a taller sheet there fits a whole question without scrolling.
+      const tall = window.matchMedia(PHONE).matches ? Math.min(w * 1.35, window.innerHeight * 0.66) : Math.min(w * 1.02, window.innerHeight * 0.7);
+      setSize({ w, h: Math.round(Math.max(320, tall)) });
     };
     measure();
     window.addEventListener("resize", measure);
@@ -74,6 +77,12 @@ const CHIP = `rounded-full px-3 py-1.5 text-sm ring-1 ring-black/15 transition h
 const CHIP_ON = "bg-black/80 text-amber-50 ring-black/80 hover:bg-black/70";
 /** The exits (skip this one, I don't know, build my plan now): quieter than the answers, still easy to read. */
 const QUIET = `rounded px-1.5 py-0.5 text-sm font-semibold opacity-85 hover:opacity-100 hover:underline focus-visible:opacity-100 pointer-coarse:min-h-11 ${FOCUS}`;
+/**
+ * An answer's row with its Next: it sticks to the bottom of the sheet's scrolling body, on the
+ * sheet's own paper, so Next is in reach however long the answer gets (a soft fade above it says
+ * there's more underneath).
+ */
+const GO_ROW = "pad-go sticky bottom-0 z-10 bg-[var(--sheet-bg)] pt-1.5 shadow-[0_-12px_10px_-6px_var(--sheet-bg)]";
 const GO = `self-end rounded-full bg-stone-900 px-4 py-1.5 text-sm font-semibold text-amber-50 transition hover:bg-stone-700 disabled:opacity-35 ${FOCUS}`;
 
 const COLORS: PaperColor[] = ["butter", "sky", "mint", "peach", "lavender", "blush"];
@@ -180,7 +189,7 @@ function Chips({ chips, multi, onAnswer, allowTyping, initial }: { chips: string
         />
       ) : null}
       {multi || text.trim() ? (
-        <div className="flex items-center justify-between gap-2">
+        <div className={`flex items-center justify-between gap-2 ${GO_ROW}`}>
           {multi ? <span className="text-[12px] opacity-80">Pick any, then Next</span> : <span />}
           <button type="button" className={GO} disabled={!picked.length && !text.trim()} onClick={send}>
             Next
@@ -224,7 +233,7 @@ function TextQuestion({ examples, onAnswer, initial }: { examples: string[]; onA
           </button>
         ))}
       </div>
-      <div className="flex items-center justify-between">
+      <div className={`flex items-center justify-between ${GO_ROW}`}>
         <button type="button" className={QUIET} onClick={() => onAnswer({ kind: "buttons" })}>
           I&apos;d rather tap
         </button>
@@ -1231,7 +1240,8 @@ function ScrollBody({ children }: { children: ReactNode }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const check = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+    // A sticky Next row says there's more itself, and the fade would dim it.
+    const check = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 4 && !el.querySelector(".pad-go"));
     check();
     el.addEventListener("scroll", check, { passive: true });
     const ro = new ResizeObserver(check);
@@ -1284,7 +1294,7 @@ function PadSheet({ sheetKey, color, w, h, title, body, footer, progress }: { sh
       ))}
       <div className="absolute inset-0 z-10" style={{ transform: `rotate(${tiltFor(sheetKey) * 0.4}deg)` }}>
         <Paper color={color} label="planning" width={w} minHeight={h}>
-          <div style={{ height: h - 36 }} className="flex flex-col">
+          <div style={{ height: h - 36, "--sheet-bg": PAPER[color].bg } as CSSProperties} className="flex flex-col">
             <div className="mb-1 flex justify-end text-[12px] opacity-80" aria-live="polite">
               {progress}
             </div>

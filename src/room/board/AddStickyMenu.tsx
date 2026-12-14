@@ -1,13 +1,18 @@
 "use client";
 
 /**
- * "Add sticky": a small paper menu of sticky kinds. Note and Checklist open
- * for writing; Timer lands ready to start; Countdown opens for its dates; Table opens a size grid (hover or
- * arrow keys to choose up to 6 × 8, click or Enter to make it).
+ * "Manage stickies": a small paper menu. The sticky kinds to add (Note and
+ * Checklist open for writing; Timer lands ready to start; Countdown opens for
+ * its dates; Table opens a size grid: hover or arrow keys to choose up to
+ * 6 × 8, click or Enter to make it), then Tidy, which lines every sticky up
+ * clear of the room (Undo in the notice). Tidy is also on Fine-tune.
  */
 
 import { useEffect, useRef, useState } from "react";
-import { NoteAddIcon } from "../chromeIcons";
+import { StickiesIcon } from "../chromeIcons";
+import { tidyBoard } from "./actions";
+import { placementAvoid } from "./delivery";
+import { boardStore } from "./store";
 import { addSticky } from "./addSticky";
 import { TABLE_MAX_COLS, TABLE_MAX_ROWS } from "./timer";
 
@@ -17,6 +22,7 @@ const ICONS = {
   timer: "M8 14a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM8 5.5V8.5l2 1.3M6.5 1.5h3",
   countdown: "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3M6 10h4",
   table: "M2.5 3h11v10h-11zM2.5 6.5h11M2.5 10h11M6.2 3v10M9.8 3v10",
+  tidy: "M2.5 3.5h4v4h-4zM9.5 3.5h4v4h-4zM2.5 10.5h11M2.5 13h7",
   back: "M9.5 3.5 5 8l4.5 4.5",
 } as const;
 
@@ -74,6 +80,10 @@ export function AddStickyMenu({ className }: { className: string }) {
     addSticky({ kind: id });
     close(false);
   };
+  const tidy = () => {
+    tidyBoard(boardStore, window.innerWidth, window.innerHeight, placementAvoid());
+    close(false);
+  };
   const makeTable = () => {
     addSticky({ kind: "table", ...size });
     close(false);
@@ -83,7 +93,7 @@ export function AddStickyMenu({ className }: { className: string }) {
     const i = itemsRef.current.findIndex((el) => el === document.activeElement);
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      const n = ITEMS.length;
+      const n = ITEMS.length + 1; // the kinds, then Tidy
       itemsRef.current[(i + (e.key === "ArrowDown" ? 1 : n - 1)) % n]?.focus();
     } else if (e.key === "Escape") {
       e.preventDefault();
@@ -109,17 +119,20 @@ export function AddStickyMenu({ className }: { className: string }) {
   return (
     <div ref={rootRef} className="relative">
       <button ref={triggerRef} aria-haspopup="menu" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))} className={className}>
-        <NoteAddIcon />
-        <span className="pill-word">Add sticky</span>
+        <StickiesIcon />
+        <span className="pill-word">Manage stickies</span>
       </button>
       {open ? (
         <div className="paper-menu add-menu absolute right-0 top-full z-[70] mt-2">
           <div className="paper-menu-head">
-            <p className="paper-menu-title">Add a sticky</p>
+            <p className="paper-menu-title">Manage stickies</p>
           </div>
           <div className="add-menu-body">
           {view === "menu" ? (
-            <div role="menu" aria-label="Add a sticky" onKeyDown={onMenuKey} className="flex flex-col">
+            <div role="menu" aria-label="Manage stickies" onKeyDown={onMenuKey} className="flex flex-col">
+              <p className="add-group" aria-hidden>
+                Add a sticky
+              </p>
               {ITEMS.map((it, i) => (
                 <button
                   key={it.id}
@@ -137,6 +150,21 @@ export function AddStickyMenu({ className }: { className: string }) {
                   </span>
                 </button>
               ))}
+              <hr className="add-sep" />
+              <button
+                ref={(el) => {
+                  itemsRef.current[ITEMS.length] = el;
+                }}
+                role="menuitem"
+                onClick={tidy}
+                className="add-item"
+              >
+                <Icon d={ICONS.tidy} />
+                <span className="flex flex-col items-start">
+                  <span className="add-label">Tidy the stickies</span>
+                  <span className="add-hint">Line them up neatly</span>
+                </span>
+              </button>
             </div>
           ) : (
             <div className="flex flex-col gap-2 p-1">
@@ -190,6 +218,8 @@ export const ADD_MENU_CSS = `
 .add-item:focus-visible { box-shadow: inset 0 0 0 2px #2b4a8b; }
 .add-label { font-size: 13px; font-weight: 600; color: #2a2f45; }
 .add-hint { font-size: 12px; color: #5c5446; }
+.add-group { margin: 2px 10px 2px; font-size: 12px; font-weight: 600; color: #5c5446; }
+.add-sep { margin: 6px 4px; border: 0; border-top: 1px solid rgba(0,0,0,.1); }
 .add-back { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; color: #2a2f45; }
 .add-back:hover, .add-back:focus-visible { background: rgba(43,74,139,.1); outline: none; }
 .add-grid { display: grid; gap: 3px; padding: 4px; border-radius: 3px; outline: none; width: max-content; }

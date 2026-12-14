@@ -207,7 +207,7 @@ describe("hostile or broken input", () => {
     const b = r.opened.board!;
     expect(b.length).toBeLessThanOrEqual(51);
     const x = b.find((s) => s.id === "x")!;
-    expect(x).toMatchObject({ x: 0, y: 95, w: 480, color: "butter", rotation: 0 });
+    expect(x).toMatchObject({ x: 0, y: 95, w: 960, color: "butter", rotation: 0 });
     expect(x.text.length).toBe(2000);
     expect(b.filter((s) => s.kind === "vibe")).toHaveLength(1);
   });

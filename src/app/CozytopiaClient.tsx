@@ -10,6 +10,9 @@
  *   - Now playing: the chord, bar and lineup as the band plays
  */
 
+import { Dock } from "@/room/Dock";
+import { KeepAwake } from "@/room/KeepAwake";
+import { PINNED_CSS } from "@/room/PinnedNote";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react";
 import { Renderer } from "@openuidev/react-lang";
 import { getEngine, noteAudioCause, startAudio } from "@/room/audio";
@@ -56,6 +59,7 @@ import { beforeCount, landBoard, landingStore, landPlan, planFor, showBar, type 
 import { LandingBar } from "@/share/LandingBar";
 import { ShareTab } from "@/share/ShareTab";
 import { TipJar } from "@/room/TipJar";
+import { UpvoteNote } from "@/room/UpvoteNote";
 import { useShareLinks } from "@/share/useShareLinks";
 
 /** The clock, for events and effects (never read during render). */
@@ -356,7 +360,7 @@ function MaskPeek() {
 // --- The top bar ---
 
 const pill = (on: boolean) =>
-  `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs backdrop-blur transition pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 ${on ? "bg-amber-300 font-semibold text-stone-900" : "bg-black/45 text-amber-100/85 hover:bg-black/65"}`;
+  `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 phone:px-2.5 text-xs backdrop-blur transition pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 ${on ? "bg-amber-300 font-semibold text-stone-900" : "bg-black/45 text-amber-100/85 hover:bg-black/65"}`;
 
 /** Open the request slip for writing (the header's "Change the room"). */
 function editRequest() {
@@ -390,16 +394,17 @@ interface RoomHeaderProps {
   title: string;
 }
 
-/** Top bar: home, where you are (and every other place), and the room's panels; the Tip jar and Share hang under its right end. */
+/** Top bar: home, where you are (and every other place), and the room's panels; the upvote note, the Tip jar and Share hang under its right end. */
 function RoomHeader({ title, currentScene, sceneChanged, busy, onHome, onPlayScene, onPlan, showMask, onToggleMask, recipeOpen, recipeToggle, onToggleRecipe }: RoomHeaderProps) {
   return (
-    <header data-keep-clear data-bar className="absolute inset-x-0 top-0 z-50 flex flex-wrap items-center gap-2 p-3">
-      <button onClick={onHome} className="mr-1 font-script text-2xl leading-none text-amber-50 drop-shadow">
+    <header data-keep-clear data-bar className="absolute inset-x-0 top-0 z-50 flex flex-wrap items-center gap-2 p-3 phone:flex-nowrap phone:gap-1.5">
+      <button onClick={onHome} className="mr-1 shrink-0 font-script text-2xl leading-none text-amber-50 drop-shadow phone:mr-0 phone:text-xl">
         Cozytopia
       </button>
       <PlacePicker scenes={RECORDED_SCENES} currentId={currentScene} changed={sceneChanged} onPick={onPlayScene} onToSlip={toSlip} busy={busy} className={pill(false)} />
-      <div className="ml-auto flex flex-wrap gap-1.5">
-        <button onClick={editRequest} className={pill(false)}>
+      <div className="ml-auto flex shrink-0 flex-wrap gap-1.5 phone:flex-nowrap phone:gap-1">
+        {/* On a phone the folded slip is this button, one tap away; the room's recipe takes its place. */}
+        <button onClick={editRequest} className={`${pill(false)} phone:hidden`}>
           <PencilIcon />
           <span className="pill-word">Change the room</span>
         </button>
@@ -410,14 +415,15 @@ function RoomHeader({ title, currentScene, sceneChanged, busy, onHome, onPlaySce
         <AddStickyMenu className={pill(false)} />
         <TrashMenu className={pill(false)} />
         {/* Where the weather shows through: a desktop peek, like How it's built. */}
-        <button onClick={onToggleMask} aria-pressed={showMask} className={`${pill(showMask)} max-md:hidden`}>
+        <button onClick={onToggleMask} aria-pressed={showMask} className={`${pill(showMask)} phone:hidden`}>
           <WindowIcon />
           Windows
         </button>
         <RecipeToggle open={recipeOpen} buttonRef={recipeToggle} className={pill(false)} onToggle={onToggleRecipe} />
       </div>
       {/* The pinned notes hang side by side; an open one pushes its neighbour left. */}
-      <div className="pointer-events-none absolute right-4 top-full flex items-start gap-2">
+      <div className="pinned-notes pointer-events-none absolute right-4 top-full flex items-start gap-2">
+        <UpvoteNote />
         <TipJar />
         <ShareTab title={title} />
       </div>
@@ -474,9 +480,11 @@ function RoomView({ program, opening, currentScene, sceneChanged, planning, onHo
     return () => setPlanAgainHandler(null);
   }, []);
   return (
-    <main className="relative h-screen w-screen overflow-clip bg-[#120e0b] text-amber-50">
-      <style>{STICKY_CSS + ADD_MENU_CSS + PAPER_MENU_CSS + TRASH_CSS + PILL_CSS}</style>
+    <main className="cozy-room relative h-dvh w-screen overflow-clip bg-[#120e0b] text-amber-50">
+      <style>{STICKY_CSS + ADD_MENU_CSS + PAPER_MENU_CSS + TRASH_CSS + PILL_CSS + PINNED_CSS}</style>
       <QuietWall />
+      <KeepAwake />
+      <Dock />
       {program.text ? (
         <Renderer
           key={program.roomKey}

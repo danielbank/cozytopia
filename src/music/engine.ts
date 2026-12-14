@@ -193,7 +193,30 @@ function mergeVibe(base: Vibe, patch: Partial<Vibe>): Vibe {
   };
 }
 
-export function createTrackEngine(initial: Partial<Vibe> = {}): TrackEngine {
+/**
+ * `lite`: a phone's lighter mix, so its audio thread keeps up instead of
+ * crackling and stalling: a shorter reverb tail, no tape wow and flutter on the
+ * whole mix (the keys keep their own), a vibes lead that rings shorter, and
+ * the crackle and fireplace Beds at half (harsh on a phone's speaker), and
+ * a bass you can hear on one (see phoneBass).
+ */
+/**
+ * The bass as a phone can play it, into `out`: a high-pass under 60 Hz (a small
+ * speaker only hums there), a light waveshaper adding the octave overtone (the
+ * ear fills in the fundamental from it), and a broad lift around 200 Hz.
+ */
+function phoneBass(out: Tone.InputNode): Tone.InputNode {
+  const lift = new Tone.Filter({ type: "peaking", frequency: 200, Q: 0.8, gain: 6 });
+  const gain = new Tone.Gain(1.3);
+  const overtone = new Tone.Chebyshev(2);
+  overtone.wet.value = 0.45;
+  const highpass = new Tone.Filter({ type: "highpass", frequency: 60, Q: 0.5 });
+  highpass.chain(overtone, lift, gain);
+  gain.connect(out);
+  return highpass;
+}
+
+export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }: { lite?: boolean } = {}): TrackEngine {
   let vibe: Vibe = mergeVibe(DEFAULT_VIBE, initial);
   const transport = Tone.getTransport();
   transport.bpm.value = vibe.bpm;
@@ -238,9 +261,10 @@ export function createTrackEngine(initial: Partial<Vibe> = {}): TrackEngine {
   // wobble and the compressor, so the band can't make it pump.
   const crackleWarmth = new Tone.Filter({ type: "lowpass", frequency: warmthHz(vibe.warmth), rolloff: -24, Q: 0.4 }).connect(limiter);
   const BUS_GAIN = 0.9;
-  const bus = new Tone.Gain(BUS_GAIN).connect(mixWobble);
+  // A phone skips the whole-mix wow and flutter: two modulated delay lines on every sample of the mix.
+  const bus = new Tone.Gain(BUS_GAIN).connect(lite ? warmth : mixWobble);
 
-  const reverb = new Tone.Reverb({ decay: 3.2, preDelay: 0.02, wet: 1 });
+  const reverb = new Tone.Reverb({ decay: lite ? 1.6 : 3.2, preDelay: 0.02, wet: 1 });
   const reverbReturn = new Tone.Channel({ volume: roomReturnDb(vibe.room) }).connect(bus);
   reverb.connect(reverbReturn);
   const reverbSend = new Tone.Channel().connect(reverb);
@@ -273,14 +297,21 @@ export function createTrackEngine(initial: Partial<Vibe> = {}): TrackEngine {
   // Keep the Lead clear of the bass's low end so it doesn't get washed out.
   const leadClear = new Tone.Filter({ type: "highpass", frequency: 240, rolloff: -12 }).connect(channels.lead);
 
+  /** A Bed's level as played: a phone's small, bright speaker makes crackle and fire harsh, so they play at half. */
+  const bedLevel = (n: BedName) => vibe.beds[n] * (lite && (n === "crackle" || n === "fireplace") ? 0.5 : 1);
+
   // --- instruments --------------------------------------------------------
   let keys: Voice = createKeys(vibe.keysTone);
   keys.output.connect(keysTremolo);
-  let lead: Voice = createLead(vibe.leadVoice);
+  let lead: Voice = createLead(vibe.leadVoice, lite);
   lead.output.connect(leadClear);
 
+  // A phone's speaker can't play a bass note's fundamental (it hums), so there the bass
+  // loses its sub, gains its octave overtone (the ear hears the note from it), and lifts
+  // where a small speaker still answers. Desktop goes straight to its channel.
+  const bassIn: Tone.InputNode = lite ? phoneBass(channels.bass) : channels.bass;
   let bass: Voice = createBass(vibe.bassSound);
-  bass.output.connect(channels.bass);
+  bass.output.connect(bassIn);
 
   const drums = createDrumKit(channels.drums);
   /** The kit playing now (shown on the Radio, used by the ending). */
@@ -407,7 +438,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}): TrackEngine {
   // Beds report loading progress; wire them only once `emit` exists.
   BED_NAMES.forEach((n) => {
     beds[n].onStatus(() => emit({ beds: bedStatuses() }));
-    beds[n].setLevel(vibe.beds[n]);
+    beds[n].setLevel(bedLevel(n));
   });
 
   /** Whether the lead's current plan is a solo. */
@@ -648,7 +679,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}): TrackEngine {
         flutter.depth.rampTo(w.flutter, 0.4);
         flutter.wet.value = w.flutter > 0 ? 1 : 0;
       }
-      if (patch.beds) BED_NAMES.forEach((n) => beds[n].setLevel(vibe.beds[n]));
+      if (patch.beds) BED_NAMES.forEach((n) => beds[n].setLevel(bedLevel(n)));
       if (vibe.keysTone !== prev.keysTone) {
         const old = keys;
         keys = createKeys(vibe.keysTone);
@@ -658,12 +689,12 @@ export function createTrackEngine(initial: Partial<Vibe> = {}): TrackEngine {
       if (vibe.bassSound !== prev.bassSound) {
         const old = bass;
         bass = createBass(vibe.bassSound);
-        bass.output.connect(channels.bass);
+        bass.output.connect(bassIn);
         setTimeout(() => old.dispose(), 3000);
       }
       if (vibe.leadVoice !== prev.leadVoice) {
         const old = lead;
-        lead = createLead(vibe.leadVoice);
+        lead = createLead(vibe.leadVoice, lite);
         lead.output.connect(leadClear);
         setTimeout(() => old.dispose(), 3000);
       }

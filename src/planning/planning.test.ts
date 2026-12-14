@@ -549,6 +549,13 @@ describe("building the System", () => {
     expect(placed.every((s) => s.x >= 0 && s.x <= 95 && s.y >= 0 && s.y <= 95)).toBe(true);
   });
 
+  it("on a phone, fans the System down between the top chrome and the bottom chrome", () => {
+    const ps = buildSystem({ plan: plan(), level: "Shared", today: TODAY, lowDay: false });
+    const placed = placeInZones(ps, 390, 800, { band: { top: 25, bottom: 75 } });
+    expect(Math.min(...placed.map((s) => s.y))).toBeGreaterThanOrEqual(25);
+    expect(Math.max(...placed.map((s) => s.y))).toBeLessThanOrEqual(75);
+  });
+
   it("on a phone, fans the System down two columns, every heading showing", () => {
     const ps = buildSystem({ plan: plan(), level: "Shared", today: TODAY, lowDay: false });
     const placed = placeInZones(ps, 390, 800);

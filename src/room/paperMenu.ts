@@ -1,7 +1,7 @@
 /**
  * The room's one paper menu: the How it's built drawer's paper (the request
  * slip's cream, a fine dot, a tan band along the top), with a title row, an
- * optional close and a one-line note. Add sticky and Recently deleted use it,
+ * optional close and a one-line note. Manage stickies and Recently deleted use it,
  * so every menu in the top bar is the same sheet.
  */
 

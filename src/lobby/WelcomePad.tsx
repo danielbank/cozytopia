@@ -28,13 +28,25 @@ export interface PadSticky {
   body: ReactNode;
 }
 
-/** The sheet's size: portrait, as big as fits, at most 420 wide. */
+/** Kept clear above the sheet for the button over it, and below it for "scroll to peel". */
+const ABOVE = 104;
+const BELOW = 56;
+
+/**
+ * The sheet's size: portrait, as big as fits, at most 420 wide. A phone (narrower
+ * than that) gets a taller sheet so the welcome fits without scrolling, and on a
+ * short phone it sits a little low (`shift`) to use the space under the button
+ * above it (whose sparks may clip at the top). Its own scroll is the last resort.
+ */
 function usePadSize() {
-  const [size, setSize] = useState({ w: 400, h: 460 });
+  const [size, setSize] = useState({ w: 400, h: 460, shift: 0 });
   useEffect(() => {
     const measure = () => {
       const w = Math.round(Math.min(420, window.innerWidth - 32));
-      setSize({ w, h: Math.round(Math.min(w * 1.18, window.innerHeight * 0.8)) });
+      const vh = window.innerHeight;
+      if (w >= 420) return setSize({ w, h: Math.round(Math.min(w * 1.18, vh * 0.8)), shift: 0 });
+      const h = Math.round(Math.min(w * 1.55, vh - ABOVE - BELOW));
+      setSize({ w, h, shift: Math.max(0, Math.round(ABOVE - (vh - h) / 2)) });
     };
     measure();
     window.addEventListener("resize", measure);
@@ -67,7 +79,8 @@ const subscribeReduced = (cb: () => void) => {
 const useReducedMotion = () =>
   useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED_MOTION_QUERY).matches, () => false);
 
-export function WelcomePad({ stickies, still }: { stickies: PadSticky[]; still: string }) {
+/** `above`: shown centred over the pad (the upvote button while voting is open); it stays put as the stickies peel. */
+export function WelcomePad({ stickies, still, above }: { stickies: PadSticky[]; still: string; above?: ReactNode }) {
   const size = usePadSize();
   const pages = useScrollPages();
   const reduced = useReducedMotion();
@@ -95,7 +108,8 @@ export function WelcomePad({ stickies, still }: { stickies: PadSticky[]; still: 
           className="absolute inset-[-24px] bg-cover bg-center"
           style={{ backgroundImage: `url(${still})`, filter: "blur(7px) brightness(.42) saturate(.9)" }}
         />
-        <div className="relative" style={{ width: size.w, height: size.h }}>
+        <div className="relative" style={{ width: size.w, height: size.h, top: size.shift }}>
+          {above ? <div className="absolute bottom-full left-1/2 z-20 mb-6 -translate-x-1/2">{above}</div> : null}
           {/* Bottom-up, so the top sticky paints last. */}
           {stickies
             .map((s, i) => ({ s, i }))
@@ -205,7 +219,8 @@ function Sheet({
       <div style={{ clipPath: clip }}>
         <Paper color={sticky.color} label={sticky.label} width={w} minHeight={h}>
           <div className="flex flex-col overflow-hidden" style={{ height: h - 36 }}>
-            <div className="flex min-h-0 flex-1 flex-col">{sticky.body}</div>
+            {/* A phone's pad can hold more than fits: it scrolls, then the page carries on peeling. */}
+            <div className="flex min-h-0 flex-1 flex-col phone:overflow-y-auto">{sticky.body}</div>
             {onNext ? (
               <div className="flex shrink-0 justify-end pt-2">
                 <button

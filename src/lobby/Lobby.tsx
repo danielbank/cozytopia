@@ -18,6 +18,9 @@ import { peelTo } from "@/room/peelTo";
 import { WelcomePad, type PadSticky } from "./WelcomePad";
 import { TIP_JAR_URL } from "@/room/TipJar";
 import { DEMO_VIDEO_URL, OPENUI_URL, REPO_URL, SOUND_CREDITS, THESYS_URL } from "@/room/credits";
+import { ENTRY_URL, upvoteWords } from "@/room/upvote";
+import { useVotingClock } from "@/room/UpvoteNote";
+import { FireUpvote } from "./FireUpvote";
 
 const FEATURES = [
   ["🗂️", "The plan", "Each question is a program too: the next question and the plan so far."],
@@ -63,12 +66,13 @@ const WHY = [
 const REGION_PAPER: Record<GroupId, PaperColor> = { europe: "sky", africa: "peach", asia: "lavender", americas: "blush", elsewhere: "butter" };
 
 export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuildLive, onPlan }: LobbyProps) {
-  const card = useSceneCard();
-  const back = RECORDED_SCENES.find((s) => s.id === lastScene);
   // A sticky per region (a big region gets more than one), so a new city never pushes another off the paper.
   const pages = placePages(placeGroups(RECORDED_SCENES));
   /** Something is typed in the hello sticky's search: its intro folds away to make room for the matches. */
   const [searching, setSearching] = useState(false);
+  /** Voting has closed: the hackathon link joins the hello sticky (the fiery button above the pad is gone). */
+  const clock = useVotingClock();
+  const closed = clock !== null && upvoteWords(clock).stage === "closed";
   const places: PadSticky[] = pages.map((g) => ({
     id: `pad-${g.id}-${g.page}`,
     color: REGION_PAPER[g.id],
@@ -113,21 +117,14 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
         </ul>
         {/* The main door again, for anyone the pitch just won over. */}
         {/* Sized to its words, so it never peeks out from under the hello sticky's edge. */}
-        <button onClick={onPlan} className={`${MAIN_ROW.replace("w-full ", "")} mt-auto shrink-0 self-start pr-4`}>
-          <span aria-hidden className="text-2xl">
-            🗂️
-          </span>
-          <span className="flex min-w-0 flex-col">
-            <span className="text-sm font-semibold">Help me get organized</span>
-            <span className="truncate text-xs opacity-90">A few quick questions, then a plan on your wall</span>
-          </span>
-        </button>
+        <PlanButton onPlan={onPlan} className={`${MAIN_ROW.replace("w-full ", "")} mt-auto shrink-0 self-start pr-4`} />
       </>
     ),
   };
   return (
     <WelcomePad
       still="/welcome/kyiv-study-alcove.jpg"
+      above={<FireUpvote />}
       stickies={[
         {
           id: "pad-hello",
@@ -137,38 +134,9 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
           body: (
             <>
               <h1 className="font-script text-5xl leading-none sm:text-6xl">Cozytopia</h1>
-              {searching ? null : (
-                <>
-                  <p className="mt-2.5 text-[15px] leading-snug">A plan for your schoolwork, pinned to the wall of a cozy room that builds itself while you watch.</p>
-                  {/* Sound, the demo and the code on one line: the judges' way in, without pushing the main door down. */}
-                  <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm">
-                    <span className="opacity-75">🎧 Sound on</span>
-                    <span aria-hidden className="opacity-50">·</span>
-                    {DEMO_VIDEO_URL ? (
-                      <a href={DEMO_VIDEO_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
-                        ▶ 1-minute demo
-                      </a>
-                    ) : (
-                      <span className="opacity-75">▶ Demo soon</span>
-                    )}
-                    <span aria-hidden className="opacity-50">·</span>
-                    <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
-                      <span className="max-[380px]:hidden">Code on </span>GitHub
-                    </a>
-                  </p>
-                  {/* The main door, first: a plan on your wall. The places come after it. */}
-                  <button onClick={onPlan} className={`${MAIN_ROW} mt-3 shrink-0`}>
-                    <span aria-hidden className="text-2xl">
-                      🗂️
-                    </span>
-                    <span className="flex min-w-0 flex-col">
-                      <span className="text-sm font-semibold">Help me get organized</span>
-                      <span className="truncate text-xs opacity-90">A few quick questions, then a plan on your wall</span>
-                    </span>
-                  </button>
-                </>
-              )}
-              <div className="mt-3 flex min-h-0 flex-1 flex-col">
+              {searching ? null : <HelloIntro closed={closed} onPlan={onPlan} />}
+              {/* On a phone it keeps its own height and the pad scrolls (WelcomePad), so nothing lands under "Continue your room". */}
+              <div className="mt-3 flex min-h-0 flex-1 flex-col phone:flex-none">
                 <p className="mb-1.5 text-sm font-semibold">Where to?</p>
                 {/* Every match, best first; the list scrolls (and says so) when they outgrow the sticky. */}
                 <PlaceFinder
@@ -178,7 +146,7 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
                   noMatch={{ label: (q) => `✨ Build a room from “${q}”`, run: onBuildLive }}
                   onSearching={setSearching}
                   idle={
-                    <nav aria-label="Places by region" className="flex flex-wrap gap-1.5 pt-2">
+                    <nav aria-label="Places by region" className="flex shrink-0 flex-wrap gap-1.5 pt-2">
                       {regionLinks.map((r) => (
                         <button
                           key={r.id}
@@ -193,28 +161,7 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
                   }
                 />
               </div>
-              {/* The room you just left: a quick scene to go back to, else your saved room. */}
-              {back ? (
-                <button onClick={() => onPlayScene(back.id)} className={`${ROW} mt-3 shrink-0 bg-black/5`}>
-                  <span aria-hidden className="text-2xl">
-                    {card(back).emoji}
-                  </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-sm font-semibold">Back to {card(back).short}</span>
-                    <span className="truncate text-xs opacity-80">{card(back).mood}</span>
-                  </span>
-                </button>
-              ) : saved ? (
-                <button onClick={() => onContinue(saved)} className={`${ROW} mt-3 shrink-0 bg-black/5`}>
-                  <span aria-hidden className="text-2xl">
-                    🏠
-                  </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-sm font-semibold">Continue your room</span>
-                    <span className="truncate text-xs opacity-80">“{saved.title}”</span>
-                  </span>
-                </button>
-              ) : null}
+              <ReturnRow lastScene={lastScene} saved={saved} onPlayScene={onPlayScene} onContinue={onContinue} />
             </>
           ),
         },
@@ -224,69 +171,7 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
           color: "mint",
           label: "how it's built",
           name: "how it's built",
-          body: (
-            <>
-              <div className="mb-2 flex items-baseline justify-between gap-2 max-sm:mb-1">
-                <h2 className="font-serif text-2xl max-sm:text-xl">How it&apos;s built</h2>
-                {/* For judges and builders: the write-up and the code. */}
-                <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={`${LINK} shrink-0 text-[12px] font-semibold`}>
-                  Code and write-up ↗
-                </a>
-              </div>
-              {/* A phone's sheet is shorter: smaller type and tighter rows keep the tip jar on the paper. */}
-              <ul className="flex flex-col gap-1.5 text-[13px] leading-snug max-sm:gap-1 max-sm:text-[12px]">
-                {FEATURES.map(([icon, title, text]) => (
-                  <li key={title}>
-                    <b>
-                      {icon}{" "}
-                      {title === "OpenUI Lang" ? (
-                        <a href={OPENUI_URL} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
-                          {title}
-                        </a>
-                      ) : (
-                        title
-                      )}
-                      :
-                    </b>{" "}
-                    <span className="opacity-80">{text}</span>
-                  </li>
-                ))}
-                {/* One line of thanks: OpenUI, and the people behind the free (CC0) recordings the sounds are cut from. */}
-                <li>
-                  <b>🙏 Thanks</b>{" "}
-                  <span className="opacity-80">
-                    to{" "}
-                    <a href={THESYS_URL} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
-                      Thesys
-                    </a>{" "}
-                    for{" "}
-                    <a href={OPENUI_URL} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
-                      OpenUI
-                    </a>
-                    , and for the free (CC0) sounds to{" "}
-                    {SOUND_CREDITS.map(([who, href], i) => (
-                      <span key={who}>
-                        <a href={href} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
-                          {who}
-                        </a>
-                        {i < SOUND_CREDITS.length - 2 ? ", " : i === SOUND_CREDITS.length - 2 ? " and " : "."}
-                      </span>
-                    ))}
-                  </span>
-                </li>
-                <li>
-                  <b>☕ Tip jar:</b>{" "}
-                  <span className="opacity-80">
-                    The AI runs on tokens I pay for myself. If Cozytopia helps you focus, you can{" "}
-                    <a href={TIP_JAR_URL} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
-                      chip in on Ko-fi
-                    </a>{" "}
-                    to keep it free. It goes to me, not a charity.
-                  </span>
-                </li>
-              </ul>
-            </>
-          ),
+          body: <HowItsBuilt />,
         },
         ...places,
         {
@@ -304,6 +189,169 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
         },
       ]}
     />
+  );
+}
+
+/** The main door: a plan on your wall. */
+function PlanButton({ onPlan, className }: { onPlan: () => void; className: string }) {
+  return (
+    <button onClick={onPlan} className={className}>
+      <span aria-hidden className="text-2xl">
+        🗂️
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="text-sm font-semibold">Help me get organized</span>
+        <span className="truncate text-xs opacity-90">A few quick questions, then a plan on your wall</span>
+      </span>
+    </button>
+  );
+}
+
+/** The hello sticky's intro, folded away while you search: the pitch, the judges' links, and the main door. */
+function HelloIntro({ closed, onPlan }: { closed: boolean; onPlan: () => void }) {
+  return (
+    <>
+      <p className="mt-2.5 text-[15px] leading-snug">A plan for your schoolwork, pinned to the wall of a cozy room that builds itself while you watch.</p>
+      {/* Sound, the demo and the code on one line: the judges' way in, without pushing the main door down. */}
+      <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm">
+        {/* On a phone after voting closes, the row makes room for the hackathon link instead of wrapping. */}
+        <span className={`opacity-75 ${closed ? "max-sm:hidden" : ""}`}>🎧 Sound on</span>
+        <span aria-hidden className={`opacity-50 ${closed ? "max-sm:hidden" : ""}`}>·</span>
+        {DEMO_VIDEO_URL ? (
+          <a href={DEMO_VIDEO_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
+            ▶ {closed ? <span className="sm:hidden">Demo</span> : null}
+            <span className={closed ? "max-sm:hidden" : undefined}>3-minute demo</span>
+          </a>
+        ) : (
+          <span className="opacity-75">▶ Demo soon</span>
+        )}
+        <span aria-hidden className="opacity-50">·</span>
+        <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
+          <span className={closed ? "max-sm:hidden" : "max-[380px]:hidden"}>Code on </span>GitHub
+        </a>
+        {closed ? (
+          <span className="contents sm:hidden">
+            <span aria-hidden className="opacity-50">·</span>
+            <HackathonLink />
+          </span>
+        ) : null}
+      </p>
+      {closed ? (
+        <p className="mt-1 text-sm max-sm:hidden">
+          <HackathonLink />
+        </p>
+      ) : null}
+      {/* The main door, first: a plan on your wall. The places come after it. */}
+      <PlanButton onPlan={onPlan} className={`${MAIN_ROW} mt-3 shrink-0`} />
+    </>
+  );
+}
+
+/** The room you just left: a quick scene to go back to, else your saved room, else nothing. */
+function ReturnRow({ lastScene, saved, onPlayScene, onContinue }: Pick<LobbyProps, "lastScene" | "saved" | "onPlayScene" | "onContinue">) {
+  const card = useSceneCard();
+  const back = RECORDED_SCENES.find((s) => s.id === lastScene);
+  if (back) {
+    const { emoji, short, mood } = card(back);
+    return (
+      <button onClick={() => onPlayScene(back.id)} className={`${ROW} mt-3 shrink-0 bg-black/5`}>
+        <span aria-hidden className="text-2xl">
+          {emoji}
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="text-sm font-semibold">Back to {short}</span>
+          <span className="truncate text-xs opacity-80">{mood}</span>
+        </span>
+      </button>
+    );
+  }
+  if (!saved) return null;
+  return (
+    <button onClick={() => onContinue(saved)} className={`${ROW} mt-3 shrink-0 bg-black/5`}>
+      <span aria-hidden className="text-2xl">
+        🏠
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="text-sm font-semibold">Continue your room</span>
+        <span className="truncate text-xs opacity-80">“{saved.title}”</span>
+      </span>
+    </button>
+  );
+}
+
+/** The mint sticky: how it's built, the thanks, and the tip jar. */
+function HowItsBuilt() {
+  return (
+    <>
+      <div className="mb-2 flex items-baseline justify-between gap-2 max-sm:mb-1">
+        <h2 className="font-serif text-2xl max-sm:text-xl">How it&apos;s built</h2>
+        {/* For judges and builders: the write-up and the code. */}
+        <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={`${LINK} shrink-0 text-[12px] font-semibold`}>
+          Code and write-up ↗
+        </a>
+      </div>
+      {/* A phone's sheet is shorter: smaller type and tighter rows keep the tip jar on the paper. */}
+      <ul className="flex flex-col gap-1.5 text-[13px] leading-snug max-sm:gap-1 max-sm:text-[12px]">
+        {FEATURES.map(([icon, title, text]) => (
+          <li key={title}>
+            <b>
+              {icon}{" "}
+              {title === "OpenUI Lang" ? (
+                <a href={OPENUI_URL} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
+                  {title}
+                </a>
+              ) : (
+                title
+              )}
+              :
+            </b>{" "}
+            <span className="opacity-80">{text}</span>
+          </li>
+        ))}
+        {/* One line of thanks: OpenUI, and the people behind the free (CC0) recordings the sounds are cut from. */}
+        <li>
+          <b>🙏 Thanks</b>{" "}
+          <span className="opacity-80">
+            to{" "}
+            <a href={THESYS_URL} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
+              Thesys
+            </a>{" "}
+            for{" "}
+            <a href={OPENUI_URL} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
+              OpenUI
+            </a>
+            , and for the free (CC0) sounds to{" "}
+            {SOUND_CREDITS.map(([who, href], i) => (
+              <span key={who}>
+                <a href={href} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
+                  {who}
+                </a>
+                {i < SOUND_CREDITS.length - 2 ? ", " : i === SOUND_CREDITS.length - 2 ? " and " : "."}
+              </span>
+            ))}
+          </span>
+        </li>
+        <li>
+          <b>☕ Tip jar:</b>{" "}
+          <span className="opacity-80">
+            The AI runs on tokens I pay for myself. If Cozytopia helps you focus, you can{" "}
+            <a href={TIP_JAR_URL} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
+              chip in on Ko-fi
+            </a>{" "}
+            to keep it free. It goes to me, not a charity.
+          </span>
+        </li>
+      </ul>
+    </>
+  );
+}
+
+/** Cozytopia's Burn The Chat entry, looked back on once voting has closed. (While it's open, the fiery button above the pad asks instead.) */
+function HackathonLink() {
+  return (
+    <a href={ENTRY_URL} target="_blank" rel="noopener noreferrer" className={`${LINK} font-semibold`}>
+      Hackathon Project
+    </a>
   );
 }
 

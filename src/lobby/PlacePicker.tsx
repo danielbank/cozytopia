@@ -456,6 +456,8 @@ export function PlacePicker({ scenes, currentId, changed, onPick, onToSlip, busy
   return (
     <div
       ref={rootRef}
+      // Shrinks before the top bar wraps: a long name ("Jerusalem · changed") ends in "…".
+      className="min-w-0"
       onBlur={(e) => {
         // Tab past the end (or anywhere else) closes it.
         if (open && e.relatedTarget && !rootRef.current?.contains(e.relatedTarget as Node)) setOpen(false);
@@ -469,10 +471,12 @@ export function PlacePicker({ scenes, currentId, changed, onPick, onToSlip, busy
         aria-label={label}
         title={busy ? "Room building…" : undefined}
         onClick={() => (open ? close() : setOpen(true))}
-        className={className}
+        className={`${className} max-w-full`}
       >
-        {current ? `${card(current).emoji} ${name}` : "🗺️ Places"}
-        {changed && current ? <span className="opacity-80"> · changed</span> : null}
+        <span className="min-w-0 truncate">
+          {current ? `${card(current).emoji} ${name}` : "🗺️ Places"}
+          {changed && current ? <span className="opacity-80"> · changed</span> : null}
+        </span>
         {busy ? <span aria-hidden className="ml-1.5 inline-block size-1.5 rounded-full bg-current align-middle motion-safe:animate-pulse" /> : null}
         <Caret />
       </button>

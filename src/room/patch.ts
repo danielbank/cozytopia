@@ -7,6 +7,7 @@
  */
 
 import { mergeStatements, split, tokenize } from "@openuidev/lang-core";
+import { localHour } from "./clock";
 
 /** The Patch up to the last statement a later one has closed. */
 export function completePrefix(patch: string): string {
@@ -16,7 +17,7 @@ export function completePrefix(patch: string): string {
 
 /** The program to render: the base with the Patch merged in (only its complete statements while streaming). */
 export function mergePatch(base: string, patch: string, streaming: boolean): string {
-  return mergeStatements(base, streaming ? completePrefix(patch) : patch);
+  return mergeStatements(base, holdPatchedHour(base, streaming ? completePrefix(patch) : patch));
 }
 
 /** The still a program's Scene names, once that argument is fully written. */
@@ -40,6 +41,39 @@ interface Stmt {
   comp: string;
   args: string[];
   src: string;
+}
+
+/** Hours apart on a 24-hour clock (23 and 1 are 2 apart). */
+const hoursApart = (a: number, b: number) => {
+  const d = Math.abs(a - b) % 24;
+  return Math.min(d, 24 - d);
+};
+
+/**
+ * A Patch that sets a time ("fast-forward to dawn") takes the room off its
+ * place's live clock: its Scene keeps the new hour and drops the time zone,
+ * which would otherwise pull the light back to the place's real time within
+ * half a minute. A Scene that only restates the current time there (rewritten
+ * for its weather, say) stays live, and so does a new place.
+ */
+export function holdPatchedHour(base: string, patch: string, now: Date = new Date()): string {
+  const before = statements(base);
+  return patch
+    .split("\n")
+    .map((line) => {
+      const m = /^\s*([A-Za-z_]\w*)\s*=\s*Scene\((.*)\)\s*$/.exec(line);
+      if (!m) return line;
+      const old = before.get(m[1]!);
+      const args = splitArgs(m[2]!);
+      const tz = str(args[3]);
+      const hour = Number(args[1]);
+      if (old?.comp !== "Scene" || !has(args[3]) || typeof tz !== "string" || !Number.isFinite(hour)) return line;
+      if (str(old.args[0]) !== str(args[0]) || old.args[1] === args[1]) return line;
+      const live = localHour(tz, now);
+      if (live === null || hoursApart(hour, live) <= 1) return line;
+      return line.replace(m[2]!, args.slice(0, 3).join(", "));
+    })
+    .join("\n");
 }
 
 /** Top-level arguments of a call, split on commas outside strings and brackets. */

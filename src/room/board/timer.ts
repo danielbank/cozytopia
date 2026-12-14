@@ -18,8 +18,10 @@ export interface TimerState {
   endsAt: number | null;
   /** Time left when paused; null when stopped or running. */
   leftMs: number | null;
-  /** Finished and not yet acknowledged (the sticky glows until touched). */
+  /** Finished: it rings and glows, and offers what next, until that's answered. */
   done: boolean;
+  /** On a break: the focus length to go back to (absent otherwise). */
+  breakFor?: number;
   /**
    * Epoch ms when it ran out. Kept while finished, and while the student
    * keeps going past the end (the clock then counts up from here).
@@ -79,9 +81,24 @@ export function pauseTimer(t: TimerState, now: number): TimerState {
   return { ...t, endsAt: null, leftMs: Math.max(0, t.endsAt - now) };
 }
 
-/** Back to the full length, stopped (also how a finished timer is acknowledged). */
+/** Back to the full length, stopped; a break ends, back to the focus length. */
 export function resetTimer(t: TimerState): TimerState {
-  return { ...t, endsAt: null, leftMs: null, done: false, endedAt: null };
+  return { minutes: t.breakFor ?? t.minutes, endsAt: null, leftMs: null, done: false, endedAt: null };
+}
+
+/** How long a break lasts after a focus block: 5 minutes, or 10 after a long one. */
+export const breakMinutes = (focus: number) => (focus >= 45 ? 10 : 5);
+
+/** "Take a break": a break counts down now, and remembers the focus length to go back to. */
+export function takeBreak(t: TimerState, now: number): TimerState {
+  const focus = t.breakFor ?? t.minutes;
+  const minutes = breakMinutes(focus);
+  return { minutes, endsAt: now + minutes * 60_000, leftMs: null, done: false, endedAt: null, breakFor: focus };
+}
+
+/** "Back to it" after a break: the focus timer starts again at its length. */
+export function backToFocus(t: TimerState, now: number): TimerState {
+  return startTimer(resetTimer(t), now);
 }
 
 /** Change the length; only while stopped. */
@@ -120,6 +137,7 @@ export function sanitizeTimer(raw: unknown): TimerState {
     done: r.done === true,
     // Only a stopped clock can be finished or past its end.
     endedAt: endsAt === null && rawEnded !== null && rawEnded > 0 ? rawEnded : null,
+    ...(n(r.breakFor) !== null ? { breakFor: clampMinutes(n(r.breakFor)!) } : {}),
   };
 }
 

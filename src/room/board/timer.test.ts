@@ -6,6 +6,9 @@ import { createBoardStore } from "./store";
 import {
   CHECKLIST_STARTER,
   finishTimer,
+  backToFocus,
+  breakMinutes,
+  takeBreak,
   formatClock,
   inHeadsUp,
   keepGoing,
@@ -253,5 +256,29 @@ describe("the timer's gentle ending", () => {
     expect(timerPhase(sanitizeTimer({ minutes: 25, endedAt: t0 }), t0 + MIN)).toBe("over");
     expect(sanitizeTimer({ minutes: 25, endsAt: t0 + MIN, endedAt: t0 }).endedAt).toBeNull();
     expect(sanitizeTimer({ minutes: 25, endedAt: "soon" }).endedAt).toBeNull();
+  });
+});
+
+describe("when a timer finishes", () => {
+  const t0 = 1_000_000;
+  const MIN = 60_000;
+  it("a break counts down 5 minutes (10 after a long block) and remembers the focus length", () => {
+    const b = takeBreak(finishTimer(startTimer(makeTimer(25), t0)), t0 + 25 * MIN);
+    expect(b).toMatchObject({ minutes: 5, breakFor: 25, done: false });
+    expect(timerPhase(b, t0 + 26 * MIN)).toBe("running");
+    expect(breakMinutes(50)).toBe(10);
+  });
+
+  it("after the break: back to it starts the focus length again; reset puts it back, stopped", () => {
+    const b = finishTimer(takeBreak(finishTimer(startTimer(makeTimer(25), t0)), t0));
+    const back = backToFocus(b, t0 + 6 * MIN);
+    expect(back).toMatchObject({ minutes: 25, done: false, endsAt: t0 + 6 * MIN + 25 * MIN });
+    expect(back.breakFor).toBeUndefined();
+    expect(resetTimer(b)).toEqual(makeTimer(25));
+  });
+
+  it("keeps the new fields only when they mean something", () => {
+    expect(sanitizeTimer({ minutes: 5, done: true, breakFor: 25 })).toMatchObject({ breakFor: 25 });
+    expect(sanitizeTimer({ minutes: 5 })).not.toHaveProperty("breakFor");
   });
 });

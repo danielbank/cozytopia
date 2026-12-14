@@ -288,8 +288,14 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
 }
 
 export const BACK_CSS = `
-.slip-back { padding: 0 2px 6px 0; max-height: calc(100vh - 7rem); overflow-y: auto; overscroll-behavior: contain; }
-.back-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.slip-back { padding: 0 2px 6px 0; max-height: calc(100dvh - 7rem); overflow-y: auto; overscroll-behavior: contain; }
+/* Done stays in view however far down the settings scroll: the row sticks, on the card's own paper. */
+.back-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  position: sticky; top: 0; z-index: 2; background: #fbf7ec;
+  /* The paper reaches a few px above the row too, so nothing scrolling peeks over it. */
+  box-shadow: 0 -8px 0 #fbf7ec, 0 6px 6px -6px rgba(42,47,69,.18);
+}
 .back-top .slip-head { margin: 0; }
 .back-done {
   min-height: 44px; min-width: 44px; margin-right: -8px; padding: 0 8px; border: 0; border-radius: 4px;

@@ -14,6 +14,9 @@ import { useStore } from "zustand";
 import { PAPER } from "../paper";
 import { useModal } from "../modal";
 import { TRASH_DAYS, ago, emptyTrash, forgetTrashed, pruneTrash, restoreTrashed, trashRows, trashStore, unforget, type Row, type Trashed } from "./trash";
+import { PHONE } from "../media";
+import { boardStore, useBoard } from "./store";
+import { clearMyStickies } from "./actions";
 
 const TrashIcon = () => (
   <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -67,13 +70,14 @@ function Sheet({ sheetRef, id, at, onClose, children }: { sheetRef: RefObject<HT
 }
 
 const UNDO_MS = 5000;
-const narrow = () => matchMedia("(max-width: 767px)").matches;
+const narrow = () => matchMedia(PHONE).matches;
 
 export function TrashMenu({ className }: { className: string }) {
   const items = useStore(trashStore, (t) => t.items);
+  /** Stickies on the wall now (not the request slip): what "Clear my stickies" would take down. */
+  const onWall = useBoard((b) => b.stickies.filter((s) => s.kind !== "vibe").length);
   const rows = trashRows(items);
   const [open, setOpen] = useState(false);
-  const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [now, setNow] = useState(0);
   /** The last Delete, undoable for a few seconds. */
   const [gone, setGone] = useState<{ title: string; items: { item: Trashed; index: number }[] } | null>(null);
@@ -83,15 +87,11 @@ export function TrashMenu({ className }: { className: string }) {
   const [at, setAt] = useState<CSSProperties>({});
   const triggerRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDialogElement>(null);
-  const keepRef = useRef<HTMLButtonElement>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sheetId = useId();
 
-  // Focus goes back to the pill as the dialog closes (see openSheet).
-  const close = () => {
-    setOpen(false);
-    setConfirmEmpty(false);
-  };
+  // Focus goes back to the pill as the dialog closes (see openSheet). Closing unmounts the sheet, so an open "Delete all?" is dropped with it.
+  const close = () => setOpen(false);
 
   useEffect(
     () => () => {
@@ -99,11 +99,6 @@ export function TrashMenu({ className }: { className: string }) {
     },
     [],
   );
-
-  // The safe choice takes focus when Empty asks.
-  useEffect(() => {
-    if (confirmEmpty) keepRef.current?.focus();
-  }, [confirmEmpty]);
 
   const openSheet = () => {
     // pruneTrash reads the clock and returns the time it used.
@@ -179,77 +174,131 @@ export function TrashMenu({ className }: { className: string }) {
           <p className="sr-only" aria-live="polite">
             {said}
           </p>
+          {/* Where people look to delete everything: the same Clear as Fine-tune's, landing here to bring back. */}
+          {onWall ? (
+            <ClearBar
+              count={onWall}
+              onClear={() => {
+                const n = clearMyStickies(boardStore);
+                setSaid(n === 1 ? "Cleared 1 sticky." : `Cleared ${n} stickies.`);
+                focusAfter(0);
+              }}
+            />
+          ) : null}
           {gone ? (
-            <div className="trash-undo">
-              <span className="trash-what">Deleted “{gone.title}” for good</span>
-              <button
-                className="trash-act is-main"
-                onClick={() => {
-                  unforget(gone.items);
-                  setSaid(`“${gone.title}” is back on the list.`);
-                  setGone(null);
-                }}
-              >
-                Undo
-              </button>
-            </div>
+            <UndoBar
+              title={gone.title}
+              onUndo={() => {
+                unforget(gone.items);
+                setSaid(`“${gone.title}” is back on the list.`);
+                setGone(null);
+              }}
+            />
           ) : null}
           {rows.length ? (
             <>
               <ul className="trash-list">
-                {rows.map((r, i) => {
-                  const s = r.items[0]!.sticky;
-                  const many = r.items.length > 1;
-                  return (
-                    <li key={r.key} className="trash-row">
-                      <span aria-hidden className={`trash-chip ${many ? "is-stack" : ""}`} style={{ background: PAPER[s.color]?.bg ?? PAPER.butter.bg }} />
-                      <span className="trash-what">
-                        <span className="trash-name">{r.title}</span>
-                        {r.preview ? <span className="trash-preview">{r.preview}</span> : null}
-                        <span className="trash-when">{ago(r.at, now)}</span>
-                      </span>
-                      <span className="trash-acts">
-                        <button className="trash-act is-main" aria-label={`Bring back “${r.title}”`} onClick={() => bringBack(r, i)}>
-                          {many ? "Bring all back" : "Bring back"}
-                        </button>
-                        <button className="trash-act is-quiet" aria-label={`Delete “${r.title}” for good`} onClick={() => deleteForever(r, i)}>
-                          Delete
-                        </button>
-                      </span>
-                    </li>
-                  );
-                })}
+                {rows.map((r, i) => (
+                  <TrashRow key={r.key} row={r} now={now} onBringBack={() => bringBack(r, i)} onDelete={() => deleteForever(r, i)} />
+                ))}
               </ul>
-              <div className="trash-foot">
-                {confirmEmpty ? (
-                  <>
-                    <span className="trash-when mr-auto">Delete all {items.length} for good?</span>
-                    <button
-                      className="trash-act is-quiet"
-                      onClick={() => {
-                        emptyTrash();
-                        setConfirmEmpty(false);
-                        setSaid("The trash is empty.");
-                        focusAfter(0);
-                      }}
-                    >
-                      Delete all
-                    </button>
-                    {/* Keep sits where Empty was, so a second click keeps rather than deletes. */}
-                    <button ref={keepRef} className="trash-act is-main" onClick={() => setConfirmEmpty(false)}>
-                      Keep
-                    </button>
-                  </>
-                ) : (
-                  <button className="trash-act is-quiet" onClick={() => setConfirmEmpty(true)}>
-                    Empty the trash
-                  </button>
-                )}
-              </div>
+              <EmptyTrash
+                count={items.length}
+                onEmpty={() => {
+                  emptyTrash();
+                  setSaid("The trash is empty.");
+                  focusAfter(0);
+                }}
+              />
             </>
           ) : null}
         </Sheet>
       ) : null}
+    </div>
+  );
+}
+
+/** "Clear my stickies": the stickies on the wall now, and the one way to take them all down. */
+function ClearBar({ count, onClear }: { count: number; onClear: () => void }) {
+  return (
+    <div className="trash-clear">
+      <span className="trash-when mr-auto">{count === 1 ? "1 sticky on the wall" : `${count} stickies on the wall`}</span>
+      <button className="trash-act is-quiet" onClick={onClear}>
+        Clear my stickies
+      </button>
+    </div>
+  );
+}
+
+/** The last Delete, with its Undo, for a few seconds. */
+function UndoBar({ title, onUndo }: { title: string; onUndo: () => void }) {
+  return (
+    <div className="trash-undo">
+      <span className="trash-what">Deleted “{title}” for good</span>
+      <button className="trash-act is-main" onClick={onUndo}>
+        Undo
+      </button>
+    </div>
+  );
+}
+
+/** One row of the list: a sticky, or a whole move's stickies stacked as one. */
+function TrashRow({ row, now, onBringBack, onDelete }: { row: Row; now: number; onBringBack: () => void; onDelete: () => void }) {
+  const s = row.items[0]!.sticky;
+  const many = row.items.length > 1;
+  return (
+    <li className="trash-row">
+      <span aria-hidden className={`trash-chip ${many ? "is-stack" : ""}`} style={{ background: PAPER[s.color]?.bg ?? PAPER.butter.bg }} />
+      <span className="trash-what">
+        <span className="trash-name">{row.title}</span>
+        {row.preview ? <span className="trash-preview">{row.preview}</span> : null}
+        <span className="trash-when">{ago(row.at, now)}</span>
+      </span>
+      <span className="trash-acts">
+        <button className="trash-act is-main" aria-label={`Bring back “${row.title}”`} onClick={onBringBack}>
+          {many ? "Bring all back" : "Bring back"}
+        </button>
+        <button className="trash-act is-quiet" aria-label={`Delete “${row.title}” for good`} onClick={onDelete}>
+          Delete
+        </button>
+      </span>
+    </li>
+  );
+}
+
+/** Empty the trash, asked once: Keep takes Empty's place (and focus), so a second click keeps rather than deletes. */
+function EmptyTrash({ count, onEmpty }: { count: number; onEmpty: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const keepRef = useRef<HTMLButtonElement>(null);
+
+  // The safe choice takes focus when Empty asks.
+  useEffect(() => {
+    if (asking) keepRef.current?.focus();
+  }, [asking]);
+
+  return (
+    <div className="trash-foot">
+      {asking ? (
+        <>
+          <span className="trash-when mr-auto">Delete all {count} for good?</span>
+          <button
+            className="trash-act is-quiet"
+            onClick={() => {
+              setAsking(false);
+              onEmpty();
+            }}
+          >
+            Delete all
+          </button>
+          <button ref={keepRef} className="trash-act is-main" onClick={() => setAsking(false)}>
+            Keep
+          </button>
+        </>
+      ) : (
+        <button className="trash-act is-quiet" onClick={() => setAsking(true)}>
+          Empty the trash
+        </button>
+      )}
     </div>
   );
 }
@@ -260,7 +309,7 @@ export const TRASH_CSS = `
 .trash-sheet { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; max-width: none; max-height: none; width: min(340px, calc(100vw - 24px)); }
 .trash-sheet::backdrop { background: transparent; }
 /* A phone: a sheet up from the bottom, full width, every row in reach. */
-@media (max-width: 767px) {
+@media ${PHONE} {
   .trash-sheet {
     left: 12px !important; right: 12px !important; top: auto !important; width: auto;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
@@ -283,5 +332,6 @@ export const TRASH_CSS = `
 .trash-act:focus-visible { outline: 2px solid #2b4a8b; outline-offset: 1px; }
 @media (pointer: coarse) { .trash-act { min-height: 44px; } .paper-menu-close { min-height: 44px; min-width: 44px; } }
 .trash-undo { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 16px; background: rgba(43,74,139,.07); font-size: 12px; color: #2a2f45; }
+.trash-clear { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 16px; border-bottom: 1px solid rgba(0,0,0,.08); }
 .trash-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 12px 10px 16px; }
 `;
