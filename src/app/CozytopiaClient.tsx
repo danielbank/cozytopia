@@ -10,6 +10,7 @@
  *   - Now playing: the chord, bar and lineup as the band plays
  */
 
+import { KeepAwake } from "@/room/KeepAwake";
 import { PINNED_CSS } from "@/room/PinnedNote";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react";
 import { Renderer } from "@openuidev/react-lang";
@@ -481,6 +482,7 @@ function RoomView({ program, opening, currentScene, sceneChanged, planning, onHo
     <main className="cozy-room relative h-dvh w-screen overflow-clip bg-[#120e0b] text-amber-50">
       <style>{STICKY_CSS + ADD_MENU_CSS + PAPER_MENU_CSS + TRASH_CSS + PILL_CSS + PINNED_CSS}</style>
       <QuietWall />
+      <KeepAwake />
       {program.text ? (
         <Renderer
           key={program.roomKey}
