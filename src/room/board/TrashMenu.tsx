@@ -15,6 +15,8 @@ import { PAPER } from "../paper";
 import { useModal } from "../modal";
 import { TRASH_DAYS, ago, emptyTrash, forgetTrashed, pruneTrash, restoreTrashed, trashRows, trashStore, unforget, type Row, type Trashed } from "./trash";
 import { PHONE } from "../media";
+import { boardStore, useBoard } from "./store";
+import { clearMyStickies } from "./actions";
 
 const TrashIcon = () => (
   <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -72,6 +74,8 @@ const narrow = () => matchMedia(PHONE).matches;
 
 export function TrashMenu({ className }: { className: string }) {
   const items = useStore(trashStore, (t) => t.items);
+  /** Stickies on the wall now (not the request slip): what "Clear my stickies" would take down. */
+  const onWall = useBoard((b) => b.stickies.filter((s) => s.kind !== "vibe").length);
   const rows = trashRows(items);
   const [open, setOpen] = useState(false);
   const [confirmEmpty, setConfirmEmpty] = useState(false);
@@ -180,6 +184,22 @@ export function TrashMenu({ className }: { className: string }) {
           <p className="sr-only" aria-live="polite">
             {said}
           </p>
+          {/* Where people look to delete everything: the same Clear as Fine-tune's, landing here to bring back. */}
+          {onWall ? (
+            <div className="trash-clear">
+              <span className="trash-when mr-auto">{onWall === 1 ? "1 sticky on the wall" : `${onWall} stickies on the wall`}</span>
+              <button
+                className="trash-act is-quiet"
+                onClick={() => {
+                  const n = clearMyStickies(boardStore);
+                  setSaid(n === 1 ? "Cleared 1 sticky." : `Cleared ${n} stickies.`);
+                  focusAfter(0);
+                }}
+              >
+                Clear my stickies
+              </button>
+            </div>
+          ) : null}
           {gone ? (
             <div className="trash-undo">
               <span className="trash-what">Deleted “{gone.title}” for good</span>
@@ -284,5 +304,6 @@ export const TRASH_CSS = `
 .trash-act:focus-visible { outline: 2px solid #2b4a8b; outline-offset: 1px; }
 @media (pointer: coarse) { .trash-act { min-height: 44px; } .paper-menu-close { min-height: 44px; min-width: 44px; } }
 .trash-undo { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 16px; background: rgba(43,74,139,.07); font-size: 12px; color: #2a2f45; }
+.trash-clear { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 16px; border-bottom: 1px solid rgba(0,0,0,.08); }
 .trash-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 12px 10px 16px; }
 `;
