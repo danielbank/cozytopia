@@ -26,7 +26,6 @@ import { RequestSlip, SLIP_CSS } from "./RequestSlip";
 import { countdownSummary, makeCountdown } from "./countdown";
 import { COUNTDOWN_CSS, CountdownEditor, CountdownFace, useLocalDate } from "./CountdownSticky";
 import { TIMER_CSS, TimerFace } from "./TimerSticky";
-import { seeTimer } from "./timer";
 import { boardStore, useBoard, type BoardState } from "./store";
 import { setRoughDay, useRoughDay } from "./roughDay";
 import { startBoardSync } from "./sync";
@@ -706,9 +705,6 @@ function StickyView({
         }
       }}
       onPointerDown={(e) => {
-        // A finished timer glows until it's touched.
-        // A finished timer stops chiming and glowing when touched; its choice stays.
-        if (timer && s.timer?.done && !s.timer.seen) st.setTimer(s.id, seeTimer(s.timer));
         if (editing || e.button !== 0) return;
         // Near a side or a bottom corner, a press resizes instead of moving it.
         const edge = edgeUnder(e);
@@ -738,7 +734,7 @@ function StickyView({
       <div className={z === 1 ? "contents" : "origin-top-left"} style={z === 1 ? undefined : { width: w / zoom, height: h / zoom, transform: `scale(${z})` }}>
         <div
           onDoubleClick={() => st.setEditing(s.id)}
-          className={`sticky-paper ${lifted ? "is-lifted" : ""} ${timer && s.timer?.done && !s.timer.seen ? "timer-done" : ""} relative flex h-full cursor-grab flex-col px-4 pb-4 pt-5 active:cursor-grabbing`}
+          className={`sticky-paper ${lifted ? "is-lifted" : ""} ${timer && s.timer?.done ? "timer-done" : ""} relative flex h-full cursor-grab flex-col px-4 pb-4 pt-5 active:cursor-grabbing`}
           style={paperStyle(s.color)}
         >
           <span className="sticky-kind">{stickyLabel(s)}</span>

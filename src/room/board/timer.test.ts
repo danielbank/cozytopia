@@ -8,7 +8,6 @@ import {
   finishTimer,
   backToFocus,
   breakMinutes,
-  seeTimer,
   takeBreak,
   formatClock,
   inHeadsUp,
@@ -263,14 +262,6 @@ describe("the timer's gentle ending", () => {
 describe("when a timer finishes", () => {
   const t0 = 1_000_000;
   const MIN = 60_000;
-  it("touching it only quiets it: the choice of what next stays", () => {
-    const done = finishTimer(startTimer(makeTimer(25), t0));
-    const seen = seeTimer(done);
-    expect(seen.seen).toBe(true);
-    expect(timerPhase(seen, t0 + 26 * MIN)).toBe("done");
-    expect(seeTimer(seen)).toBe(seen);
-  });
-
   it("a break counts down 5 minutes (10 after a long block) and remembers the focus length", () => {
     const b = takeBreak(finishTimer(startTimer(makeTimer(25), t0)), t0 + 25 * MIN);
     expect(b).toMatchObject({ minutes: 5, breakFor: 25, done: false });
@@ -287,7 +278,7 @@ describe("when a timer finishes", () => {
   });
 
   it("keeps the new fields only when they mean something", () => {
-    expect(sanitizeTimer({ minutes: 5, done: true, seen: true, breakFor: 25 })).toMatchObject({ seen: true, breakFor: 25 });
-    expect(sanitizeTimer({ minutes: 5, seen: true })).not.toHaveProperty("seen");
+    expect(sanitizeTimer({ minutes: 5, done: true, breakFor: 25 })).toMatchObject({ breakFor: 25 });
+    expect(sanitizeTimer({ minutes: 5 })).not.toHaveProperty("breakFor");
   });
 });

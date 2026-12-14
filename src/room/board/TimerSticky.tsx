@@ -208,9 +208,10 @@ export function TimerFace({ s }: { s: BoardSticky }) {
     }
   }, [now, t, s.id]);
 
-  // Finished and not yet touched: chime again every so often (it's easy to miss once),
-  // until it's touched or a choice is made, and for a few minutes at most.
-  const ringing = phase === "done" && !t.seen && t.endedAt !== null && clockNow() - t.endedAt < RING_FOR_MS;
+  // Finished: chime again every so often (it's easy to miss once) until it's answered
+  // (Break, Keep going, Back to it, Not yet), for a few minutes at most. Touching the
+  // sticky to look at it or move it doesn't count as an answer.
+  const ringing = phase === "done" && t.endedAt !== null && clockNow() - t.endedAt < RING_FOR_MS;
   useEffect(() => {
     if (!ringing) return;
     const iv = setInterval(() => {
