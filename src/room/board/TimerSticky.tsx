@@ -44,7 +44,7 @@ import {
 /** A timer that ended longer ago than this (page closed) finishes quietly. */
 const CHIME_GRACE_MS = 15_000;
 /** A finished timer chimes again this often until it's touched, for this long at most. */
-const RING_EVERY_MS = 15_000;
+const RING_EVERY_MS = 7_500;
 const RING_FOR_MS = 5 * 60_000;
 
 const Icon = ({ d }: { d: string }) => (
