@@ -252,12 +252,35 @@ export const TIMER_CSS = `
 .tm-controls { display: flex; flex-direction: column; gap: max(4px, 2.5cqmin); }
 /* The clock with its stepper either side; the presets quieter and set apart; Start alone and wide. */
 .tm-dial { display: flex; align-items: center; gap: max(6px, 3cqmin); }
-.tm-presets .tm-btn { min-height: max(26px, 2.1em); border-width: 1px; font-weight: 500; opacity: .85; }
+/* The presets share their row equally, like a segmented control, and their words shrink to fit it:
+   at any size, every preset stays on the paper. */
+.tm-presets { container-type: inline-size; flex-wrap: nowrap; font-size: clamp(12px, 5.5cqmin, 24px); }
+.tm-presets .tm-btn {
+  flex: 1 1 0; min-width: 0; padding: 0; font-size: min(1em, 10cqi);
+  min-height: max(26px, 2.1em); border-width: 1px; font-weight: 500; opacity: .85;
+}
 .tm-presets .tm-btn[aria-pressed="true"] { opacity: 1; }
 .tm-go { margin-top: max(6px, 3cqmin); }
 .tm-go .tm-btn { flex: 1; min-height: max(36px, 2.8em); }
 .tm-btn.tm-quiet { border-color: transparent; text-decoration: underline; text-underline-offset: 3px; }
 .tm-btn svg { width: max(12px, .9em); height: max(12px, .9em); }
+/* A narrow, tall timer: the presets 2 × 2, each at its full size. */
+@container (max-width: 200px) and (min-height: 200px) {
+  .tm-face .tm-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .tm-face .tm-presets .tm-btn { font-size: 1em; }
+}
+/* A short timer: no room for the presets (minus and plus still set any length), and tighter rows. */
+@container (max-height: 130px) {
+  .tm-face .tm-presets { display: none; }
+  .tm-face .tm-main { gap: 4px; }
+  .tm-face .tm-go { margin-top: 2px; }
+  .tm-face .tm-go .tm-btn { min-height: 30px; }
+}
+/* A narrow timer: minus and plus go under the clock, side by side, so "− 25:00 +" never overflows. */
+@container (max-width: 180px) {
+  .tm-face .tm-dial { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .tm-face .tm-dial .tm-clock { grid-column: 1 / -1; grid-row: 1; font-size: clamp(22px, 24cqw, 34px); }
+}
 
 .tm-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .tm-label { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -278,12 +301,11 @@ export const TIMER_CSS = `
 .tm-btn:disabled { opacity: .45; cursor: default; }
 .tm-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* A wide sticky: the clock on the left, its buttons beside it, the clock sized by the height. */
-@container (min-aspect-ratio: 8 / 5) {
+@container (min-aspect-ratio: 8 / 5) and (min-width: 300px) {
   .tm-face .tm-main { flex-direction: row; align-items: center; justify-content: flex-start; gap: max(10px, 5cqw); }
   .tm-face .tm-clock { font-size: clamp(34px, min(12cqw, 50cqh), 160px); }
-  .tm-face .tm-controls { min-width: 0; }
-  .tm-face .tm-presets { flex-wrap: nowrap; }
-  .tm-face .tm-presets .tm-btn { min-width: 2.2em; padding: 0 .5em; }
+  .tm-face .tm-dial { flex: none; }
+  .tm-face .tm-controls { flex: 1; min-width: 0; }
 }
 /* A finished timer's paper glows until it's touched (set on the paper by the Board). */
 .sticky-paper.timer-done {
