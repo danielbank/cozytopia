@@ -7,6 +7,7 @@
  * had, the scene plays as designed.
  */
 
+import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { localHour } from "@/room/clock";
 import { QUICK_PLACES, fmtHour, localScene, weatherFrom, type LocalWeather } from "@/room/localWeather";
@@ -106,23 +107,28 @@ export interface SceneCard {
 /**
  * What a quick scene's button says: its own emoji and name, the weather and
  * hour there now, and the room's mood. While the weather is on its way the
- * line is just the local time, so nothing reads as stuck.
+ * line is just the local time, so nothing reads as stuck. Without `clock` (the
+ * server's render, and the first one in the browser) the hour is left out: it's
+ * to the minute, so the two could disagree and fail hydration.
  */
-export function sceneCard(s: RecordedScene, weather: LocalWeather | null | undefined): SceneCard {
+export function sceneCard(s: RecordedScene, weather: LocalWeather | null | undefined, clock = true): SceneCard {
   const place = QUICK_PLACES[s.id];
   if (!place) return { title: s.title, short: s.title, emoji: s.emoji, status: "designed", sky: null, weather: null, hour: null, mood: s.blurb, name: s.title };
   const short = placeName(s);
-  const h = hourIn(s.id);
-  const hour = fmtHour(h);
-  if (weather === undefined) return { title: `${place.city}, right now`, short, emoji: s.emoji, status: "loading", sky: null, weather: null, hour, mood: place.flavor, name: `${short}, ${hour}` };
-  if (weather === null) return { title: s.title, short, emoji: s.emoji, status: "unavailable", sky: null, weather: null, hour, mood: place.flavor, name: `${short}, ${hour}, weather unavailable` };
-  return { title: `${place.city}, right now`, short, emoji: s.emoji, status: "ready", sky: skyEmoji(weather, h), weather: weather.label, hour, mood: place.flavor, name: `${short}, ${weather.label}, ${hour}` };
+  const h = clock ? hourIn(s.id) : null;
+  const hour = h === null ? null : fmtHour(h);
+  const at = hour ? `, ${hour}` : "";
+  if (weather === undefined) return { title: `${place.city}, right now`, short, emoji: s.emoji, status: "loading", sky: null, weather: null, hour, mood: place.flavor, name: `${short}${at}` };
+  if (weather === null) return { title: s.title, short, emoji: s.emoji, status: "unavailable", sky: null, weather: null, hour, mood: place.flavor, name: `${short}${at}, weather unavailable` };
+  return { title: `${place.city}, right now`, short, emoji: s.emoji, status: "ready", sky: h === null ? null : skyEmoji(weather, h), weather: weather.label, hour, mood: place.flavor, name: `${short}, ${weather.label}${at}` };
 }
 
 /** `sceneCard`, kept current as each scene's weather comes in. */
 export function useSceneCard(): (s: RecordedScene) => ReturnType<typeof sceneCard> {
   const byId = useQuickWeather((q) => q.byId);
-  return (s) => sceneCard(s, byId[s.id]?.weather);
+  // The clocks only once hydrated (see `sceneCard`).
+  const clock = useSyncExternalStore(noSubscribe, () => true, () => false);
+  return (s) => sceneCard(s, byId[s.id]?.weather, clock);
 }
 
 /** The scene to play: in its city's weather right now, or as designed if that can't be had. */
@@ -132,3 +138,5 @@ export async function sceneNow(s: RecordedScene): Promise<{ program: string; tit
   if (!place || !weather) return { program: s.program, title: s.title };
   return localScene(s, place, weather, hourIn(s.id));
 }
+
+const noSubscribe = () => () => {};

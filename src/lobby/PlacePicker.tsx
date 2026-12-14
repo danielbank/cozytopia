@@ -107,7 +107,7 @@ function PlaceNow({ card }: { card: SceneCard }) {
   if (card.status === "unavailable") {
     return (
       <span className="text-xs leading-tight">
-        {hour} · <span className="opacity-80">weather unavailable</span>
+        {hour} · <span className="opacity-[.92]">weather unavailable</span>
       </span>
     );
   }
@@ -152,7 +152,7 @@ export function PlaceButton({ scene, onPick, here = false, busy = false, active 
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[15px] font-semibold leading-tight">{card.short}</span>
         <PlaceNow card={card} />
-        <span id={moodId} className="line-clamp-1 text-xs leading-tight opacity-75">
+        <span id={moodId} className="line-clamp-1 text-xs leading-tight opacity-[.92]">
           {card.mood}
         </span>
       </span>
@@ -475,7 +475,7 @@ export function PlacePicker({ scenes, currentId, changed, onPick, onToSlip, busy
       >
         <span className="min-w-0 truncate">
           {current ? `${card(current).emoji} ${name}` : "🗺️ Places"}
-          {changed && current ? <span className="opacity-80"> · changed</span> : null}
+          {changed && current ? <span className="opacity-[.92]"> · changed</span> : null}
         </span>
         {busy ? <span aria-hidden className="ml-1.5 inline-block size-1.5 rounded-full bg-current align-middle motion-safe:animate-pulse" /> : null}
         <Caret />

@@ -226,7 +226,7 @@ function Sheet({
                 <button
                   type="button"
                   onClick={onNext}
-                  className="min-h-8 rounded px-2 pointer-coarse:min-h-11 text-xs font-semibold opacity-80 transition hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b4a8b]"
+                  className="min-h-8 rounded px-2 pointer-coarse:min-h-11 text-xs font-semibold opacity-[.92] transition hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b4a8b]"
                 >
                   next{nextName ? `: ${nextName}` : ""} ↘
                 </button>

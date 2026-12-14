@@ -83,7 +83,7 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
       <>
         <h2 className="mb-2 text-balance font-serif text-2xl leading-tight">
           {g.title}
-          {g.page > 1 ? <span className="text-lg opacity-80">, continued</span> : null}
+          {g.page > 1 ? <span className="text-lg opacity-[.92]">, continued</span> : null}
         </h2>
         {/* Two columns; a sticky holds at most a page of places, so they fit (a very short screen scrolls, and says so). */}
         <ScrollFade className="-mx-1 grid grid-cols-2 content-start gap-1.5 px-1 pb-1 pt-0.5">
@@ -111,7 +111,7 @@ export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuild
                 <span aria-hidden>{icon} </span>
                 {title}
               </b>{" "}
-              <span className="opacity-80">{text}</span>
+              <span className="opacity-[.92]">{text}</span>
             </li>
           ))}
         </ul>
@@ -215,7 +215,7 @@ function HelloIntro({ closed, onPlan }: { closed: boolean; onPlan: () => void })
       {/* Sound, the demo and the code on one line: the judges' way in, without pushing the main door down. */}
       <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm">
         {/* On a phone after voting closes, the row makes room for the hackathon link instead of wrapping. */}
-        <span className={`opacity-75 ${closed ? "max-sm:hidden" : ""}`}>🎧 Sound on</span>
+        <span className={`opacity-[.92] ${closed ? "max-sm:hidden" : ""}`}>🎧 Sound on</span>
         <span aria-hidden className={`opacity-50 ${closed ? "max-sm:hidden" : ""}`}>·</span>
         {DEMO_VIDEO_URL ? (
           <a href={DEMO_VIDEO_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
@@ -223,7 +223,7 @@ function HelloIntro({ closed, onPlan }: { closed: boolean; onPlan: () => void })
             <span className={closed ? "max-sm:hidden" : undefined}>3-minute demo</span>
           </a>
         ) : (
-          <span className="opacity-75">▶ Demo soon</span>
+          <span className="opacity-[.92]">▶ Demo soon</span>
         )}
         <span aria-hidden className="opacity-50">·</span>
         <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
@@ -260,7 +260,7 @@ function ReturnRow({ lastScene, saved, onPlayScene, onContinue }: Pick<LobbyProp
         </span>
         <span className="flex min-w-0 flex-col">
           <span className="text-sm font-semibold">Back to {short}</span>
-          <span className="truncate text-xs opacity-80">{mood}</span>
+          <span className="truncate text-xs opacity-[.92]">{mood}</span>
         </span>
       </button>
     );
@@ -273,7 +273,7 @@ function ReturnRow({ lastScene, saved, onPlayScene, onContinue }: Pick<LobbyProp
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="text-sm font-semibold">Continue your room</span>
-        <span className="truncate text-xs opacity-80">“{saved.title}”</span>
+        <span className="truncate text-xs opacity-[.92]">“{saved.title}”</span>
       </span>
     </button>
   );
@@ -305,13 +305,13 @@ function HowItsBuilt() {
               )}
               :
             </b>{" "}
-            <span className="opacity-80">{text}</span>
+            <span className="opacity-[.92]">{text}</span>
           </li>
         ))}
         {/* One line of thanks: OpenUI, and the people behind the free (CC0) recordings the sounds are cut from. */}
         <li>
           <b>🙏 Thanks</b>{" "}
-          <span className="opacity-80">
+          <span className="opacity-[.92]">
             to{" "}
             <a href={THESYS_URL} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
               Thesys
@@ -333,7 +333,7 @@ function HowItsBuilt() {
         </li>
         <li>
           <b>☕ Tip jar:</b>{" "}
-          <span className="opacity-80">
+          <span className="opacity-[.92]">
             The AI runs on tokens I pay for myself. If Cozytopia helps you focus, you can{" "}
             <a href={TIP_JAR_URL} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
               chip in on Ko-fi

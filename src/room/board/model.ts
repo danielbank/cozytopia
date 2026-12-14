@@ -360,10 +360,15 @@ export function freeSpot(
   return best;
 }
 
+/** Tidy's gap between stickies, in px. */
+const TIDY_GAP = 16;
+
 /**
- * Tidy the Board: every sticky but the request slip moves to its own free spot (avoiding the
- * glass and page chrome through `avoid`), nearly straight. Stickies keep their
- * order; the request slip stays where it's docked. Returns new positions by id.
+ * Tidy the Board: every sticky but the request slip goes straight (0°) and into
+ * rows by its real size, in order, top-aligned with even gaps, wrapping at the
+ * Board's width and stepping around anything `avoid` scores (the glass, the page
+ * chrome). One that finds no clear place falls back to the free-spot search.
+ * The request slip stays where it's docked. Returns new positions by id.
  */
 export function tidyLayout(
   list: readonly BoardSticky[],
@@ -371,14 +376,45 @@ export function tidyLayout(
   boardH: number,
   avoid?: (r: Rect) => number,
 ): Record<string, { x: number; y: number; rotation: number }> {
-  const placed: BoardSticky[] = [];
   const out: Record<string, { x: number; y: number; rotation: number }> = {};
+  const placed: Rect[] = [];
+  const gx = (TIDY_GAP / boardW) * 100;
+  const gy = (TIDY_GAP / boardH) * 100;
+  const margin = 2;
+  const step = 1;
+  const clashes = (r: Rect) =>
+    (avoid?.(r) ?? 0) > 0 || placed.some((p) => r.x < p.x + p.w + gx * 0.5 && p.x < r.x + r.w + gx * 0.5 && r.y < p.y + p.h + gy * 0.5 && p.y < r.y + r.h + gy * 0.5);
+  let x = margin;
+  let y = margin;
+  let rowH = 0;
   for (const s of list) {
     if (s.kind === "vibe") continue;
-    const spot = freeSpot(placed, boardW, boardH, { avoid });
-    const rotation = Math.round(tiltFor(s.id) * 4) / 10; // a gentle lean, not a mess
-    out[s.id] = { ...spot, rotation };
-    placed.push({ ...s, ...spot, w: DEFAULT_W, h: DEFAULT_H, rotation });
+    const w = (s.w / boardW) * 100;
+    const h = (s.h / boardH) * 100;
+    let spot: { x: number; y: number } | null = null;
+    while (y + h <= 100 - margin) {
+      if (x + w > 100 - margin) {
+        y += rowH ? rowH + gy : step;
+        x = margin;
+        rowH = 0;
+        continue;
+      }
+      const r = { x, y, w, h };
+      if (!clashes(r)) {
+        spot = { x, y };
+        x += w + gx;
+        rowH = Math.max(rowH, h);
+        break;
+      }
+      x += step;
+    }
+    if (!spot) {
+      // No clear place in the rows: the old search, which keeps overlap to a minimum.
+      const others = placed.map((r) => ({ ...r }));
+      spot = freeSpot([], boardW, boardH, { others, avoid });
+    }
+    out[s.id] = { ...spot, rotation: 0 };
+    placed.push({ ...spot, w, h });
   }
   return out;
 }

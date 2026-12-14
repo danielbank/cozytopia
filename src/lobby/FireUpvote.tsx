@@ -58,8 +58,8 @@ const FIRE_CSS = `
 .fire-up-face {
   position: absolute; inset: 0; z-index: 0; border-radius: inherit; overflow: hidden;
   background:
-    radial-gradient(120% 140% at 50% 120%, #ffb347 0%, rgba(255,179,71,0) 55%),
-    linear-gradient(180deg, #f97316 0%, #c2410c 58%, #9a3412 100%);
+    radial-gradient(120% 140% at 50% 120%, rgba(255,179,71,.75) 0%, rgba(255,179,71,0) 42%),
+    linear-gradient(180deg, #ea580c 0%, #b93c0b 45%, #9a3412 100%);
   box-shadow:
     0 14px 34px -8px rgba(234, 88, 12, .75),
     0 4px 10px -2px rgba(0, 0, 0, .45),
@@ -69,7 +69,7 @@ const FIRE_CSS = `
 /* Heat moving across the face. */
 .fire-up-face::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(100deg, rgba(255,230,150,0) 30%, rgba(255,230,150,.32) 50%, rgba(255,230,150,0) 70%);
+  background: linear-gradient(100deg, rgba(255,230,150,0) 30%, rgba(255,230,150,.2) 50%, rgba(255,230,150,0) 70%);
   background-size: 260% 100%; mix-blend-mode: screen;
   animation: fire-up-sheen 2.6s linear infinite;
 }
