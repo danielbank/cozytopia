@@ -20,7 +20,7 @@ import remarkGfm from "remark-gfm";
 import { useStore } from "zustand";
 import { STICKY_CSS } from "../Sticky";
 import { PAPER, PAPER_COLORS, paperStyle } from "../paper";
-import { LEVEL_SAY, RESET_ROUGH, roughDayLead, soonOf, MAX_CHARS, MAX_SIZE, MAX_STICKIES, MAX_STORED, MIN_SIZE, clamp, snapAngle, stickyLabel, tickedCount, type BoardSticky, type PlanLevel } from "./model";
+import { LEVEL_SAY, RESET_ROUGH, roughDayLead, soonOf, MAX_CHARS, MAX_SIZE, MAX_STICKIES, MAX_STORED, MIN_SIZE, DEFAULT_W, DEFAULT_H, clamp, snapAngle, stickyLabel, tickedCount, type BoardSticky, type PlanLevel } from "./model";
 import { usePlanAgainHandler } from "./planAgain";
 import { RequestSlip, SLIP_CSS } from "./RequestSlip";
 import { countdownSummary, makeCountdown } from "./countdown";
@@ -630,6 +630,12 @@ function StickyView({
   const k = editing ? 1 : scale;
   // Drawn no bigger than this screen allows (a sticky grown wide on a phone, opened on a desktop); the stored size is kept.
   const w = Math.min(s.w, maxSize), h = Math.min(s.h, maxSize);
+  // On a phone, a sticky grown past its usual size zooms its content with it (bigger words and
+  // controls, still readable at the Board's small scale), by the smaller of the two growths so
+  // nothing spills; one only made taller just shows more lines.
+  // At most a little bigger than on a desktop.
+  const zoom = scale < 1 && !editing ? Math.max(1, Math.min(w / DEFAULT_W, h / DEFAULT_H, 1.25 / scale)) : 1;
+  const z = k * zoom;
   // Editing on a phone: the sticky becomes a straight, full-width card near the top, clear of the keyboard.
   const phoneEdit = editing && scale < 1;
   // …and the pinned notes under the top bar step aside, as they do for Fine-tune.
@@ -726,7 +732,7 @@ function StickyView({
       <StickyHandles s={s} editing={editing} nudge={nudge} onRotate={startRotate} onGesture={onGesture} />
 
       {/* Drawn smaller on a phone: the paper is laid out at its stored size, then scaled into the sticky's box. */}
-      <div className={k === 1 ? "contents" : "origin-top-left"} style={k === 1 ? undefined : { width: w, height: h, transform: `scale(${k})` }}>
+      <div className={z === 1 ? "contents" : "origin-top-left"} style={z === 1 ? undefined : { width: w / zoom, height: h / zoom, transform: `scale(${z})` }}>
         <div
           onDoubleClick={() => st.setEditing(s.id)}
           className={`sticky-paper ${lifted ? "is-lifted" : ""} ${timer && s.timer?.done ? "timer-done" : ""} relative flex h-full cursor-grab flex-col px-4 pb-4 pt-5 active:cursor-grabbing`}
