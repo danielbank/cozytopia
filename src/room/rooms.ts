@@ -43,6 +43,17 @@ export interface RoomManifest {
   lamps?: ManifestLamp[];
   /** Optional: where floor light would land, as one polygon of fractions. */
   floor?: [number, number][];
+  /**
+   * What the Still's own image already shows in its Sky: a look and how much
+   * of it is cloud, 0–1. Drawn weather never contradicts it.
+   */
+  paintedSky?: { look: "clear" | "cloudy" | "hazy" | "sunset" | "night" | "none"; cloud: number };
+  /**
+   * Where open sky shows through the Windows, as polygons of [x, y]
+   * fractions filled even-odd (a ring inside another is a hole, like a flag).
+   * Only meaningful where it overlaps the glass. Absent: no stars or clouds.
+   */
+  sky?: [number, number][][];
   /** The vibe card. */
   vibe?: { name: string; words: string[]; colors: string[]; music: string };
 }
