@@ -1,0 +1,49 @@
+{
+  "suite": "planning",
+  "model": "anthropic/claude-sonnet-5.5",
+  "reasoning": "low",
+  "promptVersion": "658048d+-aec6969d6b",
+  "date": "2026-12-15",
+  "cost": 0.2661,
+  "runsPerStudent": 1,
+  "judges": {
+    "question-quality": {
+      "passed": 6,
+      "judged": 6
+    },
+    "plan-fidelity": {
+      "passed": 6,
+      "judged": 6
+    },
+    "step-concreteness": {
+      "passed": 6,
+      "judged": 6
+    }
+  },
+  "students": {
+    "busy": {
+      "fails": [],
+      "flags": []
+    },
+    "folder": {
+      "fails": [],
+      "flags": []
+    },
+    "idk": {
+      "fails": [],
+      "flags": []
+    },
+    "low": {
+      "fails": [],
+      "flags": []
+    },
+    "typed": {
+      "fails": [],
+      "flags": []
+    },
+    "vague": {
+      "fails": [],
+      "flags": []
+    }
+  }
+}

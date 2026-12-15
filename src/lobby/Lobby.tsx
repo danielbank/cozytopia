@@ -286,9 +286,14 @@ function HowItsBuilt() {
       <div className="mb-2 flex items-baseline justify-between gap-2 max-sm:mb-1">
         <h2 className="font-serif text-2xl max-sm:text-xl">How it&apos;s built</h2>
         {/* For judges and builders: the write-up and the code. */}
-        <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={`${LINK} shrink-0 text-[12px] font-semibold`}>
-          Code and write-up ↗
-        </a>
+        <span className="flex shrink-0 items-baseline gap-2 text-[12px] font-semibold">
+          <a href="/privacy" target="_blank" className={LINK}>
+            Privacy
+          </a>
+          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
+            Code and write-up ↗
+          </a>
+        </span>
       </div>
       {/* A phone's sheet is shorter: smaller type and tighter rows keep the tip jar on the paper. */}
       <ul className="flex flex-col gap-1.5 text-[13px] leading-snug max-sm:gap-1 max-sm:text-[12px]">

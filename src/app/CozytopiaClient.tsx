@@ -33,6 +33,7 @@ import { requestFromAction, useRadio } from "@/room/radio";
 import { currentSettings, startVibeBridge, syncVibe, vibeStore } from "@/room/vibe";
 import { setRoomWords, setlist, setlistAwaitRoom, setlistLeftRoom, setlistNewRoom, setlistPatched, startSetlistBridge } from "@/room/setlistBridge";
 import { isEmptyHand, sanitizeHand, vibeContext } from "@/room/vibeSettings";
+import { roomTraceSession } from "@/room/traceSession";
 import { boardContext, completeStatements, delivery, newGenerationId, useDeliveryFeed } from "@/room/board/delivery";
 import { setLiveStream } from "@/room/moments";
 import { boardStore } from "@/room/board/store";
@@ -210,6 +211,7 @@ function useProgram(prompts: { full: string; patch: string }) {
         body: JSON.stringify({
           systemPrompt: mode === "patch" ? prompts.patch : prompts.full,
           prompt: mode === "patch" ? `The room's current program:\n${base}\n\nThe user's request: ${request}` : request,
+          session: roomTraceSession(),
         }),
         signal: ctrl.signal,
       });

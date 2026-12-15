@@ -6,15 +6,20 @@
 import { planningPrompt } from "./prompt";
 import type { Message } from "./session";
 import { failureMessage } from "@/room/resting";
+import { newTraceSession } from "@/room/traceSession";
 
 let prompt: string | null = null;
 const systemPrompt = () => (prompt ??= planningPrompt());
 
+/** This Planning session's trace id: a new one when a conversation starts. */
+let session = newTraceSession();
+
 export async function streamTurn(messages: Message[], signal: AbortSignal, onText: (text: string) => void): Promise<string> {
+  if (messages.length <= 1) session = newTraceSession();
   const res = await fetch("/api/generate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ systemPrompt: systemPrompt(), messages, purpose: "planning" }),
+    body: JSON.stringify({ systemPrompt: systemPrompt(), messages, purpose: "planning", session }),
     signal,
   });
   if (!res.ok || !res.body) {

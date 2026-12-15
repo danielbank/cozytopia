@@ -13,6 +13,7 @@ import { browserStorage } from "./board/persist";
 import { failureMessage } from "./resting";
 import { createSetlist, type SetlistDeps } from "./setlist";
 import { currentSettings, vibeStore } from "./vibe";
+import { roomTraceSession } from "./traceSession";
 
 /** Wait for the room's music settings to settle (a room streams in) before asking. */
 const SETTLE_MS = 1500;
@@ -27,7 +28,7 @@ const fetchSheets: SetlistDeps["fetchSheets"] = async (room, signal) => {
   const res = await fetch("/api/generate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ purpose: "setlist", room }),
+    body: JSON.stringify({ purpose: "setlist", room, session: roomTraceSession() }),
     signal,
   });
   if (!res.ok) throw new Error(failureMessage(res.status, await res.text().catch(() => "")));

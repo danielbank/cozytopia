@@ -1,6 +1,8 @@
-import { NextRequest } from "next/server";
+import { GATEWAY_ROOM_MODEL, PLANNING_DEFAULT } from "./models";
+import { after, NextRequest } from "next/server";
 import OpenAI from "openai";
 import { MAX_PROMPT_CHARS, MAX_SYSTEM_PROMPT_CHARS, clientIp, createRateLimiter, sameOrigin } from "./guard";
+import { errorKind, flushTraces, promptVersion, readSession, traceCall, type CallInfo } from "./tracing";
 import { writeSheets } from "./setlist";
 
 const MAX_API_KEY_LENGTH = 512;
@@ -27,15 +29,7 @@ const baseUrlFor = (usingServerGatewayKey: boolean) =>
  * pick from scripts/model-eval.ts.
  */
 const modelFor = (baseURL: string | undefined) =>
-  process.env.OPENAI_MODEL || (baseURL ? "google/gemini-3.1-flash-lite" : "gpt-5.4-mini");
-
-/**
- * The Planning session's default at the gateway: Sonnet with low reasoning,
- * the pick from scripts/planning-run.ts (no invented dates in 18 sessions,
- * where Flash Lite invented them in half). Only Planning uses it; rooms stay
- * on the room model.
- */
-const PLANNING_DEFAULT = { model: "anthropic/claude-sonnet-5.5", reasoning: "low" };
+  process.env.OPENAI_MODEL || (baseURL ? GATEWAY_ROOM_MODEL : "gpt-5.4-mini");
 
 const REASONING = new Set(["none", "minimal", "low", "medium", "high"]);
 /** PLANNING_REASONING, if it's an effort the API knows; "" when unset. */
@@ -103,6 +97,18 @@ function serverApiKey(): { key: string; gateway: boolean } | null {
   return null;
 }
 
+/** A reply's token counts (and the gateway's cost, when it reports one) for its trace. */
+function usageOf(usage: OpenAI.CompletionUsage | null | undefined): { promptTokens?: number; completionTokens?: number; cachedTokens?: number; cost?: number } {
+  if (!usage) return {};
+  const cost = (usage as { cost?: unknown }).cost;
+  return {
+    promptTokens: usage.prompt_tokens,
+    completionTokens: usage.completion_tokens,
+    cachedTokens: usage.prompt_tokens_details?.cached_tokens ?? undefined,
+    ...(typeof cost === "number" ? { cost } : {}),
+  };
+}
+
 /**
  * Streams the model's OpenUI Lang output as raw text deltas. The client feeds
  * the accumulating text into OpenUI's <Renderer>, so the control layout appears as it streams.
@@ -146,19 +152,42 @@ export async function POST(req: NextRequest) {
       purpose?: "room" | "planning" | "setlist";
       /** The Setlist's room (purpose "setlist"): the server writes the prompt. */
       room?: unknown;
+      /** The page's random id for this Planning session or Room tab (traces group by it). */
+      session?: unknown;
     };
+    // Content-free traces (./tracing), on the server's own key only: a visitor's own key is never traced.
+    const traced = !!server;
+    const session = traced ? readSession(body.session) : null;
+    if (traced) after(() => flushTraces());
     // The Setlist: five Song sheets as JSON, on the room model, under the same guards.
     if (body.purpose === "setlist") {
       const model = modelFor(baseURL);
       const result = await writeSheets(async (system, user) => {
-        const completion = await client.chat.completions.create(
-          { model, messages: [{ role: "system", content: system }, { role: "user", content: user }] },
-          { signal: req.signal },
-        );
+        const span = traced ? traceCall({ purpose: "setlist", model, reasoning: "", promptVersion: promptVersion(system), session }) : null;
+        const started = performance.now();
+        let completion: OpenAI.Chat.Completions.ChatCompletion;
+        try {
+          completion = await client.chat.completions.create(
+            { model, messages: [{ role: "system", content: system }, { role: "user", content: user }] },
+            { signal: req.signal },
+          );
+        } catch (err) {
+          span?.end({ status: req.signal.aborted ? "aborted" : "error", outputChars: 0, errorKind: errorKind(err) });
+          throw err;
+        }
+        const text = completion.choices[0]?.message?.content ?? "";
+        span?.end({
+          status: "ok",
+          servedModel: completion.model,
+          firstTextMs: performance.now() - started,
+          outputChars: text.length,
+          finishReason: completion.choices[0]?.finish_reason ?? undefined,
+          ...usageOf(completion.usage),
+        });
         if (completion.usage && process.env.NODE_ENV !== "production") {
           console.info(`[generate] setlist ${model}: ${completion.usage.prompt_tokens} in, ${completion.usage.completion_tokens} out`);
         }
-        return completion.choices[0]?.message?.content ?? "";
+        return text;
       }, body.room);
       if (!result.ok) return json(result.status, result.error);
       return new Response(JSON.stringify({ sheets: result.sheets }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -183,22 +212,44 @@ export async function POST(req: NextRequest) {
     // read from cache, a session's cost down about 60%, in scripts/planning-run.ts).
     // A gateway extension field, so never sent straight to OpenAI.
     const cache = planning && !!baseURL && /ai-gateway\.vercel\.sh/.test(baseURL);
-    const completion = await client.chat.completions.create({
+    const call: CallInfo = { purpose: planning ? "planning" : "room", model, reasoning, promptVersion: promptVersion(systemPrompt), session };
+    const span = traced ? traceCall(call) : null;
+    const started = performance.now();
+    let completion;
+    try {
+      completion = await client.chat.completions.create({
       model,
       ...(reasoning ? { reasoning_effort: reasoning as "low" } : {}),
       ...(cache ? { providerOptions: { gateway: { caching: "auto" } } } : {}),
       stream: true,
       stream_options: { include_usage: true },
       messages: [{ role: "system", content: systemPrompt }, ...(history ?? [{ role: "user" as const, content: prompt! }])],
-    }, { signal: req.signal });
+      }, { signal: req.signal });
+    } catch (err) {
+      span?.end({ status: req.signal.aborted ? "aborted" : "error", outputChars: 0, errorKind: errorKind(err) });
+      throw err;
+    }
 
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
+        // What the span records: sizes, timings and counts, never the text.
+        let outputChars = 0;
+        let firstTextMs: number | undefined;
+        let servedModel: string | undefined;
+        let finishReason: string | undefined;
+        let usage: ReturnType<typeof usageOf> = {};
         try {
           for await (const chunk of completion) {
             const delta = chunk.choices[0]?.delta?.content ?? "";
-            if (delta) controller.enqueue(encoder.encode(delta));
+            if (delta) {
+              controller.enqueue(encoder.encode(delta));
+              outputChars += delta.length;
+              firstTextMs ??= performance.now() - started;
+            }
+            servedModel ??= chunk.model || undefined;
+            finishReason = chunk.choices[0]?.finish_reason ?? finishReason;
+            if (chunk.usage) usage = usageOf(chunk.usage);
             // Token counts, for working out what a session costs (the server's log only).
             if (chunk.usage && process.env.NODE_ENV !== "production") {
               const cached = chunk.usage.prompt_tokens_details?.cached_tokens;
@@ -206,11 +257,14 @@ export async function POST(req: NextRequest) {
             }
           }
         } catch (err) {
+          const aborted = req.signal.aborted || completion.controller.signal.aborted;
+          span?.end({ status: aborted ? "aborted" : "error", servedModel, firstTextMs, outputChars, finishReason, ...usage, errorKind: errorKind(err) });
           // The visitor left (or cancel() below ran): nothing is listening.
-          if (req.signal.aborted) return;
+          if (aborted) return;
           controller.error(err);
           return;
         }
+        span?.end({ status: "ok", servedModel, firstTextMs, outputChars, finishReason, ...usage });
         controller.close();
       },
       // The visitor closed the tab or stopped the room: stop the model too,

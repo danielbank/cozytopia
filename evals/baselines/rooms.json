@@ -1,0 +1,301 @@
+{
+  "suite": "rooms",
+  "model": "google/gemini-3.1-flash-lite",
+  "reasoning": "",
+  "promptVersion": "658048d+-55d1f5d1ad",
+  "date": "2026-12-15",
+  "cost": 0.5992,
+  "runsPerCase": 6,
+  "judges": {
+    "mood-fit": {
+      "passed": 75,
+      "judged": 80
+    },
+    "patch-faithfulness": {
+      "passed": 40,
+      "judged": 42
+    }
+  },
+  "checks": {
+    "valid": {
+      "new-tokyo": [
+        6,
+        6
+      ],
+      "new-paris": [
+        4,
+        6
+      ],
+      "new-maui": [
+        6,
+        6
+      ],
+      "new-sf-fog": [
+        6,
+        6
+      ],
+      "new-teahouse": [
+        6,
+        6
+      ],
+      "new-treehouse": [
+        6,
+        6
+      ],
+      "new-beach-hut": [
+        5,
+        6
+      ],
+      "new-library": [
+        6,
+        6
+      ],
+      "new-cabin": [
+        6,
+        6
+      ],
+      "new-bedtime": [
+        6,
+        6
+      ],
+      "study-maths": [
+        6,
+        6
+      ],
+      "study-block": [
+        6,
+        6
+      ],
+      "study-spanish": [
+        6,
+        6
+      ],
+      "patch-snow": [
+        6,
+        6
+      ],
+      "patch-slower": [
+        6,
+        6
+      ],
+      "patch-flute": [
+        6,
+        6
+      ],
+      "patch-tick": [
+        6,
+        6
+      ],
+      "patch-clear": [
+        6,
+        6
+      ],
+      "patch-break": [
+        6,
+        6
+      ],
+      "patch-night": [
+        6,
+        6
+      ],
+      "patch-paris": [
+        5,
+        6
+      ]
+    },
+    "task": {
+      "new-tokyo": [
+        6,
+        6
+      ],
+      "new-paris": [
+        4,
+        6
+      ],
+      "new-maui": [
+        6,
+        6
+      ],
+      "new-sf-fog": [
+        6,
+        6
+      ],
+      "new-teahouse": [
+        6,
+        6
+      ],
+      "new-treehouse": [
+        6,
+        6
+      ],
+      "new-beach-hut": [
+        5,
+        6
+      ],
+      "new-library": [
+        6,
+        6
+      ],
+      "new-cabin": [
+        6,
+        6
+      ],
+      "new-bedtime": [
+        6,
+        6
+      ],
+      "study-maths": [
+        6,
+        6
+      ],
+      "study-block": [
+        6,
+        6
+      ],
+      "study-spanish": [
+        6,
+        6
+      ],
+      "patch-snow": [
+        6,
+        6
+      ],
+      "patch-slower": [
+        6,
+        6
+      ],
+      "patch-flute": [
+        6,
+        6
+      ],
+      "patch-tick": [
+        6,
+        6
+      ],
+      "patch-clear": [
+        6,
+        6
+      ],
+      "patch-break": [
+        6,
+        6
+      ],
+      "patch-night": [
+        6,
+        6
+      ],
+      "patch-paris": [
+        5,
+        6
+      ]
+    },
+    "still": {
+      "new-tokyo": [
+        6,
+        6
+      ],
+      "new-paris": [
+        6,
+        6
+      ],
+      "new-maui": [
+        6,
+        6
+      ],
+      "new-sf-fog": [
+        6,
+        6
+      ],
+      "new-teahouse": [
+        5,
+        6
+      ]
+    },
+    "clean": {
+      "new-tokyo": [
+        6,
+        6
+      ],
+      "new-paris": [
+        4,
+        6
+      ],
+      "new-maui": [
+        6,
+        6
+      ],
+      "new-sf-fog": [
+        6,
+        6
+      ],
+      "new-teahouse": [
+        6,
+        6
+      ],
+      "new-treehouse": [
+        6,
+        6
+      ],
+      "new-beach-hut": [
+        5,
+        6
+      ],
+      "new-library": [
+        6,
+        6
+      ],
+      "new-cabin": [
+        6,
+        6
+      ],
+      "new-bedtime": [
+        6,
+        6
+      ],
+      "study-maths": [
+        4,
+        6
+      ],
+      "study-block": [
+        5,
+        6
+      ],
+      "study-spanish": [
+        6,
+        6
+      ],
+      "patch-snow": [
+        5,
+        6
+      ],
+      "patch-slower": [
+        6,
+        6
+      ],
+      "patch-flute": [
+        3,
+        6
+      ],
+      "patch-tick": [
+        0,
+        6
+      ],
+      "patch-clear": [
+        0,
+        6
+      ],
+      "patch-break": [
+        0,
+        6
+      ],
+      "patch-night": [
+        6,
+        6
+      ],
+      "patch-paris": [
+        5,
+        6
+      ]
+    }
+  }
+}

@@ -29,12 +29,28 @@
         "rules": ["react-doctor/js-set-map-lookups"],
       },
       {
+        // Same call for the eval scripts: the lists searched are a handful of
+        // failure kinds, judge names or a room's lamp names, checked once per
+        // run in scripts that spend minutes waiting on model calls. A Set would
+        // save microseconds, so the simpler array stays.
+        "files": ["evals/gate.ts", "evals/phoenix.ts", "evals/rooms.ts", "evals/run.ts"],
+        "rules": ["react-doctor/js-set-map-lookups"],
+      },
+      {
         // False positive: the two plain-text links (/agents.md, /llms.txt) go
         // to route handlers that return raw text/markdown, not app pages.
         // <Link> can't render that client-side: its prefetch gets the raw text
         // instead of an RSC payload, then it falls back to a full load anyway.
         "files": ["src/app/agents/page.tsx"],
         "rules": ["react-doctor/nextjs-no-a-element"],
+      },
+      {
+        // False positive: pool() is the bounded-concurrency helper. It starts n
+        // workers at once, and each awaits its own jobs in turn, which is how it
+        // caps how many model calls run together. Removing that await would
+        // fire every call at once.
+        "files": ["evals/util.ts"],
+        "rules": ["react-doctor/async-await-in-loop"],
       },
     ],
   },

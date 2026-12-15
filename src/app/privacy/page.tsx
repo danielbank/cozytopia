@@ -1,0 +1,69 @@
+/**
+ * `/privacy`: what Cozytopia keeps (almost nothing), where what you type goes,
+ * and a few lines of terms. Linked from the Lobby, the Room and the Planning pad.
+ */
+
+import type { Metadata } from "next";
+import Link from "next/link";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { REPO_URL } from "@/room/credits";
+import { md } from "../docMarkdown";
+
+export const metadata: Metadata = {
+  title: "Privacy and terms · Cozytopia",
+  description: "What Cozytopia keeps, where what you type goes, and the terms.",
+};
+
+const PRIVACY = `# Privacy and terms
+
+Cozytopia is a free study room made by one person, Daniel Bank. There are no accounts and no ads.
+
+## What stays on your device
+
+Your Board, your plan, your room and your settings are saved in this browser only. I never see them unless you send them somewhere yourself, for example with **Copy for your AI** or a setup link.
+
+## What goes to an AI
+
+When you ask for a room, change one, or plan your work, what you type is sent to an AI model to write the answer, together with your stickies' text so it knows your Board. It goes through Vercel's AI Gateway to Google (Gemini, for rooms) or Anthropic (Claude, for planning), who handle it under their own policies. **I don't keep what you type, or the AI's answers.**
+
+Please don't type your name, passwords or anything private.
+
+## What I keep
+
+For each AI request, a short usage record: which model answered, what kind of request it was (a room, a planning question, a song list), how long it took, how many tokens it used and whether it worked. It holds **no text you typed, no answer text and no IP address**. A random id groups one tab's or one plan's requests together; it isn't tied to you or your device.
+
+These records are stored by [Arize](https://arize.com/privacy-policy/) for **up to 30 days**, so I can spot errors and slow or broken answers.
+
+Vercel hosts the site. Like any web host it sees your IP address when your browser connects, and the site uses it briefly to limit how many requests one visitor can make. It isn't stored with anything else.
+
+The weather in a room comes from Open-Meteo, for the room's place, never yours.
+
+## Terms
+
+- Cozytopia is free and provided as is, with no warranty. It may change or stop at any time.
+- The AI can be wrong. Check dates and plans yourself, and ask a person you trust when something matters.
+- Don't use it to make the AI write anything harmful, and don't try to overload or abuse the service.
+- The code is open source under the MIT License: [${REPO_URL.replace("https://", "")}](${REPO_URL}).
+
+Questions: open an issue on [GitHub](${REPO_URL}/issues).
+
+_Last updated December 14, 2026._
+`;
+
+export default function PrivacyPage() {
+  return (
+    <main className="min-h-screen bg-[#120e0b] px-4 py-8 text-stone-900 sm:py-12">
+      <article className="mx-auto max-w-3xl bg-[#fbf3d5] px-5 py-8 shadow-2xl sm:px-10">
+        <Markdown remarkPlugins={[remarkGfm]} components={md}>
+          {PRIVACY}
+        </Markdown>
+        <p className="mt-10 text-xs opacity-60">
+          <Link className="underline" href="/">
+            Back to Cozytopia
+          </Link>
+        </p>
+      </article>
+    </main>
+  );
+}
