@@ -12,8 +12,9 @@
  * Moments start on the next bar. A solo takes the rest of the B it's asked
  * in, or the remaining answer bars of an A or A′ (the Hook still plays on
  * time); asked in the Intro or Outro, it waits for the next such Section.
- * Keys only goes back to normal on its own. Pure: the engine asks for each bar's
- * plan as the bar comes up.
+ * A solo asked during keys only ends it, so the solo is heard. Keys only goes
+ * back to normal on its own. Pure: the engine asks for each bar's plan as the
+ * bar comes up.
  */
 
 import type { Section, SectionName } from "./arrangement";
@@ -87,6 +88,8 @@ export function createSong(sections: readonly Section[]): Song {
   let pendingKeys = false;
   let soloSpan: SoloSpan = null;
   let keysOnly = 0;
+  /** Keys only was still running at the Outro's bridge bar: the Outro goes round until it's over. */
+  let overdue = false;
   const firstA = Math.max(0, sections.findIndex((s) => s.name === "A"));
   const outro = sections.findIndex((s) => s.name === "outro");
 
@@ -102,6 +105,12 @@ export function createSong(sections: readonly Section[]): Song {
     if (name === "A" || name === "A2") return "answers";
     return null;
   };
+  /** Whether a solo landing in Section `i` from bar `from` on still has a bar to play in it. */
+  const soloBarsLeft = (i: number, from: number): boolean => {
+    const span = soloSpanFor(i);
+    for (let b = from; span && b < sections[i]!.bars; b++) if (soloesAt(span, b)) return true;
+    return false;
+  };
 
   return {
     sections,
@@ -109,8 +118,14 @@ export function createSong(sections: readonly Section[]): Song {
       const s = sections[index]!;
       if (ending === null && segue === null) {
         if (wrap) ending = 0;
-        // The Outro's last bar is the bridge bar.
-        else if (!stay && index === outro && bar === s.bars - 1) segue = 0;
+        // The Outro's last bar is the bridge bar. Keys only running then (or just
+        // asked) isn't cut off: the Outro goes round, and the bridge bar is the first
+        // bar after it's over (at most KEYS_ONLY_BARS later). A solo never runs in
+        // the Outro, so the bridge never cuts one off.
+        else if (!stay && index === outro && (bar === s.bars - 1 || overdue)) {
+          if (keysOnly > 0 || pendingKeys) overdue = true;
+          else segue = 0;
+        }
       }
       if (segue !== null) {
         if (segue >= SEGUE_BARS) return { kind: "done", segue: true };
@@ -122,9 +137,11 @@ export function createSong(sections: readonly Section[]): Song {
         return { kind: "ending", step: ending++ };
       }
       if (bar === 0) soloSpan = null;
-      if (pendingSolo) {
+      if (pendingSolo && soloBarsLeft(index, bar)) {
         soloSpan = soloSpanFor(index);
-        if (soloSpan) pendingSolo = false;
+        pendingSolo = false;
+        // The solo takes over from keys only.
+        keysOnly = 0;
       }
       if (pendingKeys) {
         keysOnly = KEYS_ONLY_BARS;
@@ -151,7 +168,11 @@ export function createSong(sections: readonly Section[]): Song {
         bar = 0;
         index++;
         // Staying: round again from the first A instead of the Outro.
-        if (index >= sections.length || (stay && index === outro)) index = firstA;
+        if (overdue && !stay && index - 1 === outro) index = outro;
+        else if (index >= sections.length || (stay && index === outro)) {
+          index = firstA;
+          overdue = false;
+        }
       }
       return plan;
     },
@@ -177,9 +198,8 @@ export function createSong(sections: readonly Section[]): Song {
     },
     soloSlot(stay) {
       if (wrap || ending !== null || segue !== null) return false;
-      const here = sections[index]!;
-      const answersLeft = (here.name === "A" || here.name === "A2") && bar < here.bars - 1;
-      return here.name === "B" || answersLeft || ahead(index, stay).some((s) => s.name === "B" || s.name === "A" || s.name === "A2");
+      // Exactly where step() would land it: a solo bar left in this Section, or a B, A or A′ ahead.
+      return soloBarsLeft(index, bar) || ahead(index, stay).some((s) => s.name === "B" || s.name === "A" || s.name === "A2");
     },
     get ending() {
       return ending !== null || segue !== null || wrap;

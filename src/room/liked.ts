@@ -3,7 +3,8 @@
  *
  * A Liked Song is a Song's record (its sheet, seed, the Focus and Colour
  * it was planned at, and any bars pinned), so it plays again exactly. Liked Songs survive new
- * rooms, travel in Snapshots, and are never evicted.
+ * rooms and travel in Snapshots; past the most kept (200), the oldest-liked
+ * goes.
  *
  * The cache keeps every sheet the room model wrote, the last 50 per style
  * (mood and feel), so some refills can reuse them instead of calling.
@@ -71,11 +72,19 @@ export function readLikedList(raw: unknown): LikedSong[] {
   return [...out.values()].slice(0, MAX_LIKED);
 }
 
-/** Two lists of Liked Songs as one: each Song once, the earlier like kept. */
+/**
+ * Two lists of Liked Songs as one: each Song once, the earlier like kept.
+ * Past MAX_LIKED the oldest-liked go (of two liked at once, the one listed
+ * first), so a Song just liked is always kept.
+ */
 export function mergeLiked(a: readonly LikedSong[], b: readonly LikedSong[]): LikedSong[] {
   const out = new Map(a.map((l) => [l.id, l]));
   for (const l of b) if (!out.has(l.id)) out.set(l.id, l);
-  return [...out.values()].slice(0, MAX_LIKED);
+  const all = [...out.values()];
+  if (all.length <= MAX_LIKED) return all;
+  const newest = all.map((l, i) => ({ l, i })).sort((x, y) => y.l.likedAt - x.l.likedAt || y.i - x.i);
+  const keep = new Set(newest.slice(0, MAX_LIKED).map((x) => x.l));
+  return all.filter((l) => keep.has(l));
 }
 
 /** A Liked Song as a Snapshot carries it: only what replays it. */
@@ -90,19 +99,33 @@ export const likedForSnapshot = (l: LikedSong) => ({
 });
 
 export function loadLiked(storage: StorageLike | null = browserStorage()): LikedSong[] {
+  return storedLiked(storage) ?? [];
+}
+
+/** The Liked Songs in storage, or null when there's no storage or it can't be read. */
+export function storedLiked(storage: StorageLike | null = browserStorage()): LikedSong[] | null {
+  if (!storage) return null;
+  let raw: string | null;
   try {
-    const raw = storage?.getItem(LIKED_KEY);
+    raw = storage.getItem(LIKED_KEY);
+  } catch {
+    return null;
+  }
+  try {
     return raw ? readLikedList(JSON.parse(raw)) : [];
   } catch {
     return [];
   }
 }
 
-export function saveLiked(list: readonly LikedSong[], storage: StorageLike | null = browserStorage()): void {
+/** Keep the list; false when storage is full or blocked (the likes then last as long as the page). */
+export function saveLiked(list: readonly LikedSong[], storage: StorageLike | null = browserStorage()): boolean {
   try {
-    storage?.setItem(LIKED_KEY, JSON.stringify(list));
+    if (!storage) return false;
+    storage.setItem(LIKED_KEY, JSON.stringify(list));
+    return true;
   } catch {
-    // Storage full or blocked: the likes last as long as the page.
+    return false;
   }
 }
 
@@ -129,8 +152,19 @@ export function addToCache(cache: SheetCache, style: StyleKey, sheets: readonly 
 }
 
 export function loadCache(storage: StorageLike | null = browserStorage()): SheetCache {
+  return storedCache(storage) ?? {};
+}
+
+/** The sheet cache in storage, or null when there's no storage or it can't be read. */
+export function storedCache(storage: StorageLike | null = browserStorage()): SheetCache | null {
+  if (!storage) return null;
+  let raw: string | null;
   try {
-    const raw = storage?.getItem(CACHE_KEY);
+    raw = storage.getItem(CACHE_KEY);
+  } catch {
+    return null;
+  }
+  try {
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!isRecord(parsed)) return {};
@@ -146,10 +180,13 @@ export function loadCache(storage: StorageLike | null = browserStorage()): Sheet
   }
 }
 
-export function saveCache(cache: SheetCache, storage: StorageLike | null = browserStorage()): void {
+/** Keep the cache; false when storage is full or blocked (it then lasts as long as the page). */
+export function saveCache(cache: SheetCache, storage: StorageLike | null = browserStorage()): boolean {
   try {
-    storage?.setItem(CACHE_KEY, JSON.stringify(cache));
+    if (!storage) return false;
+    storage.setItem(CACHE_KEY, JSON.stringify(cache));
+    return true;
   } catch {
-    // Storage full or blocked: the cache lasts as long as the page.
+    return false;
   }
 }

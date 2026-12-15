@@ -289,9 +289,18 @@ describe("Liked Songs in a Snapshot", () => {
 
   it("drops a Liked Song it can't play, and keeps the rest", () => {
     const good = likedForSnapshot(kept());
-    const r = readSnapshot({ v: 1, room: { scene: SCENE.id }, liked: [good, { ...good, sheet: { ...good.sheet, standard: "nope" } }, { ...good, seed: -1 }, "♥"] }, OPTS);
+    const r = readSnapshot({ v: 1, room: { scene: SCENE.id }, board: board(), liked: [good, { ...good, sheet: { ...good.sheet, standard: "nope" } }, { ...good, seed: -1 }, "♥"] }, OPTS);
     expect(r.ok && r.opened.liked?.map((l) => l.id)).toEqual(["autumn-leaves:1234"]);
     expect(readSnapshot({ v: 1, room: { scene: SCENE.id }, liked: "lots" }, OPTS).ok).toBe(true);
+  });
+
+  it("never come with a Room link, even one that carries them", async () => {
+    const liked = [likedForSnapshot(kept())];
+    const plain = readSnapshot({ v: 1, room: { scene: SCENE.id }, liked }, OPTS);
+    expect(plain).toMatchObject({ ok: true, opened: { roomOnly: true } });
+    expect(plain.ok && plain.opened.liked).toBeUndefined();
+    const r = await roundTrip({ ...writeRoomLink({ scene: SCENE.id, program: "", hand: {} }), liked });
+    expect(r.ok && r.opened.liked).toBeUndefined();
   });
 
   it("merge into this browser's, each Song once", () => {

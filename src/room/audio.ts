@@ -8,7 +8,7 @@
  * arrive, and the engine brings parts in on the next bar line.
  */
 
-import type { SongPick, TrackEngine, Vibe } from "@/music/engine";
+import type { SongSource, TrackEngine, Vibe } from "@/music/engine";
 import { DEFAULT_KEYS } from "@/music/instruments";
 import { loadVolume, resumesAfterPause, saveVolume, type AudioCause } from "./volume";
 
@@ -16,7 +16,7 @@ let engine: TrackEngine | null = null;
 let starting: Promise<TrackEngine> | null = null;
 let pending: Partial<Vibe> = {};
 /** Where the band gets its next Song (the Setlist), handed to the engine once it exists. */
-let songSource: (() => SongPick | null) | null = null;
+let songSource: SongSource | null = null;
 
 const SILENT: Partial<Vibe> = {
   keysTone: DEFAULT_KEYS,
@@ -83,7 +83,7 @@ async function create(lite: boolean): Promise<TrackEngine> {
 }
 
 /** The Setlist the band takes its next Songs from (now, or once the engine starts). */
-export function setSongSource(source: (() => SongPick | null) | null): void {
+export function setSongSource(source: SongSource | null): void {
   songSource = source;
   engine?.setSongSource(source);
 }

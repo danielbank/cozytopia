@@ -4,9 +4,9 @@
  * generate route, and hands the band its next Song.
  */
 
+import type { SongPick } from "@/music/engine";
 import { swingRatio } from "@/music/expression";
-import { createRotation } from "@/music/rotation";
-import { readSheets, type SetlistRoom } from "@/music/setlist";
+import { readSheets, roomPool, type SetlistRoom } from "@/music/setlist";
 import { getStandard } from "@/music/standards";
 import { setSongSource } from "./audio";
 import { browserStorage } from "./board/persist";
@@ -48,7 +48,7 @@ export function roomNow(): SetlistRoom | null {
   const v = currentSettings();
   const s = getStandard(v.standard);
   if (!s) return null;
-  const pool = createRotation(s, v.bpm, () => 0).pool().map((x) => x.id);
+  const pool = roomPool(s, v.bpm);
   return {
     mood: s.mood,
     feel: s.feel,
@@ -59,8 +59,12 @@ export function roomNow(): SetlistRoom | null {
   };
 }
 
-const styleKey = (r: SetlistRoom | null) => (r ? `${r.mood}-${r.feel}|${r.pool[0] ?? ""}` : "");
-const centreKey = (r: SetlistRoom | null) => (r ? JSON.stringify(r.centre) : "");
+/**
+ * The room's style: its own Standard (and so its mood and feel). Not the
+ * pool, whose order follows the tempo: a tempo nudge only recentres.
+ */
+export const styleKey = (standard: string | undefined, r: SetlistRoom | null) => (r ? `${r.mood}-${r.feel}|${standard ?? ""}` : "");
+const centreKey = (r: SetlistRoom | null) => (r ? JSON.stringify([r.centre, r.pool, r.words ?? "", r.hour ?? null]) : "");
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 /** A reset is owed (a new room, or a Patch that changed the music) once the room settles. */
@@ -79,7 +83,22 @@ function settle() {
   }, SETTLE_MS);
 }
 
-/** A new room or quick scene: the Setlist empties now and asks again once the room is in. */
+/**
+ * A room is on its way (a quick scene loading): the Setlist empties now and
+ * asks for nothing until `setlistNewRoom`, so the room it leaves can't refill it.
+ */
+export function setlistAwaitRoom(): void {
+  inRoom = true;
+  owed = false;
+  if (timer) clearTimeout(timer);
+  timer = null;
+  setlist.clear();
+}
+
+/**
+ * A new room or quick scene, once it's on screen: the Setlist empties now and
+ * asks again once the room has settled (no change to its music for 1.5 s).
+ */
 export function setlistNewRoom(): void {
   inRoom = true;
   setlist.clear();
@@ -91,6 +110,8 @@ export function setlistNewRoom(): void {
 export function setlistLeftRoom(): void {
   inRoom = false;
   owed = false;
+  if (timer) clearTimeout(timer);
+  timer = null;
   setlist.clear();
 }
 
@@ -107,18 +128,27 @@ let started = false;
 export function startSetlistBridge(): void {
   if (started || typeof window === "undefined") return;
   started = true;
-  setSongSource(() => setlist.take()?.pick ?? null);
+  // The band takes its next Song from the Setlist, and gives back one it took but won't play.
+  setSongSource(Object.assign(() => setlist.take()?.pick ?? null, { giveBack: (pick: SongPick) => setlist.giveBack(pick) }));
+  // Liked Songs and the cache another tab changed.
+  window.addEventListener("storage", (e) => setlist.storageChanged(e.key));
+  const standardNow = () => currentSettings().standard;
   let last = roomNow();
+  let lastStyle = styleKey(standardNow(), last);
   vibeStore.subscribe(() => {
     const r = roomNow();
-    if (styleKey(r) !== styleKey(last)) {
+    const style = styleKey(standardNow(), r);
+    if (style !== lastStyle) {
       // A different song or style for the room: a fresh Setlist once it settles.
       owed = true;
       settle();
     } else if (r && centreKey(r) !== centreKey(last)) {
-      // A slider moved the centre: clamp what's queued, no call.
-      setlist.recentre(r.centre);
+      // Still settling (a room streaming in): wait for it to finish.
+      if (owed) settle();
+      // A slider moved the centre: queued sheets come up clamped to it, refills suit its tempo; no call.
+      else setlist.recentre(r);
     }
     last = r;
+    lastStyle = style;
   });
 }

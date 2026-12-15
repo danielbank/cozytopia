@@ -4,7 +4,7 @@ import { planSong, replaySong, songRecord } from "@/music/sections";
 import type { SetlistRoom } from "@/music/setlist";
 import type { SongSheet } from "@/music/sheet";
 import { getStandard } from "@/music/standards";
-import { CACHE_KEY, CACHE_PER_STYLE, LIKED_KEY, addToCache, loadCache, sheetKey } from "./liked";
+import { CACHE_KEY, CACHE_PER_STYLE, LIKED_KEY, MAX_LIKED, addToCache, loadCache, sheetKey } from "./liked";
 import { FAILED_PAUSE_MS, REFILL_AT, RESTING_PAUSE_MS, createSetlist, type SetlistDeps } from "./setlist";
 import { changesMusic } from "./setlistBridge";
 import { RESTING_ERROR } from "./resting";
@@ -201,7 +201,7 @@ describe("new rooms, Patches and sliders", () => {
   it("a slider moving the centre clamps what's queued, without a call", async () => {
     const { s, fetchSheets } = setup({ rng: noDice, fetchSheets: async () => [sheet({ tempo: 90 }), sheet({ tempo: 88 })] });
     await s.reset(room);
-    s.recentre({ ...room.centre, bpm: 72 });
+    s.recentre({ ...room, centre: { ...room.centre, bpm: 72 } });
     expect(s.queued().map((x) => x.tempo)).toEqual([80, 80]);
     expect(s.peek()!.sheet.tempo).toBe(80);
     expect(fetchSheets).toHaveBeenCalledTimes(1);
@@ -287,5 +287,113 @@ describe("Liked Songs", () => {
     const again = replaySong(std, e.pick.replay!);
     expect(again.sections).toEqual(original.sections);
     expect(again.vamps).toEqual(original.vamps);
+  });
+});
+
+describe("review fixes", () => {
+  const record = (standard: string, seed: number) => songRecord(planSong(getStandard(standard)!, sheet({ standard }), seed, 0.5, 0.6));
+
+  it("cleared (back to the lobby), it never refills for the room it left", async () => {
+    const { s, fetchSheets } = setup({ rng: noDice });
+    await s.reset(room);
+    s.clear();
+    expect(s.take()).toBeNull();
+    await flush();
+    expect(fetchSheets).toHaveBeenCalledTimes(1);
+    expect(s.queued()).toEqual([]);
+  });
+
+  it("a centre moved out and back gives each sheet back its own tempo", async () => {
+    const { s } = setup({ rng: noDice, fetchSheets: async () => [sheet({ tempo: 78 }), sheet({ tempo: 84 }), sheet({ tempo: 88 })] });
+    await s.reset(room);
+    s.recentre({ ...room, centre: { ...room.centre, bpm: 60 } });
+    s.recentre(room);
+    expect(s.queued().map((x) => x.tempo)).toEqual([78, 84, 88]);
+    expect(s.peek()!.sheet.tempo).toBe(78);
+  });
+
+  it("a recentre takes the room's new pool, so refills offer its Standards", async () => {
+    const asked: SetlistRoom[] = [];
+    const { s } = setup({ rng: noDice, fetchSheets: async (r) => (asked.push(r), batch()) });
+    await s.reset(room);
+    s.recentre({ ...room, pool: ["autumn-leaves", "solar"], centre: { ...room.centre, bpm: 76 } });
+    for (let i = 0; i < 3; i++) s.take();
+    await flush();
+    expect(asked).toHaveLength(2);
+    expect(asked[1]!.pool).toEqual(["autumn-leaves", "solar"]);
+    expect(asked[1]!.centre.bpm).toBe(76);
+  });
+
+  it("the newest like is always kept: past the most, the oldest-liked goes", () => {
+    const { s, advance } = setup({ rng: noDice });
+    for (let i = 0; i < MAX_LIKED + 1; i++) s.like(record("misty", i));
+    expect(s.liked()).toHaveLength(MAX_LIKED);
+    expect(s.isLiked("misty", MAX_LIKED)).toBe(true);
+    expect(s.isLiked("misty", 0)).toBe(false);
+    // With time passing too.
+    advance(1000);
+    s.like(record("solar", 1));
+    expect(s.isLiked("solar", 1)).toBe(true);
+    expect(s.isLiked("misty", 1)).toBe(false);
+  });
+
+  it("unliking the Song up next decides again, so Up next never goes blank with sheets queued", async () => {
+    const { s } = setup({ rng: () => 0.01 });
+    s.like(record("autumn-leaves", 5));
+    await s.reset(room);
+    expect(s.peek()!.liked).toBe("autumn-leaves:5");
+    s.unlike("autumn-leaves:5");
+    expect(s.view.getState().upNext).not.toBeNull();
+    expect(s.view.getState().upNext!.liked).toBe(false);
+  });
+
+  it("another tab's likes and un-likes aren't lost when this one writes", () => {
+    const { s, storage } = setup({ rng: noDice });
+    const other = createSetlist({ storage, rng: noDice, now: () => 1, fetchSheets: async () => [] });
+    s.like(record("misty", 1));
+    other.like(record("misty", 2));
+    s.like(record("misty", 3));
+    expect(JSON.parse(storage.m.get(LIKED_KEY)!).map((l: { seed: number }) => l.seed)).toEqual([1, 2, 3]);
+    other.unlike("misty:1");
+    s.like(record("misty", 4));
+    expect(JSON.parse(storage.m.get(LIKED_KEY)!).map((l: { seed: number }) => l.seed)).toEqual([2, 3, 4]);
+    expect(s.liked().map((l) => l.seed)).toEqual([2, 3, 4]);
+  });
+
+  it("hears another tab change Liked Songs or the cache", async () => {
+    const { s, storage } = setup({ rng: noDice });
+    const other = createSetlist({ storage, rng: noDice, now: () => 1, fetchSheets: async () => [] });
+    other.like(record("misty", 9));
+    s.storageChanged(LIKED_KEY);
+    expect(s.isLiked("misty", 9)).toBe(true);
+    expect(s.view.getState().liked.map((l) => l.id)).toEqual(["misty:9"]);
+    // The cache, re-read before it's written: the other tab's sheets survive.
+    storage.setItem(CACHE_KEY, JSON.stringify({ "minor-swing": [sheet({ title: "From the other tab" })] }));
+    await s.reset(room);
+    expect(loadCache(storage)["minor-swing"]!.map((x) => x.title)).toContain("From the other tab");
+  });
+
+  it("a sheet given back goes to the front of the queue, as it was", async () => {
+    const { s } = setup({ rng: noDice, fetchSheets: async () => [sheet({ tempo: 120 }), sheet(), sheet()] });
+    await s.reset(room);
+    const before = s.queued().map(sheetKey);
+    const e = s.take()!;
+    s.giveBack(e.pick);
+    expect(s.queued().map(sheetKey)).toEqual(before);
+    expect(s.peek()!.sheet).toEqual(e.sheet);
+    // Kept unclamped: a new centre still clamps it from its own tempo.
+    expect(e.sheet.tempo).toBe(90);
+    s.recentre({ ...room, centre: { ...room.centre, bpm: 90 } });
+    expect(s.queued()[0]!.tempo).toBe(92);
+  });
+
+  it("a Liked Song given back isn't skipped next turn", async () => {
+    const { s } = setup({ rng: () => 0.01 });
+    s.like(record("autumn-leaves", 5));
+    await s.reset(room);
+    const e = s.take()!;
+    expect(e.liked).toBe("autumn-leaves:5");
+    s.giveBack(e.pick);
+    expect(s.peek()!.liked).toBe("autumn-leaves:5");
   });
 });

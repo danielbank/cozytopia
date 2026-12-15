@@ -633,10 +633,10 @@ function UpNext({ band, toggle }: { band: EngineState; toggle: Toggle }) {
   );
 }
 
-/** What plays next: the Song the band has already picked (ending, or on the bridge bar), else the Setlist's. */
+/** What plays next: the Song cued or already picked by the band (ending, or on the bridge bar), else the Setlist's. */
 function useUpNext(band: EngineState): { title: string; tempo: number; liked: boolean } | null {
   const fromSetlist = useStore(setlist.view, (s) => s.upNext);
-  if (band.upNext) return { title: band.upNext.title, tempo: band.upNext.tempo, liked: false };
+  if (band.upNext) return { title: band.upNext.title, tempo: band.upNext.tempo, liked: band.upNext.liked };
   return fromSetlist ? { title: fromSetlist.title, tempo: fromSetlist.tempo, liked: fromSetlist.liked } : null;
 }
 

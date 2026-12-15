@@ -12,13 +12,14 @@ import { swingRatio } from "./expression";
 import { MAX_BOUNCE, isSwingStyle } from "./groove";
 import { sanitizeMotif } from "./motif";
 import { bounceRange, swingRange, tempoRange, type RoomCentre, type SongSheet } from "./sheet";
-import { getStandard, type Feel, type Mood } from "./standards";
+import { createRotation } from "./rotation";
+import { getStandard, type Feel, type Mood, type Standard } from "./standards";
 
 /** One call writes this many sheets. */
 export const SHEETS_PER_CALL = 5;
 /** The longest title kept. */
 export const MAX_TITLE = 48;
-/** The most Standards a request may offer the model. */
+/** The most Standards a request may offer the model (a rotation can hold more: the room's own comes first). */
 export const MAX_POOL = 16;
 /** The most words about the room a request may carry. */
 export const MAX_WORDS = 300;
@@ -42,6 +43,19 @@ export interface SetlistRoom {
   words?: string;
   /** The room's hour, 0–24. */
   hour?: number;
+}
+
+/**
+ * The Standards a room anchored on `anchor` at `bpm` offers the model: its
+ * rotation, the anchor first, at most MAX_POOL (so the server, which keeps
+ * the first MAX_POOL, never drops the room's own).
+ */
+export function roomPool(anchor: Standard, bpm: number): string[] {
+  const rest = createRotation(anchor, bpm, () => 0)
+    .pool()
+    .map((s) => s.id)
+    .filter((id) => id !== anchor.id);
+  return [anchor.id, ...rest].slice(0, MAX_POOL);
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));

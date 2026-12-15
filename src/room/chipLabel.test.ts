@@ -19,3 +19,13 @@ describe("a Lead swap chip", () => {
     expect(chipLabel("flute instead of vibes", null)).toBe("flute instead of vibes");
   });
 });
+
+describe("a Lead swap chip naming a retired voice", () => {
+  it("reads sax as the flute and xylophone as the vibes", () => {
+    expect(chipLabel("sax instead of vibes", "flute")).toBeNull();
+    expect(chipLabel("xylophone instead of flute", "vibes")).toBeNull();
+    expect(chipLabel("sax instead of vibes", "harp")).toBe("flute instead of harp");
+    expect(chipLabel("vibes instead of the sax", "flute")).toBe("vibes instead of flute");
+    expect(chipLabel("saxophone instead of vibes", "vibes")).toBe("flute instead of vibes");
+  });
+});

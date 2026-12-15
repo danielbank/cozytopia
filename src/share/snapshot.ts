@@ -9,7 +9,7 @@
  * `board` is the stickies as stored; `system` is OpenUI `System([...])` text of
  * Primitives, written by an agent. If both come, `board` wins. `liked` is this
  * browser's Liked Songs (older Snapshots have none). A Snapshot with only
- * `room` is a Room link.
+ * `room` is a Room link, and never carries Liked Songs (any it has are ignored).
  *
  * The page writes `#s=<deflate-raw, base64url>`; the reader also takes
  * `#snapshot=<percent-encoded JSON>` for agents that can't run code.
@@ -336,8 +336,6 @@ export function readSnapshot(raw: unknown, o: ReadOptions): ReadResult {
   const { room, vibe, fellBack } = readRoom(snap.room, o);
   const opened: Opened = { room, vibe, fellBack, roughDay: false, newer, roomOnly: true, planDropped: false };
   if (newer) return { ok: true, opened };
-  const liked = readLikedList(snap.liked);
-  if (liked.length) opened.liked = liked;
   if (snap.board !== undefined || snap.system !== undefined) opened.planDropped = true;
 
   // `board` wins over `system`, but only a board that reads: otherwise the System still gets its turn.
@@ -353,7 +351,12 @@ export function readSnapshot(raw: unknown, o: ReadOptions): ReadResult {
       opened.roomOnly = false;
     }
   }
-  if (!opened.roomOnly) opened.planDropped = false;
-  if (!opened.roomOnly) opened.roughDay = snap.roughDay === true || snap.roughDay === o.today;
+  if (!opened.roomOnly) {
+    opened.planDropped = false;
+    opened.roughDay = snap.roughDay === true || snap.roughDay === o.today;
+    // Liked Songs come with a whole Snapshot only: a Room link never adds to them.
+    const liked = readLikedList(snap.liked);
+    if (liked.length) opened.liked = liked;
+  }
   return { ok: true, opened };
 }

@@ -126,3 +126,38 @@ describe("band moments", () => {
     expect(kinds(run(song, ENDING_BARS + 1))).toEqual(["end0", "end1", "done"]);
   });
 });
+
+describe("moments meeting each other and the Song's end", () => {
+  it("a solo asked during keys only ends keys only, and the solo is heard", () => {
+    const song = songOf("standard");
+    run(song, 4 + 8); // next up: B.0
+    song.moment("keys-only");
+    run(song, 2);
+    song.moment("solo");
+    const plans = tunes(run(song, 6));
+    expect(plans.every((p) => p.name === "B" && p.solo && !p.keysOnly)).toBe(true);
+  });
+
+  it("the solo slot agrees exactly with where a pending solo lands, bar by bar", () => {
+    for (const plan of ["standard", "short", "long"] as PlanName[]) {
+      const total = layoutSections(SECTION_PLANS[plan], 2).reduce((n, s) => n + s.bars, 0);
+      for (let press = 0; press < total; press++) {
+        const song = songOf(plan);
+        run(song, press);
+        const slot = song.soloSlot(false);
+        song.moment("solo");
+        const heard = run(song, total).some((p) => p.kind === "tune" && p.solo);
+        expect(slot, `${plan}, asked before bar ${press}`).toBe(heard);
+      }
+    }
+  });
+
+  it("keys only running at the Outro's bridge bar lets the Outro go round until it's over, then Segues", () => {
+    const song = createSong(layoutSections(SECTION_PLANS.standard, 2));
+    run(song, 4 + 8 + 8 + 8); // next up: outro.0
+    song.moment("keys-only");
+    const plans = run(song, 8 + 3);
+    expect(plans.slice(0, 8).every((p) => p.kind === "tune" && p.name === "outro" && p.keysOnly)).toBe(true);
+    expect(kinds(plans.slice(8))).toEqual(["segue", "done→", "done→"]);
+  });
+});

@@ -53,6 +53,16 @@ export type { SongRecord } from "./sections";
  */
 export type SongPick = { sheet: SongSheet; replay?: undefined } | { sheet?: undefined; replay: SongRecord };
 
+/**
+ * Where the band gets its next Song when nothing was cued (a Setlist): it
+ * answers at once, or null. `giveBack` takes back a pick the band took but
+ * won't play (a Song cued over it, or the radio stopped), so it isn't lost.
+ */
+export interface SongSource {
+  (): SongPick | null;
+  giveBack?(pick: SongPick): void;
+}
+
 export interface Vibe {
   /** The room's Standard id (the radio's anchor). Unknown ids fall back to the mood's first Standard. */
   standard: string;
@@ -181,8 +191,8 @@ export interface EngineState {
   moment: "solo" | "keys-only" | null;
   /** Whether a solo asked for now still has a B or A′ to take in this Song. */
   soloSlot: boolean;
-  /** The song coming next, once the band is ending or segueing out of this one. */
-  upNext: { id: string; title: string; tempo: number } | null;
+  /** The song coming next, once one is cued or the band has picked it (ending, or segueing out of this one); `liked`: a Liked Song played again. */
+  upNext: { id: string; title: string; tempo: number; liked: boolean } | null;
   stay: boolean;
   /** Paused by the listener: silent, holding its place in the song. */
   paused: boolean;
@@ -213,8 +223,8 @@ export interface TrackEngine {
    * Where the band gets its next Song when nothing was cued: a Setlist. It
    * answers at once, or null, and then the band writes its own sheet.
    */
-  setSongSource(source: (() => SongPick | null) | null): void;
-  /** The record that plays the playing Song again exactly. */
+  setSongSource(source: SongSource | null): void;
+  /** The record that plays the Song the listener hears again exactly. */
   playingSong(): SongRecord;
   /**
    * Pin bar `bar` of Vamp `vamp` to one of its options for the rest of this
@@ -413,6 +423,10 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     sheet: SongSheet;
     seed: number;
     replay?: SongRecord;
+    /** The pick it came from, when the band took it from the Song source (given back if it won't play). */
+    taken?: SongPick;
+    /** The band wrote the sheet itself (a cued Standard): it takes up a new room Motif as its Hook. */
+    written?: boolean;
   }
   /**
    * The band writes a Song's sheet itself from a fresh seed, around the
@@ -422,7 +436,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     const seed = songSeed(rng);
     const dice = createRng(seed ^ 0x51ee7);
     const hook = sanitizeMotif(vibe.motif) ?? randomMotif(dice);
-    return { standard: s, sheet: songSheet(s.id, centreOf(vibe), hook, dice), seed };
+    return { standard: s, sheet: songSheet(s.id, centreOf(vibe), hook, dice), seed, written: true };
   };
   const planFor = (p: Planned) => (p.replay ? replaySong(p.standard, p.replay) : planSong(p.standard, p.sheet, p.seed, vibe.focus, vibe.colour));
   /** A Song handed in from outside, or null if its Standard isn't known. */
@@ -434,11 +448,29 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     const s = getStandard(pick.sheet.standard);
     return s ? { standard: s, sheet: pick.sheet, seed: songSeed(rng) } : null;
   };
-  let songSource: (() => SongPick | null) | null = null;
+  let songSource: SongSource | null = null;
+  /** A Song taken from the source that won't play after all goes back to it. */
+  const giveBack = (p: Planned | null) => {
+    if (!p?.taken) return;
+    try {
+      songSource?.giveBack?.(p.taken);
+    } catch {
+      // A Setlist that fails never silences the band.
+    }
+  };
 
   let playingStandard: Standard = resolveStandard();
   let songPlan: SongPlan = planFor(writeSheet(playingStandard));
   let song: Song = createSong(songPlan.sections);
+  /** The playing Song is a Liked Song played again: it keeps its exact sheet. */
+  let replaying = false;
+  /**
+   * The next Song is scheduled a lookahead before it sounds: until then the
+   * listener still hears this one (its Standard and plan), and a like or pin
+   * acts on it.
+   */
+  let heardPrev: { plan: SongPlan; standard: Standard } | null = null;
+  const heardPlan = () => heardPrev?.plan ?? songPlan;
   transport.bpm.value = songPlan.sheet.tempo;
   /** Where the band is: the Section and bar last scheduled (−1 outside the tune). */
   let sectionNow = -1;
@@ -463,7 +495,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     rotationBpm = vibe.bpm;
   };
   /** A song asked for (by the room or by hand), played after this one ends. */
-  let queued: string | Planned | null = null;
+  let queued: Planned | null = null;
   /** Picked when the ending or the Segue starts, so the Radio can say what's next. */
   let upNext: Planned | null = null;
 
@@ -486,12 +518,12 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   const pickNext = (): Planned => {
     const asked = queued;
     queued = null;
-    if (asked && typeof asked !== "string") return asked;
-    if (asked) return writeSheet(getStandard(asked) ?? playingStandard);
+    if (asked) return asked;
     let fromSource: Planned | null = null;
     try {
       const pick = songSource?.();
-      fromSource = pick ? plannedFrom(pick) : null;
+      const p = pick ? plannedFrom(pick) : null;
+      fromSource = p && { ...p, taken: pick! };
     } catch {
       // A Setlist that fails never silences the band.
     }
@@ -502,8 +534,14 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
    * player per bar; after a Segue (`carryOn`) everyone simply keeps playing.
    */
   const startSong = (next: Planned, time: number, carryOn = false) => {
+    const was = { plan: songPlan, standard: playingStandard };
+    heardPrev = was;
+    Tone.getDraw().schedule(() => {
+      if (heardPrev === was) heardPrev = null;
+    }, time);
     playingStandard = next.standard;
     songPlan = planFor(next);
+    replaying = !!next.replay;
     song = createSong(songPlan.sections);
     sectionNow = -1;
     barNow = -1;
@@ -517,7 +555,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       playing.clear();
     }
     transport.bpm.cancelScheduledValues(time);
-    glideTempo(next.sheet.tempo, 0.2, time);
+    glideTempo(songPlan.sheet.tempo, 0.2, time);
   };
 
   /**
@@ -545,22 +583,26 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
 
   function snapshot(isPlaying: boolean): Omit<EngineState, "chord" | "section" | "bar" | "bars" | "songBar" | "chartBar" | "phase" | "moment"> {
     const parts = liveParts();
+    // The Song the listener hears names the state (the next may be scheduled already).
+    const heard = heardPlan();
+    const heardStandard = heardPrev?.standard ?? playingStandard;
+    const next = upNext ?? queued;
     return {
       playing: isPlaying,
-      standard: { id: playingStandard.id, title: playingStandard.title },
-      title: sheet().title ?? null,
-      seed: songPlan.seed,
+      standard: { id: heardStandard.id, title: heardStandard.title },
+      title: heard.sheet.title ?? null,
+      seed: heard.seed,
       keyName: `${KEY_NAMES[playKey()]} ${mood()}`,
-      bpm: Math.round(sheet().tempo),
-      sections: songPlan.sections.map((s) => ({ name: s.name, label: SECTION_LABEL[s.name], bars: s.bars, start: s.start })),
-      songBars: songBars(songPlan.sections),
+      bpm: Math.round(heard.sheet.tempo),
+      sections: heard.sections.map((s) => ({ name: s.name, label: SECTION_LABEL[s.name], bars: s.bars, start: s.start })),
+      songBars: songBars(heard.sections),
       lineup: LINEUPS[parts.length]!,
       liveParts: parts,
       leadVoice: vibe.parts.lead ? vibe.leadVoice : null,
       motif: vibe.parts.lead ? sheet().hook : null,
       beds: bedStatuses(),
       soloSlot: song.soloSlot(vibe.stay),
-      upNext: upNext ? { id: upNext.standard.id, title: upNext.sheet.title ?? upNext.standard.title, tempo: Math.round(upNext.sheet.tempo) } : null,
+      upNext: next ? { id: next.standard.id, title: next.sheet.title ?? next.standard.title, tempo: Math.round(next.sheet.tempo), liked: !!next.replay } : null,
       stay: vibe.stay,
       paused,
       volume,
@@ -693,30 +735,32 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   function cue(id: string) {
     const s = getStandard(id);
     if (!s) return;
-    // Already ending: that song comes next instead.
     if (upNext) {
+      // Already ending: that song comes next instead.
+      giveBack(upNext);
       upNext = writeSheet(s);
-      return;
-    }
-    // The song already playing: stay on it (undo an earlier cue's wrap-up).
-    if (s.id === playingStandard.id) {
+    } else if (s.id === playingStandard.id) {
+      // The song already playing: stay on it (undo an earlier cue's wrap-up).
       if (queued) song.unwrap();
       queued = null;
-      return;
+    } else {
+      queued = writeSheet(s);
+      song.wrapUp(true);
     }
-    queued = s.id;
-    song.wrapUp(true);
+    emit(snapshot(state.playing));
   }
 
   function cueSong(pick: SongPick) {
     const p = plannedFrom(pick);
     if (!p) return;
     if (upNext) {
+      giveBack(upNext);
       upNext = p;
-      return;
+    } else {
+      queued = p;
+      song.wrapUp(true);
     }
-    queued = p;
-    song.wrapUp(true);
+    emit(snapshot(state.playing));
   }
 
   /** The ending's two bars: everyone lands on the tonic together, easing the tempo, then it rings. */
@@ -842,7 +886,8 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       const lastBar = plan.bar === section.bars - 1;
       // The Groove's drums: phrase ends fill (always into the Hook's return), and they settle before the Outro.
       const intoHook = lastBar && section.name !== "intro" && (next.name === "A" || next.name === "A2");
-      const fill = texture.drums === "full" && drumFill(count, intoHook, vibe.focus, rng());
+      // Phrases are counted from the Section's top, so fills end its 4-bar phrases whatever the Intro's length.
+      const fill = texture.drums === "full" && drumFill(plan.bar, intoHook, vibe.focus, rng());
       const settle = next.name === "outro" && plan.bar >= section.bars - 4;
       // The kit follows the intensity setting, not the Sections, so it never switches mid-song.
       kitNow = kitFor(vibe.kit, feel(), vibe.intensity);
@@ -887,9 +932,11 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       pauseFade.gain.value = 1;
       transport.stop();
       transport.position = 0;
-      // Drop a pending switch and the ending's slow-down.
+      // Drop a pending switch and the ending's slow-down; a Song taken from the Setlist goes back to it.
       queued = null;
+      giveBack(upNext);
       upNext = null;
+      heardPrev = null;
       transport.bpm.cancelScheduledValues(0);
       transport.bpm.value = sheet().tempo;
       playing.clear();
@@ -910,13 +957,16 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
         // The tempo moved far from the rotation's (a slider drag adds up): pick songs for the new one.
         reanchor();
       }
-      // The room's centre moved: the playing Song (and the next, if picked) follows it now.
+      // The room's centre moved: the playing Song (and the next, if picked or cued) follows it now.
+      // A Liked Song played again keeps its exact sheet, as liked.
       const before = centreOf(prev);
       const after = centreOf(vibe);
       if (before.bpm !== after.bpm || before.swing !== after.swing || before.swingStyle !== after.swingStyle || before.bounce !== after.bounce) {
         const tempo = sheet().tempo;
-        songPlan = { ...songPlan, sheet: followRoom(songPlan.sheet, before, after) };
-        if (upNext) upNext = { ...upNext, sheet: followRoom(upNext.sheet, before, after) };
+        if (!replaying) songPlan = { ...songPlan, sheet: followRoom(songPlan.sheet, before, after) };
+        const follow = (p: Planned): Planned => (p.replay ? p : { ...p, sheet: followRoom(p.sheet, before, after) });
+        if (upNext) upNext = follow(upNext);
+        if (queued) queued = follow(queued);
         if (sheet().tempo !== tempo) glideTempo(sheet().tempo, 1.5);
       }
       if (vibe.warmth !== prev.warmth) {
@@ -954,7 +1004,9 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
         lead.output.connect(leadClear);
         setTimeout(() => old.dispose(), 3000);
       }
-      // A new Motif is the Hook from the next Song.
+      // A new Motif is the Hook from the next Song (one cued by the room before it arrived too).
+      const motif = sanitizeMotif(vibe.motif);
+      if (vibe.motif !== prev.motif && motif && queued?.written) queued = { ...queued, sheet: { ...queued.sheet, hook: motif } };
       emit(snapshot(state.playing));
     },
     getVibe: () => vibe,
@@ -963,8 +1015,13 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     setSongSource(source) {
       songSource = source;
     },
-    playingSong: () => songRecord(songPlan),
+    playingSong: () => songRecord(heardPlan()),
     pin(vamp, bar, choice) {
+      // The next Song is scheduled but not heard yet: the pin is for the one still sounding.
+      if (heardPrev) {
+        heardPrev.plan = pinBar(heardPrev.plan, vamp, bar, choice);
+        return;
+      }
       const before = songPlan;
       songPlan = pinBar(songPlan, vamp, bar, choice);
       if (songPlan === before) return;

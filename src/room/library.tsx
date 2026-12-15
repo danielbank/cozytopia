@@ -205,20 +205,24 @@ export function playerVoice(part: string, v: string | undefined) {
   return {};
 }
 
+/**
+ * What a Player puts back when its statement goes away: the keys' and bass's
+ * sound and the lead's style go back to the defaults; the drums' kit only if
+ * this Player named it (a retired Beat may have, and keeps it).
+ */
+export function playerReset(part: string, v: string | undefined) {
+  if (part === "keys") return { keysTone: DEFAULT_KEYS };
+  if (part === "bass") return { bassSound: DEFAULT_BASS };
+  if (part === "drums") return "kit" in playerVoice(part, v) ? { kit: "auto" as const } : {};
+  return { leadTalk: EXPRESSION_DEFAULTS.leadTalk, leadRoam: EXPRESSION_DEFAULTS.leadRoam };
+}
+
 function PlayerView({ props }: ComponentRenderProps<z.infer<typeof playerProps>>) {
     useEffect(() => {
       const voice = playerVoice(props.part, props.voice);
       const style = props.part === "lead" ? { leadTalk: props.chatty ?? EXPRESSION_DEFAULTS.leadTalk, leadRoam: props.wandering ?? EXPRESSION_DEFAULTS.leadRoam } : {};
       vibeStore.getState().setProgram({ parts: { [props.part]: true }, ...voice, ...style });
-      // The keys' and bass's sound, the drums' kit and the lead's style go back to the defaults with the statement.
-      const reset =
-        props.part === "keys"
-          ? { keysTone: DEFAULT_KEYS }
-          : props.part === "bass"
-            ? { bassSound: DEFAULT_BASS }
-            : props.part === "drums"
-              ? { kit: "auto" as const }
-              : { leadTalk: EXPRESSION_DEFAULTS.leadTalk, leadRoam: EXPRESSION_DEFAULTS.leadRoam };
+      const reset = playerReset(props.part, props.voice);
       return () => vibeStore.getState().setProgram({ parts: { [props.part]: false }, ...reset });
     }, [props.part, props.voice, props.chatty, props.wandering]);
     return null;

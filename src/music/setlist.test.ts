@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { SETLIST_SYSTEM, SHEETS_PER_CALL, clampSheet, cleanTitle, readSetlistRoom, readSheet, readSheets, setlistPrompt, styleOf } from "./setlist";
+import { MAX_POOL, SETLIST_SYSTEM, SHEETS_PER_CALL, clampSheet, cleanTitle, readSetlistRoom, readSheet, readSheets, roomPool, setlistPrompt, styleOf } from "./setlist";
 import { swingRatio } from "./expression";
-import { getStandard } from "./standards";
+import { createRotation } from "./rotation";
+import { STANDARDS, getStandard } from "./standards";
 import type { RoomCentre } from "./sheet";
 
 const hook = { degrees: [5, 6, 5, 3, null, 1], durations: [1, 1, 2, 2, 1, 3] };
@@ -113,5 +114,28 @@ describe("the batch request", () => {
 
   it("keys the style by mood and feel", () => {
     expect(styleOf(getStandard("autumn-leaves")!)).toBe("minor-swing");
+  });
+});
+
+describe("the Standards a room offers the model", () => {
+  it("always include the room's own Standard, first, whatever the tempo, and survive the server's reading", () => {
+    for (const s of STANDARDS) {
+      for (let bpm = 56; bpm <= 100; bpm++) {
+        const pool = roomPool(s, bpm);
+        expect(pool[0]).toBe(s.id);
+        expect(pool.length).toBeLessThanOrEqual(MAX_POOL);
+        const read = readSetlistRoom({ mood: s.mood, feel: s.feel, pool, centre: { bpm } })!;
+        expect(read.pool).toContain(s.id);
+      }
+    }
+  });
+
+  it("are drawn from the rotation's pool, all of it when it fits", () => {
+    for (const s of STANDARDS) {
+      const rotation = createRotation(s, 80, () => 0).pool().map((x) => x.id);
+      const pool = roomPool(s, 80);
+      expect(rotation).toEqual(expect.arrayContaining(pool));
+      if (rotation.length <= MAX_POOL) expect(new Set(pool)).toEqual(new Set(rotation));
+    }
   });
 });

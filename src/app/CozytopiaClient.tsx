@@ -31,7 +31,7 @@ import { setPageHandlers } from "@/share/inPageApi";
 import { RadioPanel } from "@/room/RadioPanel";
 import { requestFromAction, useRadio } from "@/room/radio";
 import { currentSettings, startVibeBridge, syncVibe, vibeStore } from "@/room/vibe";
-import { setRoomWords, setlist, setlistLeftRoom, setlistNewRoom, setlistPatched, startSetlistBridge } from "@/room/setlistBridge";
+import { setRoomWords, setlist, setlistAwaitRoom, setlistLeftRoom, setlistNewRoom, setlistPatched, startSetlistBridge } from "@/room/setlistBridge";
 import { isEmptyHand, sanitizeHand, vibeContext } from "@/room/vibeSettings";
 import { boardContext, completeStatements, delivery, newGenerationId, useDeliveryFeed } from "@/room/board/delivery";
 import { setLiveStream } from "@/room/moments";
@@ -634,8 +634,9 @@ function useRoomOnScreen(program: Program) {
    */
   const ensureAudio = async (cause: AudioCause) => {
     setEntered(true);
-    // A new room starts a fresh Setlist; a Patch says itself whether it changed the music.
-    if (cause === "new-room") setlistNewRoom();
+    // The Setlist isn't touched here: each way into a room starts it afresh once the room is
+    // really on screen (a request may yet turn out a Patch, or fail), and a Patch says itself
+    // whether it changed the music.
     if (!hasGesture()) {
       const e = getEngine();
       if (e) noteAudioCause(cause);
@@ -659,6 +660,8 @@ function useRoomOnScreen(program: Program) {
     // `force`: a link takes over whatever was building (its `busy` is this render's, already stale).
     if (program.busy && !force) return;
     leaveRoom();
+    // The room it leaves asks for no more Songs while this one loads.
+    setlistAwaitRoom();
     // Audio starts inside the click; the city's weather is usually in already (looked up as the page opened).
     const audio = ensureAudio("new-room");
     const got = await sceneNow(s);
@@ -669,6 +672,7 @@ function useRoomOnScreen(program: Program) {
     // A saved room: the slip names it, and keeps your own last request.
     useRequest.getState().setSaved(now.title);
     await audio;
+    setlistNewRoom();
     program.replay(now.program, s.id);
   };
 
@@ -689,7 +693,6 @@ function useRoomOnScreen(program: Program) {
     if (program.busy && !link) return "busy";
     lastPrompt.current = prompt;
     setOpening(null);
-    setRoomWords(prompt);
     // The model sees the board (ids it may rewrite) and the room's settings
     // before the room changes.
     const v = vibeStore.getState();
@@ -712,6 +715,8 @@ function useRoomOnScreen(program: Program) {
       vibeStore.getState().applyChange({ kind: "new-room" });
       // The request became a whole new room: that brings the sound back.
       noteAudioCause("new-room");
+      // Only now is the request the room (a Patch or a failure leaves the room's own words).
+      setRoomWords(prompt);
       setlistNewRoom();
     });
     lastFailure.current = outcome.kind === "failed" ? (outcome.error ?? null) : null;
@@ -765,6 +770,7 @@ function useRoomOnScreen(program: Program) {
     if (!isEmptyHand(hand)) vibeStore.getState().replaceHand(hand);
     showScene(null);
     await ensureAudio("new-room");
+    setlistNewRoom();
     program.resume(room);
   };
 
@@ -785,6 +791,7 @@ function useRoomOnScreen(program: Program) {
     setCurrentRoom({ kind: "live", title: room.title, program: room.program, generation: room.generation, delivered: [] });
     showScene(null);
     void ensureAudio("new-room");
+    setlistNewRoom();
     program.resume({ ...room, v: 1, savedAt: now() });
   };
 
@@ -823,8 +830,8 @@ function useLinkLanding(program: Program, room: RoomOnScreen, planning: boolean,
     // Built against the Board on the wall now, so its countdowns and open to-dos come along.
     const planned = o.system ? planFor(o.system.plan, o.system.level, o.roughDay) : null;
     if (o.board) landBoard(o.board, o.roughDay);
-    // Liked Songs it carried join this browser's.
-    if (o.liked) setlist.addLiked(o.liked);
+    // Liked Songs a whole Snapshot carried join this browser's (a Room link never brings any).
+    if (o.liked && !o.roomOnly) setlist.addLiked(o.liked);
     const bar: Bar = o.roomOnly
       ? { kind: "room", before: 0, newer: o.newer, planDropped: o.planDropped }
       : { kind: "plan", how: o.board ? "board" : "system", before };

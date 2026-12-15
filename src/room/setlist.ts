@@ -3,14 +3,19 @@
  *
  * The room model writes them five at a time; when two are left, the Setlist
  * asks again (or, about one refill in three, reuses sheets this browser has
- * cached for the room's style). Each sheet is clamped to the room's centre
- * as it's queued, and again whenever the centre moves. About one Song in
+ * cached for the room's style). Each sheet is kept as written and clamped to
+ * the room's centre as it comes up, so a centre moved out and back gives it
+ * its own tempo again. About one Song in
  * five is a Liked Song of the room's mood and feel, played again exactly.
  *
  * The band never waits on it: when the Setlist has nothing (Resting,
  * offline, a failed call, or a call still on its way), the band writes its
  * own sheet from the seed. A new room, or a Patch that changes the music,
  * clears it and asks again; the playing Song plays on.
+ *
+ * Liked Songs and the cache are shared by every tab: each write re-reads
+ * storage first and changes only what it means to, and another tab's writes
+ * are heard (`storageChanged`).
  *
  * `createSetlist` is the whole behaviour with its edges passed in (the call,
  * storage, dice and clock), so it's unit-tested; the page's one Setlist is
@@ -21,10 +26,10 @@ import { createStore } from "zustand/vanilla";
 import type { SongPick } from "@/music/engine";
 import type { SongRecord } from "@/music/sections";
 import { SHEETS_PER_CALL, clampSheet, type SetlistRoom, type StyleKey } from "@/music/setlist";
-import type { RoomCentre, SongSheet } from "@/music/sheet";
+import type { SongSheet } from "@/music/sheet";
 import { getStandard } from "@/music/standards";
 import type { StorageLike } from "./board/persist";
-import { addToCache, likedFrom, loadCache, loadLiked, mergeLiked, saveCache, saveLiked, sheetKey, songId, type LikedSong, type SheetCache } from "./liked";
+import { CACHE_KEY, LIKED_KEY, addToCache, likedFrom, loadLiked, mergeLiked, saveCache, saveLiked, sheetKey, songId, storedCache, storedLiked, type LikedSong, type SheetCache } from "./liked";
 import { isResting } from "./resting";
 
 /** Ask for more when this many sheets are left. */
@@ -69,6 +74,11 @@ export function createSetlist(deps: SetlistDeps) {
   let next: SetlistEntry | null = null;
   let liked: LikedSong[] = loadLiked(deps.storage);
   let cache: SheetCache | null = null;
+  /** Whether the last write reached storage: while it didn't, this page's copy is the one to build on. */
+  let likedSaved = true;
+  let cacheSaved = true;
+  /** A queued sheet as it came up (clamped) → the sheet as written, so one given back is kept as written. */
+  const written = new WeakMap<SongSheet, SongSheet>();
   let call: AbortController | null = null;
   /** Bumped whenever the Setlist is cleared, so a reply for an old room isn't queued. */
   let generation = 0;
@@ -78,11 +88,24 @@ export function createSetlist(deps: SetlistDeps) {
 
   const view = createStore<SetlistView>(() => ({ upNext: null, queued: 0, liked }));
   const styleNow = (): StyleKey | null => (room ? `${room.mood}-${room.feel}` : null);
-  const cached = () => (cache ??= loadCache(deps.storage));
+  const cached = () => (cache ??= storedCache(deps.storage) ?? {});
   const likedKeys = () => new Set(liked.map((l) => sheetKey(l.sheet)));
 
+  /** Liked Songs as they stand in storage (another tab may have changed them), changed by `edit`, and kept. */
+  function writeLiked(edit: (list: LikedSong[]) => LikedSong[]) {
+    const base = (likedSaved && storedLiked(deps.storage)) || liked;
+    liked = edit(base);
+    likedSaved = saveLiked(liked, deps.storage);
+  }
+
+  const clamped = (sheet: SongSheet) => {
+    if (!room) return sheet;
+    const s = clampSheet(sheet, room.centre);
+    written.set(s, sheet);
+    return s;
+  };
   const fromQueue = (sheet: SongSheet): SetlistEntry => {
-    const s = room ? clampSheet(sheet, room.centre) : sheet;
+    const s = clamped(sheet);
     return { pick: { sheet: s }, sheet: s };
   };
   const fromLiked = (l: LikedSong): SetlistEntry => ({ pick: { replay: l }, sheet: l.sheet, liked: l.id });
@@ -152,8 +175,10 @@ export function createSetlist(deps: SetlistDeps) {
       const pool = new Set(asked.pool);
       const sheets = (await deps.fetchSheets(asked, ctrl.signal)).filter((s) => pool.has(s.standard)).slice(0, SHEETS_PER_CALL);
       const keep = likedKeys();
-      cache = addToCache(cached(), style, sheets, (s) => keep.has(sheetKey(s)));
-      saveCache(cache, deps.storage);
+      // Re-read first: another tab may have cached sheets since.
+      const base = (cacheSaved && storedCache(deps.storage)) || cached();
+      cache = addToCache(base, style, sheets, (s) => keep.has(sheetKey(s)));
+      cacheSaved = saveCache(cache, deps.storage);
       if (mine === generation) queueSheets(sheets);
     } catch (e) {
       if (ctrl.signal.aborted) return;
@@ -181,21 +206,28 @@ export function createSetlist(deps: SetlistDeps) {
       publish();
       return refill();
     },
-    /** Empty it now (the band writes its own sheets until it's reset with the new room). */
+    /**
+     * Empty it now, and forget the room: nothing is asked for (and the band
+     * writes its own sheets) until it's reset with the new room.
+     */
     clear() {
       generation++;
       call?.abort();
       call = null;
+      room = null;
       queue = [];
       next = null;
       publish();
     },
-    /** The room's centre moved (a slider): queued sheets are clamped to it, without a call. */
-    recentre(centre: RoomCentre) {
+    /**
+     * The room's centre moved (a slider), in the same style: queued sheets come
+     * up clamped to the new centre, and refills offer the Standards that suit
+     * its tempo. No call.
+     */
+    recentre(r: SetlistRoom) {
       if (!room) return;
-      room = { ...room, centre };
-      queue = queue.map((s) => clampSheet(s, centre));
-      if (next && !next.liked) next = fromQueue(next.sheet);
+      room = { ...r, mood: room.mood, feel: room.feel };
+      if (next && !next.liked && queue[0]) next = fromQueue(queue[0]);
       publish();
     },
     peek(): SetlistEntry | null {
@@ -214,41 +246,68 @@ export function createSetlist(deps: SetlistDeps) {
       if (room && queue.length <= REFILL_AT) void refill();
       return e;
     },
+    /**
+     * The band took `pick` but couldn't play it: it comes up next again. A
+     * sheet goes back to the front of the queue, as written; a Liked Song
+     * isn't held back as the one just played.
+     */
+    giveBack(pick: SongPick) {
+      if (pick.replay) {
+        const id = songId(pick.replay.sheet.standard, pick.replay.seed);
+        if (lastLiked === id) lastLiked = null;
+        const l = liked.find((x) => x.id === id);
+        if (l && room) next = fromLiked(l);
+      } else if (room) {
+        const sheet = written.get(pick.sheet) ?? pick.sheet;
+        const key = sheetKey(sheet);
+        queue = [sheet, ...queue.filter((s) => sheetKey(s) !== key)];
+        next = fromQueue(sheet);
+      }
+      publish();
+    },
+    /** Another tab changed storage (`key`, or null for all of it): Liked Songs and the cache are read again. */
+    storageChanged(key: string | null) {
+      if (key === null || key === CACHE_KEY) cache = null;
+      if (key !== null && key !== LIKED_KEY) return;
+      const stored = storedLiked(deps.storage);
+      if (!stored) return;
+      liked = stored;
+      likedSaved = true;
+      if (next?.liked && !liked.some((l) => l.id === next!.liked)) next = decide();
+      publish();
+    },
     refill,
     // --- Liked Songs ---
     liked: () => liked,
     isLiked: (standard: string, seed: number) => liked.some((l) => l.id === songId(standard, seed)),
     like(r: SongRecord) {
       const l = likedFrom(r, deps.now());
-      if (!l || liked.some((x) => x.id === l.id)) return;
-      liked = mergeLiked(liked, [l]);
-      saveLiked(liked, deps.storage);
+      if (!l) return;
+      writeLiked((list) => (list.some((x) => x.id === l.id) ? list : mergeLiked(list, [l])));
       publish();
     },
     /** A Liked Song that's playing changed (a pin): keep its new record, and when it was liked. */
     relike(r: SongRecord) {
-      const i = liked.findIndex((x) => x.id === songId(r.sheet.standard, r.seed));
-      if (i < 0) return;
-      const l = likedFrom(r, liked[i]!.likedAt);
+      const id = songId(r.sheet.standard, r.seed);
+      const was = liked.find((x) => x.id === id);
+      const l = was && likedFrom(r, was.likedAt);
       if (!l) return;
-      liked = liked.map((x, j) => (j === i ? l : x));
-      saveLiked(liked, deps.storage);
+      writeLiked((list) => list.map((x) => (x.id === id ? l : x)));
       publish();
     },
     unlike(id: string) {
-      liked = liked.filter((l) => l.id !== id);
-      if (next?.liked === id) next = null;
-      saveLiked(liked, deps.storage);
+      writeLiked((list) => list.filter((l) => l.id !== id));
+      // Up next was this Song: decide again, so it never goes blank with sheets queued.
+      if (next?.liked === id) next = decide();
       publish();
     },
     /** Liked Songs from a Snapshot join this browser's. */
     addLiked(list: readonly LikedSong[]) {
-      liked = mergeLiked(liked, list);
-      saveLiked(liked, deps.storage);
+      writeLiked((mine) => mergeLiked(mine, list));
       publish();
     },
-    /** For tests and the Radio: the queued sheets as they stand. */
-    queued: () => [...queue],
+    /** For tests and the Radio: the queued sheets as they'd come up (clamped to the room's centre). */
+    queued: () => queue.map((s) => (room ? clampSheet(s, room.centre) : s)),
   };
 }
 
