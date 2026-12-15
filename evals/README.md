@@ -14,9 +14,10 @@ npm run eval                                   # both suites against their basel
 npm run eval -- --suite rooms --only patch-    # some cases
 npm run eval -- --suite planning --model google/gemini-3.7-flash --reasoning none
 npm run eval -- --update-baseline              # accept this run
+npm run eval -- --suite rooms --runs 6 --update-baseline   # a steadier rooms baseline
 ```
 
-It needs a gateway key in `.env.eval.local` (`AI_GATEWAY_API_KEY`). A full run costs about $0.50.
+It needs a gateway key in `.env.eval.local` (`AI_GATEWAY_API_KEY`). A full run costs about $0.50. Write the rooms baseline from 6 runs per case: validity moves a few points between identical 3-run passes (97%, 95%, 90% on Dec 15), and a lucky or unlucky baseline makes the gate too loose or too strict. If the gate fails by a few points, rerun once before believing it.
 
 The gate exits 1 when a rooms check (`valid`, `task` or `still`) drops more than 5 points below `baselines/rooms.json` (or a case that always passed now passes a third of the time or less), or a Planning student has a kind of hard fail it didn't have in `baselines/planning.json`. A drop in `clean` (which swings about 7 points between identical runs), judge drops, new flags and a changed model or prompt are printed as notes.
 

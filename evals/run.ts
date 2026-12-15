@@ -27,6 +27,7 @@ import path from "node:path";
 import OpenAI from "openai";
 import { GATEWAY_ROOM_MODEL, PLANNING_DEFAULT } from "@/app/api/generate/models";
 import { planningPrompt } from "@/planning/prompt";
+import { stepCap, type Level } from "@/planning/system";
 import { comparePlanning, compareRooms, failKind, flagKind, rateText, type Count, type JudgeRate, type PlanningBaseline, type RoomsBaseline, type Verdict } from "./gate";
 import { judge, MOOD_FIT, PATCH_FAITHFULNESS, PLANNING_JUDGES, ROOM_JUDGES, type Verdict as JudgeVerdict } from "./judges";
 import { phoenixBaseUrl, phoenixUp, record, type RecordedRun, type Score } from "./phoenix";
@@ -202,8 +203,11 @@ async function roomsSuite(client: OpenAI, opts: { runs: number; concurrency: num
 function sessionMaterial(r: SessionResult): string {
   const student = STUDENTS[r.student]!;
   const old = (student.board ?? []).map((s) => `- ${s.kind === "countdown" ? `${s.text}: ${(s.countdown?.events ?? []).map((e) => `${e.label} ${e.date}`).join("; ")}` : s.text.replace(/\n/g, " / ")}`);
+  const low = student.energy === "low";
+  // The same limit the session's hard check uses.
+  const cap = Math.min(stepCap(r.level as Level, low), r.mode === "tap" ? (low ? 10 : 15) : Infinity);
   return [
-    `Mode: ${r.mode}. ${student.energy === "low" ? "A low day." : "Not a low day."}`,
+    `Mode: ${r.mode}. ${low ? "A low day." : "Not a low day."} A Must step may be up to ${cap} minutes.`,
     old.length ? `The student's old stickies:\n${old.join("\n")}` : "The student had no old stickies.",
     "The session:",
     ...r.turns.map((t, i) => `${i + 1}. ${t.question}${t.answer ? `\n   Student: ${JSON.stringify(t.answer)}` : ""}`),

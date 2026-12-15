@@ -2,9 +2,9 @@
   "suite": "planning",
   "model": "anthropic/claude-sonnet-5.5",
   "reasoning": "low",
-  "promptVersion": "0fa956b+-aec6969d6b",
+  "promptVersion": "658048d+-aec6969d6b",
   "date": "2026-12-15",
-  "cost": 0.217,
+  "cost": 0.2661,
   "runsPerStudent": 1,
   "judges": {
     "question-quality": {
@@ -16,7 +16,7 @@
       "judged": 6
     },
     "step-concreteness": {
-      "passed": 5,
+      "passed": 6,
       "judged": 6
     }
   },
