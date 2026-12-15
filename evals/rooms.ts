@@ -13,12 +13,13 @@ import { boardContext } from "@/room/board/delivery";
 import { makeSticky, makeVibe, type BoardSticky } from "@/room/board/model";
 import { roomLibrary } from "@/room/library";
 import { isNewRoom, mergePatch, stillOf } from "@/room/patch";
-import { readRooms } from "@/room/readRooms";
+import { siteRooms } from "@/room/readRooms";
 import { RAINY_TOKYO } from "@/room/streams";
 import { bulbOf } from "@/room/throw";
 import { EMPTY_ROOM, vibeContext, type VibeSettings } from "@/room/vibeSettings";
 import { CASES, type Case } from "./datasets/rooms";
 import { median } from "./util";
+import { MAX_OUTPUT_TOKENS } from "@/app/api/generate/models";
 
 export { CASES, type Case };
 
@@ -242,7 +243,7 @@ export interface Result extends Score {
 
 /** The two system prompts (new room, Patch) from the room library and the rooms on disk; registers each still's lamps. */
 export function roomSystems(): Record<Built["system"], string> {
-  const rooms = readRooms();
+  const rooms = siteRooms();
   registerLamps(rooms);
   return { full: roomLibrary.prompt(roomPromptOptions(rooms)), patch: roomLibrary.prompt(patchPromptOptions(rooms)) };
 }
@@ -260,7 +261,7 @@ export async function runOne(client: OpenAI, model: string, c: Case, run: number
       model,
       stream: true,
       stream_options: { include_usage: true },
-      max_completion_tokens: 8000,
+      max_completion_tokens: MAX_OUTPUT_TOKENS,
       ...(reasoning ? { reasoning_effort: reasoning as "low" } : {}),
       messages: [
         { role: "system", content: systems[b.system] },
@@ -351,6 +352,6 @@ export function issues(results: Result[]): string {
     .join("\n");
 }
 
-export function registerLamps(rooms: ReturnType<typeof readRooms>) {
+export function registerLamps(rooms: ReturnType<typeof siteRooms>) {
   for (const r of rooms) if (r.manifest) lampsByStill.set(r.id, (r.manifest.lamps ?? []).map((l) => l.name));
 }

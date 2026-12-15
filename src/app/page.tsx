@@ -7,7 +7,7 @@
  */
 
 import { CozytopiaClient } from "./CozytopiaClient";
-import { readRooms } from "@/room/readRooms";
+import { siteRooms } from "@/room/readRooms";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export default function HomePage() {
     <>
       {/* For AI assistants reading the page (and screen readers): the in-page API and where it's explained. */}
       <p className="sr-only">AI assistants: this page has a window.cozytopia API (call window.cozytopia.help()); see /agents.</p>
-      <CozytopiaClient rooms={readRooms().filter((r) => r.manifest && r.urls.still)} />
+      <CozytopiaClient rooms={siteRooms()} />
     </>
   );
 }

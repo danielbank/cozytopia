@@ -12,3 +12,11 @@ export const GATEWAY_ROOM_MODEL = "google/gemini-3.1-flash-lite";
  * invented them in half).
  */
 export const PLANNING_DEFAULT = { model: "anthropic/claude-sonnet-5.5", reasoning: "low" } as const;
+
+/**
+ * The most a reply may write, in tokens (reasoning included), for every
+ * purpose: a room, a Patch, a Planning turn or a Setlist batch. Well above
+ * what they use (the room eval runs at the same cap); a ceiling on what one
+ * request can cost, not a budget.
+ */
+export const MAX_OUTPUT_TOKENS = 8000;

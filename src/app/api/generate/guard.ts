@@ -16,6 +16,11 @@ export const WINDOW_MS = 10 * 60_000;
 export const MAX_SYSTEM_PROMPT_CHARS = 60_000;
 /** A request plus the room's current program, for a patch. */
 export const MAX_PROMPT_CHARS = 30_000;
+/**
+ * A whole Planning conversation, every turn together: the opening message
+ * (with the Board) and up to a dozen turns, each repeating the plan so far.
+ */
+export const MAX_CONVERSATION_CHARS = 80_000;
 
 /**
  * Whether the request came from a page on this site. Browsers send

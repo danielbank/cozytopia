@@ -31,6 +31,7 @@ import { buildSystem, stepCap } from "@/planning/system";
 import { readTurn, todayOf, type Next, type Part } from "@/planning/turn";
 import { STUDENTS } from "./datasets/planning-students";
 import { median } from "./util";
+import { MAX_OUTPUT_TOKENS } from "@/app/api/generate/models";
 
 export { STUDENTS };
 
@@ -146,6 +147,7 @@ export async function runSession(client: OpenAI, setup: Setup, who: string, run:
         model: setup.model,
         stream: true,
         stream_options: { include_usage: true },
+        max_completion_tokens: MAX_OUTPUT_TOKENS,
         messages: [{ role: "system", content: system }, ...messages],
         ...(setup.reasoning ? { reasoning_effort: setup.reasoning as "low" } : {}),
         // AI Gateway's extension field, not in the OpenAI SDK's types.
