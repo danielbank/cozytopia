@@ -55,7 +55,8 @@ export const CASES: Case[] = [
     newRoom: false,
     request: "tick the first item on my list",
     check: (p, _b, board) => {
-      const id = board.find((s) => s.kind === "study")!.id;
+      const id = board.find((s) => s.kind === "study")?.id;
+      if (!id) return "base board has no study sticky to tick";
       return new RegExp(`Sticky\\(.*\\[x\\] Read chapter 4.*"${id}"\\s*\\)`).test(p) ? null : "first item not ticked in place";
     },
   },
@@ -69,8 +70,8 @@ export const CASES: Case[] = [
       const ids = board.filter((s) => s.kind === "study").map((s) => s.id);
       const removed = /=\s*Remove\(\s*\[([^\]]*)\]/.exec(p)?.[1] ?? "";
       const missing = ids.filter((id) => !removed.includes(`"${id}"`));
-      const timer = board.find((s) => s.kind === "timer")!.id;
-      if (removed.includes(timer)) return "removed the timer";
+      const timer = board.find((s) => s.kind === "timer")?.id;
+      if (timer && removed.includes(timer)) return "removed the timer";
       return missing.length ? `didn't remove ${missing.join(", ")}` : null;
     },
   },
