@@ -19,6 +19,9 @@ describe("a Lamp's vocabulary", () => {
     expect(fixtureOf("dome")).toBe("ceiling");
     expect(fixtureOf("Wrought-Iron Wall Sconce")).toBe("sconce");
     expect(fixtureOf("floor")).toBe("floor");
+    expect(fixtureOf("Red-Tasseled Silk Lantern")).toBe("pendant"); // it hangs
+    expect(fixtureOf("Pedestal Brass Lantern")).toBe("desk");
+    expect(fixtureOf("lantern")).toBeNull(); // hanging or standing: the label says which
     expect(fixtureOf(42)).toBeNull();
   });
 

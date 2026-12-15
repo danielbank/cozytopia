@@ -6,7 +6,7 @@
  * steam mark. A `room.json` beside it adds what the bundle lacks (time zone,
  * place, the vibe card).
  *
- * Bundles come in six shapes so far, and all are read:
+ * Bundles come in seven shapes so far, and all are read:
  *   - a `room` block (title, baseImage), panes as [{x, y}…], `lampCenter`,
  *     `teacupPoint`;
  *   - top-level `title` / `location`, panes as {points: [[x, y]…]},
@@ -20,7 +20,10 @@
  *   - everything inside one `scene` block (title, baseImage, panes as
  *     {id, label, points: [{x, y}…]}, `lamp.emitter`, `steamOrigin`);
  *   - a `scene` block (title, imageFile) beside `anchors` whose lamp is a
- *     bare `lampEmitter` beside its `lampshadePolygon`.
+ *     bare `lampEmitter` beside its `lampshadePolygon`;
+ *   - top-level `title` / `location` / `baseImage` beside `anchors`, panes
+ *     as {id, label, points: [{x, y}…]}, the lamp's cones as
+ *     `upwardStrength` / `downwardStrength`, and `steam.primary`.
  *
  * The lamp comes in as many shapes again, and all of it is read into one
  * Lamp with a Fixture and a Throw (see `lampsFrom`). Indoor secondary
@@ -63,6 +66,8 @@ interface BundleLamp {
   cutbackRadius?: number;
   upConeStrength?: number;
   downConeStrength?: number;
+  upwardStrength?: number;
+  downwardStrength?: number;
   coneUpStrength?: number;
   coneDownStrength?: number;
   upConeSpread?: number;
@@ -86,7 +91,8 @@ interface Anchors {
   teacupPoint?: Pt;
   steamOrigin?: Pt;
   steamOrigins?: Pt[];
-  steam?: { origin?: Pt };
+  /** `primary` is the cup; a `secondary` (the teapot) is left out. */
+  steam?: { origin?: Pt; primary?: Pt; secondary?: Pt };
 }
 
 export interface SceneConfig extends Anchors {
@@ -97,6 +103,7 @@ export interface SceneConfig extends Anchors {
   name?: string;
   vantageNote?: string;
   imageFileName?: string;
+  baseImage?: string;
   anchors?: Anchors;
 }
 
@@ -122,9 +129,10 @@ function poly(pts: unknown): [number, number][] | undefined {
  * and Throw, then one Lamp per kind of secondary fixture ("sconce",
  * "ceiling"), each with a Throw from every one of its points.
  *
- * Designers give a cone's spread in three units: radians beside a
- * `coneTarget`, degrees beside an `aimAngle`, and otherwise a fraction of a
- * half-turn. A reach is a fraction of the image. Anything missing comes
+ * Designers give a cone's spread in four units: radians beside a
+ * `coneTarget`, degrees beside an `aimAngle`, a multiple of the Fixture's
+ * usual spread beside `upwardStrength` / `downwardStrength`, and otherwise a
+ * fraction of a half-turn. A reach is a fraction of the image. Anything missing comes
  * from the Fixture's usual Throw.
  */
 function lampsFrom(from: Anchors): ManifestLamp[] | null {
@@ -135,10 +143,12 @@ function lampsFrom(from: Anchors): ManifestLamp[] | null {
   const base = fixtureThrow(fixture, at[0], at[1]);
   const toward = xy(l.coneTarget) ?? undefined;
   const degrees = num(l.aimAngle) !== undefined;
-  const angle = (v: number | undefined) => (v === undefined ? undefined : toward ? v : degrees ? (v * Math.PI) / 180 : v * Math.PI);
+  const scaled = num(l.upwardStrength) !== undefined || num(l.downwardStrength) !== undefined;
+  const angle = (v: number | undefined) =>
+    v === undefined ? undefined : toward ? v : degrees ? (v * Math.PI) / 180 : scaled ? v * base.spread : v * Math.PI;
   const spread = angle(num(l.downConeSpread) ?? num(l.coneSpread) ?? num(from.lampConeSpread)) ?? base.spread;
-  const upStrength = num(l.upConeStrength) ?? num(l.coneUpStrength);
-  const downStrength = num(l.downConeStrength) ?? num(l.coneDownStrength) ?? 1;
+  const upStrength = num(l.upConeStrength) ?? num(l.coneUpStrength) ?? num(l.upwardStrength);
+  const downStrength = num(l.downConeStrength) ?? num(l.coneDownStrength) ?? num(l.downwardStrength) ?? 1;
   const upLength = num(l.upConeLength), downLength = num(l.downConeLength);
   const up =
     upStrength !== undefined ? upStrength / Math.max(0.1, downStrength)
@@ -215,13 +225,13 @@ export function manifestFromSceneConfig(config: SceneConfig, overlay: Partial<Ro
   const lamps = pick(lampsFrom) ?? [];
   // Steam is one anchor: both cups come from wherever the first spelling is found.
   const steam = pick((from) => {
-    const teacup = xy(from.teacupPoint ?? from.steamOrigins?.[0] ?? from.steam?.origin);
+    const teacup = xy(from.teacupPoint ?? from.steamOrigins?.[0] ?? from.steam?.origin ?? from.steam?.primary);
     const mug = xy(from.steamOrigin);
     return teacup || mug ? { teacup, mug } : null;
   });
   const teacup = steam?.teacup ?? null;
   const mug = steam?.mug ?? null;
-  const still = config.room?.baseImage ?? config.scene?.baseImage ?? config.scene?.imageFile ?? config.imageFileName ?? folderImage ?? "";
+  const still = config.room?.baseImage ?? config.scene?.baseImage ?? config.scene?.imageFile ?? config.imageFileName ?? config.baseImage ?? folderImage ?? "";
   const place = config.room?.subtitle ?? config.scene?.subtitle ?? config.location ?? config.vantageNote;
   const { files: _ignored, ...rest } = overlay;
   void _ignored; // the bundle's own image is the room's still

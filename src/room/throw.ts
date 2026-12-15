@@ -35,7 +35,9 @@ export function fixtureOf(v: unknown): Fixture | null {
   if (typeof v !== "string") return null;
   const s = v.toLowerCase();
   if (FIXTURES.includes(s as Fixture)) return s as Fixture;
-  if (/pendant|hanging/.test(s)) return "pendant";
+  // A bare "lantern" may hang or stand: the label says which.
+  if (s === "lantern") return null;
+  if (/pendant|hanging|(silk|paper|tassel).*lantern/.test(s)) return "pendant";
   if (/sconce|wall/.test(s)) return "sconce";
   if (/dome|ceiling|chandelier/.test(s)) return "ceiling";
   if (/floor|standing/.test(s)) return "floor";

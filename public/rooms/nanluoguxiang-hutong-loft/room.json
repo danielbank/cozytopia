@@ -1,0 +1,12 @@
+{
+  "name": "Nanluoguxiang Hutong Loft",
+  "place": "Beijing: an upper-storey loft above Nanluoguxiang, grey-tiled hutong roofs, bicycles in the lane and a white dagoba beyond the wires",
+  "timezone": "Asia/Shanghai",
+  "vantage": "street",
+  "vibe": {
+    "name": "Green tea over the hutong",
+    "words": ["grey brick", "jasmine", "quiet", "study"],
+    "colors": ["#7d8287", "#2f6b46", "#6b3a26", "#d9cdb4"],
+    "music": "a gentle swing, piano and vibes, soft drums (Autumn Leaves, Days of Wine and Roses)"
+  }
+}

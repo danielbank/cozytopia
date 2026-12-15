@@ -1,0 +1,12 @@
+{
+  "name": "Taipei Rooftop Nook",
+  "place": "Taipei: a rooftop apartment nook behind flower-grille windows, tiled roofs and water tanks out to the green hills and Taipei 101",
+  "timezone": "Asia/Taipei",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Tea under the green lamp",
+    "words": ["rooftops", "rainy", "retro", "focus"],
+    "colors": ["#2e6b4a", "#a5603a", "#b7bcb8", "#7a5a3a"],
+    "music": "a mellow bossa, vibraphone over electric piano, light drums (Wave, Corcovado)"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Jiufen Hillside Teahouse",
+  "place": "Jiufen, New Taipei: a timber teahouse window under a red silk lantern, tiled roofs and stone steps falling to terraced green hills and the Pacific",
+  "timezone": "Asia/Taipei",
+  "vantage": "mid-rise",
+  "vibe": {
+    "name": "Oolong above the sea",
+    "words": ["misty", "lantern", "hillside", "oolong"],
+    "colors": ["#c23a2b", "#5e7f4f", "#6f8ea3", "#5a3e2b"],
+    "music": "slow and modal, flute over soft keys, light brushes (Blue in Green, Little Sunflower)"
+  }
+}
