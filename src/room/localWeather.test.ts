@@ -15,6 +15,19 @@ describe("a city's conditions, as the room's weather", () => {
     expect(w({ code: 45 }).label).toBe("fog");
   });
 
+  it("a dry sky's cloud follows the code: clear none, partly cloudy some, overcast and fog nearly all", () => {
+    expect(w({ code: 0 }).cloud).toBe(0);
+    expect(w({ code: 1 }).cloud).toBeGreaterThan(0);
+    expect(w({ code: 1 }).cloud).toBeLessThan(w({ code: 2 }).cloud);
+    expect(w({ code: 2 }).cloud).toBeLessThan(w({ code: 3 }).cloud);
+    expect(w({ code: 3 }).cloud).toBeGreaterThanOrEqual(0.8);
+    expect(w({ code: 45 }).cloud).toBeGreaterThanOrEqual(0.8);
+  });
+
+  it("falling weather leaves cloud to the room (rain and snow bring their own)", () => {
+    for (const code of [51, 61, 65, 71, 95]) expect(w({ code }).cloud, String(code)).toBe(0);
+  });
+
   it("drizzle is a soft rain, a downpour a heavy one", () => {
     const drizzle = w({ code: 51 });
     const light = w({ code: 61 });
@@ -57,9 +70,10 @@ describe("a city's conditions, as the room's weather", () => {
 
 
 const scene = (id: string) => RECORDED_SCENES.find((s) => s.id === id)!;
-const CLEAR = { rain: 0, snow: 0, wind: 0.1, label: "clear" };
-const RAIN = { rain: 0.62, snow: 0, wind: -0.4, label: "rain" };
-const SNOW = { rain: 0, snow: 0.55, wind: 0.2, label: "snow" };
+const CLEAR = { rain: 0, snow: 0, cloud: 0, wind: 0.1, label: "clear" };
+const RAIN = { rain: 0.62, snow: 0, cloud: 0, wind: -0.4, label: "rain" };
+const SNOW = { rain: 0, snow: 0.55, cloud: 0, wind: 0.2, label: "snow" };
+const OVERCAST = { rain: 0, snow: 0, cloud: 0.9, wind: 0.1, label: "overcast" };
 
 const lines = (program: string) => program.split("\n");
 const stmt = (program: string, comp: string) => lines(program).filter((l) => new RegExp(`^\\w+ = ${comp}\\(`).test(l));
@@ -114,9 +128,30 @@ describe("a quick scene, in its city's weather right now", () => {
     expect(stmt(out.program, "Suggest").some((l) => /rain|pour/i.test(l))).toBe(false);
   });
 
+  it("overcast in Kyiv: no rain or snow, Clouds over the sky, no rain Bed", () => {
+    const out = localScene(scene("kyiv-podil"), QUICK_PLACES["kyiv-podil"]!, OVERCAST, 15);
+    wellFormed(out.program);
+    expect(stmt(out.program, "Rain")).toEqual([]);
+    expect(stmt(out.program, "Snow")).toEqual([]);
+    expect(stmt(out.program, "Clouds")).toEqual(["weather = Clouds(0.9)"]);
+    expect(stmt(out.program, "Scene")[0]).toMatch(/\[[^\]]*\bweather\b[^\]]*\]/);
+    expect(stmt(out.program, "Bed").some((l) => l.includes('"rain"'))).toBe(false);
+  });
+
+  it("a scene that already has Clouds gets the city's weather instead", () => {
+    const overcast = localScene(scene("kyiv-podil"), QUICK_PLACES["kyiv-podil"]!, OVERCAST, 15);
+    const rained = localScene({ ...scene("kyiv-podil"), program: overcast.program }, QUICK_PLACES["kyiv-podil"]!, RAIN, 15);
+    wellFormed(rained.program);
+    expect(stmt(rained.program, "Clouds")).toEqual([]);
+    expect(stmt(rained.program, "Rain")).toEqual(["weather = Rain(0.62, -0.4)"]);
+    const cleared = localScene({ ...scene("kyiv-podil"), program: overcast.program }, QUICK_PLACES["kyiv-podil"]!, CLEAR, 15);
+    wellFormed(cleared.program);
+    expect(stmt(cleared.program, "Clouds")).toEqual([]);
+  });
+
   it("every quick scene, in every weather, stays a well-formed program with its stickies and music", () => {
     for (const s of RECORDED_SCENES) {
-      for (const weather of [CLEAR, RAIN, SNOW]) {
+      for (const weather of [CLEAR, RAIN, SNOW, OVERCAST]) {
         const out = localScene(s, QUICK_PLACES[s.id]!, weather, 12);
         wellFormed(out.program);
         expect(stmt(out.program, "Sticky")).toEqual(stmt(s.program, "Sticky"));
@@ -148,5 +183,19 @@ describe("time chips, in the city's hour", () => {
         expect(timeChip(out.program), `${s.id} at ${hour}`).toHaveLength(1);
       }
     }
+  });
+});
+
+describe("a quick scene in overcast weather, through the parser", () => {
+  it("parses whole, with Clouds as one of the Scene's overlays", async () => {
+    const { createParser } = await import("@openuidev/react-lang");
+    const { roomLibrary } = await import("./library");
+    const parser = createParser(roomLibrary.toJSONSchema(), "Room");
+    const out = localScene(scene("kyiv-podil"), QUICK_PLACES["kyiv-podil"]!, OVERCAST, 15);
+    const r = parser.parse(out.program) as { root: { props: { scene: { props: { overlays: { typeName?: string; props: Record<string, unknown> }[] } } } } | null; meta: { unresolved: string[]; validationErrors?: unknown[] } };
+    expect(r.meta.unresolved).toEqual([]);
+    expect(r.meta.validationErrors ?? []).toEqual([]);
+    const clouds = r.root!.props.scene.props.overlays.find((o) => o.typeName === "Clouds");
+    expect(clouds?.props.cover).toBe(0.9);
   });
 });

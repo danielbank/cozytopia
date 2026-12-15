@@ -90,6 +90,25 @@ const Snow = defineComponent({
   component: SnowView,
 });
 
+const cloudsProps = z.object({
+    cover: z.number().min(0).max(1).describe("How much of the sky is covered: 0.2 a few clouds, 0.5 partly cloudy, 0.9 overcast"),
+  });
+
+function CloudsView({ props }: ComponentRenderProps<z.infer<typeof cloudsProps>>) {
+    useEffect(() => {
+      vibeStore.getState().setProgram({ cloud: props.cover });
+      return () => vibeStore.getState().setProgram({ cloud: 0 });
+    }, [props.cover]);
+    return null;
+}
+
+const Clouds = defineComponent({
+  name: "Clouds",
+  description: "Cloud over the sky outside the window. cover 0–1 (0.9 is overcast). Rain and Snow already bring their own cloud.",
+  props: cloudsProps,
+  component: CloudsView,
+});
+
 const lampProps = z.object({
     name: z.string().describe("A lamp marked in the Still, e.g. \"desk\""),
     // A string, not an enum, so an older program's "candle" still lights (as a flame).
@@ -141,7 +160,7 @@ const Steam = defineComponent({
 const sceneProps = z.object({
     still: z.string().describe("Which room: one of the room ids the rules list"),
     hour: z.number().min(0).max(24).describe("Time of day, e.g. 2 = 2am (deep night blue), 18 = golden hour"),
-    overlays: z.array(z.union([Rain.ref, Snow.ref, Lamp.ref, Steam.ref]).nullable()).describe("Weather, lamps and steam"),
+    overlays: z.array(z.union([Rain.ref, Snow.ref, Clouds.ref, Lamp.ref, Steam.ref]).nullable()).describe("Weather, lamps and steam"),
     timezone: z
       .string()
       .optional()
@@ -681,6 +700,6 @@ const Room = defineComponent({
 });
 
 export const roomLibrary = createLibrary({
-  components: [Room, Scene, Rain, Snow, Lamp, Steam, Track, Player, Bed, Beat, Hit, Feel, Intensity, Focus, RoomSound, Moment, Board, Sticky, Timer, Countdown, Event, Remove, Radio, Suggest],
+  components: [Room, Scene, Rain, Snow, Clouds, Lamp, Steam, Track, Player, Bed, Beat, Hit, Feel, Intensity, Focus, RoomSound, Moment, Board, Sticky, Timer, Countdown, Event, Remove, Radio, Suggest],
   root: "Room",
 });

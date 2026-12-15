@@ -50,6 +50,8 @@ export interface RoomState {
   hour: number;
   rain: number;
   snow: number;
+  /** How much of the sky is covered, 0–1, rain and snow's own cloud included. */
+  cloud: number;
   wind: number;
   grain: number;
   vignette: number;
@@ -57,12 +59,12 @@ export interface RoomState {
   /** Steaming props, by name. */
   steam: Record<string, SteamState>;
   setScene: (s: SceneState | null) => void;
-  set: (patch: Partial<Pick<RoomState, "hour" | "rain" | "snow" | "wind" | "grain" | "vignette">>) => void;
+  set: (patch: Partial<Pick<RoomState, "hour" | "rain" | "snow" | "cloud" | "wind" | "grain" | "vignette">>) => void;
   setLamp: (name: string, lamp: LampState | null) => void;
   reset: () => void;
 }
 
-const EMPTY = { scene: null, hour: 12, rain: 0, snow: 0, wind: 0.2, grain: 0.3, vignette: 0.5, lamps: {}, steam: {} };
+const EMPTY = { scene: null, hour: 12, rain: 0, snow: 0, cloud: 0, wind: 0.2, grain: 0.3, vignette: 0.5, lamps: {}, steam: {} };
 
 export const useRoomStore = create<RoomState>((set) => ({
   ...EMPTY,
