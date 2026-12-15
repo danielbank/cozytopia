@@ -27,6 +27,7 @@ import {
   type HandSettings,
   type RoomChange,
   type VibeSettings,
+  cloudCover,
 } from "./vibeSettings";
 
 export interface VibeState {
@@ -153,7 +154,7 @@ let lastEngine: Record<string, string> | null = null;
 function push(): void {
   const v = currentSettings();
   const room = useRoomStore.getState();
-  room.set({ hour: v.hour, rain: v.rain, snow: v.snow, wind: v.wind });
+  room.set({ hour: v.hour, rain: v.rain, snow: v.snow, cloud: cloudCover(v), wind: v.wind });
   useRoomStore.setState({ lamps: lampsFor(v, room.scene?.marks), steam: steamFor(v, room.scene?.props) });
   // Only what changed goes to the engine (it re-voices on some changes).
   const next = engineVibe(v) as Record<string, unknown>;

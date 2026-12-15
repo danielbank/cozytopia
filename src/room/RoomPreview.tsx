@@ -127,6 +127,7 @@ export function RoomPreview({ rooms }: { rooms: RoomEntry[] }) {
         <Slider label="Time of day" value={room.hour} min={0} max={24} step={0.25} onChange={(v) => room.set({ hour: v })} fmt={fmtHour} />
         <Slider label="Rain" value={room.rain} min={0} max={1} step={0.01} onChange={(v) => room.set({ rain: v })} />
         <Slider label="Snow" value={room.snow} min={0} max={1} step={0.01} onChange={(v) => room.set({ snow: v })} />
+        <Slider label="Cloud" value={room.cloud} min={0} max={1} step={0.01} onChange={(v) => room.set({ cloud: v })} />
         <Slider label="Wind" value={room.wind} min={-1} max={1} step={0.01} onChange={(v) => room.set({ wind: v })} />
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={lampsOn} onChange={(e) => setLampsOn(e.target.checked)} className="accent-amber-400" />

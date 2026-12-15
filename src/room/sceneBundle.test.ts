@@ -233,3 +233,39 @@ describe("manifestFromSceneConfig: the bare-lampEmitter shape (Biscayne chart no
     expect(m.props).toEqual([{ name: "mug", x: 0.576, y: 0.822, kind: "steam" }]);
   });
 });
+
+// The Jiufen teahouse: top-level `title` / `baseImage`, panes as {points: [{x, y}…]},
+// a hanging silk lantern whose `coneSpread` scales its usual width beside
+// `upwardStrength` / `downwardStrength`, and steam as `steam.primary`.
+const JIUFEN = {
+  id: "jiufen-teahouse",
+  title: "Jiufen Hillside Teahouse Window",
+  location: "Jiufen, New Taipei",
+  baseImage: "jiufen-hillside-teahouse.jpg",
+  anchors: {
+    windowPanes: [{ id: "jf-center", label: "Center Panorama", points: [{ x: 0.31, y: 0.19 }, { x: 0.71, y: 0.19 }, { x: 0.71, y: 0.79 }] }],
+    lamp: { type: "lantern", label: "Red-Tasseled Silk Lantern", emitter: { x: 0.246, y: 0.18 }, coneSpread: 1.15, upwardStrength: 0.55, downwardStrength: 0.82, cutbackRadius: 0.44 },
+    steam: { primary: { x: 0.475, y: 0.818 }, secondary: { x: 0.516, y: 0.814 } },
+  },
+};
+
+describe("manifestFromSceneConfig: the top-level baseImage shape (Jiufen teahouse)", () => {
+  it("reads its title, place, image, panes and the cup's steam", () => {
+    const m = manifestFromSceneConfig(JIUFEN as never, {}, "other.jpg");
+    expect(m.name).toBe("Jiufen Hillside Teahouse Window");
+    expect(m.place).toBe("Jiufen, New Taipei");
+    expect(m.files).toEqual({ still: "jiufen-hillside-teahouse.jpg" });
+    expect(m.windows).toHaveLength(1);
+    expect(m.props).toEqual([{ name: "teacup", x: 0.475, y: 0.818, kind: "steam" }]);
+  });
+
+  it("hangs the silk lantern as a pendant, its spread a multiple of the usual and its up cone from the two strengths", () => {
+    const [lamp] = manifestFromSceneConfig(JIUFEN as never).lamps!;
+    expect(lamp).toMatchObject({ name: "lamp", x: 0.246, y: 0.18, fixture: "pendant" });
+    const t = lamp!.throws![0]!;
+    expect(t.spread).toBeCloseTo(((62 * Math.PI) / 180) * 1.15);
+    expect(t.spread).toBeLessThan(Math.PI); // a cone, not light all round
+    expect(t.up).toBeCloseTo(0.55 / 0.82);
+    expect(t.reach).toBe(0.44);
+  });
+});

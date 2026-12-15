@@ -1,0 +1,225 @@
+{
+  "sceneId": "nanluoguxiang-hutong-loft",
+  "title": "Nanluoguxiang Upper-Story Hutong Loft",
+  "district": "Nanluoguxiang · Historic Hutong Alley",
+  "baseImage": "base-scene.jpg",
+  "anchors": {
+    "horizonY": 0.49,
+    "windowPanes": [
+      {
+        "id": "pane-1",
+        "label": "Left Casement Pane",
+        "points": [
+          [
+            0.262,
+            0.304
+          ],
+          [
+            0.384,
+            0.304
+          ],
+          [
+            0.384,
+            0.608
+          ],
+          [
+            0.326,
+            0.608
+          ],
+          [
+            0.313,
+            0.656
+          ],
+          [
+            0.384,
+            0.664
+          ],
+          [
+            0.384,
+            0.728
+          ],
+          [
+            0.262,
+            0.728
+          ]
+        ]
+      },
+      {
+        "id": "pane-2",
+        "label": "Center Casement Pane",
+        "points": [
+          [
+            0.406,
+            0.293
+          ],
+          [
+            0.594,
+            0.293
+          ],
+          [
+            0.594,
+            0.739
+          ],
+          [
+            0.406,
+            0.739
+          ]
+        ]
+      },
+      {
+        "id": "pane-3",
+        "label": "Right Casement Pane",
+        "points": [
+          [
+            0.616,
+            0.304
+          ],
+          [
+            0.737,
+            0.304
+          ],
+          [
+            0.737,
+            0.728
+          ],
+          [
+            0.616,
+            0.728
+          ]
+        ]
+      }
+    ],
+    "lamp": {
+      "label": "Vintage Brass & Emerald-Glass Desk Lamp",
+      "style": "banker",
+      "emitter": [
+        0.356,
+        0.648
+      ],
+      "shadePolygon": [
+        [
+          0.326,
+          0.608
+        ],
+        [
+          0.385,
+          0.608
+        ],
+        [
+          0.396,
+          0.635
+        ],
+        [
+          0.399,
+          0.656
+        ],
+        [
+          0.354,
+          0.666
+        ],
+        [
+          0.313,
+          0.656
+        ],
+        [
+          0.318,
+          0.63
+        ]
+      ],
+      "upConeStrength": 0.22,
+      "downConeStrength": 1,
+      "coneSpread": 0.18,
+      "cutbackRadius": 0.33
+    },
+    "exteriorLights": [
+      {
+        "id": "ext-1",
+        "x": 0.468,
+        "y": 0.474,
+        "w": 0.015,
+        "h": 0.015,
+        "kind": "lantern",
+        "warmth": 0.95
+      },
+      {
+        "id": "ext-2",
+        "x": 0.502,
+        "y": 0.548,
+        "w": 0.02,
+        "h": 0.024,
+        "kind": "window",
+        "warmth": 0.85
+      },
+      {
+        "id": "ext-3",
+        "x": 0.422,
+        "y": 0.585,
+        "w": 0.015,
+        "h": 0.028,
+        "kind": "window",
+        "warmth": 0.8
+      },
+      {
+        "id": "ext-4",
+        "x": 0.445,
+        "y": 0.578,
+        "w": 0.013,
+        "h": 0.022,
+        "kind": "window",
+        "warmth": 0.75
+      },
+      {
+        "id": "ext-5",
+        "x": 0.562,
+        "y": 0.6,
+        "w": 0.018,
+        "h": 0.032,
+        "kind": "window",
+        "warmth": 0.85
+      },
+      {
+        "id": "ext-6",
+        "x": 0.542,
+        "y": 0.584,
+        "w": 0.014,
+        "h": 0.026,
+        "kind": "window",
+        "warmth": 0.7
+      },
+      {
+        "id": "ext-7",
+        "x": 0.305,
+        "y": 0.635,
+        "w": 0.018,
+        "h": 0.026,
+        "kind": "window",
+        "warmth": 0.8
+      },
+      {
+        "id": "ext-8",
+        "x": 0.635,
+        "y": 0.566,
+        "w": 0.026,
+        "h": 0.026,
+        "kind": "window",
+        "warmth": 0.85
+      }
+    ],
+    "steamOrigin": [
+      0.556,
+      0.788
+    ]
+  },
+  "initialState": {
+    "timeOfDay": "neutral",
+    "weather": "neutral",
+    "weatherIntensity": 0,
+    "wind": 0,
+    "glassDrops": 0,
+    "lampOn": false,
+    "lampBrightness": 0.8,
+    "lampKelvin": 2700,
+    "dustMotes": 0,
+    "steamIntensity": 0
+  }
+}

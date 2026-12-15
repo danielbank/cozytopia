@@ -5,7 +5,7 @@ import { createBoardStore } from "./board/store";
 import { canUndoRoom, createRoomHistory, UNDO_ROOM_MS, type RoomSnapshot } from "./history";
 import { createVibeStore, engineVibe, lampsFor, steamFor } from "./vibe";
 import { lampMark } from "./throw";
-import { DEFAULT_STEAM, EMPTY_ROOM, effectiveSettings, lampToggled, mergeHand, reconcileHand, sanitizeHand, steamToggled, vibeContext } from "./vibeSettings";
+import { DEFAULT_STEAM, EMPTY_ROOM, cloudCover, effectiveSettings, lampToggled, mergeHand, reconcileHand, sanitizeHand, steamToggled, vibeContext } from "./vibeSettings";
 
 vi.mock("./audio", () => ({ patchVibe: vi.fn() }));
 
@@ -392,3 +392,41 @@ describe("a click on a lamp or a cup", () => {
     expect(steamToggled(still, "mug")).toEqual({ steam: { mug: DEFAULT_STEAM } });
   });
 });
+
+describe("Cloud", () => {
+  const at = (cloud: number, rain = 0, snow = 0) => cloudCover({ cloud, rain, snow });
+
+  it("a dry sky shows its own Cloud", () => {
+    expect(at(0)).toBe(0);
+    expect(at(0.4)).toBe(0.4);
+    expect(at(1)).toBe(1);
+  });
+
+  it("rain or snow always brings cloud, more the harder it falls", () => {
+    expect(at(0, 0.3)).toBeGreaterThanOrEqual(0.55);
+    expect(at(0, 0.3)).toBeLessThan(at(0, 0.9));
+    expect(at(0, 0, 0.7)).toBeGreaterThan(0.8);
+    expect(at(0, 1)).toBe(1);
+    // A heavier Cloud than the rain's own stays.
+    expect(at(0.95, 0.3)).toBe(0.95);
+  });
+
+  it("a trace of rain (a value still easing in) doesn't cloud the sky", () => {
+    expect(at(0, 0.01)).toBe(0);
+  });
+
+  it("is a hand setting like the other weather, clamped, and named in the model's context", () => {
+    expect(sanitizeHand({ cloud: 1.7 })).toEqual({ cloud: 1 });
+    expect(effectiveSettings({ ...EMPTY_ROOM, cloud: 0.2 }, { cloud: 0.8 }).cloud).toBe(0.8);
+    expect(vibeContext({ ...EMPTY_ROOM, cloud: 0.5 }, {})).toMatch(/cloud 50%/);
+  });
+
+  it("a Clouds statement sets it, and going away clears it", () => {
+    const store = createVibeStore();
+    store.getState().setProgram({ cloud: 0.7 });
+    expect(store.getState().program.cloud).toBe(0.7);
+    store.getState().setProgram({ cloud: 0 });
+    expect(store.getState().program.cloud).toBe(0);
+  });
+});
+

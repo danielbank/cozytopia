@@ -28,6 +28,11 @@ export interface LocalWeather {
   rain: number;
   /** Snow at the window, 0–1. */
   snow: number;
+  /**
+   * Cloud over the sky, 0–1, for a dry sky. Rain and snow bring their own
+   * cloud in the room, so a code that falls leaves this at 0.
+   */
+  cloud: number;
   /** Slant, −1 (blowing left) … 1 (blowing right). */
   wind: number;
   /** A short description: "light rain", "clear"… */
@@ -37,13 +42,13 @@ export interface LocalWeather {
 }
 
 /** WMO code → what falls, how hard, and what to call it. */
-const CODES: Record<number, { rain?: number; snow?: number; label: string }> = {
+const CODES: Record<number, { rain?: number; snow?: number; cloud?: number; label: string }> = {
   0: { label: "clear" },
-  1: { label: "mostly clear" },
-  2: { label: "partly cloudy" },
-  3: { label: "overcast" },
-  45: { label: "fog" },
-  48: { label: "freezing fog" },
+  1: { cloud: 0.2, label: "mostly clear" },
+  2: { cloud: 0.5, label: "partly cloudy" },
+  3: { cloud: 0.9, label: "overcast" },
+  45: { cloud: 0.85, label: "fog" },
+  48: { cloud: 0.85, label: "freezing fog" },
   51: { rain: 0.25, label: "drizzle" },
   53: { rain: 0.3, label: "drizzle" },
   55: { rain: 0.38, label: "heavy drizzle" },
@@ -77,13 +82,13 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export function weatherFrom(c: Conditions): LocalWeather {
   const known = CODES[c.code];
   // A code we don't know still rains if rain is falling: a little per mm.
-  const fallback = c.snowfall > 0 ? { snow: Math.min(0.8, 0.3 + c.snowfall * 0.2), label: "snow" } : c.precipitation > 0 ? { rain: Math.min(0.9, 0.3 + c.precipitation * 0.15), label: "rain" } : { label: "clear" };
+  const fallback: { rain?: number; snow?: number; cloud?: number; label: string } = c.snowfall > 0 ? { snow: Math.min(0.8, 0.3 + c.snowfall * 0.2), label: "snow" } : c.precipitation > 0 ? { rain: Math.min(0.9, 0.3 + c.precipitation * 0.15), label: "rain" } : { label: "clear" };
   const kind = known ?? fallback;
   // Meteorological direction is where the wind comes from; it blows the other way. East is right.
   const toward = ((c.windDirection + 180) % 360) * (Math.PI / 180);
   const strength = Math.min(1, Math.max(0, c.windSpeed) / FULL_SLANT_KMH);
   const wind = round2(Math.sin(toward) * strength) || 0;
-  return { rain: kind.rain ?? 0, snow: kind.snow ?? 0, wind, label: kind.label, day: c.isDay };
+  return { rain: kind.rain ?? 0, snow: kind.snow ?? 0, cloud: kind.cloud ?? 0, wind, label: kind.label, day: c.isDay };
 }
 
 /** Open-Meteo's response, trimmed to the conditions we use; null if it isn't one. */
@@ -226,10 +231,11 @@ export function localScene(
   const src = scene.program.split("\n");
   const parsed = src.map(parseLine);
   const byName = new Map(parsed.filter((l): l is Line => !!l).map((l) => [l.name, l]));
-  const isWeather = (n: string) => ["Rain", "Snow"].includes(byName.get(n)?.comp ?? "");
+  const isWeather = (n: string) => ["Rain", "Snow", "Clouds"].includes(byName.get(n)?.comp ?? "");
   const rainBeds = new Set([...byName.values()].filter((l) => l.comp === "Bed" && firstStr(l) === "rain").map((l) => l.name));
   const bedKinds = new Set([...byName.values()].filter((l) => l.comp === "Bed").map(firstStr));
-  const falling = w.rain > 0 ? call("weather", "Rain", [num(w.rain), num(w.wind)]) : w.snow > 0 ? call("weather", "Snow", [num(w.snow)]) : null;
+  // Rain or snow (which bring their own cloud), else cloud alone, else a clear sky.
+  const falling = w.rain > 0 ? call("weather", "Rain", [num(w.rain), num(w.wind)]) : w.snow > 0 ? call("weather", "Snow", [num(w.snow)]) : w.cloud > 0 ? call("weather", "Clouds", [num(w.cloud)]) : null;
   const rainLevel = num(0.15 + w.rain * 0.4);
   const title = `${place.city}, right now`;
   const chips = weatherChips(w);
@@ -247,7 +253,7 @@ export function localScene(
       if (falling) out.push(falling);
       return;
     }
-    if (l.comp === "Rain" || l.comp === "Snow") return;
+    if (l.comp === "Rain" || l.comp === "Snow" || l.comp === "Clouds") return;
     if (l.comp === "Track") {
       let beds = list(l.args[3]);
       const added: string[] = [];

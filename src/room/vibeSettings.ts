@@ -32,6 +32,8 @@ export interface VibeSettings {
   hour: number;
   rain: number;
   snow: number;
+  /** Cloud: how much of the sky is covered, 0 clear … 1 overcast (rain and snow bring their own; see `cloudCover`). */
+  cloud: number;
   /** −1 (left) … 1 (right). */
   wind: number;
   /** By the lamp's name in the room. */
@@ -78,6 +80,7 @@ export interface HandSettings {
   hour?: number;
   rain?: number;
   snow?: number;
+  cloud?: number;
   wind?: number;
   lamps?: Record<string, LampSetting>;
   steam?: Record<string, number>;
@@ -105,6 +108,17 @@ export interface HandSettings {
   bounce?: number;
   swingStyle?: SwingStyle;
   kit?: KitChoice;
+}
+
+/**
+ * How much of the sky is covered, as the room shows it: the Cloud setting,
+ * raised by rain or snow (falling weather always comes with cloud, more the
+ * harder it falls).
+ */
+export function cloudCover(v: Pick<VibeSettings, "cloud" | "rain" | "snow">): number {
+  const fall = Math.max(v.rain, v.snow);
+  const floor = fall > 0.03 ? 0.55 + 0.45 * fall : 0;
+  return Math.min(1, Math.max(v.cloud, floor));
 }
 
 /** How much a cup the room marks steams when no statement or hand setting says otherwise. */
@@ -138,6 +152,7 @@ export const EMPTY_ROOM: VibeSettings = {
   hour: 12,
   rain: 0,
   snow: 0,
+  cloud: 0,
   wind: 0.2,
   lamps: {},
   steam: {},
@@ -164,6 +179,7 @@ const RANGES = {
   hour: [0, 24],
   rain: [0, 1],
   snow: [0, 1],
+  cloud: [0, 1],
   wind: [-1, 1],
   bpm: [56, 100],
   warmth: [0, 1],
@@ -199,7 +215,7 @@ export function effectiveSettings(program: VibeSettings, hand: HandSettings): Vi
 /** The band's style dials, all 0–1. */
 const STYLE_DIALS = ["swing", "laidBack", "intensity", "leadTalk", "leadRoam", "room", "wobble", "focus"] as const;
 
-const SCALARS = ["hour", "rain", "snow", "wind", "standard", "bpm", "warmth", "density", "colour", "leadVoice", "bassSound", "stay", ...STYLE_DIALS, "steady", "keysTone", "bounce", "swingStyle", "kit"] as const;
+const SCALARS = ["hour", "rain", "snow", "cloud", "wind", "standard", "bpm", "warmth", "density", "colour", "leadVoice", "bassSound", "stay", ...STYLE_DIALS, "steady", "keysTone", "bounce", "swingStyle", "kit"] as const;
 const GROUPS = ["lamps", "steam", "parts", "mix", "beds"] as const;
 
 function pickScalars(h: HandSettings): Partial<VibeSettings> {
@@ -264,7 +280,7 @@ export function sanitizeHand(raw: unknown, { streaming = false } = {}): HandSett
   const r = raw as Record<string, unknown>;
   const out: HandSettings = {};
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
-  for (const k of ["hour", "rain", "snow", "wind", "bpm", "warmth", "density", "colour", ...STYLE_DIALS] as const) {
+  for (const k of ["hour", "rain", "snow", "cloud", "wind", "bpm", "warmth", "density", "colour", ...STYLE_DIALS] as const) {
     const v = num(r[k]);
     if (v !== undefined) out[k] = clamp(v, RANGES[k]);
   }
@@ -328,7 +344,7 @@ export function vibeContext(v: VibeSettings, hand: HandSettings, cups: readonly 
   const steaming = cups.filter((n) => steamLevel(v, n) > 0.01);
   const lines = [
     "Current room settings:",
-    `- hour ${v.hour.toFixed(1)}, rain ${pct(v.rain)}, snow ${pct(v.snow)}, wind ${v.wind.toFixed(2)}`,
+    `- hour ${v.hour.toFixed(1)}, rain ${pct(v.rain)}, snow ${pct(v.snow)}, cloud ${pct(v.cloud)}, wind ${v.wind.toFixed(2)}`,
     `- lamps on: ${lamps.join(", ") || "none"}`,
     `- steam: ${steaming.join(", ") || "none"}`,
     `- music: ${v.standard || "no song yet"} at ${Math.round(v.bpm)} bpm; playing: ${playing.join(", ") || "nobody"}${v.parts.lead ? ` (lead on ${v.leadVoice})` : ""}`,

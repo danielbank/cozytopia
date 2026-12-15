@@ -86,6 +86,19 @@ describe("frameStill around the chrome", () => {
     expect(f.y + 0.97 * f.h).toBeLessThanOrEqual(SLIP.bottom);
   });
 
+  it("tucks a zoomed-out room's spare height behind the slip, not in an open band above", () => {
+    // Cup and lamp far apart: zoomed out. The top bar tucked away: nothing hides a band at the top.
+    const keep = [withY(span(0.35, 0.43, [0.37, 0.41]), 0.6), withY(span(0.55, 0.69, [0.6, 0.64]), 0.45)];
+    const tucked = { top: 0, bottom: 680 };
+    const f = frameStill(...PHONE, ...ROOM, keep, 0.5, tucked);
+    const gap = 844 - f.h;
+    expect(gap).toBeGreaterThan(0);
+    // As much of the gap as the slip covers goes under it; only the rest shows above.
+    expect(f.y).toBeCloseTo(Math.max(0, gap - (844 - tucked.bottom)));
+    // With the top bar showing, the room still starts at the top, under the bar.
+    expect(frameStill(...PHONE, ...ROOM, keep, 0.5, SLIP).y).toBeCloseTo(Math.max(0, gap - (844 - SLIP.bottom)));
+  });
+
   it("clears the cup before the lamp when it can't clear both", () => {
     const keep = [withY(cupAt(0.4), 0.95), withY(span(0.38, 0.5, [0.42, 0.46]), 0.05)];
     const f = frameStill(...PHONE, ...ROOM, keep, 0.5, { top: 300, bottom: 600 });

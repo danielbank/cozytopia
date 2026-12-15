@@ -132,7 +132,10 @@ export function frameStill(W: number, H: number, iw: number, ih: number, keep: r
   const shown = W / w;
   const { min, max, lean } = place(keep, shown);
   const left = Math.min(max, Math.max(min, lean ?? focusX - shown / 2));
-  const y = (ys.length ? rise(ys, h, H, clear!) : null) ?? (H - h) / 2;
+  // Zoomed out on a narrow screen: the spare height goes under the bottom
+  // chrome first (the Radio, the slip), so little or none shows as a band.
+  const prefer = narrow && clear && h < H ? Math.max(0, H - h - Math.max(0, H - clear.bottom)) : (H - h) / 2;
+  const y = (ys.length ? rise(ys, h, H, clear!, prefer) : null) ?? prefer;
   return { x: 0 - left * w, y, w, h };
 }
 
@@ -148,10 +151,10 @@ function shrinkToClear(ys: readonly number[], from: number, to: number, ih: numb
 
 /**
  * The top for a Still h tall that keeps marks at heights `ys` (fractions)
- * inside the clear band, nearest to centred, or null when none does. It never
- * opens a gap the Still could have covered.
+ * inside the clear band, nearest to `prefer` (centred unless given), or null
+ * when none does. It never opens a gap the Still could have covered.
  */
-function rise(ys: readonly number[], h: number, H: number, clear: Band): number | null {
+function rise(ys: readonly number[], h: number, H: number, clear: Band, prefer = (H - h) / 2): number | null {
   let lo = Math.min(0, H - h), hi = Math.max(0, H - h);
   const pad = CLEARANCE * h;
   for (const y of ys) {
@@ -159,7 +162,7 @@ function rise(ys: readonly number[], h: number, H: number, clear: Band): number 
     hi = Math.min(hi, clear.bottom - pad - y * h);
   }
   if (lo > hi + 1e-9) return null;
-  return Math.min(hi, Math.max(lo, (H - h) / 2));
+  return Math.min(hi, Math.max(lo, prefer));
 }
 
 /**
