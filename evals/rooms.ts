@@ -7,13 +7,13 @@
  */
 
 import OpenAI from "openai";
-import { createParser } from "@openuidev/react-lang";
 import { RECORDED_SCENES, patchPromptOptions, roomPromptOptions } from "@/room/scenes";
 import { boardContext } from "@/room/board/delivery";
 import { makeSticky, makeVibe, type BoardSticky } from "@/room/board/model";
 import { roomLibrary } from "@/room/library";
 import { isNewRoom, mergePatch, stillOf } from "@/room/patch";
 import { siteRooms } from "@/room/readRooms";
+import { unfenceRoom, validateRoom, type Validity } from "@/room/validate";
 import { RAINY_TOKYO } from "@/room/streams";
 import { bulbOf } from "@/room/throw";
 import { EMPTY_ROOM, vibeContext, type VibeSettings } from "@/room/vibeSettings";
@@ -102,33 +102,7 @@ export function build(c: Case): Built {
 
 // --- Scoring ----------------------------------------------------------------
 
-const parser = createParser(roomLibrary.toJSONSchema());
-
-interface Validity {
-  ok: boolean;
-  problems: string[];
-  orphaned: string[];
-}
-
-function validate(program: string): Validity {
-  const problems: string[] = [];
-  let orphaned: string[] = [];
-  try {
-    const r = parser.parse(program);
-    orphaned = r.meta.orphaned;
-    if (!r.root) problems.push("no root");
-    else if (r.root.typeName !== "Room") problems.push(`root is ${r.root.typeName}`);
-    if (r.meta.incomplete) problems.push("incomplete");
-    if (r.meta.unresolved.length) problems.push(`unresolved: ${r.meta.unresolved.join(", ")}`);
-    for (const e of r.meta.errors) problems.push(`${e.statementId ?? e.component}: ${e.message.split("\n")[0]}`);
-  } catch (e) {
-    problems.push(`threw: ${(e as Error).message}`);
-  }
-  return { ok: problems.length === 0, problems, orphaned };
-}
-
-/** What the client does to a streamed answer: drop a code fence. */
-const unfence = (s: string) => s.replace(/^\s*```[a-z]*\n?/i, "").replace(/```\s*$/, "");
+const unfence = unfenceRoom;
 
 /** A complete `x = Player(...)` line (one the next line has closed). */
 const PLAYER_DONE = /^\s*\w+\s*=\s*Player\(.*\)\s*\n/m;
@@ -192,14 +166,14 @@ export function score(c: Case, out: string, error?: string, recorded?: string | 
   let task: string | null = null;
   let program = out;
   if (c.kind === "new") {
-    v = validate(out);
+    v = validateRoom(out);
     task = c.check?.(out) ?? null;
   } else {
     newRoom = isNewRoom(b.base!, out);
     newRoomOk = newRoom === c.newRoom;
     // As the client does: a different place replaces the room; anything else merges.
     program = newRoom ? out : mergePatch(b.base!, out, false);
-    v = validate(program);
+    v = validateRoom(program);
     if (!newRoomOk) v.problems.push(newRoom ? "switched place" : "stayed in place");
     task = c.check?.(out, b.base!, b.board) ?? null;
   }

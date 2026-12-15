@@ -47,6 +47,8 @@ export interface CallResult {
   cost?: number;
   /** The error's class (e.g. "APIError 429"), never its message. */
   errorKind?: string;
+  /** How the finished reply came out (./outcome): flags, counts and kinds only. */
+  outcome?: Record<string, boolean | number | string | string[]>;
 }
 
 /**
@@ -79,6 +81,7 @@ export function spanAttributes(call: CallInfo, result: CallResult): Attributes {
       ...(result.firstTextMs !== undefined ? { first_text_ms: Math.round(result.firstTextMs) } : {}),
       ...(result.finishReason ? { finish_reason: result.finishReason } : {}),
       ...(result.errorKind ? { error_kind: result.errorKind } : {}),
+      ...result.outcome,
     }),
     "tag.tags": [call.purpose],
   };

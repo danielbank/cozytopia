@@ -6,7 +6,7 @@
  * its statement is complete, and the plan fills in part by part.
  */
 
-import { createParser, type ElementNode } from "@openuidev/react-lang";
+import { createParser, type ElementNode } from "@openuidev/lang-core";
 import { planningLibrary } from "./library";
 
 export interface PlanStep {

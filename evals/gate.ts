@@ -131,5 +131,4 @@ export function failKind(fail: string): string {
   return fail;
 }
 
-/** A flag's kind: "date" or "payoff" (or the whole flag if it's neither). */
-export const flagKind = (flag: string) => /^(date|date in label|payoff):/.exec(flag)?.[1] ?? flag;
+export { flagKind } from "@/planning/flags";
