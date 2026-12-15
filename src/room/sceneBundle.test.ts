@@ -27,9 +27,9 @@ describe("manifestFromSceneConfig: a designer's scene bundle becomes a room", ()
     ]);
   });
 
-  it("turns the lamp into a warm lamp mark and the teacup into a steam mark", () => {
+  it("turns the lamp into a warm Lamp and the teacup into a steam mark", () => {
     const m = manifestFromSceneConfig(CONFIG);
-    expect(m.lamps).toEqual([{ name: "lamp", x: 0.804, y: 0.386, kind: "warm" }]);
+    expect(m.lamps).toMatchObject([{ name: "lamp", x: 0.804, y: 0.386, bulb: "warm" }]);
     expect(m.props).toEqual([{ name: "teacup", x: 0.67, y: 0.69, kind: "steam" }]);
   });
 
@@ -74,7 +74,7 @@ describe("manifestFromSceneConfig: the v1.0.0 bundle shape", () => {
       [[0.278, 0.132], [0.816, 0.132], [0.816, 0.646], [0.278, 0.646]],
       [[0.1, 0.1], [0.2, 0.1], [0.2, 0.3]],
     ]);
-    expect(m.lamps).toEqual([{ name: "lamp", x: 0.772, y: 0.274, kind: "warm" }]);
+    expect(m.lamps).toMatchObject([{ name: "lamp", x: 0.772, y: 0.274, bulb: "warm" }]);
     expect(m.props).toEqual([{ name: "mug", x: 0.695, y: 0.835, kind: "steam" }]);
   });
 });
@@ -99,7 +99,7 @@ describe("manifestFromSceneConfig: the flat bundle shape", () => {
     expect(m.place).toBe("The Tokyo Towers · West Upper Floor · Kachidoki, Chuo Ward");
     expect(m.files).toEqual({ still: "corner-desk-base.jpg" }); // its own image name wins
     expect(m.windows).toEqual([[[0.072, 0], [0.191, 0], [0.216, 0.026], [0.216, 0.728], [0.072, 0.784]]]);
-    expect(m.lamps).toEqual([{ name: "lamp", x: 0.286, y: 0.61, kind: "warm" }]);
+    expect(m.lamps).toMatchObject([{ name: "lamp", x: 0.286, y: 0.61, bulb: "warm" }]);
     expect(m.props).toEqual([{ name: "teacup", x: 0.258, y: 0.836, kind: "steam" }]);
   });
 });
@@ -146,7 +146,7 @@ describe("manifestFromSceneConfig: the scene-block shape (San Francisco parlor)"
     expect(m.place).toBe("Edwardian corner parlor");
     expect(m.files).toEqual({ still: "base-scene.jpg" });
     expect(m.windows).toHaveLength(2);
-    expect(m.lamps).toEqual([{ name: "lamp", x: 0.127, y: 0.375, kind: "warm" }]);
+    expect(m.lamps).toMatchObject([{ name: "lamp", x: 0.127, y: 0.375, bulb: "warm" }]);
     expect(m.props).toEqual([{ name: "teacup", x: 0.214, y: 0.724, kind: "steam" }]);
   });
 
@@ -161,19 +161,19 @@ describe("manifestFromSceneConfig: an anchors block that leaves things at the to
     const split = { title: "Split", windowPanes: [[[0.1, 0.1], [0.3, 0.1], [0.3, 0.4]]], lamp: { emitter: [0.5, 0.5] }, steam: { origin: [0.6, 0.7] }, anchors: { other: true } };
     const m = manifestFromSceneConfig(split as never, {}, "x.jpg");
     expect(m.windows).toEqual([[[0.1, 0.1], [0.3, 0.1], [0.3, 0.4]]]);
-    expect(m.lamps).toEqual([{ name: "lamp", x: 0.5, y: 0.5, kind: "warm" }]);
+    expect(m.lamps).toMatchObject([{ name: "lamp", x: 0.5, y: 0.5, bulb: "warm" }]);
     expect(m.props).toEqual([{ name: "teacup", x: 0.6, y: 0.7, kind: "steam" }]);
   });
 
   it("prefers the anchors block when both have them", () => {
     const both = { ...CONFIG, lampCenter: { x: 0.1, y: 0.1 } };
-    expect(manifestFromSceneConfig(both as never).lamps).toEqual([{ name: "lamp", x: 0.804, y: 0.386, kind: "warm" }]);
+    expect(manifestFromSceneConfig(both as never).lamps).toMatchObject([{ name: "lamp", x: 0.804, y: 0.386, bulb: "warm" }]);
   });
 
   it("prefers the anchors block even when the top level spells the anchor differently", () => {
     const stray = { ...V1, lampCenter: { x: 0.1, y: 0.1 }, teacupPoint: { x: 0.2, y: 0.2 } };
     const m = manifestFromSceneConfig(stray as never, {}, "base-scene.jpg");
-    expect(m.lamps).toEqual([{ name: "lamp", x: 0.772, y: 0.274, kind: "warm" }]);
+    expect(m.lamps).toMatchObject([{ name: "lamp", x: 0.772, y: 0.274, bulb: "warm" }]);
     expect(m.props).toEqual([{ name: "mug", x: 0.695, y: 0.835, kind: "steam" }]);
   });
 });
@@ -200,7 +200,7 @@ describe("manifestFromSceneConfig: the all-in-scene shape (Munnar corner desk)",
     expect(m.name).toBe("Corner Teakwood Desk & L-Casement");
     expect(m.files).toEqual({ still: "scene-base.jpg" });
     expect(m.windows).toHaveLength(2);
-    expect(m.lamps).toEqual([{ name: "lamp", x: 0.155, y: 0.55, kind: "warm" }]);
+    expect(m.lamps).toMatchObject([{ name: "lamp", x: 0.155, y: 0.55, bulb: "warm" }]);
     expect(m.props).toEqual([{ name: "mug", x: 0.198, y: 0.722, kind: "steam" }]);
   });
 
@@ -229,7 +229,7 @@ describe("manifestFromSceneConfig: the bare-lampEmitter shape (Biscayne chart no
     expect(m.name).toBe("Starboard Navigation & Chart Nook");
     expect(m.files).toEqual({ still: "starboard-chart-nook.jpg" });
     expect(m.windows).toHaveLength(1);
-    expect(m.lamps).toEqual([{ name: "lamp", x: 0.668, y: 0.38, kind: "warm" }]);
+    expect(m.lamps).toMatchObject([{ name: "lamp", x: 0.668, y: 0.38, bulb: "warm" }]);
     expect(m.props).toEqual([{ name: "mug", x: 0.576, y: 0.822, kind: "steam" }]);
   });
 });

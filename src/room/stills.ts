@@ -5,7 +5,8 @@
  */
 
 import type { RoomEntry } from "./rooms";
-import type { LampKind, SceneState } from "./store";
+import type { SceneState } from "./store";
+import { lampMark, type LampMark } from "./throw";
 
 /** The room a Scene gets when it names one we don't have. */
 const DEFAULT_ROOM = "kyiv-study-alcove";
@@ -27,7 +28,7 @@ export interface StillAsset {
   /** Two-layer rooms: what's outside, drawn under the room PNG. */
   view?: string | null;
   /** Lamps marked on the Still, as fractions of its size. */
-  lamps: Record<string, { x: number; y: number; kind: LampKind }>;
+  lamps: Record<string, LampMark>;
 }
 
 /** Designer rooms registered at runtime (from `public/rooms/`), by id. */
@@ -41,7 +42,7 @@ export function registerRooms(rooms: readonly RoomEntry[]): void {
       still: r.urls.still,
       mask: r.urls.mask ?? null,
       view: r.urls.view ?? null,
-      lamps: Object.fromEntries((r.manifest.lamps ?? []).map((l) => [l.name, { x: l.x, y: l.y, kind: l.kind }])),
+      lamps: Object.fromEntries((r.manifest.lamps ?? []).map((l) => [l.name, lampMark(l)])),
       windows: r.manifest.windows,
       props: Object.fromEntries((r.manifest.props ?? []).map((p) => [p.name, { x: p.x, y: p.y, kind: p.kind }])),
       glass: r.manifest.glass,
@@ -58,7 +59,7 @@ export function registerRooms(rooms: readonly RoomEntry[]): void {
 const DEFAULT_FALLBACK: StillAsset = {
   still: `/rooms/${DEFAULT_ROOM}/base-scene.jpg`,
   mask: null,
-  lamps: { lamp: { x: 0.406, y: 0.576, kind: "warm" } },
+  lamps: { lamp: lampMark({ x: 0.406, y: 0.576, fixture: "desk" }) },
   props: { teacup: { x: 0.391, y: 0.754, kind: "steam" } },
 };
 

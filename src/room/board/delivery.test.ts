@@ -370,3 +370,12 @@ describe("hard keep-clear chrome", () => {
     expect(hits(freeSpot(crowd, VP.w, VP.h, { avoid: placementPenalty(VP, [{ ...tab, hard: true }]) }))).toBe(false);
   });
 });
+
+describe("placementPenalty", () => {
+  const vp = { w: 400, h: 800 };
+  it("keeps stickies off the room's cup and lamp", () => {
+    const avoid = placementPenalty(vp, [], [{ x: 100, y: 400, w: 40, h: 40 }]);
+    expect(avoid({ x: 20, y: 45, w: 20, h: 10 })).toBeGreaterThan(0); // over the cup
+    expect(avoid({ x: 60, y: 10, w: 20, h: 10 })).toBe(0); // well away
+  });
+});

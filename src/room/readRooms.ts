@@ -7,6 +7,7 @@ import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, s
 import path from "node:path";
 import type { RoomEntry, RoomManifest } from "./rooms";
 import { manifestFromSceneConfig, type SceneConfig } from "./sceneBundle";
+import { FIXTURES, bulbOf } from "./throw";
 
 /** An image's pixel size from its header (PNG or JPEG), or null. */
 export function imageSize(b: Buffer): [number, number] | null {
@@ -104,7 +105,9 @@ export function readRooms(dir = path.join(process.cwd(), "public", "rooms")): Ro
       }
       for (const l of manifest.lamps ?? []) {
         if (!(l.x >= 0 && l.x <= 1 && l.y >= 0 && l.y <= 1)) problems.push(`Lamp "${l.name}" is outside 0–1. Positions are fractions of the image, not pixels.`);
-        if (!["warm", "cool", "candle"].includes(l.kind)) problems.push(`Lamp "${l.name}" has kind "${l.kind}"; use warm, cool or candle.`);
+        const bulb = l.bulb ?? l.kind;
+        if (bulb !== undefined && !bulbOf(bulb)) problems.push(`Lamp "${l.name}" has bulb "${bulb}"; use warm, cool or flame.`);
+        if (l.fixture !== undefined && !FIXTURES.includes(l.fixture)) problems.push(`Lamp "${l.name}" has fixture "${l.fixture}"; use ${FIXTURES.join(", ")}.`);
       }
       if (manifest.timezone !== undefined) {
         let ok = typeof manifest.timezone === "string" && manifest.timezone.length > 0;

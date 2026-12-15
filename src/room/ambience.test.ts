@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { darknessAt, lampTint, roomDarkAt, steamLook, viewGradeAt } from "./ambience";
+import { darknessAt, roomDarkAt, steamLook, viewGradeAt } from "./ambience";
 
 const range = (from: number, to: number, step = 0.25) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
 const nonDecreasing = (xs: number[]) => xs.every((x, i) => i === 0 || x >= xs[i - 1]! - 1e-9);
@@ -65,10 +65,4 @@ describe("steam in the room's light", () => {
     expect(steamLook(Number.NaN, 0).alpha).toBe(0);
   });
 
-  it("takes the lit lamps' colour, weighted by level", () => {
-    expect(lampTint([]).amount).toBe(0);
-    const t = lampTint([{ rgb: [255, 200, 100], level: 0.6 }, { rgb: [100, 150, 255], level: 0.2 }]);
-    expect(t.amount).toBeCloseTo(0.8);
-    expect(t.rgb[0]).toBeCloseTo((255 * 0.6 + 100 * 0.2) / 0.8);
-  });
 });

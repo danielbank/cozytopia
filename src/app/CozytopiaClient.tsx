@@ -40,6 +40,7 @@ import { loadRoom, saveRoom, type SavedRoom } from "@/room/session";
 import { STICKY_CSS } from "@/room/Sticky";
 import { preloadStill, registerRooms } from "@/room/stills";
 import { useRoomStore } from "@/room/store";
+import { stillMaskPlacement, useStillRect, type StillRect } from "@/room/stillRect";
 import { completePrefix, isNewRoom, mergePatch, patchNames, roomTitle, stillOf, type PatchStream } from "@/room/patch";
 import { failureMessage } from "@/room/resting";
 import { Recipe, RecipeToggle } from "@/room/RecipeDrawer";
@@ -319,8 +320,14 @@ function useProgram(prompts: { full: string; patch: string }) {
 
 // --- The window mask, made visible ---
 
+/** Place an <img> of the Still where the canvas drew it (object-cover, centred, before the first frame). */
+function stillImagePlacement(r: StillRect | null) {
+  return r ? { left: r.x, top: r.y, width: r.w, height: r.h } : undefined;
+}
+
 function MaskPeek() {
   const scene = useRoomStore((s) => s.scene);
+  const frame = useStillRect();
   if (!scene) return null;
   const pink = "#ff3dbd";
   return (
@@ -330,7 +337,7 @@ function MaskPeek() {
         <>
           <div className="absolute inset-0" style={{ background: pink, opacity: 0.85 }} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={scene.still} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={scene.still} alt="" className="absolute inset-0 h-full w-full object-cover" style={stillImagePlacement(frame)} />
         </>
       ) : scene.mask ? (
         // Single image: white on the mask is glass.
@@ -342,10 +349,7 @@ function MaskPeek() {
             maskImage: `url("${scene.mask}")`,
             WebkitMaskImage: `url("${scene.mask}")`,
             maskMode: "luminance",
-            maskSize: "cover",
-            WebkitMaskSize: "cover",
-            maskPosition: "center",
-            WebkitMaskPosition: "center",
+            ...stillMaskPlacement(frame),
             maskRepeat: "no-repeat",
             WebkitMaskRepeat: "no-repeat",
           }}

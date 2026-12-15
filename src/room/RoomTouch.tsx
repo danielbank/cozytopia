@@ -38,7 +38,7 @@ export function RoomTouch() {
   const spots = useMemo<Spot[]>(() => {
     const lamps = Object.entries(marks ?? {}).map(([name, m]) => {
       const on = (v.lamps[name]?.level ?? 0) > 0.01;
-      return { key: `lamp:${name}`, x: m.x, y: m.y, on, label: `Turn the ${lampLabel(name)} ${on ? "off" : "on"}`, flip: () => vibeStore.getState().setHand(lampToggled(v, name, m.kind)) };
+      return { key: `lamp:${name}`, x: m.x, y: m.y, on, label: `Turn the ${lampLabel(name)} ${on ? "off" : "on"}`, flip: () => vibeStore.getState().setHand(lampToggled(v, name, m.bulb)) };
     });
     const cups = Object.entries(props ?? {})
       .filter(([, p]) => p.kind === "steam")

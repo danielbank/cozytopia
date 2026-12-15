@@ -32,6 +32,7 @@ import { roomLibrary } from "@/room/library";
 import { isNewRoom, mergePatch, stillOf } from "@/room/patch";
 import { readRooms } from "@/room/readRooms";
 import { RAINY_TOKYO } from "@/room/streams";
+import { bulbOf } from "@/room/throw";
 import { EMPTY_ROOM, vibeContext, type VibeSettings } from "@/room/vibeSettings";
 
 // --- Cases ------------------------------------------------------------------
@@ -131,7 +132,7 @@ function settingsOf(program: string): VibeSettings {
         v.snow = num(args[0], 0.5);
         break;
       case "Lamp":
-        v.lamps[args[0]!] = { kind: (args[1] as VibeSettings["lamps"][string]["kind"]) ?? "warm", level: num(args[2], 0.8) };
+        v.lamps[args[0]!] = { bulb: bulbOf(args[1]) ?? "warm", level: num(args[2], 0.8) };
         break;
       case "Track":
         v.standard = args[0]!;

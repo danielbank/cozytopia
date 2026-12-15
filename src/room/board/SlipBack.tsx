@@ -15,7 +15,7 @@ import { getEngine } from "../audio";
 import { useBand } from "../RadioPanel";
 import { useRoomStore } from "../store";
 import { useVibe, vibeStore } from "../vibe";
-import { BASS_SOUNDS, BED_NAMES, KEYS_TONES, LAMP_KINDS, LAMP_ON, PART_NAMES, effectiveSettings, isEmptyHand, lampLabel, lampToggled, steamLevel, type HandSettings } from "../vibeSettings";
+import { BASS_SOUNDS, BED_NAMES, BULBS, KEYS_TONES, LAMP_ON, PART_NAMES, effectiveSettings, isEmptyHand, lampLabel, lampToggled, steamLevel, type HandSettings } from "../vibeSettings";
 import { clearMyStickies, tidyBoard } from "./actions";
 import { placementAvoid } from "./delivery";
 import { undoRoomChange, useRequest } from "./request";
@@ -231,16 +231,16 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
           onChange={(x) => set({ wind: x })}
         />
         {Object.entries(marks ?? {}).map(([name, mark]) => {
-          const lamp = v.lamps[name] ?? { kind: mark.kind, level: 0 };
+          const lamp = v.lamps[name] ?? { bulb: mark.bulb, level: 0 };
           const on = lamp.level > 0.01;
           return (
             <div key={name} className="back-lamp" role="group" aria-label={`The ${lampLabel(name)}`}>
               <div className="back-inline">
-                <Toggle on={on} onClick={() => set(lampToggled(v, name, mark.kind))} label={`${lampLabel(name)} ${on ? "on" : "off"}`}>
+                <Toggle on={on} onClick={() => set(lampToggled(v, name, mark.bulb))} label={`${lampLabel(name)} ${on ? "on" : "off"}`}>
                   {lampLabel(name)}
                 </Toggle>
-                {LAMP_KINDS.map((k) => (
-                  <Toggle key={k} on={on && lamp.kind === k} onClick={() => set({ lamps: { [name]: { kind: k, level: on ? lamp.level : LAMP_ON } } })} label={`${lampLabel(name)}: ${k}`}>
+                {BULBS.map((k) => (
+                  <Toggle key={k} on={on && lamp.bulb === k} onClick={() => set({ lamps: { [name]: { bulb: k, level: on ? lamp.level : LAMP_ON } } })} label={`${lampLabel(name)}: ${k} bulb`}>
                     {k}
                   </Toggle>
                 ))}
@@ -253,7 +253,7 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
                   max={1}
                   step={0.01}
                   fmt={pct}
-                  onChange={(x) => set({ lamps: { [name]: { kind: lamp.kind, level: x } } })}
+                  onChange={(x) => set({ lamps: { [name]: { bulb: lamp.bulb, level: x } } })}
                 />
               ) : null}
             </div>

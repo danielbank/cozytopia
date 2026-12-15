@@ -29,6 +29,7 @@ import { cleanEvents, hasDatedEvent, localDate, makeCountdown, type CountdownEve
 import { makeTimer } from "./timer";
 import { boardStore, type BoardState } from "./store";
 import { getGlass, glassOverlap } from "../glass";
+import { roomSpots, stillRect, type RoomSpot } from "../stillRect";
 
 export interface Generation {
   id: string;
@@ -157,14 +158,24 @@ export type KeepClear = Rect & { hard?: boolean };
  */
 const HARD = 1e6;
 
+/** Covering the room's cup or lamp costs more than soft chrome: they're what the frame keeps in view. */
+const SPOT = 6;
+
 /**
  * What a spot costs beyond other stickies: covering the window glass (when the
- * Room has published where it is), far worse, hiding under page chrome, and
+ * Room has published where it is), covering its cup or lamp, hiding under page chrome, and
  * never (when anything else is free) hiding hard chrome like the Share tab.
  */
-export const placementPenalty = (vp: Viewport, chrome: KeepClear[]) => (r: Rect) => {
-  const g = getGlass();
-  return (g ? glassOverlap(g, r, vp.w, vp.h) : 0) + chrome.reduce((sum, c) => sum + (c.hard ? HARD : 4) * area(r, c), 0);
+export const placementPenalty = (vp: Viewport, chrome: KeepClear[], spots: readonly RoomSpot[] = roomSpots()) => {
+  const marks = spots.map((p) => ({ x: ((p.x - p.w / 2) / vp.w) * 100, y: ((p.y - p.h / 2) / vp.h) * 100, w: (p.w / vp.w) * 100, h: (p.h / vp.h) * 100 }));
+  return (r: Rect) => {
+    const g = getGlass();
+    return (
+      (g ? glassOverlap(g, r, vp.w, vp.h, stillRect()) : 0) +
+      marks.reduce((sum, m) => sum + SPOT * area(r, m), 0) +
+      chrome.reduce((sum, c) => sum + (c.hard ? HARD : 4) * area(r, c), 0)
+    );
+  };
 };
 
 /**

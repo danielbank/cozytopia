@@ -5,6 +5,17 @@
  * designer brief for the format.
  */
 
+import type { LampSpec } from "./throw";
+
+/**
+ * A Lamp in the room's files: a name and a point, and optionally its
+ * Fixture, Bulb (or the old `kind`), Throw, shade and tint. What's missing
+ * comes from the Fixture's usual Throw.
+ */
+export interface ManifestLamp extends LampSpec {
+  name: string;
+}
+
 export interface RoomManifest {
   name: string;
   /** The real or imagined place this room looks out on (the designer's choice). */
@@ -28,8 +39,8 @@ export interface RoomManifest {
   glass?: [number, number][][];
   /** Things that do something on their own, like a teacup that steams. */
   props?: { name: string; x: number; y: number; kind: "steam" }[];
-  /** Light sources, positions as fractions of the image (0–1 from the top-left). */
-  lamps?: { name: string; x: number; y: number; kind: "warm" | "cool" | "candle" }[];
+  /** Lamps, positions as fractions of the image (0–1 from the top-left). */
+  lamps?: ManifestLamp[];
   /** Optional: where floor light would land, as one polygon of fractions. */
   floor?: [number, number][];
   /** The vibe card. */

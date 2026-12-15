@@ -2,8 +2,10 @@
  * Where the window glass is on screen, coarsely, so stickies can be placed
  * clear of it. The Room canvas publishes a small grid sampled from the
  * weather mask; `glassOverlap` maps a screen rectangle through the same
- * cover transform the canvas uses (image centered, scaled to cover).
+ * frame the canvas drew the Still in (see `framing.ts`).
  */
+
+import { frameStill, type Frame } from "./framing";
 
 export interface GlassMap {
   cols: number;
@@ -13,6 +15,15 @@ export interface GlassMap {
   /** The image's natural size (for the cover transform). */
   iw: number;
   ih: number;
+  /** The glass's horizontal centre, as a fraction of the image width (0.5 with no glass). */
+  focusX: number;
+}
+
+/** The share of glass in each column of the Still, left to right. */
+export function glassColumns(g: GlassMap): Float32Array {
+  const out = new Float32Array(g.cols);
+  for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) out[c]! += g.cells[r * g.cols + c]! / g.rows;
+  return out;
 }
 
 let current: GlassMap | null = null;
@@ -38,6 +49,7 @@ export function glassMapFrom(mask: HTMLCanvasElement): GlassMap | null {
 /** Build a map from any alpha lookup (pure, for tests). */
 export function glassMapFromAlpha(alpha: (x: number, y: number) => number, iw: number, ih: number, grid = GRID): GlassMap {
   const cells = new Float32Array(grid * grid);
+  let mass = 0, moment = 0;
   const step = Math.max(1, Math.floor(Math.min(iw, ih) / (grid * 6)));
   for (let r = 0; r < grid; r++) {
     for (let c = 0; c < grid; c++) {
@@ -50,19 +62,22 @@ export function glassMapFromAlpha(alpha: (x: number, y: number) => number, iw: n
           n++;
         }
       }
-      cells[r * grid + c] = n ? sum / n : 0;
+      const v = n ? sum / n : 0;
+      cells[r * grid + c] = v;
+      mass += v;
+      moment += v * ((c + 0.5) / grid);
     }
   }
-  return { cols: grid, rows: grid, cells, iw, ih };
+  return { cols: grid, rows: grid, cells, iw, ih, focusX: mass > 0 ? moment / mass : 0.5 };
 }
 
 /**
  * Glass area under a screen rectangle given in % of the viewport, in the
  * same %² units the Board uses for overlap (so 0 = clear of the glass).
  */
-export function glassOverlap(g: GlassMap, rect: { x: number; y: number; w: number; h: number }, viewW: number, viewH: number): number {
-  const sc = Math.max(viewW / g.iw, viewH / g.ih);
-  const ox = (viewW - g.iw * sc) / 2, oy = (viewH - g.ih * sc) / 2;
+export function glassOverlap(g: GlassMap, rect: { x: number; y: number; w: number; h: number }, viewW: number, viewH: number, frame?: Frame | null): number {
+  const { x: ox, y: oy, w } = frame ?? frameStill(viewW, viewH, g.iw, g.ih, [], g.focusX);
+  const sc = w / g.iw;
   // Walk a few sample points across the rectangle.
   const N = 6;
   let glass = 0;

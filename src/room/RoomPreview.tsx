@@ -11,6 +11,7 @@ import { RoomCanvas } from "./RoomCanvas";
 import type { RoomEntry } from "./rooms";
 import { loadStill, registerRooms, sceneOf } from "./stills";
 import { useRoomStore } from "./store";
+import { lampMark } from "./throw";
 
 function Slider(props: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; fmt?: (v: number) => string }) {
   return (
@@ -80,7 +81,7 @@ export function RoomPreview({ rooms }: { rooms: RoomEntry[] }) {
     const st = useRoomStore.getState();
     // With the lamps, any cup the room marks steams.
     useRoomStore.setState({ steam: lampsOn ? Object.fromEntries((entry?.manifest?.props ?? []).map((p) => [p.name, { x: p.x, y: p.y, level: 0.8 }])) : {} });
-    for (const l of entry?.manifest?.lamps ?? []) st.setLamp(l.name, lampsOn ? { x: l.x, y: l.y, kind: l.kind, level: 0.8 } : null);
+    for (const l of entry?.manifest?.lamps ?? []) st.setLamp(l.name, lampsOn ? { ...lampMark(l), level: 0.8 } : null);
     return () => {
       for (const l of entry?.manifest?.lamps ?? []) useRoomStore.getState().setLamp(l.name, null);
     };

@@ -33,6 +33,7 @@ import { DEFAULT_H, DEFAULT_W, MAX_SIZE, stickyLabel } from "./board/model";
 import { STICKY_CSS } from "./Sticky";
 import { PAPER_COLORS, paperStyle } from "./paper";
 import { loadStill, sceneOf } from "./stills";
+import { bulbOf } from "./throw";
 import { useRoomStore } from "./store";
 import { useVibe, vibeStore } from "./vibe";
 import { DEFAULT_STEAM, effectiveSettings } from "./vibeSettings";
@@ -91,23 +92,24 @@ const Snow = defineComponent({
 
 const lampProps = z.object({
     name: z.string().describe("A lamp marked in the Still, e.g. \"desk\""),
-    kind: z.enum(["warm", "cool", "candle"]).optional().describe("warm desk lamp, cool screen glow, or flickering candle"),
+    // A string, not an enum, so an older program's "candle" still lights (as a flame).
+    bulb: z.string().optional().describe('The Bulb: "warm", "cool" or "flame" (flickers). Default: the lamp\'s own'),
     level: z.number().min(0).max(1).optional().describe("Brightness, default 0.8"),
   });
 
 function LampView({ props }: ComponentRenderProps<z.infer<typeof lampProps>>) {
-    // The Still's mark gives the lamp's default kind; the room places it.
-    const markKind = useRoomStore((s) => s.scene?.marks[props.name]?.kind);
+    // The Still's mark gives the lamp's own Bulb and its Throw; the room places it.
+    const markBulb = useRoomStore((s) => s.scene?.marks[props.name]?.bulb);
     useEffect(() => {
-      vibeStore.getState().setProgram({ lamps: { [props.name]: { kind: props.kind ?? markKind ?? "warm", level: props.level ?? 0.8 } } });
+      vibeStore.getState().setProgram({ lamps: { [props.name]: { bulb: bulbOf(props.bulb) ?? markBulb ?? "warm", level: props.level ?? 0.8 } } });
       return () => vibeStore.getState().removeProgramLamp(props.name);
-    }, [markKind, props.name, props.kind, props.level]);
+    }, [markBulb, props.name, props.bulb, props.level]);
     return null;
 }
 
 const Lamp = defineComponent({
   name: "Lamp",
-  description: "Turns on a lamp marked in the Still, by name (e.g. \"desk\"). kind sets its colour and flicker.",
+  description: "Turns on a lamp marked in the Still, by name (e.g. \"lamp\", \"sconce\"). Its light falls the way the Still's lamp points; bulb sets its colour.",
   props: lampProps,
   component: LampView,
 });

@@ -16,6 +16,7 @@ import { STANDARDS } from "@/music/standards";
 import { patchVibe } from "./audio";
 import { boardStore } from "./board/store";
 import { useRoomStore, type LampState, type SteamState } from "./store";
+import type { LampMark } from "./throw";
 import {
   EMPTY_ROOM,
   effectiveSettings,
@@ -89,12 +90,12 @@ export const currentSettings = () => {
 // --- The bridge -----------------------------------------------------------
 
 /** Lit lamps the room can show: those the Still marks, at their positions. */
-export function lampsFor(v: VibeSettings, marks: Record<string, { x: number; y: number }> | undefined): Record<string, LampState> {
+export function lampsFor(v: VibeSettings, marks: Record<string, LampMark> | undefined): Record<string, LampState> {
   const out: Record<string, LampState> = {};
   if (!marks) return out;
   for (const [name, l] of Object.entries(v.lamps)) {
     const m = marks[name];
-    if (m && l.level > 0.01) out[name] = { x: m.x, y: m.y, kind: l.kind, level: l.level };
+    if (m && l.level > 0.01) out[name] = { ...m, bulb: l.bulb, level: l.level };
   }
   return out;
 }
