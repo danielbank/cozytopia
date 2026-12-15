@@ -3,15 +3,14 @@ import { chordName, parseChart, parseChord, chordTones, type Bar } from "./chord
 import { STANDARDS } from "./standards";
 import { reharmonize } from "./reharm";
 import { createRng } from "./rng";
-import { degreeToMidi, leadSitsOut, planLeadChorus, randomMotif, sanitizeMotif } from "./motif";
-import { EXPRESSION_DEFAULTS, keysFillScale, leadLayOut, turnaroundScale } from "./expression";
+import { degreeToMidi, isStrong, planLeadSection, randomMotif, sanitizeMotif, type LeadBar } from "./motif";
+import { leadRole } from "./arrangement";
+import { EXPRESSION_DEFAULTS, turnaroundScale } from "./expression";
 import {
   SEGUE_CHORD,
   segueEvents,
   VOICING_HIGH,
   VOICING_LOW,
-  bassEvents,
-  keysEvents,
   slotToSeconds,
   voiceChord,
   voicingPitchClasses,
@@ -63,7 +62,7 @@ describe("reharmonize", () => {
     }
   });
 
-  it("varies between choruses at high amounts", () => {
+  it("varies between rolls at high amounts", () => {
     const rng = createRng(4);
     const names = (bars: Bar[]) => bars.map((b) => b.map((c) => chordName(c, 0)).join(" ")).join("|");
     const seen = new Set(Array.from({ length: 10 }, () => names(reharmonize(twoFiveOne, 1, rng))));
@@ -93,28 +92,6 @@ describe("voicings", () => {
 });
 
 describe("rhythm section", () => {
-  const al = STANDARDS.find((s) => s.id === "autumn-leaves")!;
-
-  it("keys stay quiet while the Lead plays", () => {
-    const rng = createRng(1);
-    const busy = keysEvents(al.bars[0]!, al.key, null, 1, true, "swing", rng).events;
-    expect(busy).toHaveLength(1);
-  });
-
-  it("bass stays in range and lands the root on the downbeat, in every feel", () => {
-    const rng = createRng(2);
-    for (const feel of ["swing", "ballad", "bossa", "blues"] as const) {
-      for (let i = 0; i < 40; i++) {
-        const ev = bassEvents(al.bars[i % 32]!, al.bars[(i + 1) % 32]!, al.key, 1, feel, rng);
-        expect(ev[0]!.slot).toBe(0);
-        for (const e of ev) {
-          expect(e.notes[0]).toBeGreaterThanOrEqual(28);
-          expect(e.notes[0]).toBeLessThanOrEqual(46);
-        }
-      }
-    }
-  });
-
   it("places offbeats at the swing ratio", () => {
     expect(slotToSeconds(1, 60, 0.6)).toBeCloseTo(0.6);
     expect(slotToSeconds(7, 60, 0.5)).toBeCloseTo(3.5);
@@ -136,29 +113,30 @@ describe("motif development", () => {
     expect(degreeToMidi(3, 7, "minor") % 12).toBe(10);
   });
 
-  it("plans phrases with rests, in range, landing strong notes on chord tones", () => {
-    const rng = createRng(9);
-    const { perBar, leadBusy } = planLeadChorus(motif, al.bars, al.key, "minor", 0.4, rng);
-    expect(perBar).toHaveLength(32);
-    expect(leadBusy.some((b) => !b)).toBe(true); // it breathes
+  /** An eight-bar Section's chords from the Changes, and what the Lead does in each bar. */
+  const roles = (name: "A" | "B") => Array.from({ length: 8 }, (_, b): LeadBar => ({ role: leadRole({ name, bars: 8 }, b) }));
+  const aBars = al.bars.slice(0, 8);
+
+  it("plans an A in range, landing the answers' strong notes on chord tones", () => {
+    const { perBar, leadBusy } = planLeadSection(motif, aBars, roles("A"), al.key, "minor", 0.4, createRng(9));
+    expect(perBar).toHaveLength(8);
     expect(leadBusy.some((b) => b)).toBe(true);
     perBar.forEach((evs, i) => {
       for (const e of evs) {
         expect(e.notes[0]).toBeGreaterThanOrEqual(62);
         expect(e.notes[0]).toBeLessThanOrEqual(86);
-        if (e.slot === 0 && e.length >= 2) {
-          const tones = chordTones(al.bars[i]![0]!, al.key);
+        if (i % 4 >= 2 && e.slot === 0 && e.length >= 2) {
+          const tones = chordTones(aBars[i]![0]!, al.key);
           expect(tones).toContain(e.notes[0]! % 12);
         }
       }
     });
   });
 
-  it("doesn't repeat the same chorus twice", () => {
+  it("answers the Hook differently each time round", () => {
     const rng = createRng(11);
-    const a = JSON.stringify(planLeadChorus(motif, al.bars, al.key, "minor", 0.5, rng).perBar);
-    const b = JSON.stringify(planLeadChorus(motif, al.bars, al.key, "minor", 0.5, rng).perBar);
-    expect(a).not.toBe(b);
+    const answers = () => JSON.stringify(planLeadSection(motif, aBars, roles("A"), al.key, "minor", 0.5, rng).perBar.filter((_, i) => i % 4 >= 2));
+    expect(answers()).not.toBe(answers());
   });
 
   it("rolls singable random motifs", () => {
@@ -167,37 +145,12 @@ describe("motif development", () => {
   });
 });
 
-describe("the band at different intensities", () => {
-  const bar: Bar = [{ degree: 2, quality: "m7" }];
-  const next: Bar = [{ degree: 7, quality: "7" }];
-  const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
-
-  it("bass: long notes when hushed, walking quarters when cooking", () => {
-    for (const seed of seeds) {
-      const hushed = bassEvents(bar, next, 0, 0.4, "swing", createRng(seed), 0.1);
-      expect(hushed).toHaveLength(1);
-      expect(hushed[0]!.length).toBeGreaterThan(6);
-    }
-    const walking = seeds.filter((seed) => bassEvents(bar, next, 0, 0.4, "swing", createRng(seed), 0.9).length === 4);
-    expect(walking.length).toBeGreaterThan(seeds.length * 0.8);
-  });
-
-  it("keys: two-note shells when hushed, fuller voicings when cooking", () => {
-    for (const seed of seeds) {
-      const hushed = keysEvents(bar, 0, null, 0.4, false, "swing", createRng(seed), 0.1).events;
-      const cooking = keysEvents(bar, 0, null, 0.4, false, "swing", createRng(seed), 0.9).events;
-      expect(Math.max(...hushed.map((e) => e.notes.length))).toBeLessThanOrEqual(2);
-      expect(Math.max(...cooking.map((e) => e.notes.length))).toBeGreaterThan(4);
-    }
-  });
-});
-
 describe("the lead's style", () => {
-  const bars = STANDARDS.find((s) => s.id === "autumn-leaves")!.bars;
+  const bars = STANDARDS.find((s) => s.id === "autumn-leaves")!.bars.slice(16, 24);
   const motif = { degrees: [3, 4, 5, 3], durations: [1, 1, 2, 4] };
+  const free: LeadBar[] = bars.map(() => ({ role: "free" }));
   const seeds = Array.from({ length: 30 }, (_, i) => i + 1);
-  const plan = (seed: number, talk: number, roam: number) =>
-    planLeadChorus(motif, bars, 7, "minor", 0.4, createRng(seed), { talk, roam }).perBar.flat();
+  const plan = (seed: number, talk: number, roam: number) => planLeadSection(motif, bars, free, 7, "minor", 0.4, createRng(seed), { talk, roam }).perBar.flat();
   const total = (f: (seed: number) => number) => seeds.reduce((sum, seed) => sum + f(seed), 0);
 
   it("a chatty lead plays many more notes than a sparse one", () => {
@@ -209,40 +162,17 @@ describe("the lead's style", () => {
     expect(total((s) => pitches(s, 1))).toBeGreaterThan(total((s) => pitches(s, 0)) * 1.2);
   });
 
-  it("turnaround runs into the next Chorus come about half as often at the default Focus", () => {
+  it("runs up into the Hook at the end of a B about half as often at the default Focus", () => {
     const last = bars.length - 1;
     const runs = (turnaround: number) =>
-      total((s) => (planLeadChorus(motif, bars, 7, "minor", 0.4, createRng(s), { talk: 0.5, roam: 0.3, turnaround }).perBar[last]!.filter((e) => e.slot >= 4).length >= 4 ? 1 : 0));
+      total((s) => (planLeadSection(motif, bars, free, 7, "minor", 0.4, createRng(s), { talk: 0.5, roam: 0.3, turnaround }).perBar[last]!.filter((e) => e.slot >= 4).length >= 4 ? 1 : 0));
     expect(runs(turnaroundScale(EXPRESSION_DEFAULTS.focus))).toBeLessThan(runs(1) * 0.7);
   });
-});
 
-describe("the Lead laying out a Chorus", () => {
-  it("never on the Song's first Chorus, and never two in a row", () => {
-    expect(leadSitsOut(0, false, 1, 0)).toBe(false);
-    expect(leadSitsOut(3, true, 1, 0)).toBe(false);
-    expect(leadSitsOut(3, false, 1, 0)).toBe(true);
-  });
-
-  it("only towards focus: before Focus it always played", () => {
-    expect(leadLayOut(0.2)).toBe(0);
-    expect(leadLayOut(EXPRESSION_DEFAULTS.focus)).toBeGreaterThan(0.2);
-  });
-});
-
-describe("the keys' top-voice fills", () => {
-  it("come less often towards focus", () => {
-    const bar = STANDARDS.find((s) => s.id === "autumn-leaves")!.bars[0]!;
-    const fills = (scale: number) => {
-      let n = 0;
-      for (let seed = 1; seed <= 200; seed++) {
-        const prev = keysEvents(bar, 0, null, 0.4, false, "swing", createRng(seed)).lastVoicing;
-        const ev = keysEvents(bar, 0, prev, 0.4, false, "swing", createRng(seed * 7), 0.5, scale).events;
-        if (ev.some((e) => e.notes.length === 1 && e.length < 1)) n++;
-      }
-      return n;
-    };
-    expect(fills(keysFillScale(EXPRESSION_DEFAULTS.focus))).toBeLessThan(fills(1) * 0.75);
+  it("keeps strong notes strong: on the beat, or held", () => {
+    expect(isStrong(0, 0.85)).toBe(true);
+    expect(isStrong(3, 1.85)).toBe(true);
+    expect(isStrong(3, 0.85)).toBe(false);
   });
 });
 

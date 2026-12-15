@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import OpenAI from "openai";
 import { MAX_PROMPT_CHARS, MAX_SYSTEM_PROMPT_CHARS, clientIp, createRateLimiter, sameOrigin } from "./guard";
+import { writeSheets } from "./setlist";
 
 const MAX_API_KEY_LENGTH = 512;
 
@@ -142,8 +143,26 @@ export async function POST(req: NextRequest) {
       prompt?: string;
       /** Or a whole conversation, oldest first, ending with the user's turn (the Planning session). */
       messages?: unknown;
-      purpose?: "room" | "planning";
+      purpose?: "room" | "planning" | "setlist";
+      /** The Setlist's room (purpose "setlist"): the server writes the prompt. */
+      room?: unknown;
     };
+    // The Setlist: five Song sheets as JSON, on the room model, under the same guards.
+    if (body.purpose === "setlist") {
+      const model = modelFor(baseURL);
+      const result = await writeSheets(async (system, user) => {
+        const completion = await client.chat.completions.create(
+          { model, messages: [{ role: "system", content: system }, { role: "user", content: user }] },
+          { signal: req.signal },
+        );
+        if (completion.usage && process.env.NODE_ENV !== "production") {
+          console.info(`[generate] setlist ${model}: ${completion.usage.prompt_tokens} in, ${completion.usage.completion_tokens} out`);
+        }
+        return completion.choices[0]?.message?.content ?? "";
+      }, body.room);
+      if (!result.ok) return json(result.status, result.error);
+      return new Response(JSON.stringify({ sheets: result.sheets }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    }
     const { systemPrompt, prompt } = body;
     const history = body.messages === undefined ? null : readMessages(body.messages);
     if ((systemPrompt?.length ?? 0) > MAX_SYSTEM_PROMPT_CHARS || (prompt?.length ?? 0) > MAX_PROMPT_CHARS) {

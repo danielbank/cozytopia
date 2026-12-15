@@ -8,7 +8,8 @@
  */
 
 import { useMemo, type ReactNode, type Ref } from "react";
-import { BUILTIN_BEATS, KIT_CHOICES } from "@/music/beat";
+import { KIT_CHOICES } from "@/music/beat";
+import { MAX_BOUNCE, SWING_STYLES, grooveFor } from "@/music/groove";
 import { STANDARDS } from "@/music/standards";
 import { getEngine } from "../audio";
 import { useBand } from "../RadioPanel";
@@ -32,11 +33,10 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 /** A 0–1 dial read as words at its ends and middle. */
 const words = (low: string, mid: string, high: string) => (v: number) => (v < 0.2 ? low : v > 0.8 ? high : mid);
 const focusWords = (v: number) => (v < 0.25 ? "lively" : v < 0.55 ? "easy" : v > 0.85 ? "deep focus" : "focused");
-const KEYS_LABEL = { rhodes: "electric piano", felt: "felt piano", pad: "warm pad", piano: "piano" } as const;
-const BASS_LABEL = { upright: "upright", electric: "electric", synth: "synth" } as const;
+const KEYS_LABEL = { piano: "piano", osiris: "soft piano", rhodes: "electric piano", jrhodes: "Rhodes", pad: "warm pad" } as const;
+const BASS_LABEL = { synth: "synth", electric: "electric", sneakybass: "double bass" } as const;
 const KIT_LABEL = { auto: "auto", beat: "lo-fi kit", brushes: "brushes" } as const;
-/** The slip's beat picker: a built-in grid by id, or "" for the room's own. */
-const beatId = (beat: HandSettings["beat"]) => Object.entries(BUILTIN_BEATS).find(([, b]) => JSON.stringify(b.grid) === JSON.stringify(beat))?.[0] ?? "";
+const SWING_STYLE_LABEL = { "16th": "16ths (head-nod)", "8th": "8ths (jazz)" } as const;
 
 
 const set = (patch: HandSettings) => vibeStore.getState().setHand(patch);
@@ -140,7 +140,8 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
         </Row>
         <Range label="Tempo" value={v.bpm} min={56} max={100} step={1} fmt={(x) => `${Math.round(x)} bpm`} onChange={(x) => set({ bpm: x })} />
         <Range label="Warmth" value={v.warmth} min={0} max={1} step={0.01} fmt={pct} onChange={(x) => set({ warmth: x })} />
-        <Range label="Busy-ness (how much each player plays)" value={v.density} min={0} max={1} step={0.01} fmt={pct} onChange={(x) => set({ density: x })} />
+        <Range label="Busy-ness (how many notes each player plays)" value={v.density} min={0} max={1} step={0.01} fmt={pct} onChange={(x) => set({ density: x })} />
+        <Range label="Colour (how rich the chords are)" value={v.colour} min={0} max={1} step={0.01} fmt={words("plain", "warm", "jazzy")} onChange={(x) => set({ colour: x })} />
       </section>
 
       <section aria-labelledby="back-band">
@@ -151,27 +152,15 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
             Hold it steady
           </Toggle>
         </div>
-        <Row label="Beat">
-          <select
-            className="back-select"
-            value={beatId(hand.beat)}
-            onChange={(e) => {
-              const id = e.target.value;
-              if (id) return set({ beat: BUILTIN_BEATS[id]!.grid });
-              // Back to the room's own beat (or the song's, if the room has none).
-              const rest = { ...vibeStore.getState().hand };
-              delete rest.beat;
-              vibeStore.getState().replaceHand(rest);
-            }}
-          >
-            <option value="">{program.beat ? "the room's beat" : "the song's own beat"}</option>
-            {Object.entries(BUILTIN_BEATS).map(([id, b]) => (
-              <option key={id} value={id}>
-                {b.label}
-              </option>
-            ))}
-          </select>
-        </Row>
+        <Range
+          label="Bounce (how the drums, keys and bass groove together)"
+          value={v.bounce}
+          min={0}
+          max={MAX_BOUNCE}
+          step={1}
+          fmt={(x) => grooveFor(x).label}
+          onChange={(x) => set({ bounce: x })}
+        />
         <div className="back-inline" role="group" aria-label="The drum kit">
           <span className="back-label-text">Drum kit</span>
           {KIT_CHOICES.map((k) => (
@@ -180,7 +169,15 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
             </Toggle>
           ))}
         </div>
-        <Range label="Feel" value={v.swing} min={0} max={1} step={0.01} fmt={words("straight", "swing", "lazy swing")} onChange={(x) => set({ swing: x })} />
+        <Range label="Swing" value={v.swing} min={0} max={1} step={0.01} fmt={words("straight", "swing", "lazy swing")} onChange={(x) => set({ swing: x })} />
+        <div className="back-inline" role="group" aria-label="What swings">
+          <span className="back-label-text">Swing on</span>
+          {SWING_STYLES.map((st) => (
+            <Toggle key={st} plain on={v.swingStyle === st} onClick={() => set({ swingStyle: st })}>
+              {SWING_STYLE_LABEL[st]}
+            </Toggle>
+          ))}
+        </div>
         <Range label="Laid back" value={v.laidBack} min={0} max={1} step={0.01} fmt={words("on the beat", "a little behind", "way behind")} onChange={(x) => set({ laidBack: x })} />
         <Range label="Lead: how much it plays" value={v.leadTalk} min={0} max={1} step={0.01} fmt={words("sparse", "in between", "chatty")} onChange={(x) => set({ leadTalk: x })} />
         <Range label="Lead: how far it strays" value={v.leadRoam} min={0} max={1} step={0.01} fmt={words("close to the tune", "drifting", "wandering")} onChange={(x) => set({ leadRoam: x })} />

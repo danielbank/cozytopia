@@ -57,7 +57,7 @@ Every statement drives something real, and each one takes effect as soon as it f
 | Statement | What it does |
 |---|---|
 | `Scene`, `Lamp`, `Rain`, `Snow` | The room, drawn on a canvas: time-of-day light, named lamps with their own glow and flicker, and weather **cut to the window glass** by a mask, so it never rains indoors. |
-| `Track`, `Player`, `Bed` | The music: procedural lo-fi jazz on the **chord changes** of a jazz standard (never its melody), reharmonized a little on every chorus, with a vibraphone or flute melody developing a short motif. Players join on bar lines; ambience beds (rain, vinyl crackle…) play underneath. |
+| `Track`, `Player`, `Bed` | The music: procedural lo-fi jazz on the **chord changes** of a jazz standard (never its melody), looping short cells of its changes through an intro, A and B sections and an outro, with a vibraphone or flute melody that states a short hook exactly and then varies it (the keys take the hook when the melody is off). Players join on bar lines; ambience beds (rain, vinyl crackle…) play underneath. |
 | `Board`, `Sticky`, `Timer`, `Remove` | Paper sticky notes in markdown, delivered onto your Board: it places them, and from then on they're yours to drag, edit, tick and delete. A `Sticky` can rewrite one already there (`replaces`); `Timer` posts a study timer; `Remove` deletes stickies only when you ask. Your request sits on the **request slip**, the ruled card clipped bottom-left: write on it and press Enter (or its Send stamp) to change the room. The stamp shows the build: Building…, Built, or Retry. |
 | `Radio`, `Suggest` | The radio in the corner: what the band is playing (click to copy), with 2–3 suggestion chips the model writes for this room. A chip is `Suggest("rain gets heavier", @ToAssistant("Make the rain heavier"))`: tapping it sends that request, and the room changes in place. |
 
@@ -127,15 +127,16 @@ Ambience Beds in `public/ambience/` are trimmed, loudness-normalized excerpts of
 | Wind | [Wind in the Trees](https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html) | Joseph SARDIN, BigSoundBank.com | CC0 |
 | Vinyl crackle | [Vinyl Crackle 33RPM](https://freesound.org/s/471007/) | yfjesse, Freesound | CC0 |
 
-The sampled Instruments in `public/instruments/` are a few notes each from CC0 sample libraries, folded to mono, trimmed, leveled and encoded by [`scripts/instrument-samples.ts`](scripts/instrument-samples.ts). No attribution is required, but it's given with thanks.
+The sampled Instruments in `public/instruments/` are a few notes each from free sample libraries, folded to mono, trimmed, leveled and encoded by [`scripts/instrument-samples.ts`](scripts/instrument-samples.ts). The CC0 ones need no attribution, but it's given with thanks; the Rhodes is CC BY 4.0 and credited as its licence asks.
 
 | Instrument | Source | Author | License |
 | --- | --- | --- | --- |
 | Piano | Upright Piano, [VS Chamber Orchestra: Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell) | CC0 |
-| Harp, xylophone | [VS Chamber Orchestra: Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios (Sam Gossner) | CC0 |
-| Upright bass | [Sneakybass](https://github.com/sfzinstruments/karoryfer.sneakybass) | Karoryfer Samples | CC0 |
+| Soft piano | [Osiris Piano](https://github.com/sfzinstruments/Osiris_Piano) (una corda) | Karoryfer Samples and Versilian Studios | CC0 |
+| Rhodes | Samples from [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d), trimmed and re-encoded | Jeff Learman | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Harp | [VS Chamber Orchestra: Community Edition](https://github.com/sgossner/VSCO-2-CE) | Versilian Studios (Sam Gossner) | CC0 |
+| Double bass | [Sneakybass](https://github.com/sfzinstruments/karoryfer.sneakybass) | Karoryfer Samples | CC0 |
 | Electric bass | [Pastabass](https://github.com/sfzinstruments/karoryfer.pastabass) | Karoryfer Samples | CC0 |
-| Alto sax | [Weresax](https://github.com/sfzinstruments/karoryfer.weresax) | Karoryfer Samples | CC0 |
 
 ## Thanks
 

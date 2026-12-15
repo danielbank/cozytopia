@@ -7,6 +7,7 @@ import { boardStore } from "@/room/board/store";
 import { localDate } from "@/room/board/countdown";
 import { roughDayStore } from "@/room/board/roughDay";
 import { vibeStore } from "@/room/vibe";
+import { setlist } from "@/room/setlistBridge";
 import { linkFor, writeRoomLink, writeSnapshot, type Snapshot } from "./snapshot";
 
 export interface RoomSource {
@@ -32,6 +33,7 @@ export function currentSnapshot(now = new Date()): Snapshot {
     roughDay: roughDayStore.getState().day,
     today: localDate(now),
     now: now.getTime(),
+    liked: setlist.liked(),
   });
 }
 

@@ -46,6 +46,19 @@ describe("reconcileHand (new room vs patch)", () => {
 });
 
 describe("sanitizeHand", () => {
+  it("keeps Colour apart from Busy-ness, clamped, and hands both to the band", () => {
+    expect(sanitizeHand({ colour: 1.4, density: 0.2 })).toEqual({ colour: 1, density: 0.2 });
+    const v = effectiveSettings(EMPTY_ROOM, { colour: 0.9 });
+    expect(engineVibe(v)).toMatchObject({ colour: 0.9, density: EMPTY_ROOM.density });
+    expect(EMPTY_ROOM.colour).toBe(0.4);
+  });
+
+  it("drops pinned Substitutions saved before pinning was retired", () => {
+    const old = { bpm: 70, pins: { "autumn-leaves#5": [{ degree: 1, quality: "9" }] } };
+    expect(sanitizeHand(old)).toEqual({ bpm: 70 });
+    expect(engineVibe(effectiveSettings(EMPTY_ROOM, sanitizeHand(old)))).not.toHaveProperty("pins");
+  });
+
   it("keeps valid values, clamps numbers and drops the rest", () => {
     expect(
       sanitizeHand({ bpm: 500, rain: -1, leadVoice: "kazoo", parts: { keys: true, cowbell: true }, beds: { rain: 2 }, lamps: { desk: { kind: "warm", level: 0.5 }, dim: { kind: "warm" }, junk: 3 }, x: 1 }),
@@ -66,39 +79,54 @@ describe("sanitizeHand", () => {
     expect(sanitizeHand({ keysTone: "harpsichord", steady: "yes" })).toEqual({});
   });
 
-  it("keeps the sampled sounds: piano keys, sax, harp and xylophone Leads, and each bass sound", () => {
-    expect(sanitizeHand({ keysTone: "piano", leadVoice: "sax", bassSound: "electric" })).toEqual({ keysTone: "piano", leadVoice: "sax", bassSound: "electric" });
-    for (const leadVoice of ["harp", "xylophone", "vibes", "flute"]) expect(sanitizeHand({ leadVoice })).toEqual({ leadVoice });
-    for (const bassSound of ["upright", "synth"]) expect(sanitizeHand({ bassSound })).toEqual({ bassSound });
+  it("keeps each allowed sound: the keys, the Leads and the bass", () => {
+    for (const keysTone of ["piano", "osiris", "rhodes", "jrhodes", "pad"]) expect(sanitizeHand({ keysTone })).toEqual({ keysTone });
+    for (const leadVoice of ["flute", "vibes", "harp"]) expect(sanitizeHand({ leadVoice })).toEqual({ leadVoice });
+    for (const bassSound of ["synth", "electric", "sneakybass"]) expect(sanitizeHand({ bassSound })).toEqual({ bassSound });
     expect(sanitizeHand({ leadVoice: "trumpet", bassSound: "contrabass" })).toEqual({});
   });
 
-  it("an empty room's bass is the upright, and the engine gets the bass sound", () => {
-    expect(EMPTY_ROOM.bassSound).toBe("upright");
+  it("a saved room naming a retired sound gets the nearest one the band has", () => {
+    expect(sanitizeHand({ keysTone: "felt", bassSound: "upright", leadVoice: "sax" })).toEqual({ keysTone: "osiris", bassSound: "sneakybass", leadVoice: "flute" });
+    expect(sanitizeHand({ leadVoice: "xylophone", bassSound: "pastabass" })).toEqual({ leadVoice: "vibes", bassSound: "electric" });
+    // A streaming program's retired names map the same way.
+    const store = createVibeStore();
+    store.getState().setProgram({ keysTone: "felt", leadVoice: "xylophone" } as never);
+    expect([store.getState().program.keysTone, store.getState().program.leadVoice]).toEqual(["osiris", "vibes"]);
+  });
+
+  it("an empty room plays piano, synth bass and a flute Lead, and the engine gets the bass sound", () => {
+    expect([EMPTY_ROOM.keysTone, EMPTY_ROOM.bassSound, EMPTY_ROOM.leadVoice]).toEqual(["piano", "synth", "flute"]);
     expect(engineVibe({ ...EMPTY_ROOM, bassSound: "electric" }).bassSound).toBe("electric");
   });
 
-  it("keeps the program's beat grid (sanitized) and the kit choice", () => {
-    const beat = { bars: 1, rows: [{ voice: "kick", steps: [0, 8] }, { voice: "snare", steps: [4, 12], ghosts: [15] }, { voice: "kazoo", steps: [1] }] };
-    expect(sanitizeHand({ beat, kit: "brushes" })).toEqual({
-      beat: { bars: 1, rows: [{ voice: "kick", steps: [0, 8], ghosts: [] }, { voice: "snare", steps: [4, 12], ghosts: [15] }] },
-      kit: "brushes",
-    });
-    expect(sanitizeHand({ beat: { bars: 3, rows: [] }, kit: "cowbell" })).toEqual({});
+  it("keeps the kit choice; an old hand-drawn drum grid is dropped", () => {
+    const beat = { bars: 1, rows: [{ voice: "kick", steps: [0, 8] }, { voice: "snare", steps: [4, 12], ghosts: [15] }] };
+    expect(sanitizeHand({ beat, kit: "brushes", bpm: 80 })).toEqual({ kit: "brushes", bpm: 80 });
+    expect(sanitizeHand({ kit: "cowbell" })).toEqual({});
+    const store = createVibeStore();
+    store.getState().setProgram({ beat, kit: "beat" } as never);
+    expect(store.getState().program).not.toHaveProperty("beat");
+    expect(store.getState().program.kit).toBe("beat");
+    expect(engineVibe(effectiveSettings(EMPTY_ROOM, sanitizeHand({ beat })))).not.toHaveProperty("beat");
   });
 
-  it("a beat still streaming in plays the rows that are written so far", () => {
-    const store = createVibeStore();
-    store.getState().setProgram({ beat: { bars: 2, rows: [{ voice: "kick", steps: [0, 10] }, { voice: "sna" }] } as never });
-    expect(store.getState().program.beat).toEqual({ bars: 2, rows: [{ voice: "kick", steps: [0, 10], ghosts: [] }] });
+  it("keeps Bounce (whole numbers 0–5) and the swing style, defaulting to Bounce 2 and 16th swing at 85 bpm", () => {
+    expect(sanitizeHand({ bounce: 3 })).toEqual({ bounce: 3 });
+    expect(sanitizeHand({ bounce: 9 })).toEqual({ bounce: 5 });
+    expect(sanitizeHand({ bounce: -2 })).toEqual({ bounce: 0 });
+    expect(sanitizeHand({ bounce: 2.6 })).toEqual({ bounce: 3 });
+    expect(sanitizeHand({ bounce: "lots", swingStyle: "triplet" })).toEqual({});
+    expect(sanitizeHand({ swingStyle: "8th" })).toEqual({ swingStyle: "8th" });
+    expect([EMPTY_ROOM.bounce, EMPTY_ROOM.swingStyle, EMPTY_ROOM.bpm]).toEqual([2, "16th", 85]);
+    expect(engineVibe({ ...EMPTY_ROOM, bounce: 4, swingStyle: "8th" })).toMatchObject({ bounce: 4, swingStyle: "8th" });
+    expect(vibeContext(EMPTY_ROOM, {})).toContain("bounce 2 (ghost snares), 16th swing");
   });
 
-  it("a Beat that goes away gives the drums back to the feel's own grid and the auto kit", () => {
-    const store = createVibeStore();
-    store.getState().setProgram({ beat: { bars: 1, rows: [{ voice: "kick", steps: [0] }] } as never, kit: "brushes" });
-    store.getState().removeProgramBeat();
-    expect(store.getState().program.beat).toBeNull();
-    expect(store.getState().program.kit).toBe("auto");
+  it("a hand-set Bounce or swing style wins, and a patch naming it drops the hand setting", () => {
+    const v = effectiveSettings(EMPTY_ROOM, mergeHand({}, { bounce: 5, swingStyle: "8th" }));
+    expect([v.bounce, v.swingStyle]).toEqual([5, "8th"]);
+    expect(reconcileHand({ bounce: 5, swingStyle: "8th" }, { kind: "patch", names: ["bounce"] })).toEqual({ swingStyle: "8th" });
   });
 
   it("an empty room names no song, so resetting a room never asks the band for one", () => {

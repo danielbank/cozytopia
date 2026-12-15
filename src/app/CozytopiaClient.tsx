@@ -31,6 +31,7 @@ import { setPageHandlers } from "@/share/inPageApi";
 import { RadioPanel } from "@/room/RadioPanel";
 import { requestFromAction, useRadio } from "@/room/radio";
 import { currentSettings, startVibeBridge, syncVibe, vibeStore } from "@/room/vibe";
+import { setRoomWords, setlist, setlistAwaitRoom, setlistLeftRoom, setlistNewRoom, setlistPatched, startSetlistBridge } from "@/room/setlistBridge";
 import { isEmptyHand, sanitizeHand, vibeContext } from "@/room/vibeSettings";
 import { boardContext, completeStatements, delivery, newGenerationId, useDeliveryFeed } from "@/room/board/delivery";
 import { setLiveStream } from "@/room/moments";
@@ -594,6 +595,7 @@ function usePageStartup() {
   useEffect(startBoardSync, []);
   // After the Board: the Vibe's hand settings are kept on the request slip.
   useEffect(startVibeBridge, []);
+  useEffect(startSetlistBridge, []);
 }
 
 /**
@@ -632,6 +634,9 @@ function useRoomOnScreen(program: Program) {
    */
   const ensureAudio = async (cause: AudioCause) => {
     setEntered(true);
+    // The Setlist isn't touched here: each way into a room starts it afresh once the room is
+    // really on screen (a request may yet turn out a Patch, or fail), and a Patch says itself
+    // whether it changed the music.
     if (!hasGesture()) {
       const e = getEngine();
       if (e) noteAudioCause(cause);
@@ -655,15 +660,19 @@ function useRoomOnScreen(program: Program) {
     // `force`: a link takes over whatever was building (its `busy` is this render's, already stale).
     if (program.busy && !force) return;
     leaveRoom();
+    // The room it leaves asks for no more Songs while this one loads.
+    setlistAwaitRoom();
     // Audio starts inside the click; the city's weather is usually in already (looked up as the page opened).
     const audio = ensureAudio("new-room");
     const got = await sceneNow(s);
     const now = { ...got, program: ambienceOnly ? withoutStickies(got.program) : sceneProgramOver(got.program, boardStore.getState().stickies) };
     setCurrentRoom({ kind: "saved", title: now.title, program: now.program, scene: s.id });
+    setRoomWords(now.title);
     showScene(s.id, placeName(s));
     // A saved room: the slip names it, and keeps your own last request.
     useRequest.getState().setSaved(now.title);
     await audio;
+    setlistNewRoom();
     program.replay(now.program, s.id);
   };
 
@@ -706,6 +715,9 @@ function useRoomOnScreen(program: Program) {
       vibeStore.getState().applyChange({ kind: "new-room" });
       // The request became a whole new room: that brings the sound back.
       noteAudioCause("new-room");
+      // Only now is the request the room (a Patch or a failure leaves the room's own words).
+      setRoomWords(prompt);
+      setlistNewRoom();
     });
     lastFailure.current = outcome.kind === "failed" ? (outcome.error ?? null) : null;
     if (outcome.kind === "failed") {
@@ -717,6 +729,7 @@ function useRoomOnScreen(program: Program) {
     // A Patch changes only what it names; your other hand settings stay.
     if (outcome.kind === "patch") {
       vibeStore.getState().applyChange({ kind: "patch", names: outcome.names });
+      setlistPatched(outcome.names);
       setSceneChanged(true);
     }
     const room = own ? loadRoom() : null;
@@ -743,17 +756,21 @@ function useRoomOnScreen(program: Program) {
     vibeStore.getState().replaceHand(prev.hand);
     // Going back to a room is a room change too: it ends a pause.
     noteAudioCause("new-room");
+    setRoomWords(prev.title);
+    setlistNewRoom();
   };
 
   useSlipHandlers((text) => void buildLive(text), undoRoom);
 
   const continueRoom = async (room: SavedRoom) => {
     useRequest.getState().setSaved(null);
+    setRoomWords(room.prompt || room.title);
     setCurrentRoom({ kind: "live", title: room.title, program: room.program, generation: room.generation, delivered: room.delivered });
     const hand = sanitizeHand(room.vibe);
     if (!isEmptyHand(hand)) vibeStore.getState().replaceHand(hand);
     showScene(null);
     await ensureAudio("new-room");
+    setlistNewRoom();
     program.resume(room);
   };
 
@@ -765,6 +782,7 @@ function useRoomOnScreen(program: Program) {
   const openProgram = (text: string, keep: boolean) => {
     leaveRoom();
     const room = { title: roomTitle(text) ?? "Your room", prompt: "", program: text, generation: newGenerationId(), delivered: [], vibe: null };
+    setRoomWords(room.title);
     if (keep) {
       saveRoom(room);
       setSaved(loadRoom());
@@ -773,6 +791,7 @@ function useRoomOnScreen(program: Program) {
     setCurrentRoom({ kind: "live", title: room.title, program: room.program, generation: room.generation, delivered: [] });
     showScene(null);
     void ensureAudio("new-room");
+    setlistNewRoom();
     program.resume({ ...room, v: 1, savedAt: now() });
   };
 
@@ -780,6 +799,7 @@ function useRoomOnScreen(program: Program) {
   const goHome = () => {
     setLastScene(currentScene && !sceneChanged ? currentScene : null);
     program.clear();
+    setlistLeftRoom();
     setEntered(false);
   };
 
@@ -810,6 +830,8 @@ function useLinkLanding(program: Program, room: RoomOnScreen, planning: boolean,
     // Built against the Board on the wall now, so its countdowns and open to-dos come along.
     const planned = o.system ? planFor(o.system.plan, o.system.level, o.roughDay) : null;
     if (o.board) landBoard(o.board, o.roughDay);
+    // Liked Songs a whole Snapshot carried join this browser's (a Room link never brings any).
+    if (o.liked && !o.roomOnly) setlist.addLiked(o.liked);
     const bar: Bar = o.roomOnly
       ? { kind: "room", before: 0, newer: o.newer, planDropped: o.planDropped }
       : { kind: "plan", how: o.board ? "board" : "system", before };

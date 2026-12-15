@@ -11,10 +11,10 @@
 
 import type { BedName } from "@/music/beds";
 import type { PartName } from "@/music/engine";
-import { BASS_SOUNDS, KEYS_TONES, LEAD_VOICES, isBassSound, isKeysTone, isLeadVoice, type BassSound, type KeysTone, type LeadVoice } from "@/music/instruments";
-import { KIT_CHOICES, sanitizeBeat, type BeatGrid, type KitChoice } from "@/music/beat";
+import { BASS_SOUNDS, DEFAULT_BASS, DEFAULT_KEYS, DEFAULT_LEAD, KEYS_TONES, LEAD_VOICES, bassSoundOf, keysToneOf, leadVoiceOf, type BassSound, type KeysTone, type LeadVoice } from "@/music/instruments";
+import { KIT_CHOICES, type KitChoice } from "@/music/beat";
+import { DEFAULT_BOUNCE, DEFAULT_SWING_STYLE, MAX_BOUNCE, grooveFor, isSwingStyle, type SwingStyle } from "@/music/groove";
 import { EXPRESSION_DEFAULTS } from "@/music/expression";
-import { INTERVALS, type Bar, type Chord, type Quality } from "@/music/chords";
 import type { LampKind } from "./store";
 
 export const PART_NAMES: readonly PartName[] = ["keys", "bass", "drums", "lead"];
@@ -42,7 +42,10 @@ export interface VibeSettings {
   standard: string;
   bpm: number;
   warmth: number;
+  /** Busy-ness: how many notes each player plays in a bar, 0–1. */
   density: number;
+  /** Colour: how rich the chords are, plain 0 … jazzy 1 (how far the band reharmonizes). */
+  colour: number;
   leadVoice: LeadVoice;
   bassSound: BassSound;
   parts: Record<PartName, boolean>;
@@ -63,12 +66,12 @@ export interface VibeSettings {
   /** 0 lively … 1 deep focus: how often something new happens in the band. */
   focus: number;
   keysTone: KeysTone;
-  /** The drum grid; null plays the built-in grid for the song's feel. */
-  beat: BeatGrid | null;
-  /** Which kit plays the grid; auto picks brushes for ballads and a hushed band. */
+  /** 0 straight-ahead … 5 bounciest, whole numbers: picks the Groove the drums, keys and bass read. */
+  bounce: number;
+  /** "16th": MPC swing, only the e and a move. "8th": the & moves. */
+  swingStyle: SwingStyle;
+  /** Which kit the drums play; auto picks brushes for ballads and a hushed band. */
   kit: KitChoice;
-  /** Pinned Substitutions, by `pinKey(standard, bar)`. Only ever set by hand. */
-  pins: Record<string, Bar>;
 }
 
 /** Hand settings: any subset, at any depth (one part, one bed, one lamp). */
@@ -83,6 +86,7 @@ export interface HandSettings {
   bpm?: number;
   warmth?: number;
   density?: number;
+  colour?: number;
   leadVoice?: LeadVoice;
   bassSound?: BassSound;
   parts?: Partial<Record<PartName, boolean>>;
@@ -99,9 +103,9 @@ export interface HandSettings {
   wobble?: number;
   focus?: number;
   keysTone?: KeysTone;
-  beat?: BeatGrid;
+  bounce?: number;
+  swingStyle?: SwingStyle;
   kit?: KitChoice;
-  pins?: Record<string, Bar>;
 }
 
 /** How much a cup the room marks steams when no statement or hand setting says otherwise. */
@@ -140,20 +144,21 @@ export const EMPTY_ROOM: VibeSettings = {
   steam: {},
   /** No song yet: the band keeps whatever it's playing until a Track names one. */
   standard: "",
-  bpm: 74,
+  bpm: 85,
   warmth: 0.45,
   density: 0.4,
-  leadVoice: "vibes",
-  bassSound: "upright",
+  colour: 0.4,
+  leadVoice: DEFAULT_LEAD,
+  bassSound: DEFAULT_BASS,
   parts: { keys: false, bass: false, drums: false, lead: false },
   mix: { keys: 0.75, bass: 0.75, drums: 0.75, lead: 0.75 },
   beds: { rain: 0, crackle: 0, fireplace: 0, wind: 0 },
   stay: false,
   ...EXPRESSION_DEFAULTS,
-  keysTone: "pad",
-  beat: null,
+  keysTone: DEFAULT_KEYS,
+  bounce: DEFAULT_BOUNCE,
+  swingStyle: DEFAULT_SWING_STYLE,
   kit: "auto",
-  pins: {},
 };
 
 const RANGES = {
@@ -164,6 +169,7 @@ const RANGES = {
   bpm: [56, 100],
   warmth: [0, 1],
   density: [0, 1],
+  colour: [0, 1],
   level: [0, 1],
   swing: [0, 1],
   laidBack: [0, 1],
@@ -173,6 +179,7 @@ const RANGES = {
   room: [0, 1],
   wobble: [0, 1],
   focus: [0, 1],
+  bounce: [0, MAX_BOUNCE],
 } as const;
 
 const clamp = (n: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, n));
@@ -187,15 +194,14 @@ export function effectiveSettings(program: VibeSettings, hand: HandSettings): Vi
     parts: { ...program.parts, ...hand.parts },
     mix: { ...program.mix, ...hand.mix },
     beds: { ...program.beds, ...hand.beds },
-    pins: { ...program.pins, ...hand.pins },
   };
 }
 
 /** The band's style dials, all 0–1. */
 const STYLE_DIALS = ["swing", "laidBack", "intensity", "leadTalk", "leadRoam", "room", "wobble", "focus"] as const;
 
-const SCALARS = ["hour", "rain", "snow", "wind", "standard", "bpm", "warmth", "density", "leadVoice", "bassSound", "stay", ...STYLE_DIALS, "steady", "keysTone", "beat", "kit"] as const;
-const GROUPS = ["lamps", "steam", "parts", "mix", "beds", "pins"] as const;
+const SCALARS = ["hour", "rain", "snow", "wind", "standard", "bpm", "warmth", "density", "colour", "leadVoice", "bassSound", "stay", ...STYLE_DIALS, "steady", "keysTone", "bounce", "swingStyle", "kit"] as const;
+const GROUPS = ["lamps", "steam", "parts", "mix", "beds"] as const;
 
 function pickScalars(h: HandSettings): Partial<VibeSettings> {
   const out: Record<string, unknown> = {};
@@ -205,7 +211,6 @@ function pickScalars(h: HandSettings): Partial<VibeSettings> {
 
 /** Merge one hand change into the hand settings (groups merge per key). */
 export function mergeHand(hand: HandSettings, patch: HandSettings): HandSettings {
-  // A patch's scalars come from HandSettings, so they're hand-shaped (a beat is never null here).
   const out: HandSettings = { ...hand, ...(pickScalars(patch) as HandSettings) };
   for (const g of GROUPS) {
     if (patch[g]) (out as Record<string, unknown>)[g] = { ...(hand[g] ?? {}), ...patch[g] };
@@ -260,19 +265,23 @@ export function sanitizeHand(raw: unknown, { streaming = false } = {}): HandSett
   const r = raw as Record<string, unknown>;
   const out: HandSettings = {};
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
-  for (const k of ["hour", "rain", "snow", "wind", "bpm", "warmth", "density", ...STYLE_DIALS] as const) {
+  for (const k of ["hour", "rain", "snow", "wind", "bpm", "warmth", "density", "colour", ...STYLE_DIALS] as const) {
     const v = num(r[k]);
     if (v !== undefined) out[k] = clamp(v, RANGES[k]);
   }
   if (typeof r.standard === "string" && r.standard.length <= 64) out.standard = r.standard;
-  if (isLeadVoice(r.leadVoice)) out.leadVoice = r.leadVoice;
-  if (isBassSound(r.bassSound)) out.bassSound = r.bassSound;
+  // Retired sounds (felt keys, the upright, sax and xylophone Leads) come back as their nearest.
+  const leadVoice = leadVoiceOf(r.leadVoice);
+  if (leadVoice) out.leadVoice = leadVoice;
+  const bassSound = bassSoundOf(r.bassSound);
+  if (bassSound) out.bassSound = bassSound;
   if (typeof r.stay === "boolean") out.stay = r.stay;
   if (typeof r.steady === "boolean") out.steady = r.steady;
-  if (isKeysTone(r.keysTone)) out.keysTone = r.keysTone;
-  // A grid still streaming in keeps the rows written so far.
-  const beat = sanitizeBeat(r.beat);
-  if (beat) out.beat = beat;
+  const keysTone = keysToneOf(r.keysTone);
+  if (keysTone) out.keysTone = keysTone;
+  const bounce = num(r.bounce);
+  if (bounce !== undefined) out.bounce = Math.round(clamp(bounce, RANGES.bounce));
+  if (isSwingStyle(r.swingStyle)) out.swingStyle = r.swingStyle;
   if (KIT_CHOICES.includes(r.kit as KitChoice)) out.kit = r.kit as KitChoice;
   const group = <K extends string, V>(v: unknown, keys: readonly K[] | null, ok: (x: unknown) => V | undefined) => {
     if (!v || typeof v !== "object") return undefined;
@@ -304,26 +313,8 @@ export function sanitizeHand(raw: unknown, { streaming = false } = {}): HandSett
   if (lamps) out.lamps = lamps;
   const steam = group(r.steam, null, level);
   if (steam) out.steam = steam;
-  const pins = group(r.pins, null, sanitizePinnedBar);
-  const goodPins = pins && Object.fromEntries(Object.entries(pins).filter(([k]) => PIN_KEY.test(k)));
-  if (goodPins && Object.keys(goodPins).length) out.pins = goodPins;
+  // Retired settings are dropped like any unknown key: pinned Substitutions (`pins`) and the hand-drawn drum grid (`beat`).
   return out;
-}
-
-/** "autumn-leaves#5": a Standard id and a 0-based bar. */
-const PIN_KEY = /^[a-z0-9-]{1,48}#\d{1,3}$/;
-
-/** A pinned bar from storage: one or two chords, each a degree 0–11 and a known quality. */
-function sanitizePinnedBar(v: unknown): Bar | undefined {
-  if (!Array.isArray(v) || v.length < 1 || v.length > 2) return undefined;
-  const chords: Chord[] = [];
-  for (const c of v) {
-    const x = c as Partial<Chord> | null;
-    if (!x || typeof x.degree !== "number" || !Number.isInteger(x.degree) || x.degree < 0 || x.degree > 11) return undefined;
-    if (!(typeof x.quality === "string" && x.quality in INTERVALS)) return undefined;
-    chords.push({ degree: x.degree, quality: x.quality as Quality });
-  }
-  return chords;
 }
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -340,7 +331,7 @@ export function vibeContext(v: VibeSettings, hand: HandSettings, cups: readonly 
     `- lamps on: ${lamps.join(", ") || "none"}`,
     `- steam: ${steaming.join(", ") || "none"}`,
     `- music: ${v.standard || "no song yet"} at ${Math.round(v.bpm)} bpm; playing: ${playing.join(", ") || "nobody"}${v.parts.lead ? ` (lead on ${v.leadVoice})` : ""}`,
-    `- drums: ${v.beat ? `a ${v.beat.bars}-bar Beat (${v.beat.rows.map((r) => r.voice).join(", ")})` : "the song's own grid"} on the ${v.kit === "auto" ? "auto" : v.kit} kit`,
+    `- groove: bounce ${v.bounce} (${grooveFor(v.bounce).label}), ${v.swingStyle} swing, drums on the ${v.kit === "auto" ? "auto" : v.kit} kit`,
     `- band: intensity ${pct(v.intensity)}${v.steady ? " (steady)" : " (builds and settles)"}, swing ${pct(v.swing)}, laid back ${pct(v.laidBack)}, lead chatty ${pct(v.leadTalk)} / wandering ${pct(v.leadRoam)}, room ${pct(v.room)}, tape wobble ${pct(v.wobble)}, focus ${pct(v.focus)} (0 lively, 100 deep focus), keys ${v.keysTone}, bass ${v.bassSound}${v.stay ? "; staying on this song" : ""}`,
     `- ambience: ${beds.join(", ") || "none"}`,
   ];

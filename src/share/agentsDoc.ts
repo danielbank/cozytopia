@@ -98,6 +98,7 @@ A JSON object. Unknown fields are ignored.
 - \`system\`: a plan as \`System([...])\` text (below). Cozytopia turns it into stickies, as if the student had just planned with it. If both \`board\` and \`system\` are present, \`board\` wins.
 - \`level\`: how much the plan carries for the student. One of ${PLAN_LEVELS.map((l) => `\`"${l}"\` ("${LEVEL_SAY[l]}")`).join(", ")}. Default \`"Shared"\`. Only used with \`system\`.
 - \`roughDay\`: today's date if the student switched on "Rough day?" (lighter versions of the plan). It only counts on that date.
+- \`liked\`: the student's Liked Songs from the Radio. Copy them back exactly as they came; never write or edit one.
 
 A Snapshot with only \`room\` is a **Room link**: it changes the room and leaves the Board alone. Students send these to friends.
 
@@ -165,7 +166,7 @@ ${RECORDED_SCENES.map((s) => `| \`${s.id}\` | ${s.title}: ${s.blurb} |`).join("\
 
 ## Credits
 
-- Instrument samples: VS Chamber Orchestra: Community Edition by Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell), and Karoryfer Samples (Sneakybass, Pastabass, Weresax). All CC0, credited with thanks.
+- Instrument samples: VS Chamber Orchestra: Community Edition by Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell), Karoryfer Samples (Sneakybass, Pastabass), and Osiris Piano by Karoryfer Samples and Versilian Studios, all CC0, credited with thanks. Rhodes samples from [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d) by Jeff Learman, CC BY 4.0, trimmed and re-encoded.
 - Ambience: Joseph Sardin (BigSoundBank) and yfjesse (Freesound), CC0.
 - Thanks to [Thesys](${THESYS_URL}), who made [OpenUI](${OPENUI_URL}) ([on GitHub](${OPENUI_REPO_URL})) and sponsor Burn The Chat. Every Cozytopia room, and every plan, is a small OpenUI Lang program.
 `;

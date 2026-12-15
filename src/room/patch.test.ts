@@ -102,13 +102,18 @@ describe("patchNames: the settings a patch changes", () => {
     expect(patchNames(BASE, 'bass = Player("bass", "electric")').sort()).toEqual(["bassSound", "parts.bass"]);
   });
 
-  it("a Beat, or a change to one of its rows, names the beat", () => {
+  it("a drums kit names the kit; Feel names its Bounce and swing style when it gives them", () => {
+    expect(patchNames(BASE, 'drums = Player("drums", "brushes")').sort()).toEqual(["kit", "parts.drums"]);
+    expect(patchNames(BASE, "feel = Feel(0.6)")).toEqual(["swing"]);
+    expect(patchNames(BASE, 'feel = Feel(0.6, 0.2, 4, "8th")').sort()).toEqual(["bounce", "laidBack", "swing", "swingStyle"]);
+  });
+
+  it("an old room's retired Beat names only its kit; its Hit rows name nothing", () => {
     const withBeat = 'track = Track("autumn-leaves", 70, [keys], [], [beat])\nbeat = Beat(2, [kick, snare])\nkick = Hit("kick", [0, 10])\nsnare = Hit("snare", [4, 12])';
-    expect(patchNames(BASE, withBeat).sort()).toEqual(["beat"]);
-    expect(patchNames(BASE, 'beat = Beat(2, [kick, snare], "brushes")').sort()).toEqual(["beat", "kit"]);
+    expect(patchNames(BASE, withBeat)).toEqual([]);
+    expect(patchNames(BASE, 'beat = Beat(2, [kick, snare], "brushes")')).toEqual(["kit"]);
     const base = BASE.replace('track = Track("autumn-leaves", 70, [keys], [])', withBeat);
-    expect(patchNames(base, 'snare = Hit("snare", [4, 12], [15])')).toEqual(["beat"]);
-    expect(patchNames(base, 'track = Track("autumn-leaves", 70, [keys], [], [])')).toEqual(["beat"]);
+    expect(patchNames(base, 'snare = Hit("snare", [4, 12], [15])')).toEqual([]);
   });
 
   it("dropping a style statement from the Track names what it set", () => {

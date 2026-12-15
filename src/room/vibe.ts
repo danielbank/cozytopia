@@ -37,8 +37,6 @@ export interface VibeState {
   removeProgramLamp: (name: string) => void;
   /** A Steam statement went away (or was only half-typed: "tea" before "teacup"). */
   removeProgramSteam: (name: string) => void;
-  /** A Beat statement went away: the drums play the feel's own grid on the auto kit. */
-  removeProgramBeat: () => void;
   /** Back to an empty room (before a new program renders). Hand settings stay. */
   resetProgram: () => void;
   /** One hand change from the back of the slip. */
@@ -69,7 +67,6 @@ export function createVibeStore() {
         delete steam[name];
         return { program: { ...s.program, steam } };
       }),
-    removeProgramBeat: () => set((s) => ({ program: { ...s.program, beat: null, kit: "auto" } })),
     resetProgram: () => set({ program: EMPTY_ROOM }),
     setHand: (patch) => set((s) => ({ hand: mergeHand(s.hand, sanitizeHand(patch)) })),
     replaceHand: (hand) => set({ hand }),
@@ -127,14 +124,16 @@ export function engineVibe(v: VibeSettings): Partial<Vibe> {
     bpm: v.bpm,
     warmth: v.warmth,
     density: v.density,
+    colour: v.colour,
     leadVoice: v.leadVoice,
     bassSound: v.bassSound,
     parts: v.parts,
     mix: v.mix,
     beds: v.beds,
     stay: v.stay,
-    pins: v.pins,
     swing: swingRatio(v.swing),
+    swingStyle: v.swingStyle,
+    bounce: v.bounce,
     laidBack: v.laidBack,
     intensity: v.intensity,
     steady: v.steady,
@@ -144,7 +143,6 @@ export function engineVibe(v: VibeSettings): Partial<Vibe> {
     room: v.room,
     wobble: v.wobble,
     keysTone: v.keysTone,
-    beat: v.beat,
     kit: v.kit,
   };
 }

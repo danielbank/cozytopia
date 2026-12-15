@@ -12,6 +12,11 @@ export const SOUND_CREDITS = [
   ["Karoryfer Samples", "https://karoryfer.com"],
 ] as const;
 
+/** Recordings whose licence asks for a credit (CC BY): what, by whom, where, and the licence. */
+export const SAMPLE_ATTRIBUTIONS = [
+  { what: "Rhodes samples from jRhodes3d", who: "Jeff Learman", href: "https://github.com/sfzinstruments/jlearman.jRhodes3d", licence: "CC BY 4.0", licenceHref: "https://creativecommons.org/licenses/by/4.0/" },
+] as const;
+
 /** The code, for judges and anyone curious: the README has the full write-up. */
 export const REPO_URL = "https://github.com/danielbank/cozytopia";
 

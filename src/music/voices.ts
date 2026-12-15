@@ -1,8 +1,9 @@
 /**
- * Instrument voices. Synthesized: three keys timbres (rhodes, felt, pad), two
- * Leads (vibes, flute) and the synth bass. Sampled, from CC0 recordings in
- * `public/instruments/` (see scripts/instrument-samples.ts): piano, an upright
- * and an electric bass, and sax, harp and xylophone Leads. A sampled voice
+ * Instrument voices. Synthesized: two keys timbres (an FM Rhodes and a pad),
+ * two Leads (vibes, flute) and the synth bass. Sampled, from the recordings in
+ * `public/instruments/` (see scripts/instrument-samples.ts): an upright piano,
+ * a soft una-corda piano (Osiris), a Rhodes (jRhodes3d), the Sneakybass
+ * pizzicato and an electric bass, and the harp Lead. A sampled voice
  * downloads only when it's chosen and isn't `ready` until it has.
  * Each voice exposes one `play` and connects its `output` into the engine.
  */
@@ -54,7 +55,7 @@ function polyVoice(synth: Tone.PolySynth<any>, output: Tone.ToneAudioNode, extra
 }
 
 export function createKeys(tone: KeysTone): Voice {
-  if (tone === "piano") return sampledVoice("piano");
+  if (tone === "piano" || tone === "osiris" || tone === "jrhodes") return sampledVoice(tone);
   if (tone === "rhodes") {
     // FM electric piano: 1:1 for the body, a fast modulation decay for the bark.
     const synth = new Tone.PolySynth(Tone.FMSynth, {
@@ -68,16 +69,6 @@ export function createKeys(tone: KeysTone): Voice {
     });
     return polyVoice(synth, synth);
   }
-  if (tone === "felt") {
-    const synth = new Tone.PolySynth(Tone.Synth, {
-      oscillator: { type: "triangle" },
-      envelope: { attack: 0.008, decay: 2.8, sustain: 0, release: 1.6 },
-      volume: -6,
-    });
-    const lp = new Tone.Filter(1300, "lowpass");
-    synth.connect(lp);
-    return polyVoice(synth, lp, [lp]);
-  }
   const synth = new Tone.PolySynth(Tone.Synth, {
     oscillator: { type: "fatsawtooth", count: 3, spread: 18 },
     envelope: { attack: 0.35, decay: 1.5, sustain: 0.55, release: 2.2 },
@@ -90,7 +81,7 @@ export function createKeys(tone: KeysTone): Voice {
 
 /** `lite`: a phone's vibes ring shorter and cap their voices, so a phrase doesn't pile up FM voices. */
 export function createLead(voice: LeadVoice, lite = false): Voice {
-  if (voice === "sax" || voice === "harp" || voice === "xylophone") return sampledVoice(voice);
+  if (voice === "harp") return sampledVoice(voice);
   if (voice === "vibes") {
     // Vibraphone: a metallic mallet strike (strong 1:4 FM partial that dies in
     // ~0.1 s) over a pure ringing bar, motor tremolo, and the bar left to ring
@@ -156,11 +147,11 @@ type SampledName = keyof typeof SAMPLE_NOTES;
 /** Level and release per sampled voice, tuned by ear against the synths (Dec 12 audition). */
 const SAMPLED_TUNING: Record<SampledName, { db: number; release: number }> = {
   piano: { db: -12, release: 1.2 },
-  upright: { db: -5, release: 0.3 },
+  osiris: { db: -12, release: 1.2 },
+  jrhodes: { db: -11, release: 1.4 },
+  sneakybass: { db: -5, release: 0.3 },
   electric: { db: -8, release: 0.3 },
-  sax: { db: -12, release: 0.35 },
   harp: { db: -8, release: 1.4 },
-  xylophone: { db: -14, release: 0.8 },
 };
 
 /** Opus where the browser decodes it, else the AAC fallback (like the Beds). */
@@ -200,7 +191,7 @@ function sampledVoice(name: SampledName): Voice {
   };
 }
 
-/** The bass: a plucked upright or electric (sampled), or the triangle synth. */
+/** The bass: the plucked Sneakybass or the electric (sampled), or the triangle synth. */
 export function createBass(sound: BassSound): Voice {
   if (sound !== "synth") return sampledVoice(sound);
   const synth = new Tone.MonoSynth({

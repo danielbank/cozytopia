@@ -101,32 +101,50 @@ export function chordName(chord: Chord, key: number): string {
   return `${pitchClassName(key + chord.degree)}${LABEL[chord.quality]}`;
 }
 
-/** One bar of the chart the band plays this Chorus. */
+/** One bar of a Vamp as the band plays it this Song, for the Radio's chord strip. */
 export interface ChartBar {
   /** Chord names, one per chord in the bar. */
   chords: string[];
-  /** The band reharmonized this bar's roots this Chorus (not just added colour). */
+  /** The band reharmonized this bar's roots this Song (not just added colour). */
   reharmonized: boolean;
-  /** The listener pinned a Substitution here. */
-  pinned: boolean;
+  /** The Hook plays over this bar in the Section showing. */
+  hook: boolean;
 }
 
 /**
- * The Changes as the band plays them this Chorus, for showing: each bar's
- * chord names, and whether the reharmonizer moved its roots (a tritone sub, a
- * backdoor, an inserted ii) rather than only extending the chords.
+ * Bars as the band plays them, for showing: each bar's chord names, and
+ * whether the reharmonizer moved its roots (a tritone sub, a backdoor, an
+ * inserted ii) rather than only extending the chords. `hook` marks the bars
+ * the Hook plays over.
  */
-export function chorusChart(played: readonly Bar[], original: readonly Bar[], key: number, pinned: ReadonlySet<number> = new Set()): ChartBar[] {
-  return played.map((bar, i) => {
-    const roots = (b: readonly Chord[] | undefined) => (b ?? []).map((c) => c.degree).join(",");
-    const pin = pinned.has(i);
-    return { chords: bar.map((c) => chordName(c, key)), reharmonized: !pin && roots(bar) !== roots(original[i]), pinned: pin };
-  });
+export function playedChart(played: readonly Bar[], original: readonly Bar[], key: number, hook: (i: number) => boolean = () => false): ChartBar[] {
+  return played.map((bar, i) => ({ chords: bar.map((c) => chordName(c, key)), reharmonized: substituted(bar, original[i]), hook: hook(i) }));
+}
+
+/** Whether `played` moved any root of `original` (a Substitution), rather than only colouring its chords. */
+export function substituted(played: Bar, original: Bar | undefined): boolean {
+  const roots = (b: readonly Chord[] | undefined) => (b ?? []).map((c) => c.degree).join(",");
+  return roots(played) !== roots(original);
 }
 
 export function chordTones(chord: Chord, key: number): number[] {
   const root = chordRootPc(chord, key);
   return INTERVALS[chord.quality].map((i) => mod12(root + i));
+}
+
+/**
+ * A chord's guide tones as pitch classes: its 3rd (the 4th of a sus chord)
+ * and its 7th (the 6th of a 6 chord or a diminished 7th). `withRoot` adds the
+ * root, for a Substitution whose root is the new sound (a tritone sub).
+ */
+export function guideTones(chord: Chord, key: number, withRoot = false): number[] {
+  const iv = INTERVALS[chord.quality];
+  const third = iv.find((i) => i === 3 || i === 4) ?? (iv.includes(5) ? 5 : undefined);
+  const seventh = iv.find((i) => i === 10 || i === 11) ?? (iv.includes(9) ? 9 : undefined);
+  const root = chordRootPc(chord, key);
+  const out = [third, seventh].filter((i): i is number => i !== undefined).map((i) => mod12(root + i));
+  if (withRoot || out.length === 0) out.push(root);
+  return out;
 }
 
 const LETTER: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
