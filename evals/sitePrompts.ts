@@ -14,5 +14,5 @@ export function sitePromptHashes(): PromptHashes {
   return { room: [promptHash(room.full), promptHash(room.patch)], planning: [promptHash(planningPrompt())] };
 }
 
-/** The room language's JSON schema, as plain data (src/room/roomSchema.json). */
-export const roomSchema = () => JSON.parse(JSON.stringify(roomLibrary.toJSONSchema())) as unknown;
+/** The room language's JSON schema (src/room/roomSchema.json). */
+export const roomSchema = () => roomLibrary.toJSONSchema();
