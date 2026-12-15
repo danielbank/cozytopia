@@ -1,7 +1,9 @@
-import { GATEWAY_ROOM_MODEL, PLANNING_DEFAULT } from "./models";
+import { GATEWAY_ROOM_MODEL, MAX_OUTPUT_TOKENS, PLANNING_DEFAULT } from "./models";
 import { after, NextRequest } from "next/server";
+import { checkBotId } from "botid/server";
 import OpenAI from "openai";
-import { MAX_PROMPT_CHARS, MAX_SYSTEM_PROMPT_CHARS, clientIp, createRateLimiter, sameOrigin } from "./guard";
+import { MAX_CONVERSATION_CHARS, MAX_PROMPT_CHARS, MAX_SYSTEM_PROMPT_CHARS, clientIp, createRateLimiter, sameOrigin } from "./guard";
+import { isSitePrompt } from "./prompts";
 import { errorKind, flushTraces, promptVersion, readSession, traceCall, type CallInfo } from "./tracing";
 import { writeSheets } from "./setlist";
 
@@ -64,17 +66,23 @@ const MAX_MESSAGE_CHARS = 12_000;
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
-/** A conversation from the client (the Planning pad keeps it; nothing is stored here), or null if it's malformed. */
+/** A conversation from the client (the Planning pad keeps it; nothing is stored here), or null if it's malformed or too long. */
 function readMessages(raw: unknown): ChatMessage[] | null {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_MESSAGES) return null;
   const out: ChatMessage[] = [];
+  let total = 0;
   for (const m of raw) {
     const r = m as { role?: unknown; content?: unknown } | null;
     if (!r || (r.role !== "user" && r.role !== "assistant") || typeof r.content !== "string" || r.content.length > MAX_MESSAGE_CHARS) return null;
+    total += r.content.length;
+    if (total > MAX_CONVERSATION_CHARS) return null;
     out.push({ role: r.role, content: r.content });
   }
   return out[out.length - 1]!.role === "user" ? out : null;
 }
+
+/** A string field from the body, or undefined if it's missing or not a string. */
+const text = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
 
 function bearerApiKey(req: NextRequest): string | null {
   const raw = req.headers.get("authorization");
@@ -97,6 +105,14 @@ function serverApiKey(): { key: string; gateway: boolean } | null {
   return null;
 }
 
+/**
+ * The key a Planning turn spends on the server's gateway key:
+ * AI_GATEWAY_PLANNING_API_KEY when set, a gateway key with its own (small)
+ * budget, so Planning, the costly model, can never use up the rooms' budget.
+ */
+const planningKey = (server: { key: string; gateway: boolean }) =>
+  (server.gateway && process.env.AI_GATEWAY_PLANNING_API_KEY) || server.key;
+
 /** A reply's token counts (and the gateway's cost, when it reports one) for its trace. */
 function usageOf(usage: OpenAI.CompletionUsage | null | undefined): { promptTokens?: number; completionTokens?: number; cachedTokens?: number; cost?: number } {
   if (!usage) return {};
@@ -117,14 +133,25 @@ function usageOf(usage: OpenAI.CompletionUsage | null | undefined): { promptToke
  * or the gateway's when OPENAI_BASE_URL points at one). The key is
  * not persisted server-side. Without one, falls back to the server's own
  * key (see `serverApiKey`), which is how the deployed site runs: the page
- * never sends a key. So the route only answers pages of this site, a fair
- * number of times per visitor, with prompts the size the page sends (./guard).
+ * never sends a key. So on that key the route only answers pages of this
+ * site, a fair number of times per visitor, with the site's own system
+ * prompts (./prompts) and requests the size the page sends (./guard), and
+ * every reply has a token ceiling (MAX_OUTPUT_TOKENS).
  */
 export async function POST(req: NextRequest) {
+  let onServerKey = false;
   try {
     if (!sameOrigin(req.headers)) return json(403, "The room's AI only answers Cozytopia's own pages.");
     const bearer = bearerApiKey(req);
     const server = bearer ? null : serverApiKey();
+    onServerKey = !!server;
+    // On the server's key, BotID (initBotId in src/instrumentation-client.ts)
+    // must see a browser, or a verified bot such as a signed AI agent. Only on
+    // Vercel, where it runs; a visitor's own key spends their own money.
+    if (server && process.env.VERCEL) {
+      const bot = await checkBotId();
+      if (bot.isBot && !bot.isVerifiedBot) return json(403, "The room's AI only answers Cozytopia's own pages.");
+    }
     // 429 reads as "resting" in the page and to window.cozytopia (see room/resting).
     if (server && !limiter.allow(clientIp(req.headers))) return json(429, "Resting: too many requests for now. Try again in a few minutes.");
     const apiKey = bearer ?? server?.key;
@@ -138,15 +165,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const client = new OpenAI({
-      apiKey,
-      baseURL,
-    });
-
     const body = (await req.json()) as {
-      systemPrompt?: string;
+      systemPrompt?: unknown;
       /** A single request (rooms). */
-      prompt?: string;
+      prompt?: unknown;
       /** Or a whole conversation, oldest first, ending with the user's turn (the Planning session). */
       messages?: unknown;
       purpose?: "room" | "planning" | "setlist";
@@ -155,6 +177,8 @@ export async function POST(req: NextRequest) {
       /** The page's random id for this Planning session or Room tab (traces group by it). */
       session?: unknown;
     };
+    const planning = body.purpose === "planning";
+    const client = new OpenAI({ apiKey: planning && server ? planningKey(server) : apiKey, baseURL });
     // Content-free traces (./tracing), on the server's own key only: a visitor's own key is never traced.
     const traced = !!server;
     const session = traced ? readSession(body.session) : null;
@@ -168,7 +192,7 @@ export async function POST(req: NextRequest) {
         let completion: OpenAI.Chat.Completions.ChatCompletion;
         try {
           completion = await client.chat.completions.create(
-            { model, messages: [{ role: "system", content: system }, { role: "user", content: user }] },
+            { model, max_completion_tokens: MAX_OUTPUT_TOKENS, messages: [{ role: "system", content: system }, { role: "user", content: user }] },
             { signal: req.signal },
           );
         } catch (err) {
@@ -192,7 +216,8 @@ export async function POST(req: NextRequest) {
       if (!result.ok) return json(result.status, result.error);
       return new Response(JSON.stringify({ sheets: result.sheets }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
     }
-    const { systemPrompt, prompt } = body;
+    const systemPrompt = text(body.systemPrompt);
+    const prompt = text(body.prompt);
     const history = body.messages === undefined ? null : readMessages(body.messages);
     if ((systemPrompt?.length ?? 0) > MAX_SYSTEM_PROMPT_CHARS || (prompt?.length ?? 0) > MAX_PROMPT_CHARS) {
       return json(413, "That request is too long.");
@@ -205,7 +230,13 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const planning = body.purpose === "planning";
+    // On the server's key, only the site's own prompts (./prompts): it isn't a
+    // general-purpose model for anyone who sends one. In development the
+    // prompts change as rooms are added, so a stale list only warns there.
+    if (server && !isSitePrompt(planning ? "planning" : "room", systemPrompt)) {
+      if (process.env.NODE_ENV === "production") return json(403, "The room's AI only answers Cozytopia's own prompts.");
+      console.warn("[generate] This system prompt isn't in promptHashes.json; production would refuse it. Run npm run prompts.");
+    }
     const { model, reasoning } = planning ? planningFor(baseURL) : { model: modelFor(baseURL), reasoning: "" };
     // Planning resends the whole conversation every turn: at the gateway, cache it.
     // `caching: "auto"` puts Anthropic's cache markers on the prefix (91% of input
@@ -219,6 +250,7 @@ export async function POST(req: NextRequest) {
     try {
       completion = await client.chat.completions.create({
       model,
+      max_completion_tokens: MAX_OUTPUT_TOKENS,
       ...(reasoning ? { reasoning_effort: reasoning as "low" } : {}),
       ...(cache ? { providerOptions: { gateway: { caching: "auto" } } } : {}),
       stream: true,
@@ -282,10 +314,12 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     console.error(err);
-    const message = err instanceof Error ? err.message : "Unknown error";
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+    // The gateway's budget or rate limit: the page shows "resting" (room/resting).
+    const status = (err as { status?: unknown }).status;
+    if (status === 402 || status === 429) return json(status, "Resting: the room's AI hit its limit.");
+    // A visitor's own key gets the upstream message (a bad key, a model their account lacks);
+    // on the server's key, a plain one, so upstream details stay in the server's log.
+    const message = !onServerKey && err instanceof Error ? err.message : "The room's AI had a problem. Try again in a moment.";
+    return json(500, message);
   }
 }

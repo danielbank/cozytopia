@@ -35,7 +35,7 @@ For each AI request, a short usage record: which model answered, what kind of re
 
 These records are stored by [Arize](https://arize.com/privacy-policy/) for **up to 30 days**, so I can spot errors and slow or broken answers.
 
-Vercel hosts the site. Like any web host it sees your IP address when your browser connects, and the site uses it briefly to limit how many requests one visitor can make. It isn't stored with anything else.
+Vercel hosts the site. Like any web host it sees your IP address when your browser connects, and the site uses it briefly to limit how many requests one visitor can make. It isn't stored with anything else. When you ask the AI for something, Vercel's bot check ([BotID](https://vercel.com/docs/botid)) also looks at signals from your browser to tell a person from a script, so the site's AI can't be used by bots.
 
 The weather in a room comes from Open-Meteo, for the room's place, never yours.
 

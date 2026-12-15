@@ -126,3 +126,11 @@ export function readRooms(dir = path.join(process.cwd(), "public", "rooms")): Ro
       return { id, manifest, problems, urls, ...(size ? { size } : {}) };
     });
 }
+
+/**
+ * The rooms the site shows and writes its system prompts from: those with a
+ * manifest and a still. The page and the server's prompt hashes
+ * (scripts/prompt-hashes.ts) both read this, so the hashes always match the
+ * prompts the page sends.
+ */
+export const siteRooms = (dir?: string): RoomEntry[] => readRooms(dir).filter((r) => r.manifest && r.urls.still);
