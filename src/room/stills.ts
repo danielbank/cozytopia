@@ -6,6 +6,7 @@
 
 import type { RoomEntry } from "./rooms";
 import type { SceneState } from "./store";
+import type { PaintedSky } from "./sky";
 import { lampMark, type LampMark } from "./throw";
 
 /** The room a Scene gets when it names one we don't have. */
@@ -29,6 +30,14 @@ export interface StillAsset {
   view?: string | null;
   /** Lamps marked on the Still, as fractions of its size. */
   lamps: Record<string, LampMark>;
+  /** Where open sky shows through the Windows: polygons of fractions, filled even-odd. */
+  sky?: [number, number][][];
+  /** The Sky cut to the window glass, as a B/W mask (drawn on first use). */
+  skyMask?: string | null;
+  /** What the Still's own image already shows in its Sky. */
+  paintedSky?: PaintedSky;
+  /** How many stars its clear night sky shows, 0–1. */
+  stars?: number;
 }
 
 /** Designer rooms registered at runtime (from `public/rooms/`), by id. */
@@ -47,6 +56,9 @@ export function registerRooms(rooms: readonly RoomEntry[]): void {
       props: Object.fromEntries((r.manifest.props ?? []).map((p) => [p.name, { x: p.x, y: p.y, kind: p.kind }])),
       glass: r.manifest.glass,
       size: r.size,
+      sky: r.manifest.sky,
+      paintedSky: r.manifest.paintedSky,
+      stars: r.manifest.stars,
     });
   }
 }
@@ -78,12 +90,44 @@ export function loadStill(id: string): StillAsset {
   if (a.glass && a.dropMask === undefined && typeof document !== "undefined") {
     a.dropMask = polygonMask(a.glass, a.size);
   }
+  if (a.sky?.length && a.windows?.length && a.skyMask === undefined && typeof document !== "undefined") {
+    a.skyMask = skyMask(a.windows, a.sky, a.size);
+  }
   return a;
+}
+
+/** Trace polygons of fractions onto `g` as one path. */
+function tracePolygons(g: CanvasRenderingContext2D, polys: [number, number][][], w: number, h: number) {
+  g.beginPath();
+  for (const poly of polys) {
+    poly.forEach(([x, y], i) => (i ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h)));
+    g.closePath();
+  }
+}
+
+/** The Sky (even-odd, so a flag inside it is a hole) cut to the window glass: white sky on black. */
+function skyMask(windows: [number, number][][], sky: [number, number][][], size?: [number, number]): string {
+  const [w, h] = maskSizeFor(size);
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#fff";
+  tracePolygons(g, sky, w, h);
+  g.fill("evenodd");
+  g.globalCompositeOperation = "destination-in";
+  tracePolygons(g, windows, w, h);
+  g.fill();
+  // Under the sky, black.
+  g.globalCompositeOperation = "destination-over";
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, w, h);
+  return c.toDataURL("image/png");
 }
 
 /** What the Room canvas needs from a Still. */
 export function sceneOf(a: StillAsset): SceneState {
-  return { still: a.still, mask: a.mask, view: a.view ?? null, marks: a.lamps, props: a.props ?? {}, dropMask: a.dropMask ?? null };
+  return { still: a.still, mask: a.mask, view: a.view ?? null, marks: a.lamps, props: a.props ?? {}, dropMask: a.dropMask ?? null, skyMask: a.skyMask ?? null, paintedSky: a.paintedSky, stars: a.stars };
 }
 
 const warm = new Map<string, { ready: Promise<void>; images: HTMLImageElement[] }>();

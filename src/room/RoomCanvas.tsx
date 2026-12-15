@@ -34,9 +34,11 @@ import { useEffect, useRef } from "react";
 import { darknessAt, roomDarkAt, steamLook, viewGradeAt, type Rgb } from "./ambience";
 import { glassColumns, glassMapFrom, setGlass, type GlassMap } from "./glass";
 import { frameStill, keepSpans, type Band, type Frame, type Span } from "./framing";
+import { drawStars, drawVeil, skyLook, starField, veilTexture } from "./sky";
 import { setRoomSpots, setStillRect } from "./stillRect";
 import { chromeBand } from "./chromeBand";
 import { useRoomStore, type LampState } from "./store";
+import { cloudCover } from "./vibeSettings";
 import { BULB_RGB, EDGE, UP_REACH, bulbOf, falloff, lightAt, placeThrow, shadeStrength, throwStrength, type PlacedThrow } from "./throw";
 
 interface Drop { x: number; y: number; len: number; speed: number; depth: number }
@@ -45,6 +47,8 @@ interface Flake { x: number; y: number; r: number; speed: number; phase: number 
 interface Bead { x: number; y: number; r: number; slides: boolean; speed: number; stuck: number; wob: number; age: number; life: number; trail: number[] }
 type Box = { x: number; y: number; w: number; h: number };
 
+/** Stars for a room that doesn't say how many: the middle of the range. */
+const DEFAULT_STARS = 0.5;
 const MAX_DROPS = 700;
 const MAX_FLAKES = 380;
 const MAX_BEADS = 120;
@@ -424,6 +428,10 @@ function createSceneAssets() {
     dropKey: null as string | null,
     dropCanvas: null as HTMLCanvasElement | null,
     dropBounds: null as Box | null,
+    /** The Sky cut to the glass, where stars and the Veil show; its bounds as fractions of the Still. */
+    skyKey: null as string | null,
+    skyCanvas: null as HTMLCanvasElement | null,
+    skyBounds: null as Box | null,
     /** Follow the scene. True when the Still changed, so the room fades in again. */
     sync(scene: RoomScene): boolean {
       let stillChanged = false;
@@ -488,6 +496,20 @@ function createSceneAssets() {
             if (a.dropKey !== key) return;
             a.dropCanvas = c;
             a.dropBounds = maskBox(c);
+          });
+        }
+      }
+      const wantSky = scene?.skyMask ?? null;
+      if (wantSky !== a.skyKey) {
+        a.skyKey = wantSky;
+        a.skyCanvas = null;
+        a.skyBounds = null;
+        if (wantSky) {
+          const key = wantSky;
+          loadMask(wantSky, "luminance", (c) => {
+            if (a.skyKey !== key) return;
+            a.skyCanvas = c;
+            a.skyBounds = maskBox(c);
           });
         }
       }
@@ -573,12 +595,37 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
   tctx.putImageData(noise, 0, 0);
   const grainPattern = ctx.createPattern(tile, "repeat")!;
 
+  // The Sky's stars (made once per room) and the Veil's texture, in each colour it's drawn in.
+  let starsKey = "";
+  let stars: ReturnType<typeof starField> = [];
+  let veilTex: HTMLCanvasElement | null = null;
+  const veilTints = new Map<string, HTMLCanvasElement>();
+  const veilIn = (rgb: Rgb) => {
+    const q = rgb.map((v) => Math.round(v / 6) * 6);
+    const key = q.join(",");
+    let c = veilTints.get(key);
+    if (!c) {
+      veilTex ??= veilTexture();
+      c = document.createElement("canvas");
+      c.width = veilTex.width;
+      c.height = veilTex.height;
+      const vg = c.getContext("2d")!;
+      vg.drawImage(veilTex, 0, 0);
+      vg.globalCompositeOperation = "source-in";
+      vg.fillStyle = `rgb(${key})`;
+      vg.fillRect(0, 0, c.width, c.height);
+      if (veilTints.size > 120) veilTints.clear(); // a long dusk passes through many shades
+      veilTints.set(key, c);
+    }
+    return c;
+  };
+
   // Assets follow the store's scene.
   const assets = createSceneAssets();
   let sceneAlpha = 0;
 
   // Eased values.
-  const cur = { hour: 12, tint: 0, rain: 0, snow: 0, wind: 0.2, grain: 0, vignette: 0, wet: 0, maskIn: 0 };
+  const cur = { hour: 12, tint: 0, rain: 0, snow: 0, cloud: 0, wind: 0.2, grain: 0, vignette: 0, wet: 0, maskIn: 0 };
   const lampLevels: Record<string, number> = {};
   // Where each lamp was last marked, so one fading out after its statement goes away stays put.
   const lampAt: Record<string, LampState> = {};
@@ -792,6 +839,8 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
     cur.tint = ease(cur.tint, s.scene ? 1 : 0, dt);
     cur.rain = ease(cur.rain, s.rain, dt);
     cur.snow = ease(cur.snow, s.snow, dt);
+    // Rain and snow bring their own cloud (the bridge applies this too; applying it twice is harmless).
+    cur.cloud = ease(cur.cloud, cloudCover(s), dt, 3);
     cur.wind = ease(cur.wind, s.wind, dt);
     cur.grain = ease(cur.grain, s.grain, dt);
     cur.vignette = ease(cur.vignette, s.scene ? s.vignette : 0, dt);
@@ -896,6 +945,25 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
         g.fillStyle = sky;
         g.fillRect(0, 0, W, H);
       });
+    }
+
+    // The Sky: stars on a clear night, the cloud Veil in rain, snow or overcast.
+    if (assets.skyCanvas && assets.skyBounds && cur.tint > 0.01) {
+      const sky = assets.skyBounds;
+      const falling = Math.max(cur.rain, cur.snow);
+      const dark = darknessAt(cur.hour) * cur.tint;
+      const look = skyLook(cur.cloud, falling, dark, s.scene?.paintedSky);
+      if (look.stars > 0.01) {
+        const key = `${assets.skyKey} ${s.scene?.stars ?? DEFAULT_STARS}`;
+        if (key !== starsKey) {
+          starsKey = key;
+          stars = starField(sky, s.scene?.stars ?? DEFAULT_STARS, assets.skyKey ?? "");
+        }
+        onGlass(assets.skyCanvas, r, "in", "source-over", 1, (g) => drawStars(g, stars, r, sky, look.stars, t, reduced));
+      }
+      if (look.veil > 0.01) {
+        onGlass(assets.skyCanvas, r, "in", "source-over", 1, (g) => drawVeil(g, r, sky, { veil: look.veil, falling, dark, wind: cur.wind, t: reduced ? 0 : t, tinted: veilIn }));
+      }
     }
 
     // lamps: eased levels and flicker, used by the dark, the light, the steam and the beads

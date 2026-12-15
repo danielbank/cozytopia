@@ -6,6 +6,7 @@ import { create } from "zustand";
  * this store; the canvas never talks to OpenUI directly.
  */
 
+import type { PaintedSky } from "./sky";
 import type { LampMark } from "./throw";
 
 /** A lit Lamp: its mark on the Still, with the Bulb and level it has now. */
@@ -42,6 +43,12 @@ export interface SceneState {
    * window mask.
    */
   dropMask?: string | null;
+  /** The Sky cut to the glass, a B/W mask (white = open sky). Absent: no stars or Veil. */
+  skyMask?: string | null;
+  /** What the Still's own image already shows in its Sky. */
+  paintedSky?: PaintedSky;
+  /** How many stars its clear night sky shows, 0–1. */
+  stars?: number;
 }
 
 export interface RoomState {
