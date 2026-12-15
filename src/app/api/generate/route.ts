@@ -4,6 +4,7 @@ import { checkBotId } from "botid/server";
 import OpenAI from "openai";
 import { MAX_CONVERSATION_CHARS, MAX_PROMPT_CHARS, MAX_SYSTEM_PROMPT_CHARS, clientIp, createRateLimiter, sameOrigin } from "./guard";
 import { isSitePrompt } from "./prompts";
+import { planningOutcome, roomOutcome, type Outcome } from "./outcome";
 import { errorKind, flushTraces, promptVersion, readSession, traceCall, type CallInfo } from "./tracing";
 import { writeSheets } from "./setlist";
 
@@ -112,6 +113,15 @@ function serverApiKey(): { key: string; gateway: boolean } | null {
  */
 const planningKey = (server: { key: string; gateway: boolean }) =>
   (server.gateway && process.env.AI_GATEWAY_PLANNING_API_KEY) || server.key;
+
+/** How a finished reply came out, for its span; a check that throws is recorded as such, never fails the reply. */
+function outcomeOf(planning: boolean, history: ChatMessage[] | null, prompt: string | undefined, reply: string): Outcome {
+  try {
+    return planning ? planningOutcome(history ?? [], reply) : roomOutcome(prompt ?? "", reply);
+  } catch {
+    return { check: "threw" };
+  }
+}
 
 /** A reply's token counts (and the gateway's cost, when it reports one) for its trace. */
 function usageOf(usage: OpenAI.CompletionUsage | null | undefined): { promptTokens?: number; completionTokens?: number; cachedTokens?: number; cost?: number } {
@@ -271,12 +281,15 @@ export async function POST(req: NextRequest) {
         let servedModel: string | undefined;
         let finishReason: string | undefined;
         let usage: ReturnType<typeof usageOf> = {};
+        // Kept only to check how the reply came out (./outcome), then dropped.
+        let reply = "";
         try {
           for await (const chunk of completion) {
             const delta = chunk.choices[0]?.delta?.content ?? "";
             if (delta) {
               controller.enqueue(encoder.encode(delta));
               outputChars += delta.length;
+              if (span) reply += delta;
               firstTextMs ??= performance.now() - started;
             }
             servedModel ??= chunk.model || undefined;
@@ -296,8 +309,8 @@ export async function POST(req: NextRequest) {
           controller.error(err);
           return;
         }
-        span?.end({ status: "ok", servedModel, firstTextMs, outputChars, finishReason, ...usage });
         controller.close();
+        if (span) span.end({ status: "ok", servedModel, firstTextMs, outputChars, finishReason, ...usage, outcome: outcomeOf(planning, history, prompt, reply) });
       },
       // The visitor closed the tab or stopped the room: stop the model too,
       // so the function isn't kept open (and billed) for a reply no one reads.

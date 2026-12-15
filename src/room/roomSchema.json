@@ -1,0 +1,883 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "Room": {
+      "$ref": "#/$defs/Room"
+    },
+    "Scene": {
+      "$ref": "#/$defs/Scene"
+    },
+    "Rain": {
+      "$ref": "#/$defs/Rain"
+    },
+    "Snow": {
+      "$ref": "#/$defs/Snow"
+    },
+    "Clouds": {
+      "$ref": "#/$defs/Clouds"
+    },
+    "Lamp": {
+      "$ref": "#/$defs/Lamp"
+    },
+    "Steam": {
+      "$ref": "#/$defs/Steam"
+    },
+    "Track": {
+      "$ref": "#/$defs/Track"
+    },
+    "Player": {
+      "$ref": "#/$defs/Player"
+    },
+    "Bed": {
+      "$ref": "#/$defs/Bed"
+    },
+    "Beat": {
+      "$ref": "#/$defs/Beat"
+    },
+    "Hit": {
+      "$ref": "#/$defs/Hit"
+    },
+    "Feel": {
+      "$ref": "#/$defs/Feel"
+    },
+    "Intensity": {
+      "$ref": "#/$defs/Intensity"
+    },
+    "Focus": {
+      "$ref": "#/$defs/Focus"
+    },
+    "RoomSound": {
+      "$ref": "#/$defs/RoomSound"
+    },
+    "Moment": {
+      "$ref": "#/$defs/Moment"
+    },
+    "Board": {
+      "$ref": "#/$defs/Board"
+    },
+    "Sticky": {
+      "$ref": "#/$defs/Sticky"
+    },
+    "Timer": {
+      "$ref": "#/$defs/Timer"
+    },
+    "Countdown": {
+      "$ref": "#/$defs/Countdown"
+    },
+    "Event": {
+      "$ref": "#/$defs/Event"
+    },
+    "Remove": {
+      "$ref": "#/$defs/Remove"
+    },
+    "Radio": {
+      "$ref": "#/$defs/Radio"
+    },
+    "Suggest": {
+      "$ref": "#/$defs/Suggest"
+    }
+  },
+  "required": [
+    "Room",
+    "Scene",
+    "Rain",
+    "Snow",
+    "Clouds",
+    "Lamp",
+    "Steam",
+    "Track",
+    "Player",
+    "Bed",
+    "Beat",
+    "Hit",
+    "Feel",
+    "Intensity",
+    "Focus",
+    "RoomSound",
+    "Moment",
+    "Board",
+    "Sticky",
+    "Timer",
+    "Countdown",
+    "Event",
+    "Remove",
+    "Radio",
+    "Suggest"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Room": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "scene": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Scene"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "track": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Track"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "board": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Board"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "radio": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Radio"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "scene"
+      ],
+      "additionalProperties": false,
+      "description": "The whole study room. Always the root: a title, then its Scene, Track, Board and Radio."
+    },
+    "Scene": {
+      "type": "object",
+      "properties": {
+        "still": {
+          "type": "string"
+        },
+        "hour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "overlays": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Rain"
+                  },
+                  {
+                    "$ref": "#/$defs/Snow"
+                  },
+                  {
+                    "$ref": "#/$defs/Clouds"
+                  },
+                  {
+                    "$ref": "#/$defs/Lamp"
+                  },
+                  {
+                    "$ref": "#/$defs/Steam"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "timezone": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "still",
+        "hour",
+        "overlays"
+      ],
+      "additionalProperties": false,
+      "description": "The room's look: a bundled Still (no weather in it), the hour of day (0–24, drives the light), its weather and lamps, and optionally the place's time zone for a live clock. Weather is only ever drawn through the Still's window glass."
+    },
+    "Rain": {
+      "type": "object",
+      "properties": {
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "wind": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "intensity"
+      ],
+      "additionalProperties": false,
+      "description": "Rain falling outside the window (only seen through the glass). intensity 0–1; wind −1 (left) to 1 (right)."
+    },
+    "Snow": {
+      "type": "object",
+      "properties": {
+        "intensity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "intensity"
+      ],
+      "additionalProperties": false,
+      "description": "Snow falling outside the window. intensity 0–1."
+    },
+    "Clouds": {
+      "type": "object",
+      "properties": {
+        "cover": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "cover"
+      ],
+      "additionalProperties": false,
+      "description": "Cloud over the sky outside the window. cover 0–1 (0.9 is overcast). Rain and Snow already bring their own cloud."
+    },
+    "Lamp": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "bulb": {
+          "type": "string"
+        },
+        "level": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "Turns on a lamp marked in the Still, by name (e.g. \"lamp\", \"sconce\"). Its light falls the way the Still's lamp points; bulb sets its colour."
+    },
+    "Steam": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "level": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "description": "How much a cup marked in the room steams, by name. Marked cups steam by default; use this to change the level (0–1) or stop it (0)."
+    },
+    "Track": {
+      "type": "object",
+      "properties": {
+        "standard": {
+          "type": "string",
+          "enum": [
+            "autumn-leaves",
+            "blue-bossa",
+            "solar",
+            "all-the-things",
+            "never-another-you",
+            "misty",
+            "fly-me-to-the-moon",
+            "satin-doll",
+            "a-train",
+            "f-blues",
+            "minor-blues",
+            "rhythm-changes",
+            "days-of-wine",
+            "beautiful-love",
+            "summertime",
+            "lady-bird",
+            "just-friends",
+            "blue-in-green",
+            "sentimental-mood",
+            "cantaloupe",
+            "maiden-voyage",
+            "girl-from-ipanema",
+            "corcovado",
+            "song-for-my-father",
+            "black-orpheus",
+            "stella-by-starlight",
+            "my-funny-valentine",
+            "so-what",
+            "footprints",
+            "little-sunflower",
+            "caravan",
+            "blues-for-alice",
+            "all-blues",
+            "wave",
+            "recorda-me",
+            "green-dolphin-street",
+            "alone-together",
+            "softly-as-in-a-morning-sunrise",
+            "round-midnight",
+            "body-and-soul",
+            "nature-boy"
+          ]
+        },
+        "bpm": {
+          "type": "number",
+          "minimum": 56,
+          "maximum": 100
+        },
+        "players": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Player"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "beds": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Bed"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "band": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Beat"
+                  },
+                  {
+                    "$ref": "#/$defs/Feel"
+                  },
+                  {
+                    "$ref": "#/$defs/Intensity"
+                  },
+                  {
+                    "$ref": "#/$defs/Focus"
+                  },
+                  {
+                    "$ref": "#/$defs/RoomSound"
+                  },
+                  {
+                    "$ref": "#/$defs/Moment"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "standard",
+        "bpm",
+        "players"
+      ],
+      "additionalProperties": false,
+      "description": "The music: lo-fi jazz on the chord changes of a jazz Standard, at a tempo, with its players and ambience Beds. Most rooms sit around 80–88 bpm; night and rain suit slower tempos (70–80) and minor Standards."
+    },
+    "Player": {
+      "type": "object",
+      "properties": {
+        "part": {
+          "type": "string",
+          "enum": [
+            "keys",
+            "bass",
+            "drums",
+            "lead"
+          ]
+        },
+        "voice": {
+          "type": "string"
+        },
+        "chatty": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "wandering": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "part"
+      ],
+      "additionalProperties": false,
+      "description": "One Instrument in the Track's lineup: keys, bass, drums, or lead (the melody). It joins on the next bar line. A lead needs a voice: flute, vibes or harp, and may say how it plays: chatty 0–1 (sparse … chatty) and wandering 0–1 (close to the tune … wandering). Keys may name their sound: piano, osiris, rhodes, jrhodes or pad. The bass may name its sound: synth, electric or sneakybass. The drums may name their kit: brushes or beat. Keep the lineup to two, three or four players."
+    },
+    "Bed": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "enum": [
+            "rain",
+            "crackle",
+            "fireplace",
+            "wind"
+          ]
+        },
+        "level": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "name",
+        "level"
+      ],
+      "additionalProperties": false,
+      "description": "A recorded ambience loop under the music: rain, crackle (vinyl), fireplace or wind. level 0–1."
+    },
+    "Beat": {
+      "type": "object",
+      "properties": {
+        "bars": {
+          "type": "number"
+        },
+        "hits": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Hit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "kit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bars",
+        "hits"
+      ],
+      "additionalProperties": false,
+      "description": "Retired: don't write it. Rooms from before the band's Grooves carry it; only its kit is kept. Name the kit on the drums Player instead."
+    },
+    "Hit": {
+      "type": "object",
+      "properties": {
+        "voice": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "ghosts": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "voice",
+        "steps"
+      ],
+      "additionalProperties": false,
+      "description": "Retired: don't write it. Rooms from before the band's Grooves carry it inside an old Beat; it plays nothing."
+    },
+    "Feel": {
+      "type": "object",
+      "properties": {
+        "swing": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "laidBack": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "bounce": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "swingStyle": {
+          "type": "string",
+          "enum": [
+            "16th",
+            "8th"
+          ]
+        }
+      },
+      "required": [
+        "swing"
+      ],
+      "additionalProperties": false,
+      "description": "The band's feel: swing 0 (near-straight) to 1 (lazy swing), laidBack 0–1 (playing behind the beat), bounce 0–5 (the Groove the drums, keys and bass play together, straight-ahead … bouncy) and the swing style. Bossa novas always play straight."
+    },
+    "Intensity": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "steady": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "level"
+      ],
+      "additionalProperties": false,
+      "description": "How hard the band plays, 0 hushed … 1 cooking. Through each song it builds and settles around this; steady = true holds it flat."
+    },
+    "Focus": {
+      "type": "object",
+      "properties": {
+        "level": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "level"
+      ],
+      "additionalProperties": false,
+      "description": "How often the band does something new (drum fills, the lead coming in and out, fresh chords), 0 lively … 1 deep focus; default 0.7."
+    },
+    "RoomSound": {
+      "type": "object",
+      "properties": {
+        "space": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "wobble": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "space"
+      ],
+      "additionalProperties": false,
+      "description": "The sound of the room the band plays in: space 0 (dry) … 1 (roomy), and tape wobble 0–1."
+    },
+    "Moment": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "solo",
+            "keys-only",
+            "end"
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "description": "A one-off band moment, played once when you write it: solo, keys-only or end. The band goes back to normal on its own."
+    },
+    "Board": {
+      "type": "object",
+      "properties": {
+        "stickies": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Sticky"
+                  },
+                  {
+                    "$ref": "#/$defs/Timer"
+                  },
+                  {
+                    "$ref": "#/$defs/Countdown"
+                  },
+                  {
+                    "$ref": "#/$defs/Remove"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "stickies"
+      ],
+      "additionalProperties": false,
+      "description": "What this answer does to the user's Board: new or rewritten Stickies, any Timers or Countdowns, and any Remove. The Board places stickies; it only ever adds unless told to Remove."
+    },
+    "Sticky": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string",
+          "enum": [
+            "butter",
+            "mint",
+            "sky",
+            "blush",
+            "lavender",
+            "peach"
+          ]
+        },
+        "replaces": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false,
+      "description": "A paper sticky note the model posts to the Board, in markdown (task lists, tables, code are fine). The Board places it; once posted, the user owns it. To rewrite a sticky already on the board, pass its id as `replaces`."
+    },
+    "Timer": {
+      "type": "object",
+      "properties": {
+        "minutes": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 180
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "minutes"
+      ],
+      "additionalProperties": false,
+      "description": "A countdown timer sticky the model posts to the Board (it starts stopped; the user presses Start). Use it when the user asks for a timer, a study block, a pomodoro or a break."
+    },
+    "Countdown": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Event"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "replaces": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "events"
+      ],
+      "additionalProperties": false,
+      "description": "A countdown sticky the model posts to the Board: whole days until one or more dated events (exams, deadlines). Use it when the user mentions an upcoming exam, test or deadline with a date. To add a date to one already on the board, pass its id as `replaces`."
+    },
+    "Event": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "date"
+      ],
+      "additionalProperties": false,
+      "description": "One dated event in a Countdown: a short label and a YYYY-MM-DD date."
+    },
+    "Remove": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false,
+      "description": "Deletes study stickies from the user's board by id (the user can Undo). Only when the user explicitly asks to remove or clear stickies; \"clear the board\" means every study sticky id. Never the Vibe sticky."
+    },
+    "Radio": {
+      "type": "object",
+      "properties": {
+        "suggestions": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Suggest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "suggestions"
+      ],
+      "additionalProperties": false,
+      "description": "The room's radio: shows what the band plays, with 2–3 suggestion chips the user can tap."
+    },
+    "Suggest": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "action": {
+          "$ref": "#/$defs/ActionExpression"
+        }
+      },
+      "required": [
+        "label",
+        "action"
+      ],
+      "additionalProperties": false,
+      "description": "A suggestion chip on the Radio: a short label, and @ToAssistant(\"…\") with the request it sends when tapped."
+    },
+    "ActionExpression": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "open_url"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "url"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "continue_conversation"
+            },
+            "context": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "params": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

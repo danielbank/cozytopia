@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { sitePromptHashes } from "../../../../evals/sitePrompts";
+import { roomSchema, sitePromptHashes } from "../../../../evals/sitePrompts";
+import schema from "@/room/roomSchema.json";
 import { isSitePrompt, promptHash } from "./prompts";
 import hashes from "./promptHashes.json";
 
 describe("the site's own prompts", () => {
   it("promptHashes.json is current (else run npm run prompts)", () => {
     expect(hashes).toEqual(sitePromptHashes());
+  });
+
+  it("src/room/roomSchema.json is current (else run npm run prompts)", () => {
+    expect(schema).toEqual(roomSchema());
   });
 
   it("answers only a known prompt, for its own purpose", () => {

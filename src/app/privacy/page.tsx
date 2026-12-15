@@ -31,7 +31,7 @@ Please don't type your name, passwords or anything private.
 
 ## What I keep
 
-For each AI request, a short usage record: which model answered, what kind of request it was (a room, a planning question, a song list), how long it took, how many tokens it used and whether it worked. It holds **no text you typed, no answer text and no IP address**. A random id groups one tab's or one plan's requests together; it isn't tied to you or your device.
+For each AI request, a short usage record: which model answered, what kind of request it was (a room, a planning question, a song list), how long it took, how many tokens it used, whether it worked, and whether the answer came out right (a room that loads, a plan without a made-up date: yes or no, never what it said). It holds **no text you typed, no answer text and no IP address**. A random id groups one tab's or one plan's requests together; it isn't tied to you or your device.
 
 These records are stored by [Arize](https://arize.com/privacy-policy/) for **up to 30 days**, so I can spot errors and slow or broken answers.
 

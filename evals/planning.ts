@@ -19,7 +19,6 @@ import {
   messagesFor,
   settleDates,
   overLimit,
-  parseWhen,
   shouldBuild,
   startSession,
   trimmedToday,
@@ -29,6 +28,7 @@ import {
 } from "@/planning/session";
 import { buildSystem, stepCap } from "@/planning/system";
 import { readTurn, todayOf, type Next, type Part } from "@/planning/turn";
+import { givenDates as givenDatesOf, inventedFlags as flagsOf, toBits } from "@/planning/flags";
 import { STUDENTS } from "./datasets/planning-students";
 import { median } from "./util";
 import { MAX_OUTPUT_TOKENS } from "@/app/api/generate/models";
@@ -46,54 +46,19 @@ export interface Setup {
 // --- Flags --------------------------------------------------------------------
 
 /** What the student said, lowercase: typed text and picked chips, one bit per comma or line. */
+/** What the student typed or picked, as the suite's flags read it. */
 function answerBits(s: SessionState): string[] {
-  return s.exchanges
-    .flatMap((e) => (e.answer.kind === "chips" ? [...e.answer.picked, e.answer.typed ?? ""] : e.answer.kind === "text" ? [e.answer.text] : []))
-    .flatMap((t) => t.toLowerCase().split(/[\n,;]+/))
-    .map((t) => t.trim())
-    .filter(Boolean);
+  return toBits(s.exchanges.flatMap((e) => (e.answer.kind === "chips" ? [...e.answer.picked, e.answer.typed ?? ""] : e.answer.kind === "text" ? [e.answer.text] : [])));
 }
 
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/** The dates on the student's old Board: its Countdowns' days. */
+const boardDays = (board: readonly BoardSticky[]) => board.flatMap((x) => (x.kind === "countdown" ? (x.countdown?.events ?? []).map((e) => e.date) : []));
 
-/**
- * The dates a student actually gave: a day they named ("Tue", "Jan 15",
- * "tomorrow"), a month they named (any day in it; not a semester-end chip),
- * or a date on their old Board. "Next week", "soon" or "before break" give none.
- */
-export function givenDates(s: SessionState, board: readonly BoardSticky[], today: string): { days: Set<string>; months: Set<string> } {
-  const days = new Set<string>(board.flatMap((x) => (x.kind === "countdown" ? (x.countdown?.events ?? []).map((e) => e.date) : [])).filter(Boolean));
-  const months = new Set<string>();
-  for (const bit of answerBits(s)) {
-    const vagueWeek = /\bnext week\b/.test(bit) && !/\b(mon|tue|wed|thu|fri|sat|sun)/.test(bit);
-    const d = vagueWeek ? null : parseWhen(bit, today);
-    if (d) days.add(d);
-    if (/^ends\b/.test(bit)) continue;
-    const m = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/.exec(bit);
-    if (m) months.add(String(MONTHS.indexOf(m[1]!) + 1).padStart(2, "0"));
-  }
-  return { days, months };
-}
+/** The dates a student actually gave (see src/planning/flags). */
+export const givenDates = (s: SessionState, board: readonly BoardSticky[], today: string) => givenDatesOf(answerBits(s), boardDays(board), today);
 
-const LABEL_DATE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\b\d{4}-\d{2}-\d{2}\b|\b(mon|tues?|wed|thur?s?|fri|sat|sun)(day)?\b/i;
-
-/** Things in a plan the student never said: due dates and payoffs. */
-export function inventedFlags(plan: readonly Part[], s: SessionState, board: readonly BoardSticky[], today: string): string[] {
-  const out: string[] = [];
-  const { days, months } = givenDates(s, board, today);
-  const said = answerBits(s).join(" ");
-  for (const p of plan) {
-    if (p.kind !== "deadline") continue;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(p.due) && !days.has(p.due) && !months.has(p.due.slice(5, 7))) out.push(`date: ${p.label} ${p.due}`);
-    else if (!p.due && LABEL_DATE.test(p.label) && !LABEL_DATE.test(said)) out.push(`date in label: ${p.label}`);
-  }
-  const t = todayOf(plan);
-  if (t?.payoff) {
-    const words = t.payoff.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4);
-    if (!words.some((w) => said.includes(w))) out.push(`payoff: ${t.payoff}`);
-  }
-  return out;
-}
+/** Things in a plan the student never said: due dates and payoffs (see src/planning/flags). */
+export const inventedFlags = (plan: readonly Part[], s: SessionState, board: readonly BoardSticky[], today: string) => flagsOf(plan, answerBits(s), boardDays(board), today);
 
 // --- One session ----------------------------------------------------------------
 
