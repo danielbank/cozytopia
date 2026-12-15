@@ -146,6 +146,8 @@ export interface SectionInfo {
   /** "Intro", "A", "B", "A′" or "Outro". */
   label: string;
   bars: number;
+  /** The Song bar it starts on: names the Section, since the long plan plays B and A′ twice. */
+  start: number;
 }
 
 export interface EngineState {
@@ -550,7 +552,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       seed: songPlan.seed,
       keyName: `${KEY_NAMES[playKey()]} ${mood()}`,
       bpm: Math.round(sheet().tempo),
-      sections: songPlan.sections.map((s) => ({ name: s.name, label: SECTION_LABEL[s.name], bars: s.bars })),
+      sections: songPlan.sections.map((s) => ({ name: s.name, label: SECTION_LABEL[s.name], bars: s.bars, start: s.start })),
       songBars: songBars(songPlan.sections),
       lineup: LINEUPS[parts.length]!,
       liveParts: parts,

@@ -790,7 +790,7 @@ function Changes({ band }: { band: EngineState }) {
         {band.sections.map((s, i) => {
           const on = inSong && i === band.section;
           return (
-            <li key={i} aria-current={on ? "true" : undefined} aria-label={`${s.label}, ${s.bars} bars${on ? ", playing now" : ""}`} className="flex items-baseline gap-x-1">
+            <li key={s.start} aria-current={on ? "true" : undefined} aria-label={`${s.label}, ${s.bars} bars${on ? ", playing now" : ""}`} className="flex items-baseline gap-x-1">
               {i > 0 ? <span aria-hidden>·</span> : null}
               <span className={on ? "font-semibold text-amber-300" : undefined}>{s.label}</span>
             </li>
@@ -810,7 +810,7 @@ function Changes({ band }: { band: EngineState }) {
       >
         {band.chart.map((bar, i) => (
           <ChartBar
-            key={i}
+            key={bar.bar}
             bar={bar}
             index={i}
             on={i === current}

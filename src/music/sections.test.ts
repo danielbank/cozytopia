@@ -166,7 +166,9 @@ describe("a Song played again from its record", () => {
   it("plays the same Sections and Substitutions as when it was kept", () => {
     for (const s of STANDARDS.slice(0, 12)) {
       const p = songOf(s, 21, 0.8, 0.3);
-      const again = replaySong(s, JSON.parse(JSON.stringify(songRecord(p))) as SongRecord);
+      // Kept as storage keeps it: as JSON text, read back.
+      const stored = JSON.stringify(songRecord(p));
+      const again = replaySong(s, JSON.parse(stored) as SongRecord);
       expect(again.plan).toBe(p.plan);
       expect(again.sections).toEqual(p.sections);
       expect(again.vamps).toEqual(p.vamps);
@@ -383,7 +385,9 @@ describe("a Song with pins, played again from its record", () => {
     const base = songOf(s, 14, 0.4);
     const { v, b, opts } = swapBars(base)[0]!;
     const p = recolourSong(pinBar(pinBar(base, v, b, opts[2]!.kind), 0, 0, "written"), 0.9);
-    const r = JSON.parse(JSON.stringify(songRecord(p))) as SongRecord;
+    // Kept as storage keeps it: as JSON text, read back.
+    const stored = JSON.stringify(songRecord(p));
+    const r = JSON.parse(stored) as SongRecord;
     expect(r.pins).toEqual(p.pins);
     const again = replaySong(s, r);
     expect(again.pins).toEqual(p.pins);

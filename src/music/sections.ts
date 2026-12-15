@@ -263,6 +263,8 @@ export function sectionLeadBars(p: SongPlan, i: number, soloSpan: SoloSpan): Lea
 
 /** One bar of the Vamp on the Radio's chord strip, with what it could play instead. */
 export interface VampChartBar extends ChartBar {
+  /** Its bar in the Vamp (0-based): names it, as its pin does. */
+  bar: number;
   /** What the bar plays: the band's pick, or what it's pinned to. */
   choice: BarChoice;
   pinned: boolean;
@@ -283,6 +285,7 @@ export function sectionChart(p: SongPlan, i: number, key: number): VampChartBar[
     const pin = p.pins[pinKey(v, b)];
     return {
       ...bar,
+      bar: b,
       choice: pin ?? "pick",
       pinned: !!pin,
       hookBar: hookBars.has(b),
