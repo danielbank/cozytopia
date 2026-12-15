@@ -30,8 +30,10 @@
 
 import { useEffect, useRef } from "react";
 import { darknessAt, lampTint, roomDarkAt, steamLook, viewGradeAt, type Rgb } from "./ambience";
-import { glassMapFrom, setGlass } from "./glass";
-import { setStillRect } from "./stillRect";
+import { glassColumns, glassMapFrom, setGlass, type GlassMap } from "./glass";
+import { frameStill, keepSpans, type Band, type Frame, type Span } from "./framing";
+import { setRoomSpots, setStillRect } from "./stillRect";
+import { chromeBand } from "./chromeBand";
 import { useRoomStore, type LampKind } from "./store";
 
 interface Drop { x: number; y: number; len: number; speed: number; depth: number }
@@ -130,6 +132,31 @@ function loadMask(
 }
 
 /** The bounding box of a mask's opaque part, as fractions of its size (null if it's empty). */
+/**
+ * A tiny copy of the room (the view under it, for a two-layer room), so that
+ * stretched to fill the screen it reads as a soft blur. Halving in steps keeps
+ * it smooth; a canvas filter would be simpler but older iOS Safari ignores it.
+ */
+function blurredBackdrop(still: HTMLImageElement, view: HTMLImageElement | null): HTMLCanvasElement {
+  let w = still.naturalWidth, h = still.naturalHeight;
+  let src = document.createElement("canvas");
+  src.width = w;
+  src.height = h;
+  const g = src.getContext("2d")!;
+  if (view) g.drawImage(view, 0, 0, w, h);
+  g.drawImage(still, 0, 0, w, h);
+  while (w > 48) {
+    w = Math.max(48, Math.round(w / 2));
+    h = Math.max(1, Math.round((h * w) / src.width));
+    const next = document.createElement("canvas");
+    next.width = w;
+    next.height = h;
+    next.getContext("2d")!.drawImage(src, 0, 0, w, h);
+    src = next;
+  }
+  return src;
+}
+
 function maskBox(c: HTMLCanvasElement): Box | null {
   const g = c.getContext("2d");
   if (!g || !c.width || !c.height) return null;
@@ -153,6 +180,13 @@ const rgba = (c: Rgb, a: number) => `rgba(${Math.round(c[0])},${Math.round(c[1])
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 /** Ease `cur` toward `target` with a time constant of `tau` seconds. */
+/** The room's ground: behind the Still, and the dim over the blurred bands beside it. */
+const GROUND = "18, 14, 11";
+/** How long to wait for a window mask before showing the room without it (a stalled load would otherwise keep it dark). */
+const MASK_WAIT_MS = 1500;
+/** How often the chrome is measured for the frame (it moves rarely; measuring forces layout). */
+const CHROME_EVERY_MS = 300;
+
 const ease = (cur: number, target: number, dt: number, tau = 0.8) => cur + (target - cur) * (1 - Math.exp(-dt / tau));
 
 /**
@@ -225,6 +259,12 @@ function createSceneAssets() {
     maskCanvas: null as HTMLCanvasElement | null,
     maskFailed: false,
     maskBounds: null as Box | null,
+    /** Where the glass is, so a narrow screen's frame can keep some window in view. */
+    glass: null as GlassMap | null,
+    /** When the current mask started loading. */
+    maskSince: 0,
+    /** A tiny copy of the room, stretched blurry behind it when it's zoomed out to fit a narrow screen. */
+    backdrop: null as HTMLCanvasElement | null,
     dropKey: null as string | null,
     dropCanvas: null as HTMLCanvasElement | null,
     dropBounds: null as Box | null,
@@ -234,6 +274,7 @@ function createSceneAssets() {
       if (scene?.still !== a.stillUrl) {
         a.stillUrl = scene?.still ?? null;
         a.stillImg = null;
+        a.backdrop = null;
         stillChanged = true;
         if (a.stillUrl) {
           const img = new Image();
@@ -244,6 +285,7 @@ function createSceneAssets() {
       if ((scene?.view ?? null) !== a.viewUrl) {
         a.viewUrl = scene?.view ?? null;
         a.viewImg = null;
+        a.backdrop = null;
         if (a.viewUrl) {
           const img = new Image();
           img.onload = () => (a.viewImg = img);
@@ -257,6 +299,8 @@ function createSceneAssets() {
         a.maskCanvas = null;
         a.maskBounds = null;
         a.maskFailed = false;
+        a.glass = null;
+        a.maskSince = performance.now();
         setGlass(null);
         if (wantMask) {
           const key = wantMask;
@@ -267,7 +311,8 @@ function createSceneAssets() {
               if (a.maskKey !== key) return; // a newer room is loading
               a.maskCanvas = c;
               a.maskBounds = maskBox(c);
-              setGlass(glassMapFrom(c)); // lets the Board keep stickies off the glass
+              a.glass = glassMapFrom(c);
+              setGlass(a.glass); // lets the Board keep stickies off the glass
             },
             () => {
               if (a.maskKey === key) a.maskFailed = true; // darken the whole frame rather than nothing
@@ -531,6 +576,18 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
 
   };
 
+  // What the frame keeps in view, worked out again when the room or its glass changes.
+  let keep: Span[] = [];
+  let framedScene: RoomScene | undefined;
+  let framedGlass: GlassMap | null = null;
+  // The chrome's clear band, measured now and then; the frame it gives, and the frame drawn (eased toward it).
+  let clear: Band | undefined;
+  let clearAt = -Infinity;
+  let targetKey = "";
+  let target: Frame | null = null;
+  let shown: Frame | null = null;
+  let shownSize = "";
+
   let last = performance.now();
   let raf = 0;
   /**
@@ -561,7 +618,10 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
     last = now;
     const s = useRoomStore.getState();
 
-    if (assets.sync(s.scene)) sceneAlpha = 0;
+    if (assets.sync(s.scene)) {
+      sceneAlpha = 0;
+      shown = null; // a new room is framed at once, not glided to
+    }
 
     cur.hour = s.scene ? ease(cur.hour, s.hour, dt, 1.2) : s.hour;
     cur.tint = ease(cur.tint, s.scene ? 1 : 0, dt);
@@ -576,21 +636,57 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
 
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
-    ctx.fillStyle = "#120e0b";
+    ctx.fillStyle = `rgb(${GROUND})`;
     ctx.fillRect(0, 0, W, H);
     const twoLayer = !!assets.viewUrl;
-    if (!assets.stillImg || (twoLayer && !assets.viewImg)) {
+    // Wait for the mask too (a while): it says where the window is, and so where a narrow screen's frame sits.
+    const maskSettled = !assets.maskKey || !!assets.maskCanvas || assets.maskFailed || now - assets.maskSince > MASK_WAIT_MS;
+    if (!assets.stillImg || (twoLayer && !assets.viewImg) || !maskSettled) {
       setStillRect(null);
+      setRoomSpots([]);
+      shown = null;
       raf = requestAnimationFrame(frame);
       return;
     }
     sceneAlpha = ease(sceneAlpha, 1, dt, 0.6);
     const iw = assets.stillImg.naturalWidth, ih = assets.stillImg.naturalHeight;
-    const sc = Math.max(W / iw, H / ih);
-    const r = { x: (W - iw * sc) / 2, y: (H - ih * sc) / 2, w: iw * sc, h: ih * sc };
+    if (s.scene !== framedScene || assets.glass !== framedGlass) {
+      framedScene = s.scene;
+      framedGlass = assets.glass;
+      const spots = (marks: Record<string, { x: number; y: number }> | undefined) => Object.values(marks ?? {}).map(({ x, y }) => ({ x, y }));
+      keep = keepSpans(spots(s.scene?.props), spots(s.scene?.marks), assets.glass ? glassColumns(assets.glass) : undefined);
+      targetKey = "";
+    }
+    if (now - clearAt > CHROME_EVERY_MS) {
+      clearAt = now;
+      clear = chromeBand(H);
+    }
+    const key = `${W}x${H} ${iw}x${ih} ${clear?.top} ${clear?.bottom}`;
+    if (key !== targetKey) {
+      targetKey = key;
+      target = frameStill(W, H, iw, ih, keep, assets.glass?.focusX, clear);
+    }
+    // Glide to a new frame when the chrome moves or the mask arrives; jump on a new room or a new screen size.
+    const size = `${W}x${H}`;
+    if (!shown || size !== shownSize) shown = { ...target! };
+    else for (const k of ["x", "y", "w", "h"] as const) shown[k] = ease(shown[k], target![k], dt, 0.25);
+    shownSize = size;
+    const r = shown;
     setStillRect(r);
+    setRoomSpots([
+      ...Object.values(s.scene?.props ?? {}).map((p) => ({ x: r.x + p.x * r.w, y: r.y + p.y * r.h, w: 0.08 * r.w, h: 0.1 * r.h })),
+      ...Object.values(s.scene?.marks ?? {}).map((l) => ({ x: r.x + l.x * r.w, y: r.y + l.y * r.h, w: 0.14 * r.w, h: 0.24 * r.h })),
+    ]);
     const t = now / 1000;
     ctx.globalAlpha = sceneAlpha;
+    // Zoomed out to fit a narrow screen: a blurred, dimmed copy of the room fills the bands.
+    if (r.h < H - 1) {
+      assets.backdrop ??= blurredBackdrop(assets.stillImg, twoLayer ? assets.viewImg : null);
+      const b = frameStill(W, H, iw, ih, [], 0.5);
+      ctx.drawImage(assets.backdrop, b.x, b.y, b.w, b.h);
+      ctx.fillStyle = `rgba(${GROUND}, .55)`;
+      ctx.fillRect(0, 0, W, H);
+    }
     // Two layers: the view, then the room PNG over it. Everything kept to
     // the glass below is cut by the room's transparency, so it lands
     // between the two, as if drawn there.
@@ -784,6 +880,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
   return () => {
     cancelAnimationFrame(raf);
     setStillRect(null);
+    setRoomSpots([]);
     window.removeEventListener("resize", resize);
     motionQuery?.removeEventListener?.("change", onMotion);
   };

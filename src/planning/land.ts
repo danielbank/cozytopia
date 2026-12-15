@@ -14,6 +14,7 @@ import { putAway, takeOff } from "@/room/board/putAway";
 import type { BoardSticky } from "@/room/board/model";
 import { putAwayOf } from "./putAway";
 import { placeInZones, type Band, type Planned } from "./system";
+import { chromeBand } from "@/room/chromeBand";
 
 const GAP_MS = 220;
 /** How long the landed plan's Undo stays: long enough to look the new wall over first. */
@@ -49,15 +50,8 @@ export function stopLanding(): void {
  * Radio. Measured from the chrome marked `data-keep-clear`, in % of the height.
  */
 function freeBand(vh: number): Band {
-  let top = 9, bottom = 92;
-  if (typeof document === "undefined") return { top, bottom };
-  for (const el of document.querySelectorAll<HTMLElement>("[data-keep-clear]")) {
-    const r = el.getBoundingClientRect();
-    // Skip hidden chrome, and anything that fills the screen (an open recipe sheet).
-    if (!r.height || r.height > vh / 2) continue;
-    if (r.top < vh * 0.3) top = Math.max(top, ((r.bottom + 8) / vh) * 100);
-    else if (r.bottom > vh * 0.7) bottom = Math.min(bottom, ((r.top - 8) / vh) * 100);
-  }
+  const clear = chromeBand(vh, 8);
+  const top = Math.max(9, (clear.top / vh) * 100), bottom = Math.min(92, (clear.bottom / vh) * 100);
   return { top, bottom: Math.max(bottom, top + 30) };
 }
 

@@ -24,7 +24,7 @@ import { PHONE, useMediaQuery } from "./media";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { delivery, ledgerKey } from "@/room/board/delivery";
 import { PAPER } from "./paper";
-import { stillRect } from "./stillRect";
+import { stillMaskPlacement, stillRect, useStillRect, type StillRect } from "./stillRect";
 import { completePrefix, type PatchStream } from "./patch";
 import { useRoomStore } from "./store";
 import {
@@ -452,12 +452,13 @@ function useLineLinks({ statements, patch, patchStatements, marks, roomKey, stre
 /** What the lines made, pointed at in the room. */
 function RecipeFx({ rings, glass }: { rings: Ring[]; glass: GlassFx | null }) {
   const scene = useRoomStore((s) => s.scene);
+  const frame = useStillRect();
   return (
     <div className="recipe-fx" aria-hidden>
       {rings.map((r) => (
         <span key={r.id} className={`recipe-ring ${r.hover ? "is-hover" : ""}`} style={{ left: r.x, top: r.y }} />
       ))}
-      {glass && scene ? <span key={glass.id} className={`recipe-glass ${glass.hover ? "is-hover" : ""}`} style={glassMask(scene)} /> : null}
+      {glass && scene ? <span key={glass.id} className={`recipe-glass ${glass.hover ? "is-hover" : ""}`} style={glassMask(scene, frame)} /> : null}
     </div>
   );
 }
@@ -894,9 +895,9 @@ export function Recipe({ text, streaming, patch, roomKey, open, onOpen, onClose,
   );
 }
 
-/** The window glass as a CSS mask, placed the way the canvas places the Still (cover, centred). */
-function glassMask(scene: { still: string; mask: string | null; view?: string | null }): CSSProperties {
-  const common: CSSProperties = { maskSize: "cover", WebkitMaskSize: "cover", maskPosition: "center", WebkitMaskPosition: "center", maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" };
+/** The window glass as a CSS mask, placed where the canvas drew the Still. */
+function glassMask(scene: { still: string; mask: string | null; view?: string | null }, frame: StillRect | null): CSSProperties {
+  const common: CSSProperties = { ...stillMaskPlacement(frame), maskRepeat: "no-repeat", WebkitMaskRepeat: "no-repeat" };
   if (scene.mask) {
     return { ...common, maskImage: `url("${scene.mask}")`, WebkitMaskImage: `url("${scene.mask}")`, maskMode: "luminance" };
   }
