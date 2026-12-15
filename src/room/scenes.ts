@@ -11,6 +11,7 @@ import type { PromptOptions } from "@openuidev/react-lang";
 import { STANDARDS } from "@/music/standards";
 import { RAINY_TOKYO, type RecordedStream } from "./streams";
 import type { RoomEntry } from "./rooms";
+import { lampMark } from "./throw";
 import type { BoardSticky } from "@/room/board/model";
 
 export interface RecordedScene extends RecordedStream {
@@ -844,7 +845,7 @@ export function roomPromptOptions(rooms: readonly RoomEntry[]): PromptOptions {
   const roomLines = [
     ...usable.map((r) => {
       const m = r.manifest!;
-      const lamps = (m.lamps ?? []).map((l) => `"${l.name}" (${l.kind})`).join(", ") || "none";
+      const lamps = (m.lamps ?? []).map((l) => `"${l.name}" (${lampMark(l).fixture})`).join(", ") || "none";
       const vibe = m.vibe ? ` Vibe: ${m.vibe.name}; ${m.vibe.words.join(", ")}; music: ${m.vibe.music}.` : "";
       const tz = m.timezone ? ` Time zone: ${m.timezone}.` : "";
       const cups = (m.props ?? []).filter((p) => p.kind === "steam").map((p) => `"${p.name}"`);

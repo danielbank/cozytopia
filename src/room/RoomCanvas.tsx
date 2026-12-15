@@ -3,8 +3,10 @@
 /**
  * The Room: one Canvas 2D that draws the Still and every Overlay.
  *
- * - Room Overlays (full-screen): time-of-day tint (multiply), each Lamp's glow
- *   (screen, own colour and flicker), film grain, vignette.
+ * - Room Overlays (full-screen): time-of-day tint (multiply), each Lamp's
+ *   Throw (light with a direction and a spread, added to the Still in the
+ *   Still's own colours, with its shade glowing and a small bloom at the
+ *   bulb), film grain, vignette.
  * - Weather Overlays (rain, snow): drawn on an offscreen layer and cut to the
  *   Window **mask** mapped through the Still's cover transform. No Window →
  *   no weather.
@@ -19,7 +21,7 @@
  *
  * Night is graded in two parts: the view through the glass (a multiply and a
  * sky gradient) and the room (a dark blue laid over everything but the glass,
- * carved back around each lit lamp). Steam rises from marked cups; rain beads on glass panes.
+ * carved back where each lit lamp's Throw falls). Steam rises from marked cups; rain beads on glass panes.
  * The decisions are pure functions in `ambience.ts`; this file only draws.
  * With reduced motion, steam is a still haze, beads stay put and nothing
  * pulses.
@@ -29,12 +31,13 @@
  */
 
 import { useEffect, useRef } from "react";
-import { darknessAt, lampTint, roomDarkAt, steamLook, viewGradeAt, type Rgb } from "./ambience";
+import { darknessAt, roomDarkAt, steamLook, viewGradeAt, type Rgb } from "./ambience";
 import { glassColumns, glassMapFrom, setGlass, type GlassMap } from "./glass";
 import { frameStill, keepSpans, type Band, type Frame, type Span } from "./framing";
 import { setRoomSpots, setStillRect } from "./stillRect";
 import { chromeBand } from "./chromeBand";
-import { useRoomStore, type LampKind } from "./store";
+import { useRoomStore, type LampState } from "./store";
+import { BULB_RGB, EDGE, UP_REACH, bulbOf, falloff, lightAt, placeThrow, shadeStrength, throwStrength, type PlacedThrow } from "./throw";
 
 interface Drop { x: number; y: number; len: number; speed: number; depth: number }
 interface Flake { x: number; y: number; r: number; speed: number; phase: number }
@@ -47,14 +50,24 @@ const MAX_FLAKES = 380;
 const MAX_BEADS = 120;
 const TRAIL = 14;
 
-/** Each lamp kind's light, for what it tints (steam, beads). */
-const LAMP_RGB: Record<LampKind, Rgb> = { warm: [255, 196, 120], cool: [150, 190, 255], candle: [255, 170, 80] };
+/** How bright a Throw's light is at its heart, before the hour scales it. */
+const LIGHT_GAIN = 1.8;
+/** How much of the room's dark a Throw clears at its heart. */
+const CARVE = 0.85;
+/** Gradient stops along a cone's length and across its edge: enough that no step shows. */
+const FALL_STOPS = 24;
+const EDGE_STOPS = 12;
 
-const LAMP_COLOURS: Record<LampKind, [string, string]> = {
-  warm: ["rgba(255,196,120,.8)", "rgba(255,170,90,.28)"],
-  cool: ["rgba(150,190,255,.6)", "rgba(120,160,240,.22)"],
-  candle: ["rgba(255,170,80,.85)", "rgba(255,140,60,.3)"],
-};
+/** A lit Lamp on screen this frame. */
+interface Lit {
+  rgb: Rgb;
+  /** Level × flicker. */
+  power: number;
+  throws: PlacedThrow[];
+  shade: [number, number][] | null;
+  shadeRgb: Rgb;
+  translucency: number;
+}
 
 /** Time-of-day tint: night blue → dawn rose → none → golden amber → dusk violet. */
 const TINT_KEYS: { h: number; rgb: [number, number, number]; a: number }[] = [
@@ -188,6 +201,90 @@ const MASK_WAIT_MS = 1500;
 const CHROME_EVERY_MS = 300;
 
 const ease = (cur: number, target: number, dt: number, tau = 0.8) => cur + (target - cur) * (1 - Math.exp(-dt / tau));
+
+const smoothstep = (u: number) => u * u * (3 - 2 * u);
+
+/**
+ * One cone of light from (x, y), fading out to `reach`, in `rgb` at `alpha`
+ * at its heart. The caller sets the composite operation on `g` ("lighter" to
+ * add light, "destination-out" to clear the dark). A spread of π or more is
+ * a full circle.
+ *
+ * The cone is two smooth gradients multiplied on the scratch layer `s`: a
+ * conic one across its angle (full inside the spread, easing to nothing
+ * across its edge, so the edge widens with distance as a penumbra does) and
+ * a radial one along its length, by `falloff` in throw.ts.
+ */
+function drawCone(g: CanvasRenderingContext2D, s: CanvasRenderingContext2D, x: number, y: number, aim: number, spread: number, reach: number, rgb: Rgb, alpha: number) {
+  if (!(alpha > 0.002) || !(reach > 1)) return;
+  const x0 = x - reach, y0 = y - reach, d = reach * 2;
+  s.save();
+  s.globalCompositeOperation = "source-over";
+  s.globalAlpha = 1;
+  s.clearRect(x0 - 2, y0 - 2, d + 4, d + 4);
+  if (spread >= Math.PI) s.fillStyle = rgba(rgb, 1);
+  else {
+    // Offset 0.5 is the aim; the edge eases out either side of it.
+    const across = s.createConicGradient(aim - Math.PI, x, y);
+    across.addColorStop(0, rgba(rgb, 0));
+    across.addColorStop(1, rgba(rgb, 0));
+    for (let i = 0; i <= EDGE_STOPS; i++) {
+      const u = i / EDGE_STOPS;
+      const off = Math.min(Math.PI, Math.max(0, spread - EDGE + 2 * EDGE * u)) / (2 * Math.PI);
+      const c = rgba(rgb, 1 - smoothstep(u));
+      across.addColorStop(0.5 - off, c);
+      across.addColorStop(0.5 + off, c);
+    }
+    s.fillStyle = across;
+  }
+  s.fillRect(x0, y0, d, d);
+  s.globalCompositeOperation = "destination-in";
+  const along = s.createRadialGradient(x, y, 0, x, y, reach);
+  const a = Math.min(1, alpha);
+  for (let k = 0; k <= FALL_STOPS; k++) {
+    const o = k / FALL_STOPS;
+    along.addColorStop(o, `rgba(0,0,0,${(a * falloff(o, 1)).toFixed(4)})`);
+  }
+  s.fillStyle = along;
+  s.fillRect(x0, y0, d, d);
+  s.restore();
+  // Onto `g`, only the cone's square (in device pixels; any clip on `g` still holds).
+  const k = s.getTransform().a;
+  const cw = s.canvas.width, ch = s.canvas.height;
+  const px = Math.max(0, Math.floor(x0 * k)), py = Math.max(0, Math.floor(y0 * k));
+  const pw = Math.min(cw, Math.ceil((x0 + d) * k)) - px, ph = Math.min(ch, Math.ceil((y0 + d) * k)) - py;
+  if (pw <= 0 || ph <= 0) return;
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(s.canvas, px, py, pw, ph, px, py, pw, ph);
+  g.restore();
+}
+
+/**
+ * A Throw: its main cone and, out of the shade's other end, its weaker up
+ * cone. The cones start at the shade's edge: inside it, the shade's own glow
+ * is drawn instead.
+ */
+function drawThrow(g: CanvasRenderingContext2D, s: CanvasRenderingContext2D, t: PlacedThrow, rgb: Rgb, alpha: number, shade: readonly [number, number][] | null) {
+  if (shade) {
+    g.save();
+    g.beginPath();
+    g.rect(-1e5, -1e5, 2e5, 2e5);
+    shade.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.clip("evenodd");
+  }
+  drawCone(g, s, t.x, t.y, t.aim, t.spread, t.reach, rgb, alpha);
+  if (t.up > 0) drawCone(g, s, t.x, t.y, t.aim + Math.PI, t.upSpread, t.reach * UP_REACH, rgb, alpha * t.up);
+  if (shade) g.restore();
+}
+
+function fillPoly(g: CanvasRenderingContext2D, pts: readonly [number, number][]) {
+  g.beginPath();
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath();
+  g.fill();
+}
 
 /**
  * Steam as a few thin ribbons: each leaves the rim narrow, curls on waves that
@@ -352,16 +449,22 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
   // A scratch layer for anything kept to the glass (or to the room around it).
   const fx = document.createElement("canvas");
   const fctx = fx.getContext("2d")!;
+  // The lamps' light (added up on black), and the room in that light.
+  const light = document.createElement("canvas");
+  const lctx = light.getContext("2d")!;
+  const litRoom = document.createElement("canvas");
+  const rctx = litRoom.getContext("2d")!;
+  // Scratch for one cone at a time.
+  const cone = document.createElement("canvas");
+  const cctx = cone.getContext("2d")!;
   const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   let W = 0, H = 0;
   const resize = () => {
     W = canvas.clientWidth;
     H = canvas.clientHeight;
-    canvas.width = weather.width = fx.width = Math.round(W * dpr);
-    canvas.height = weather.height = fx.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = weather.width = fx.width = light.width = litRoom.width = cone.width = Math.round(W * dpr);
+    canvas.height = weather.height = fx.height = light.height = litRoom.height = cone.height = Math.round(H * dpr);
+    for (const c of [ctx, wctx, fctx, lctx, rctx, cctx]) c.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
   resize();
   window.addEventListener("resize", resize);
@@ -417,7 +520,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
   const cur = { hour: 12, tint: 0, rain: 0, snow: 0, wind: 0.2, grain: 0, vignette: 0, wet: 0, maskIn: 0 };
   const lampLevels: Record<string, number> = {};
   // Where each lamp was last marked, so one fading out after its statement goes away stays put.
-  const lampAt: Record<string, { x: number; y: number; kind: LampKind }> = {};
+  const lampAt: Record<string, LampState> = {};
   const steamLevels: Record<string, number> = {};
   const steamAt: Record<string, { x: number; y: number }> = {};
   const steamPhase: Record<string, number> = {};
@@ -455,7 +558,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
   };
 
   /** Rain beads on the glass: most sit and dry, the bigger ones slide and leave a short trail. */
-  const drawBeads = (g: CanvasRenderingContext2D, box: Box, unit: number, dt: number, t: number, highlight: Rgb) => {
+  const drawBeads = (g: CanvasRenderingContext2D, box: Box, unit: number, dt: number, t: number, highlightAt: (x: number, y: number) => Rgb) => {
     const count = Math.round(MAX_BEADS * Math.min(1, cur.wet));
     const fade = Math.min(1, cur.wet * 2.5);
     const rim = 1 - 0.55 * darknessAt(cur.hour); // a dark rim on a dark sky reads as a hole
@@ -481,6 +584,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
       const a = fade * life;
       if (a < 0.01) continue;
       const dx = box.x + b.x * box.w, dy = box.y + b.y * box.h, dr = b.r * Math.max(0.8, unit);
+      const highlight = highlightAt(dx, dy);
       if (b.trail.length > 4 && !reduced) {
         g.strokeStyle = rgba(highlight, 0.2 * a);
         g.lineWidth = Math.max(0.8, dr * 0.6);
@@ -606,7 +710,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
         console.warn("[room] a frame failed to draw and was skipped:", e, { scene: useRoomStore.getState().scene?.still, lamps: useRoomStore.getState().lamps });
       }
       // Clear any half-set state (a clip, a composite mode), then put the pixel ratio back.
-      for (const c of [ctx, wctx, fctx]) {
+      for (const c of [ctx, wctx, fctx, lctx, rctx, cctx]) {
         (c as CanvasRenderingContext2D & { reset?: () => void }).reset?.();
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
@@ -732,13 +836,13 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
       });
     }
 
-    // lamps: eased levels and flicker, used by the dark, the glow, the steam and the beads
-    const lit: { x: number; y: number; radius: number; kind: LampKind; power: number }[] = [];
+    // lamps: eased levels and flicker, used by the dark, the light, the steam and the beads
+    const lit: Lit[] = [];
     const names = new Set([...Object.keys(s.lamps), ...Object.keys(lampLevels)]);
     let li = 0;
     for (const name of names) {
       const lamp = s.lamps[name];
-      if (lamp && Number.isFinite(lamp.x) && Number.isFinite(lamp.y)) lampAt[name] = { x: lamp.x, y: lamp.y, kind: lamp.kind };
+      if (lamp && Number.isFinite(lamp.x) && Number.isFinite(lamp.y) && Array.isArray(lamp.throws)) lampAt[name] = lamp;
       lampLevels[name] = ease(lampLevels[name] ?? 0, lamp?.level ?? 0, dt);
       const lvl = lampLevels[name]!;
       const at = lampAt[name];
@@ -749,18 +853,30 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
         }
         continue;
       }
-      const kind = at.kind;
-      const lx = r.x + at.x * r.w, ly = r.y + at.y * r.h;
+      const bulb = bulbOf(at.bulb) ?? "warm";
       const phase = li++ * 1.7;
-      const flick = kind === "candle"
-        ? 0.85 + Math.sin(now / 130 + phase) * 0.08 + Math.sin(now / 47 + phase) * 0.06
-        : 0.95 + Math.sin(now / 900 + phase) * 0.03 + Math.sin(now / 237 + phase) * 0.02;
-      const radius = Math.max(r.w, r.h) * (kind === "candle" ? 0.18 : 0.38);
-      if (![lx, ly, radius, lvl, flick].every(Number.isFinite) || radius <= 0) continue; // nothing sane to draw yet
-      lit.push({ x: lx, y: ly, radius, kind: LAMP_COLOURS[kind] ? kind : "warm", power: lvl * flick });
+      const flick = reduced ? 1
+        : bulb === "flame"
+          ? 0.85 + Math.sin(now / 130 + phase) * 0.08 + Math.sin(now / 47 + phase) * 0.06
+          : 0.97 + Math.sin(now / 900 + phase) * 0.02 + Math.sin(now / 237 + phase) * 0.01;
+      const throws = at.throws.map((t) => placeThrow(t, r)).filter((t) => [t.x, t.y, t.aim, t.spread, t.reach, t.up, t.upSpread].every(Number.isFinite) && t.reach > 0);
+      if (!throws.length || !Number.isFinite(lvl * flick)) continue; // nothing sane to draw yet
+      const rgb = BULB_RGB[bulb];
+      lit.push({
+        rgb,
+        power: lvl * flick,
+        throws,
+        shade: at.shade?.length ? at.shade.map(([x, y]) => [r.x + x * r.w, r.y + y * r.h] as [number, number]) : null,
+        shadeRgb: at.tint ? mixRgb(at.tint, rgb, 0.25) : rgb,
+        translucency: Number.isFinite(at.translucency) ? at.translucency : 0.7,
+      });
     }
+    const darkness = darknessAt(cur.hour);
+    // How strongly the Throws show at this hour (faint by day, full at night), and the shades.
+    const strength = throwStrength(darkness) * cur.tint;
+    const shadeGlow = shadeStrength(darkness) * cur.tint;
 
-    // The room's own dark, everywhere but the glass, carved back around each lit lamp.
+    // The room's own dark, everywhere but the glass, cleared where each lit lamp's Throw falls.
     // While a window mask is still loading the dark would cover the glass
     // too, so it eases out slowly (a quick load barely dips; no bright pop
     // on a room change) and back in once the mask is there. A mask that
@@ -774,32 +890,111 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
         g.fillRect(0, 0, W, H);
         g.globalCompositeOperation = "destination-out";
         for (const l of lit) {
-          const reach = l.radius * 1.45;
-          const carve = g.createRadialGradient(l.x, l.y, 0, l.x, l.y, reach);
           const p = Math.min(1, l.power);
-          carve.addColorStop(0, `rgba(0,0,0,${(0.95 * p).toFixed(3)})`);
-          carve.addColorStop(0.3, `rgba(0,0,0,${(0.62 * p).toFixed(3)})`);
-          carve.addColorStop(0.65, `rgba(0,0,0,${(0.22 * p).toFixed(3)})`);
-          carve.addColorStop(1, "rgba(0,0,0,0)");
-          g.fillStyle = carve;
-          g.fillRect(l.x - reach, l.y - reach, reach * 2, reach * 2);
+          for (const t of l.throws) drawThrow(g, cctx, t, [0, 0, 0], CARVE * p, l.shade);
+          if (l.shade) {
+            g.fillStyle = rgba([0, 0, 0], 0.9 * p * l.translucency);
+            fillPoly(g, l.shade);
+          }
         }
       });
     }
 
-    // lamp glow
-    ctx.globalCompositeOperation = "screen";
-    for (const l of lit) {
-      const [c0, c1] = LAMP_COLOURS[l.kind];
-      const glow = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.radius);
-      glow.addColorStop(0, c0);
-      glow.addColorStop(0.35, c1);
-      glow.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.globalAlpha = l.power * sceneAlpha;
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, W, H);
+    // The lamps' light: every Throw and every lit shade, in its colour, added
+    // up on black; then the Still multiplied by it (the light takes the
+    // colours of what it lands on), kept to the room (not its glass, not the
+    // bands beside it), and added onto the room.
+    if (lit.length && strength > 0.005) {
+      lctx.save();
+      lctx.setTransform(1, 0, 0, 1, 0, 0);
+      lctx.globalCompositeOperation = "source-over";
+      lctx.globalAlpha = 1;
+      lctx.fillStyle = "#000";
+      lctx.fillRect(0, 0, light.width, light.height);
+      lctx.restore();
+      lctx.globalCompositeOperation = "lighter";
+      for (const l of lit) for (const t of l.throws) drawThrow(lctx, cctx, t, l.rgb, LIGHT_GAIN * l.power * strength, l.shade);
+      // The Throws light the room, not the view through its glass. A shade
+      // stands in front of the glass, so it glows even where a pane is
+      // marked behind it.
+      if (!twoLayer && assets.maskCanvas) {
+        lctx.globalCompositeOperation = "destination-out";
+        lctx.drawImage(assets.maskCanvas, r.x, r.y, r.w, r.h);
+        lctx.globalCompositeOperation = "destination-over";
+        lctx.save();
+        lctx.setTransform(1, 0, 0, 1, 0, 0);
+        lctx.fillStyle = "#000";
+        lctx.fillRect(0, 0, light.width, light.height);
+        lctx.restore();
+      }
+      lctx.globalCompositeOperation = "lighter";
+      // Each shade glows brightest round its bulb and a little less at its rim.
+      for (const l of lit) {
+        if (!l.shade) continue;
+        const { x: bx, y: by } = l.throws[0]!;
+        const rim = Math.max(1, ...l.shade.map(([x, y]) => Math.hypot(x - bx, y - by)));
+        const a = Math.min(1, l.power) * l.translucency * shadeGlow;
+        const glow = lctx.createRadialGradient(bx, by, 0, bx, by, rim);
+        glow.addColorStop(0, rgba(l.shadeRgb, Math.min(1, a * 1.5)));
+        glow.addColorStop(1, rgba(l.shadeRgb, a * 0.7));
+        lctx.fillStyle = glow;
+        fillPoly(lctx, l.shade);
+      }
+      lctx.globalCompositeOperation = "source-over";
+
+      rctx.globalAlpha = 1;
+      rctx.globalCompositeOperation = "source-over";
+      rctx.clearRect(0, 0, W, H);
+      rctx.drawImage(assets.stillImg, r.x, r.y, r.w, r.h);
+      rctx.save();
+      rctx.setTransform(1, 0, 0, 1, 0, 0);
+      rctx.globalCompositeOperation = "multiply";
+      rctx.drawImage(light, 0, 0);
+      rctx.restore();
+      rctx.globalCompositeOperation = "destination-in";
+      rctx.drawImage(assets.stillImg, r.x, r.y, r.w, r.h);
+      rctx.globalCompositeOperation = "source-over";
+
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = sceneAlpha;
+      ctx.drawImage(litRoom, 0, 0);
+      ctx.restore();
+
+      // The bulb itself: far brighter than anything it lights, so its
+      // details burn out to a white-hot core in a halo of its own colour.
+      // Bright by day too, though the halo shows less against daylight.
+      const long = Math.max(r.w, r.h);
+      const haloR = long * 0.05, coreR = long * 0.012;
+      const hot: Rgb = [255, 250, 238];
+      for (const l of lit) {
+        const p = Math.min(1, l.power);
+        for (const t of l.throws) {
+          ctx.globalCompositeOperation = "screen";
+          const halo = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, haloR);
+          for (let k = 0; k <= 12; k++) {
+            const o = k / 12;
+            halo.addColorStop(o, rgba(mixRgb(l.rgb, hot, 0.4 * (1 - o)), 0.75 * Math.pow(1 - o, 2.2)));
+          }
+          ctx.globalAlpha = p * (0.45 + 0.55 * darkness) * sceneAlpha;
+          ctx.fillStyle = halo;
+          ctx.fillRect(t.x - haloR, t.y - haloR, haloR * 2, haloR * 2);
+          ctx.globalCompositeOperation = "lighter";
+          const core = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, coreR);
+          core.addColorStop(0, rgba(hot, 1));
+          core.addColorStop(0.45, rgba(mixRgb(hot, l.rgb, 0.3), 0.85));
+          core.addColorStop(1, rgba(l.rgb, 0));
+          ctx.globalAlpha = p * sceneAlpha;
+          ctx.fillStyle = core;
+          ctx.fillRect(t.x - coreR, t.y - coreR, coreR * 2, coreR * 2);
+        }
+      }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
     }
-    const lampLight = lampTint(lit.map((l) => ({ rgb: LAMP_RGB[l.kind], level: l.power })));
+    // What the Throws lend steam and beads where they reach them, as strong as they show at this hour.
+    const shining = lit.map((l) => ({ rgb: l.rgb, power: l.power * strength, throws: l.throws }));
 
     // steam from marked cups
     const cups = new Set([...Object.keys(s.steam), ...Object.keys(steamLevels)]);
@@ -819,7 +1014,8 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
       }
       const u = r.h;
       const sx = r.x + at.x * r.w, sy = r.y + at.y * r.h;
-      const col = mixRgb([238, 236, 230], lampLight.rgb, 0.5 * lampLight.amount);
+      const glow = lightAt(sx, sy - u * 0.04, shining);
+      const col = mixRgb([238, 236, 230], glow.rgb, 0.6 * glow.amount);
       ctx.globalCompositeOperation = "screen";
       ctx.globalAlpha = sceneAlpha;
       if (reduced) {
@@ -848,9 +1044,12 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
     const beadBox = s.scene?.dropMask ? assets.dropBounds : assets.maskBounds;
     if (beadMask && beadBox && cur.wet > 0.01) {
       const box = { x: r.x + beadBox.x * r.w, y: r.y + beadBox.y * r.h, w: beadBox.w * r.w, h: beadBox.h * r.h };
-      const highlight = mixRgb([226, 236, 250], lampLight.rgb, 0.5 * lampLight.amount);
+      const highlightAt = (x: number, y: number): Rgb => {
+        const glow = lightAt(x, y, shining);
+        return glow.amount > 0.005 ? mixRgb([226, 236, 250], glow.rgb, 0.6 * glow.amount) : [226, 236, 250];
+      };
       // Bead size scales with the room: about 1–3.5 px on a 900 px tall image.
-      onGlass(beadMask, r, "in", "source-over", 1, (g) => drawBeads(g, box, r.h / 900, dt, t, highlight));
+      onGlass(beadMask, r, "in", "source-over", 1, (g) => drawBeads(g, box, r.h / 900, dt, t, highlightAt));
     }
 
     // grain

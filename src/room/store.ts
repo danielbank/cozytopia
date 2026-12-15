@@ -6,13 +6,10 @@ import { create } from "zustand";
  * this store; the canvas never talks to OpenUI directly.
  */
 
-export type LampKind = "warm" | "cool" | "candle";
+import type { LampMark } from "./throw";
 
-export interface LampState {
-  /** Position as a fraction of the Still (0–1). */
-  x: number;
-  y: number;
-  kind: LampKind;
+/** A lit Lamp: its mark on the Still, with the Bulb and level it has now. */
+export interface LampState extends LampMark {
   /** 0–1 brightness. */
   level: number;
 }
@@ -36,7 +33,7 @@ export interface SceneState {
    */
   view?: string | null;
   /** Lamps marked on the Still, by name (fractions of its size). */
-  marks: Record<string, { x: number; y: number; kind: LampKind }>;
+  marks: Record<string, LampMark>;
   /** Props marked on the Still, by name: a cup that can steam. */
   props?: Record<string, { x: number; y: number; kind: "steam" }>;
   /**

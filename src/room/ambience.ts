@@ -8,6 +8,8 @@
  * - `viewGradeAt`: the view through the glass, graded on its own (a multiply
  *   and a sky gradient), so a night room looks like night outside too.
  * - `steamLook`: how strongly and how fast a cup steams in this light.
+ *
+ * The lamps' own light is in `throw.ts`.
  */
 
 export type Rgb = [number, number, number];
@@ -96,20 +98,4 @@ export function steamLook(level: number, daylight: number): { alpha: number; spe
   const l = Number.isFinite(level) ? clamp01(level) : 0;
   const d = Number.isFinite(daylight) ? clamp01(daylight) : 0;
   return { alpha: l * (1 - 0.55 * d), speed: 1 - 0.35 * d };
-}
-
-/**
- * The colour lit lamps lend to steam and drops: the lamps' colours weighted
- * by their levels, and how much of it to use (0 with every lamp off).
- */
-export function lampTint(lamps: readonly { rgb: Rgb; level: number }[]): { rgb: Rgb; amount: number } {
-  let sum = 0;
-  const acc: Rgb = [0, 0, 0];
-  for (const l of lamps) {
-    const w = Number.isFinite(l.level) ? clamp01(l.level) : 0;
-    sum += w;
-    for (let i = 0; i < 3; i++) acc[i] = acc[i]! + l.rgb[i]! * w;
-  }
-  if (sum <= 0) return { rgb: [255, 255, 255], amount: 0 };
-  return { rgb: [acc[0] / sum, acc[1] / sum, acc[2] / sum], amount: clamp01(sum) };
 }

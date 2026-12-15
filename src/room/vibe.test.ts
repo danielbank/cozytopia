@@ -4,6 +4,7 @@ import { makeSticky, makeVibe, parseBoard, serializeBoard, tidyLayout } from "./
 import { createBoardStore } from "./board/store";
 import { canUndoRoom, createRoomHistory, UNDO_ROOM_MS, type RoomSnapshot } from "./history";
 import { createVibeStore, engineVibe, lampsFor, steamFor } from "./vibe";
+import { lampMark } from "./throw";
 import { DEFAULT_STEAM, EMPTY_ROOM, effectiveSettings, lampToggled, mergeHand, reconcileHand, sanitizeHand, steamToggled, vibeContext } from "./vibeSettings";
 
 vi.mock("./audio", () => ({ patchVibe: vi.fn() }));
@@ -24,7 +25,7 @@ describe("effective settings", () => {
 });
 
 describe("reconcileHand (new room vs patch)", () => {
-  const hand = { bpm: 60, rain: 0.8, beds: { fireplace: 0.6, wind: 0.2 }, parts: { lead: false }, lamps: { desk: { kind: "candle" as const, level: 0.5 } } };
+  const hand = { bpm: 60, rain: 0.8, beds: { fireplace: 0.6, wind: 0.2 }, parts: { lead: false }, lamps: { desk: { bulb: "flame" as const, level: 0.5 } } };
 
   it("a new room clears every hand setting", () => {
     expect(reconcileHand(hand, { kind: "new-room" })).toEqual({});
@@ -61,8 +62,8 @@ describe("sanitizeHand", () => {
 
   it("keeps valid values, clamps numbers and drops the rest", () => {
     expect(
-      sanitizeHand({ bpm: 500, rain: -1, leadVoice: "kazoo", parts: { keys: true, cowbell: true }, beds: { rain: 2 }, lamps: { desk: { kind: "warm", level: 0.5 }, dim: { kind: "warm" }, junk: 3 }, x: 1 }),
-    ).toEqual({ bpm: 100, rain: 0, parts: { keys: true }, beds: { rain: 1 }, lamps: { desk: { kind: "warm", level: 0.5 } } });
+      sanitizeHand({ bpm: 500, rain: -1, leadVoice: "kazoo", parts: { keys: true, cowbell: true }, beds: { rain: 2 }, lamps: { desk: { bulb: "warm", level: 0.5 }, dim: { bulb: "warm" }, junk: 3 }, x: 1 }),
+    ).toEqual({ bpm: 100, rain: 0, parts: { keys: true }, beds: { rain: 1 }, lamps: { desk: { bulb: "warm", level: 0.5 } } });
   });
 
   it("keeps Focus as a style setting, clamped, defaulting towards focus, and hands it to the band", () => {
@@ -143,9 +144,15 @@ describe("sanitizeHand", () => {
     expect(sanitizeHand("loud")).toEqual({});
   });
 
-  it("drops a stored lamp of a kind it can't draw (only a streaming program keeps it, as warm)", () => {
-    expect(sanitizeHand({ lamps: { bad: { kind: "laser", level: 1 } } })).toEqual({});
-    expect(sanitizeHand({ lamps: { lamp: { kind: "wa", level: 0.8 } } }, { streaming: true })).toEqual({ lamps: { lamp: { kind: "warm", level: 0.8 } } });
+  it("drops a stored lamp with a Bulb it can't draw (only a streaming program keeps it, as warm)", () => {
+    expect(sanitizeHand({ lamps: { bad: { bulb: "laser", level: 1 } } })).toEqual({});
+    expect(sanitizeHand({ lamps: { lamp: { bulb: "wa", level: 0.8 } } }, { streaming: true })).toEqual({ lamps: { lamp: { bulb: "warm", level: 0.8 } } });
+  });
+
+  it("reads older settings' `kind` as the Bulb, and a \"candle\" as a flame, and writes them back as a Bulb", () => {
+    expect(sanitizeHand({ lamps: { desk: { kind: "candle", level: 0.5 }, shelf: { kind: "cool", level: 0.3 } } })).toEqual({
+      lamps: { desk: { bulb: "flame", level: 0.5 }, shelf: { bulb: "cool", level: 0.3 } },
+    });
   });
 });
 
@@ -172,14 +179,15 @@ describe("the Vibe store", () => {
 
   it("removes a lamp when its statement goes away", () => {
     const store = createVibeStore();
-    store.getState().setProgram({ lamps: { desk: { kind: "warm", level: 0.8 } } });
+    store.getState().setProgram({ lamps: { desk: { bulb: "warm", level: 0.8 } } });
     store.getState().removeProgramLamp("desk");
     expect(store.getState().program.lamps).toEqual({});
   });
 
-  it("shows only lit lamps the Still marks, at their positions", () => {
-    const v = effectiveSettings(EMPTY_ROOM, { lamps: { desk: { kind: "candle", level: 0.7 }, shelf: { kind: "warm", level: 0.8 }, off: { kind: "warm", level: 0 } } });
-    expect(lampsFor(v, { desk: { x: 0.7, y: 0.6 }, off: { x: 0.1, y: 0.1 } })).toEqual({ desk: { x: 0.7, y: 0.6, kind: "candle", level: 0.7 } });
+  it("shows only lit lamps the Still marks, with their marks' Throws and the Bulb they're set to", () => {
+    const v = effectiveSettings(EMPTY_ROOM, { lamps: { desk: { bulb: "flame", level: 0.7 }, shelf: { bulb: "warm", level: 0.8 }, off: { bulb: "warm", level: 0 } } });
+    const desk = lampMark({ x: 0.7, y: 0.6, fixture: "desk" });
+    expect(lampsFor(v, { desk, off: lampMark({ x: 0.1, y: 0.1 }) })).toEqual({ desk: { ...desk, bulb: "flame", level: 0.7 } });
   });
 
   it("ignores half-written values from the stream (a level not there yet, a half-typed name)", () => {
@@ -193,13 +201,14 @@ describe("the Vibe store", () => {
     expect(Object.values(p.beds).every(Number.isFinite)).toBe(true);
   });
 
-  it("lights a lamp whose kind is still half-written (\"wa\" mid-stream) as a warm one, then takes its kind", () => {
+  it("lights a lamp whose Bulb is still half-written (\"wa\" mid-stream) as a warm one, then takes its Bulb", () => {
     const store = createVibeStore();
-    store.getState().setProgram({ lamps: { lamp: { kind: "wa" as never, level: 0.8 } } });
-    expect(store.getState().program.lamps).toEqual({ lamp: { kind: "warm", level: 0.8 } });
-    expect(lampsFor(store.getState().program, { lamp: { x: 0.8, y: 0.6 } })).toEqual({ lamp: { x: 0.8, y: 0.6, kind: "warm", level: 0.8 } });
-    store.getState().setProgram({ lamps: { lamp: { kind: "candle", level: 0.8 } } });
-    expect(store.getState().program.lamps.lamp?.kind).toBe("candle");
+    store.getState().setProgram({ lamps: { lamp: { bulb: "wa" as never, level: 0.8 } } });
+    expect(store.getState().program.lamps).toEqual({ lamp: { bulb: "warm", level: 0.8 } });
+    const mark = lampMark({ x: 0.8, y: 0.6 });
+    expect(lampsFor(store.getState().program, { lamp: mark })).toEqual({ lamp: { ...mark, bulb: "warm", level: 0.8 } });
+    store.getState().setProgram({ lamps: { lamp: { bulb: "flame", level: 0.8 } } });
+    expect(store.getState().program.lamps.lamp?.bulb).toBe("flame");
   });
 
   it("gives the engine the Standard's mood with it", () => {
@@ -370,11 +379,11 @@ describe("Undo room change", () => {
 });
 
 describe("a click on a lamp or a cup", () => {
-  it("turns a lamp the program never lit on, in the kind its mark gives, and off again", () => {
+  it("turns a lamp the program never lit on, with the Bulb its mark gives, and off again", () => {
     const off = EMPTY_ROOM;
-    expect(lampToggled(off, "desk", "candle")).toEqual({ lamps: { desk: { kind: "candle", level: 0.8 } } });
-    const lit = effectiveSettings(EMPTY_ROOM, { lamps: { desk: { kind: "cool", level: 0.5 } } });
-    expect(lampToggled(lit, "desk", "warm")).toEqual({ lamps: { desk: { kind: "cool", level: 0 } } });
+    expect(lampToggled(off, "desk", "flame")).toEqual({ lamps: { desk: { bulb: "flame", level: 0.8 } } });
+    const lit = effectiveSettings(EMPTY_ROOM, { lamps: { desk: { bulb: "cool", level: 0.5 } } });
+    expect(lampToggled(lit, "desk", "warm")).toEqual({ lamps: { desk: { bulb: "cool", level: 0 } } });
   });
 
   it("stops a cup steaming (cups steam by default), and starts it again at the usual level", () => {

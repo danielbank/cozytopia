@@ -22,21 +22,67 @@
  *   - a `scene` block (title, imageFile) beside `anchors` whose lamp is a
  *     bare `lampEmitter` beside its `lampshadePolygon`.
  *
+ * The lamp comes in as many shapes again, and all of it is read into one
+ * Lamp with a Fixture and a Throw (see `lampsFrom`). Indoor secondary
+ * fixtures (sconces, ceiling domes) become Lamps of their own, one per
+ * Fixture.
+ *
  * Panes flagged `isGlass: false` are open air: weather shows through them,
  * but no rain beads on them. So is a pane without the flag whose id or label
  * names an open doorway.
  */
 
-import type { RoomManifest } from "./rooms";
+import type { ManifestLamp, RoomManifest } from "./rooms";
+import { fixtureOf, fixtureThrow, tintOf, translucencyOf, type Fixture, type Throw } from "./throw";
 
 type Pt = { x: number; y: number } | [number, number];
 type Pane = Pt[] | { id?: string; label?: string; points?: Pt[]; polygon?: Pt[]; isGlass?: boolean };
+
+/** A secondary light: a sconce or a ceiling dome beside the main lamp. */
+type Extra = { id?: string; kind?: string; label?: string; x?: number; y?: number; radius?: number };
+
+/** Every spelling of a designer's lamp seen so far. */
+interface BundleLamp {
+  type?: string;
+  style?: string;
+  label?: string;
+  fixtureName?: string;
+  emitter?: Pt;
+  shade?: Pt[];
+  shadePolygon?: Pt[];
+  shadeTint?: string;
+  shadeTranslucency?: number;
+  /** Where the cone lands, so its spread is in radians. */
+  coneTarget?: Pt;
+  /** Degrees, and then so is the spread. */
+  aimAngle?: number;
+  /** Otherwise a fraction of a half-turn. */
+  coneSpread?: number;
+  coneLength?: number;
+  radius?: number;
+  cutbackRadius?: number;
+  upConeStrength?: number;
+  downConeStrength?: number;
+  coneUpStrength?: number;
+  coneDownStrength?: number;
+  upConeSpread?: number;
+  upConeLength?: number;
+  downConeSpread?: number;
+  downConeLength?: number;
+  upwardCone?: boolean | number;
+  hasUpwardSpill?: boolean;
+  secondaryEmitters?: Extra[];
+}
 
 interface Anchors {
   windowPanes?: Pane[];
   lampCenter?: Pt;
   lampEmitter?: Pt;
-  lamp?: { emitter?: Pt };
+  lamp?: BundleLamp;
+  lampshadePolygon?: Pt[];
+  lampShadePolygon?: Pt[];
+  lampConeSpread?: number;
+  secondaryFixtures?: Extra[];
   teacupPoint?: Pt;
   steamOrigin?: Pt;
   steamOrigins?: Pt[];
@@ -62,6 +108,87 @@ function xy(p: unknown): [number, number] | null {
   return fraction(x) && fraction(y) ? [x, y] : null;
 }
 
+const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+
+/** A polygon of fractions, or undefined if it isn't one. */
+function poly(pts: unknown): [number, number][] | undefined {
+  if (!Array.isArray(pts)) return undefined;
+  const out = pts.map(xy);
+  return out.length >= 3 && out.every((p) => p !== null) ? (out as [number, number][]) : undefined;
+}
+
+/**
+ * The bundle's Lamps: the main lamp (named "lamp") with its Fixture, shade
+ * and Throw, then one Lamp per kind of secondary fixture ("sconce",
+ * "ceiling"), each with a Throw from every one of its points.
+ *
+ * Designers give a cone's spread in three units: radians beside a
+ * `coneTarget`, degrees beside an `aimAngle`, and otherwise a fraction of a
+ * half-turn. A reach is a fraction of the image. Anything missing comes
+ * from the Fixture's usual Throw.
+ */
+function lampsFrom(from: Anchors): ManifestLamp[] | null {
+  const l: BundleLamp = from.lamp && typeof from.lamp === "object" ? from.lamp : {};
+  const at = xy(from.lampCenter ?? from.lampEmitter ?? l.emitter);
+  if (!at) return null;
+  const fixture = fixtureOf(l.type) ?? fixtureOf(l.style) ?? fixtureOf(l.fixtureName ?? l.label) ?? "desk";
+  const base = fixtureThrow(fixture, at[0], at[1]);
+  const toward = xy(l.coneTarget) ?? undefined;
+  const degrees = num(l.aimAngle) !== undefined;
+  const angle = (v: number | undefined) => (v === undefined ? undefined : toward ? v : degrees ? (v * Math.PI) / 180 : v * Math.PI);
+  const spread = angle(num(l.downConeSpread) ?? num(l.coneSpread) ?? num(from.lampConeSpread)) ?? base.spread;
+  const upStrength = num(l.upConeStrength) ?? num(l.coneUpStrength);
+  const downStrength = num(l.downConeStrength) ?? num(l.coneDownStrength) ?? 1;
+  const upLength = num(l.upConeLength), downLength = num(l.downConeLength);
+  const up =
+    upStrength !== undefined ? upStrength / Math.max(0.1, downStrength)
+    : upLength !== undefined && downLength ? upLength / downLength
+    : typeof l.upwardCone === "number" ? l.upwardCone
+    : l.upwardCone === true || l.hasUpwardSpill ? 0.4
+    : l.upwardCone === false ? 0
+    : base.up;
+  const upSpread = angle(num(l.upConeSpread));
+  const main: Throw = {
+    ...base,
+    ...(degrees ? { aim: (num(l.aimAngle)! * Math.PI) / 180 } : {}),
+    ...(toward ? { toward } : {}),
+    spread,
+    reach: num(l.coneLength) ?? downLength ?? num(l.radius) ?? num(l.cutbackRadius) ?? base.reach,
+    up: Math.min(1, Math.max(0, up)),
+    ...(upSpread !== undefined ? { upSpread } : {}),
+  };
+  const shade = poly(l.shade ?? l.shadePolygon ?? from.lampshadePolygon ?? from.lampShadePolygon);
+  const tint = tintOf(l.shadeTint, l.fixtureName, l.label);
+  const lamps: ManifestLamp[] = [
+    {
+      name: "lamp",
+      x: at[0],
+      y: at[1],
+      fixture,
+      bulb: "warm",
+      throws: [main],
+      ...(shade ? { shade } : {}),
+      ...(tint ? { tint } : {}),
+      translucency: num(l.shadeTranslucency) ?? translucencyOf(l.shadeTint, l.fixtureName, l.label, l.type, l.style),
+    },
+  ];
+  // Secondary fixtures, one Lamp per kind: the three domes are "ceiling", switched together.
+  const extras = new Map<Fixture, Throw[]>();
+  for (const e of [...(from.secondaryFixtures ?? []), ...(l.secondaryEmitters ?? [])]) {
+    const p = xy(e);
+    if (!p) continue;
+    const f = fixtureOf(e.kind) ?? fixtureOf(e.label) ?? fixtureOf(e.id) ?? "sconce";
+    const t = fixtureThrow(f, p[0], p[1]);
+    const r = num(e.radius);
+    extras.set(f, [...(extras.get(f) ?? []), r ? { ...t, reach: r * 1.5 } : t]);
+  }
+  for (const [f, throws] of extras) {
+    const name = f === "ceiling" || f === "sconce" ? f : `${f}-light`;
+    lamps.push({ name, x: throws[0]!.x, y: throws[0]!.y, fixture: f, bulb: "warm", throws, translucency: translucencyOf(f) });
+  }
+  return lamps;
+}
+
 /** A pane without an `isGlass` flag that's named as an opening (a balcony doorway) is open air. */
 const OPEN_AIR = /\bopen\b|open-|doorway/i;
 
@@ -85,7 +212,7 @@ export function manifestFromSceneConfig(config: SceneConfig, overlay: Partial<Ro
     }))
     .filter((p): p is { pts: [number, number][]; glass: boolean } => p.pts.length >= 3 && p.pts.every((pt) => pt !== null));
   const windows = panes.map((p) => p.pts);
-  const lamp = pick((from) => xy(from.lampCenter ?? from.lampEmitter ?? from.lamp?.emitter));
+  const lamps = pick(lampsFrom) ?? [];
   // Steam is one anchor: both cups come from wherever the first spelling is found.
   const steam = pick((from) => {
     const teacup = xy(from.teacupPoint ?? from.steamOrigins?.[0] ?? from.steam?.origin);
@@ -101,7 +228,7 @@ export function manifestFromSceneConfig(config: SceneConfig, overlay: Partial<Ro
   return {
     name: config.room?.title ?? config.scene?.name ?? config.scene?.title ?? config.title ?? config.name ?? "A designer room",
     ...(place ? { place } : {}),
-    lamps: lamp ? [{ name: "lamp", x: lamp[0], y: lamp[1], kind: "warm" }] : [],
+    lamps,
     ...rest,
     files: { still },
     windows,

@@ -15,15 +15,14 @@ import { BASS_SOUNDS, DEFAULT_BASS, DEFAULT_KEYS, DEFAULT_LEAD, KEYS_TONES, LEAD
 import { KIT_CHOICES, type KitChoice } from "@/music/beat";
 import { DEFAULT_BOUNCE, DEFAULT_SWING_STYLE, MAX_BOUNCE, grooveFor, isSwingStyle, type SwingStyle } from "@/music/groove";
 import { EXPRESSION_DEFAULTS } from "@/music/expression";
-import type { LampKind } from "./store";
+import { BULBS, bulbOf, type Bulb } from "./throw";
 
 export const PART_NAMES: readonly PartName[] = ["keys", "bass", "drums", "lead"];
 export const BED_NAMES: readonly BedName[] = ["rain", "crackle", "fireplace", "wind"];
-export const LAMP_KINDS: readonly LampKind[] = ["warm", "cool", "candle"];
-export { BASS_SOUNDS, KEYS_TONES, LEAD_VOICES };
+export { BASS_SOUNDS, BULBS, KEYS_TONES, LEAD_VOICES };
 
 interface LampSetting {
-  kind: LampKind;
+  bulb: Bulb;
   /** 0 = off. */
   level: number;
 }
@@ -123,10 +122,10 @@ export const lampLabel = (name: string) => (/lamp$/i.test(name.trim()) ? name : 
 /** A lamp's level when it's switched on by hand (the slip's toggle, or a click on it in the room). */
 export const LAMP_ON = 0.8;
 
-/** The hand change that switches a marked lamp: on at the usual level (in its own kind), or off. */
-export function lampToggled(v: Pick<VibeSettings, "lamps">, name: string, markKind: LampKind): HandSettings {
-  const lamp = v.lamps[name] ?? { kind: markKind, level: 0 };
-  return { lamps: { [name]: { kind: lamp.kind, level: lamp.level > 0.01 ? 0 : LAMP_ON } } };
+/** The hand change that switches a marked lamp: on at the usual level (with its own Bulb), or off. */
+export function lampToggled(v: Pick<VibeSettings, "lamps">, name: string, markBulb: Bulb): HandSettings {
+  const lamp = v.lamps[name] ?? { bulb: markBulb, level: 0 };
+  return { lamps: { [name]: { bulb: lamp.bulb, level: lamp.level > 0.01 ? 0 : LAMP_ON } } };
 }
 
 /** The hand change that stops a marked cup steaming, or starts it again at the usual level. */
@@ -299,13 +298,15 @@ export function sanitizeHand(raw: unknown, { streaming = false } = {}): HandSett
   const mix = group(r.mix, PART_NAMES, level);
   const beds = group(r.beds, BED_NAMES, level);
   const lamps = group(r.lamps, null, (v) => {
-    const l = v as Partial<LampSetting> | null;
+    const l = v as (Partial<LampSetting> & { kind?: unknown }) | null;
     if (!l || typeof l !== "object" || level(l.level) === undefined) return undefined;
-    if (LAMP_KINDS.includes(l.kind as LampKind)) return { kind: l.kind as LampKind, level: level(l.level)! };
-    // Mid-stream a kind can be half-written ("wa" before "warm"): the lamp
-    // lights now as a warm one and takes its kind when the word is done.
-    // Stored settings with a bad kind are dropped.
-    return streaming ? { kind: "warm" as const, level: level(l.level)! } : undefined;
+    // Older settings name the Bulb `kind`, and a flame "candle".
+    const bulb = bulbOf(l.bulb ?? l.kind);
+    if (bulb) return { bulb, level: level(l.level)! };
+    // Mid-stream a Bulb can be half-written ("wa" before "warm"): the lamp
+    // lights now as a warm one and takes its Bulb when the word is done.
+    // Stored settings with a bad Bulb are dropped.
+    return streaming ? { bulb: "warm" as const, level: level(l.level)! } : undefined;
   });
   if (parts) out.parts = parts;
   if (mix) out.mix = mix;
@@ -323,7 +324,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 export function vibeContext(v: VibeSettings, hand: HandSettings, cups: readonly string[] = Object.keys(v.steam ?? {})): string {
   const playing = PART_NAMES.filter((p) => v.parts[p]);
   const beds = BED_NAMES.filter((b) => v.beds[b] > 0.01).map((b) => `${b} ${pct(v.beds[b])}`);
-  const lamps = Object.entries(v.lamps).filter(([, l]) => l.level > 0.01).map(([n, l]) => `${n} (${l.kind})`);
+  const lamps = Object.entries(v.lamps).filter(([, l]) => l.level > 0.01).map(([n, l]) => `${n} (${l.bulb})`);
   const steaming = cups.filter((n) => steamLevel(v, n) > 0.01);
   const lines = [
     "Current room settings:",
