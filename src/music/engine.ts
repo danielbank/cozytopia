@@ -2,48 +2,56 @@
  * The Track engine: one Tone.js graph that plays procedural lo-fi jazz over
  * the Changes of a Standard.
  *
- * Every bar, a loop on the transport picks the bar's chords (reharmonized
- * per Chorus), asks each Instrument for its events, and schedules them with
- * swing and humanized timing. At the top of each Chorus the Lead plans its
- * phrases from the Motif. Beds (recorded rain, crackle, fireplace) run off
- * the beat clock, after the mix bus.
+ * Each Song comes from a Song sheet (its Standard, Hook, tempo, swing and
+ * Bounce; the band writes its own from the Song's seed until a Setlist hands
+ * it one) and plays its Vamps through a Section plan. Every bar, a loop on
+ * the transport picks the bar's chords (the Song's own Substitutions, the
+ * same on every pass), reads the Groove that the Song's Bounce picks for
+ * where the drums, keys and bass land, and schedules them with swing and
+ * humanized timing. At the top of each Section the Lead plans it: the Hook
+ * exactly as written, and its answers. Beds (recorded rain, crackle,
+ * fireplace) run off the beat clock, after the mix bus.
  *
- *   keys ─ tremolo ─ wow ─┐
- *   bass ─────────────────┤
- *   drums ────────────────┼─▶ wow ─ flutter ─▶ warmth lowpass ─▶ tape ─▶ comp ─┬─▶ limiter ─▶ out
- *   lead ─ low cut ───────┘        (reverb send)                               │
- *   crackle Bed ─ its own warmth lowpass ─────────────────────────────────────┤
- *   other Beds ────────────────────────────────────────────────────────────────┘
+ *   keys ─ EQ (150 Hz–6 kHz) ─ wow ─ pump ─┐
+ *   bass ─ low-pass 300 Hz ────────────────┤
+ *   drums ─ 12-bit crush ─ saturation ─────┼─▶ wow ─ flutter ─▶ warmth low-pass ─▶ tape ─▶ comp ─┬─▶ limiter ─▶ out
+ *   lead ─ low cut ─ pump ─────────────────┘        (reverb send)                               │
+ *   crackle Bed ─ its own low-pass ────────────────────────────────────────────────────────────┤
+ *   other Beds ─────────────────────────────────────────────────────────────────────────────────┘
  *
- * The wow's rate drifts, so the wobble never repeats the same way twice.
+ * The pump ducks the keys and the Lead a few dB at each kick. The wow's
+ * rate drifts, so the wobble never repeats the same way twice.
  */
 
 import * as Tone from "tone";
-import { KEY_NAMES, chordName, chorusChart, type Bar, type ChartBar } from "./chords";
+import { KEY_NAMES, chordName, type Bar } from "./chords";
 import { BED_NAMES, createBed, type Bed, type BedName, type BedStatus } from "./beds";
-import { leadSitsOut, planLeadChorus, randomMotif, sanitizeMotif, type Motif } from "./motif";
-import { reharmonize, applyPins, pinKey, repeatReharm } from "./reharm";
-import { EXPRESSION_DEFAULTS, WOW, buildDepth, busLevelDb, calmness, drumFill, intensityAt, keysFillScale, leadLayOut, reharmReroll, turnaroundScale, laidBackMs, roomReturnDb, wobbleDepths } from "./expression";
-import { createRotation, songChoruses, type Rotation } from "./rotation";
+import { planLeadSection, randomMotif, refitLead, sanitizeMotif, type LeadBar, type Motif } from "./motif";
+import { EXPRESSION_DEFAULTS, WOW, buildDepth, busLevelDb, calmness, drumFill, keysFillScale, sectionIntensity, turnaroundScale, laidBackMs, roomReturnDb, wobbleDepths } from "./expression";
+import { createRotation, type Rotation } from "./rotation";
 import { createRng } from "./rng";
 import { createSong, type MomentKind, type Song } from "./song";
+import { SECTION_LABEL, hookBar, sectionLift, textureAt, songBars, type SectionName } from "./arrangement";
+import { pinBar, planSong, recolourSong, replaySong, sectionBars, sectionBarsFrom, sectionChart, sectionLeadBars, sectionVamp, sectionVampBar, songRecord, type BarChoice, type SongPlan, type SongRecord, type VampChartBar } from "./sections";
+import { bridgeGlide, followRoom, songSeed, songSheet, type RoomCentre, type SongSheet } from "./sheet";
 import { getStandard, standardsFor, type Mood, type Standard } from "./standards";
-import {
-  bassEvents,
-  endingEvents,
-  keysEvents,
-  SEGUE_CHORD,
-  segueEvents,
-  slotToSeconds,
-  slotsToSeconds,
-  type NoteEvent,
-} from "./theory";
-import { BEAT_VOICES, defaultBeatFor, beatBar, kitFor, stepToSeconds, type BeatGrid, type BeatVoice, type KitChoice } from "./beat";
+import { endingEvents, SEGUE_CHORD, segueEvents, slotToSeconds, slotsToSeconds, type NoteEvent } from "./theory";
+import { BEAT_VOICES, kitFor, type BeatVoice, type KitChoice } from "./beat";
+import { DEFAULT_BOUNCE, DEFAULT_SWING_STYLE, eighthSwing, grooveBass, grooveDrums, grooveFor, grooveKeys, grooveSwing, stepSeconds, type StepEvent, type SwingStyle } from "./groove";
+import { DEFAULT_BASS, DEFAULT_KEYS, DEFAULT_LEAD } from "./instruments";
 import { createBass, createDrumKit, createKeys, createLead, type BassSound, type KeysTone, type KitName, type LeadVoice, type Voice } from "./voices";
 
 export type { BassSound, KeysTone, LeadVoice } from "./voices";
+export type { SwingStyle } from "./groove";
 export type { MomentKind } from "./song";
 export type PartName = "keys" | "bass" | "drums" | "lead";
+export type { SongRecord } from "./sections";
+
+/**
+ * A Song handed to the band from outside (the Setlist): its sheet, and for a
+ * Song played again (a Liked Song) the record that replays it exactly.
+ */
+export type SongPick = { sheet: SongSheet; replay?: undefined } | { sheet?: undefined; replay: SongRecord };
 
 export interface Vibe {
   /** The room's Standard id (the radio's anchor). Unknown ids fall back to the mood's first Standard. */
@@ -51,17 +59,29 @@ export interface Vibe {
   mood: Mood;
   /** Tonic pitch class to play in, or null for the Standard's usual key. */
   key: number | null;
+  /** The room's tempo: each Song plays within ±8 of it (inside 70–92). */
   bpm: number;
-  /** Offbeat position within the beat: 0.54 near-straight … 0.67 triplet. Bossa plays its own 0.52. */
+  /**
+   * The room's swing, as where the offbeat lands (0.54 near-straight … 0.67
+   * triplet); each Song swings a touch either side of it. Each Groove swings
+   * by its own amount, moved by how far the Song's sits from the default.
+   * Bossa plays its own 0.52.
+   */
   swing: number;
+  /** The room's swing style ("16th": MPC swing, only the e and a move; "8th": the & moves); about one Song in four plays the other. */
+  swingStyle: SwingStyle;
+  /** The room's Bounce, 0 straight-ahead … 5 bounciest: each Song's is within 1 of it, and picks the Groove. */
+  bounce: number;
   /** 0 = dark and muffled, 1 = open. */
   warmth: number;
-  /** 0–1 how busy the players are and how much the Changes get reharmonized. */
+  /** Busy-ness, 0–1: how many notes each player plays in a bar. */
   density: number;
+  /** Colour, 0 plain … 1 jazzy: how far the band extends and reharmonizes the Changes. Heard within a bar or two. */
+  colour: number;
   keysTone: KeysTone;
   leadVoice: LeadVoice;
   bassSound: BassSound;
-  /** The Lead's seed phrase; null rolls a random one per Standard. */
+  /** The Hook every Song states; null rolls a fresh one per Song. */
   motif: Motif | null;
   /** Which Instruments play. Two → duet, three → trio, four → quartet. */
   parts: Record<PartName, boolean>;
@@ -72,7 +92,7 @@ export interface Vibe {
   stay: boolean;
   /** 0 on the beat … 1 the players a little behind the drums. */
   laidBack: number;
-  /** 0 hushed … 1 cooking; the band builds and settles around it through each song. */
+  /** 0 hushed … 1 cooking; each Song's Sections move the band around it. */
   intensity: number;
   /** Hold the intensity flat. */
   steady: boolean;
@@ -84,27 +104,26 @@ export interface Vibe {
   room: number;
   /** Tape wobble 0–1. */
   wobble: number;
-  /** 0 lively … 1 deep focus: how often something new happens in the band, and how much each Song builds. */
+  /** 0 lively … 1 deep focus: how often something new happens in the band, how much each Song builds, and which Section plans it favours. */
   focus: number;
-  /** The drum grid; null plays the built-in grid for the song's feel. */
-  beat: BeatGrid | null;
-  /** Which kit plays it; auto picks brushes for ballads and a hushed band. */
+  /** Which kit the drums play; auto picks brushes for ballads and a hushed band. */
   kit: KitChoice;
-  /** The listener's pinned Substitutions, by `pinKey(standard, bar)`; they play from the next Chorus. */
-  pins: Record<string, Bar>;
 }
 
 const DEFAULT_VIBE: Vibe = {
   standard: "autumn-leaves",
   mood: "minor",
   key: null,
-  bpm: 74,
+  bpm: 85,
   swing: 0.6,
+  swingStyle: DEFAULT_SWING_STYLE,
+  bounce: DEFAULT_BOUNCE,
   warmth: 0.45,
   density: 0.4,
-  keysTone: "pad",
-  leadVoice: "vibes",
-  bassSound: "upright",
+  colour: 0.4,
+  keysTone: DEFAULT_KEYS,
+  leadVoice: DEFAULT_LEAD,
+  bassSound: DEFAULT_BASS,
   motif: null,
   parts: { keys: true, bass: true, drums: true, lead: true },
   mix: { keys: 0.75, bass: 0.75, drums: 0.75, lead: 0.75 },
@@ -118,20 +137,36 @@ const DEFAULT_VIBE: Vibe = {
   room: EXPRESSION_DEFAULTS.room,
   wobble: EXPRESSION_DEFAULTS.wobble,
   focus: EXPRESSION_DEFAULTS.focus,
-  beat: null,
   kit: "auto",
-  pins: {},
 };
+
+/** One Section of the playing Song's plan, for the Radio. */
+export interface SectionInfo {
+  name: SectionName;
+  /** "Intro", "A", "B", "A′" or "Outro". */
+  label: string;
+  bars: number;
+}
 
 export interface EngineState {
   playing: boolean;
   standard: { id: string; title: string };
+  /** The Song sheet's title, if it has one. */
+  title: string | null;
+  /** The playing Song's seed (with its Standard, it names the Song). */
+  seed: number;
   keyName: string;
+  /** The playing Song's tempo. */
   bpm: number;
-  chorus: number;
-  /** Bar within the Chorus, 1-based for display. */
+  /** The playing Song's Section plan, and which Section is playing (its index). */
+  sections: SectionInfo[];
+  section: number;
+  /** Bar within the Section, 1-based for display, and the Section's length. */
   bar: number;
   bars: number;
+  /** Bar within the whole Song, 1-based, and the Song's length. */
+  songBar: number;
+  songBars: number;
   chord: string;
   lineup: "solo" | "duet" | "trio" | "quartet";
   liveParts: PartName[];
@@ -142,15 +177,21 @@ export interface EngineState {
   phase: "tune" | "ending" | "segue";
   /** A moment the band is in: someone soloing, or only the keys playing. */
   moment: "solo" | "keys-only" | null;
+  /** Whether a solo asked for now still has a B or A′ to take in this Song. */
+  soloSlot: boolean;
   /** The song coming next, once the band is ending or segueing out of this one. */
-  upNext: { id: string; title: string } | null;
+  upNext: { id: string; title: string; tempo: number } | null;
   stay: boolean;
   /** Paused by the listener: silent, holding its place in the song. */
   paused: boolean;
   /** Master volume, 0–1, over the band and the Beds. */
   volume: number;
-  /** The Changes as the band plays them this Chorus, bar by bar. */
-  chart: ChartBar[];
+  /** The Vamp the playing Section loops, as the band plays it, bar by bar, with each bar's options and pin. */
+  chart: VampChartBar[];
+  /** Which of the Song's Vamps `chart` is (0 the main one, 1 the second), for pinning its bars. */
+  chartVamp: number;
+  /** The bar of `chart` playing now (0-based), or -1. */
+  chartBar: number;
   /** The tonic pitch class the band plays in, for naming chords. */
   keyPc: number;
 }
@@ -162,11 +203,26 @@ export interface TrackEngine {
   getVibe(): Vibe;
   getState(): EngineState;
   subscribe(listener: (s: EngineState) => void): () => void;
-  /** Play this Standard next: the band finishes its phrase, ends gently, then starts it. */
+  /** Play this Standard next: the band lands on the tonic at the next bar, then starts it. */
   cue(standard: string): void;
-  /** End this song gently at the next phrase and move on. */
+  /** Play this Song next (a Liked Song, say), the same way. */
+  cueSong(pick: SongPick): void;
+  /**
+   * Where the band gets its next Song when nothing was cued: a Setlist. It
+   * answers at once, or null, and then the band writes its own sheet.
+   */
+  setSongSource(source: (() => SongPick | null) | null): void;
+  /** The record that plays the playing Song again exactly. */
+  playingSong(): SongRecord;
+  /**
+   * Pin bar `bar` of Vamp `vamp` to one of its options for the rest of this
+   * Song (`"pick"` unpins it: the band's pick again). Heard the next time the
+   * band reaches that bar; the bar sounding now never changes.
+   */
+  pin(vamp: number, bar: number, choice: BarChoice): void;
+  /** Skip: land on the tonic at the next bar and move on a bar later. */
   next(): void;
-  /** A one-off moment from the next phrase: a solo, keys only, or end the song now. */
+  /** A one-off moment from the next bar: a solo, keys only, or end the song now. */
   moment(kind: MomentKind): void;
   /** Fade everything out (band and Beds) and hold the song where it is. */
   pause(): void;
@@ -248,7 +304,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   const tape = new Tone.Chebyshev(2);
   tape.wet.value = 0.12;
   tape.connect(comp);
-  const warmth = new Tone.Filter({ type: "lowpass", frequency: warmthHz(vibe.warmth), rolloff: -24, Q: 0.4 }).connect(tape);
+  const warmth = new Tone.Filter({ type: "lowpass", frequency: warmthHz(vibe.warmth), rolloff: -12, Q: 0.4 }).connect(tape);
   // Tape on the whole mix, from the wobble setting: a faint fast flutter, and
   // a slow wow whose rate wanders.
   const flutter = new Tone.Vibrato({ frequency: WOW.flutter, depth: wobbleDepths(vibe.wobble).flutter }).connect(warmth);
@@ -259,12 +315,12 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   const mixWowRate = new Tone.LFO({ frequency: WOW.mix.drift, min: WOW.mix.min, max: WOW.mix.max }).connect(mixWobble.frequency).start();
   // The crackle Bed is part of the tape: it dulls with the warmth, but skips the
   // wobble and the compressor, so the band can't make it pump.
-  const crackleWarmth = new Tone.Filter({ type: "lowpass", frequency: warmthHz(vibe.warmth), rolloff: -24, Q: 0.4 }).connect(limiter);
+  const crackleWarmth = new Tone.Filter({ type: "lowpass", frequency: crackleHz(vibe.warmth), rolloff: -24, Q: 0.4 }).connect(limiter);
   const BUS_GAIN = 0.9;
   // A phone skips the whole-mix wow and flutter: two modulated delay lines on every sample of the mix.
   const bus = new Tone.Gain(BUS_GAIN).connect(lite ? warmth : mixWobble);
 
-  const reverb = new Tone.Reverb({ decay: lite ? 1.6 : 3.2, preDelay: 0.02, wet: 1 });
+  const reverb = new Tone.Reverb({ decay: 1.6, preDelay: 0.02, wet: 1 });
   const reverbReturn = new Tone.Channel({ volume: roomReturnDb(vibe.room) }).connect(bus);
   reverb.connect(reverbReturn);
   const reverbSend = new Tone.Channel().connect(reverb);
@@ -291,29 +347,52 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     (Object.keys(channels) as PartName[]).forEach((p) => channels[p].volume.rampTo(mixDb(p), 0.15));
   applyMix();
 
-  const keysWobble = new Tone.Vibrato({ depth: wobbleDepths(vibe.wobble).keys }).connect(channels.keys);
+  // The pump: the keys and the Lead dip a few dB at each kick and swell back.
+  const keysPump = new Tone.Gain(1).connect(channels.keys);
+  const leadPump = new Tone.Gain(1).connect(channels.lead);
+  const PUMP_GAIN = Tone.dbToGain(-3.5);
+  const pump = (at: number) => {
+    for (const g of [keysPump.gain, leadPump.gain]) {
+      g.setValueAtTime(1, at);
+      g.linearRampToValueAtTime(PUMP_GAIN, at + 0.01);
+      g.linearRampToValueAtTime(1, at + 0.25);
+    }
+  };
+  // A phone skips the whole mix's wow, so there the keys carry it.
+  const keysWowDepth = (w: number) => (lite ? wobbleDepths(w).mix : wobbleDepths(w).keys);
+  const keysWobble = new Tone.Vibrato({ depth: keysWowDepth(vibe.wobble) }).connect(keysPump);
+  keysWobble.wet.value = keysWowDepth(vibe.wobble) > 0 ? 1 : 0;
   const keysWowRate = new Tone.LFO({ frequency: WOW.keys.drift, min: WOW.keys.min, max: WOW.keys.max }).connect(keysWobble.frequency).start();
-  const keysTremolo = new Tone.Tremolo({ frequency: 3.5, depth: 0.25, spread: 60 }).connect(keysWobble).start();
+  // The keys' EQ: out of the bass's way below, the harsh top rolled off.
+  const keysLowpass = new Tone.Filter({ type: "lowpass", frequency: 6000, rolloff: -12 }).connect(keysWobble);
+  const keysIn = new Tone.Filter({ type: "highpass", frequency: 150, rolloff: -12 }).connect(keysLowpass);
   // Keep the Lead clear of the bass's low end so it doesn't get washed out.
-  const leadClear = new Tone.Filter({ type: "highpass", frequency: 240, rolloff: -12 }).connect(channels.lead);
+  const leadClear = new Tone.Filter({ type: "highpass", frequency: 240, rolloff: -12 }).connect(leadPump);
 
   /** A Bed's level as played: a phone's small, bright speaker makes crackle and fire harsh, so they play at half. */
   const bedLevel = (n: BedName) => vibe.beds[n] * (lite && (n === "crackle" || n === "fireplace") ? 0.5 : 1);
 
   // --- instruments --------------------------------------------------------
   let keys: Voice = createKeys(vibe.keysTone);
-  keys.output.connect(keysTremolo);
+  keys.output.connect(keysIn);
   let lead: Voice = createLead(vibe.leadVoice, lite);
   lead.output.connect(leadClear);
 
   // A phone's speaker can't play a bass note's fundamental (it hums), so there the bass
   // loses its sub, gains its octave overtone (the ear hears the note from it), and lifts
   // where a small speaker still answers. Desktop goes straight to its channel.
-  const bassIn: Tone.InputNode = lite ? phoneBass(channels.bass) : channels.bass;
+  const bassLowpass = new Tone.Filter({ type: "lowpass", frequency: 300, rolloff: -24 });
+  bassLowpass.connect(lite ? phoneBass(channels.bass) : channels.bass);
+  const bassIn: Tone.InputNode = bassLowpass;
   let bass: Voice = createBass(vibe.bassSound);
   bass.output.connect(bassIn);
 
-  const drums = createDrumKit(channels.drums);
+  // The drums, dusted: a 12-bit crush and light saturation, each mixed in part.
+  const drumSaturation = new Tone.Distortion(0.15).connect(channels.drums);
+  drumSaturation.wet.value = 0.3;
+  const drumCrush = new Tone.BitCrusher(12).connect(drumSaturation);
+  drumCrush.wet.value = 0.35;
+  const drums = createDrumKit(drumCrush);
   /** The kit playing now (shown on the Radio, used by the ending). */
   let kitNow: KitName = "beat";
 
@@ -324,17 +403,55 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
 
   // --- song position --------------------------------------------------------
   const rng = createRng((Date.now() & 0xffff) ^ 0x5eed);
-  let chorusBars: Bar[] = [];
-  /** The Song's own reharm, rolled on its second Chorus; later Choruses mostly repeat it. */
-  let songReharm: { bars: Bar[]; density: number } | null = null;
-  /** The Lead lays out this whole Chorus (a solo ignores it). */
-  let leadSatOut = false;
-  /** What the Radio's chord strip shows: this Chorus's bars, named in the key. */
-  let chart: ChartBar[] = [];
+  /** The room's centre, which each Song's tempo, swing and Bounce vary around. */
+  const centreOf = (v: Vibe): RoomCentre => ({ bpm: v.bpm, swing: v.swing, swingStyle: v.swingStyle, bounce: v.bounce });
+  /** A Song ready to play: its Standard, its sheet and its seed (and, played again, its record). */
+  interface Planned {
+    standard: Standard;
+    sheet: SongSheet;
+    seed: number;
+    replay?: SongRecord;
+  }
+  /**
+   * The band writes a Song's sheet itself from a fresh seed, around the
+   * room's centre: the room's Motif as its Hook if it has one, else a fresh one.
+   */
+  const writeSheet = (s: Standard): Planned => {
+    const seed = songSeed(rng);
+    const dice = createRng(seed ^ 0x51ee7);
+    const hook = sanitizeMotif(vibe.motif) ?? randomMotif(dice);
+    return { standard: s, sheet: songSheet(s.id, centreOf(vibe), hook, dice), seed };
+  };
+  const planFor = (p: Planned) => (p.replay ? replaySong(p.standard, p.replay) : planSong(p.standard, p.sheet, p.seed, vibe.focus, vibe.colour));
+  /** A Song handed in from outside, or null if its Standard isn't known. */
+  const plannedFrom = (pick: SongPick): Planned | null => {
+    if (pick.replay) {
+      const s = getStandard(pick.replay.sheet.standard);
+      return s ? { standard: s, sheet: pick.replay.sheet, seed: pick.replay.seed, replay: pick.replay } : null;
+    }
+    const s = getStandard(pick.sheet.standard);
+    return s ? { standard: s, sheet: pick.sheet, seed: songSeed(rng) } : null;
+  };
+  let songSource: (() => SongPick | null) | null = null;
+
+  let playingStandard: Standard = resolveStandard();
+  let songPlan: SongPlan = planFor(writeSheet(playingStandard));
+  let song: Song = createSong(songPlan.sections);
+  transport.bpm.value = songPlan.sheet.tempo;
+  /** Where the band is: the Section and bar last scheduled (−1 outside the tune). */
+  let sectionNow = -1;
+  let barNow = -1;
+  /** The playing Section's chords bar by bar, what the Lead does in each, and where its solo plays. */
+  let secBars: Bar[] = [];
+  let secLead: LeadBar[] = [];
+  let soloSpanNow: Parameters<typeof sectionLeadBars>[2] = null;
+  /** What the Radio's chord strip shows: the Vamp the Section loops, named in the key. */
+  let chart: VampChartBar[] = [];
+  let chartBar = -1;
   let leadPlan: { perBar: NoteEvent[][]; leadBusy: boolean[] } | null = null;
   let lastVoicing: number[] | null = null;
-  let playingStandard: Standard = resolveStandard();
-  let rolledMotif: Motif = randomMotif(rng);
+  /** The keys pushed the coming bar's chord early, on the & of 4: that bar skips its downbeat. */
+  let pushedIn = false;
   /** The room's own song anchors the radio's style. */
   let rotation: Rotation = createRotation(playingStandard, vibe.bpm, rng);
   /** The tempo the rotation's pool was picked for. */
@@ -343,12 +460,10 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     rotation = createRotation(resolveStandard(), vibe.bpm, rng);
     rotationBpm = vibe.bpm;
   };
-  const newSong = (s: Standard): Song => createSong(s.bars.length, songChoruses(s, vibe.bpm, rng));
-  let song: Song = newSong(playingStandard);
   /** A song asked for (by the room or by hand), played after this one ends. */
-  let queued: string | null = null;
-  /** Picked when the ending starts, so the Radio can say what's next. */
-  let upNext: Standard | null = null;
+  let queued: string | Planned | null = null;
+  /** Picked when the ending or the Segue starts, so the Radio can say what's next. */
+  let upNext: Planned | null = null;
 
   function resolveStandard(): Standard {
     const s = getStandard(vibe.standard);
@@ -356,80 +471,113 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   }
   const playKey = () => vibe.key ?? playingStandard.key;
   const mood = () => playingStandard.mood;
-  const motif = () => sanitizeMotif(vibe.motif) ?? rolledMotif;
   const feel = () => playingStandard.feel;
-  const swingNow = () => (feel() === "bossa" ? 0.52 : vibe.swing);
+  const sheet = () => songPlan.sheet;
+  const grooveNow = () => grooveFor(sheet().bounce);
+  /** Where the offbeats land: the Groove's own swing, moved by the Song's. */
+  const swingNow = () => (feel() === "bossa" ? 0.52 : grooveSwing(grooveNow(), sheet().swing));
+  const swingStyle = () => sheet().swingStyle;
+  /** The eighth-note parts (the Lead, the ending, the Segue) stay straight under 16th swing. */
+  const slotSwing = () => eighthSwing(swingNow(), swingStyle());
 
-  const pickNext = (): Standard => {
-    const id = queued ?? rotation.next(playingStandard.id);
+  /** The next Song: one asked for, else the Setlist's, else the band's own from the rotation. */
+  const pickNext = (): Planned => {
+    const asked = queued;
     queued = null;
-    return getStandard(id) ?? playingStandard;
+    if (asked && typeof asked !== "string") return asked;
+    if (asked) return writeSheet(getStandard(asked) ?? playingStandard);
+    let fromSource: Planned | null = null;
+    try {
+      const pick = songSource?.();
+      fromSource = pick ? plannedFrom(pick) : null;
+    } catch {
+      // A Setlist that fails never silences the band.
+    }
+    return fromSource ?? writeSheet(getStandard(rotation.next(playingStandard.id)) ?? playingStandard);
   };
-  /** The drums carried on from the last Song (a Segue): every row plays from the top. */
-  let drumsBuilt = false;
   /**
-   * Start `s` from the top. After an ending the band comes back in one player
-   * per bar; after a Segue (`carryOn`) everyone simply keeps playing.
+   * Start a Song from the top. After an ending the band comes back in one
+   * player per bar; after a Segue (`carryOn`) everyone simply keeps playing.
    */
-  const startSong = (s: Standard, time: number, carryOn = false) => {
-    playingStandard = s;
-    chart = chorusChart(s.bars, s.bars, playKey());
-    rolledMotif = randomMotif(rng);
-    song = newSong(s);
-    songReharm = null;
-    leadSatOut = false;
+  const startSong = (next: Planned, time: number, carryOn = false) => {
+    playingStandard = next.standard;
+    songPlan = planFor(next);
+    song = createSong(songPlan.sections);
+    sectionNow = -1;
+    barNow = -1;
+    chart = sectionChart(songPlan, 0, playKey());
+    chartBar = -1;
+    leadPlan = null;
     upNext = null;
-    drumsBuilt = carryOn;
     if (!carryOn) {
       lastVoicing = null;
+      pushedIn = false;
       playing.clear();
     }
     transport.bpm.cancelScheduledValues(time);
-    glideTempo(vibe.bpm, 0.2, time);
+    glideTempo(next.sheet.tempo, 0.2, time);
   };
 
   /**
    * Parts actually playing. Wanted parts that are off leave at once; parts
-   * that are switched on join **one per bar**, in band order, like a count-in.
+   * that are switched on join **one per bar**, in band order, like a count-in
+   * (or all at once with `all`, as the first Section after the Intro starts).
    * So a whole lineup arriving at once (a fast stream) still enters musically.
    */
   const ENTRY_ORDER: PartName[] = ["keys", "bass", "drums", "lead"];
   const playing = new Set<PartName>();
   /** Keys only: the others drop out, the keys come in if they weren't playing. */
-  const advanceLineup = (keysOnly = false) => {
+  const advanceLineup = (keysOnly = false, all = false) => {
     if (keysOnly && vibe.parts.keys) {
       playing.clear();
       playing.add("keys");
       return;
     }
     for (const p of [...playing]) if (!vibe.parts[p]) playing.delete(p);
-    const next = ENTRY_ORDER.find((p) => vibe.parts[p] && !playing.has(p));
-    if (next) playing.add(next);
+    for (const p of ENTRY_ORDER.filter((x) => vibe.parts[x] && !playing.has(x))) {
+      playing.add(p);
+      if (!all) break;
+    }
   };
   const liveParts = () => ENTRY_ORDER.filter((p) => playing.has(p));
 
-  function snapshot(playing: boolean): Omit<EngineState, "chord" | "chorus" | "bar" | "phase" | "moment"> {
+  function snapshot(isPlaying: boolean): Omit<EngineState, "chord" | "section" | "bar" | "bars" | "songBar" | "chartBar" | "phase" | "moment"> {
     const parts = liveParts();
     return {
-      playing,
+      playing: isPlaying,
       standard: { id: playingStandard.id, title: playingStandard.title },
+      title: sheet().title ?? null,
+      seed: songPlan.seed,
       keyName: `${KEY_NAMES[playKey()]} ${mood()}`,
-      bpm: vibe.bpm,
-      bars: playingStandard.bars.length,
+      bpm: Math.round(sheet().tempo),
+      sections: songPlan.sections.map((s) => ({ name: s.name, label: SECTION_LABEL[s.name], bars: s.bars })),
+      songBars: songBars(songPlan.sections),
       lineup: LINEUPS[parts.length]!,
       liveParts: parts,
       leadVoice: vibe.parts.lead ? vibe.leadVoice : null,
-      motif: vibe.parts.lead ? motif() : null,
+      motif: vibe.parts.lead ? sheet().hook : null,
       beds: bedStatuses(),
-      upNext: upNext ? { id: upNext.id, title: upNext.title } : null,
+      soloSlot: song.soloSlot(vibe.stay),
+      upNext: upNext ? { id: upNext.standard.id, title: upNext.sheet.title ?? upNext.standard.title, tempo: Math.round(upNext.sheet.tempo) } : null,
       stay: vibe.stay,
       paused,
       volume,
       chart,
+      chartVamp: sectionVamp(songPlan, Math.max(0, sectionNow)),
       keyPc: playKey(),
     };
   }
-  let state: EngineState = { ...snapshot(false), chord: "", chorus: 0, bar: 0, phase: "tune", moment: null };
+  let state: EngineState = {
+    ...snapshot(false),
+    chord: "",
+    section: 0,
+    bar: 0,
+    bars: songPlan.sections[0]?.bars ?? 0,
+    songBar: 0,
+    chartBar: -1,
+    phase: "tune",
+    moment: null,
+  };
   const listeners = new Set<(s: EngineState) => void>();
   const emit = (patch: Partial<EngineState>) => {
     state = { ...state, ...patch };
@@ -441,36 +589,64 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     beds[n].setLevel(bedLevel(n));
   });
 
-  /** Whether the lead's current plan is a solo. */
-  let soloing = false;
-  /** A solo stretches out: chatty, wandering, busier. */
-  const SOLO_STYLE = { talk: 0.95, roam: 0.85 };
-  const planLead = (solo: boolean) => {
-    if (!solo && leadSatOut) {
-      leadPlan = { perBar: chorusBars.map(() => []), leadBusy: chorusBars.map(() => false) };
+  /** The Section after `i` in play: round again from the first A when staying instead of the Outro. */
+  const sectionAfter = (i: number): number => {
+    const all = songPlan.sections;
+    const j = i + 1;
+    if (j < all.length && !(vibe.stay && all[j]!.name === "outro")) return j;
+    return Math.max(0, all.findIndex((s) => s.name === "A"));
+  };
+  const planLead = () => {
+    const style = { talk: vibe.leadTalk, roam: vibe.leadRoam, turnaround: turnaroundScale(vibe.focus) };
+    leadPlan = planLeadSection(sheet().hook, secBars, secLead, playKey(), mood(), vibe.density, songPlan.rng, style);
+  };
+  /** The top of a Section: its chords, what the Lead does where, and the Vamp on the Radio. */
+  const startSection = (i: number, soloSpan: typeof soloSpanNow) => {
+    sectionNow = i;
+    soloSpanNow = soloSpan;
+    secBars = sectionBars(songPlan, i).played;
+    secLead = sectionLeadBars(songPlan, i, soloSpan);
+    chart = sectionChart(songPlan, i, playKey());
+    planLead();
+  };
+  /**
+   * A solo asked mid-Section: from bar `from` the Lead takes the solo's bars,
+   * keeping what it has already played and the Hook's statements.
+   */
+  const soloFrom = (soloSpan: typeof soloSpanNow, from: number) => {
+    soloSpanNow = soloSpan;
+    const fresh = sectionLeadBars(songPlan, sectionNow, soloSpan);
+    secLead = secLead.map((b, i) => (i < from ? b : (fresh[i] ?? b)));
+    const before = leadPlan;
+    planLead();
+    if (before && leadPlan) {
+      leadPlan = {
+        perBar: leadPlan.perBar.map((bar, i) => (i < from ? (before.perBar[i] ?? bar) : bar)),
+        leadBusy: leadPlan.leadBusy.map((busy, i) => (i < from ? (before.leadBusy[i] ?? busy) : busy)),
+      };
+    }
+  };
+  /**
+   * The Song's chords changed mid-Section (a Colour change, a pin): heard from
+   * the next bar, never the one already scheduled. The Lead keeps its line,
+   * re-fitted to the new chords; the Hook stays as written.
+   */
+  const replanFromNextBar = () => {
+    if (sectionNow < 0 || barNow < 0) {
+      chart = sectionChart(songPlan, Math.max(0, sectionNow), playKey());
       return;
     }
-    const focus = vibe.focus;
-    const style = solo ? SOLO_STYLE : { talk: vibe.leadTalk, roam: vibe.leadRoam, turnaround: turnaroundScale(focus) };
-    leadPlan = planLeadChorus(motif(), chorusBars, playKey(), mood(), solo ? Math.max(vibe.density, 0.8) : vibe.density, rng, style);
+    const from = barNow + 1;
+    secBars = sectionBarsFrom(songPlan, sectionNow, secBars, from);
+    const fresh = sectionLeadBars(songPlan, sectionNow, soloSpanNow);
+    secLead = secLead.map((b, i) => (i < from ? b : (fresh[i] ?? b)));
+    chart = sectionChart(songPlan, sectionNow, playKey());
+    if (leadPlan) leadPlan = { ...leadPlan, perBar: refitLead(leadPlan.perBar, secBars, playKey(), from, secLead) };
   };
-  const startChorus = (chorus: number, solo: boolean) => {
-    const amount = chorus === 0 ? vibe.density * 0.3 : 0.2 + vibe.density * 0.6;
-    // The band's own reharmonizing, then the listener's pins on top. The first
-    // Chorus is lightly coloured; the second rolls the Song's reharm (again if
-    // Busy-ness moved), and later ones repeat it with a few bars rolled afresh.
-    const fresh = reharmonize(playingStandard.bars, amount, rng);
-    let own = fresh;
-    if (chorus > 0 && songReharm && songReharm.density === vibe.density) {
-      own = repeatReharm(songReharm.bars, fresh, reharmReroll(vibe.focus), rng);
-    } else if (chorus > 0) {
-      songReharm = { bars: fresh, density: vibe.density };
-    }
-    chorusBars = applyPins(own, playingStandard.id, vibe.pins);
-    const pinned = new Set(playingStandard.bars.map((_, i) => i).filter((i) => vibe.pins[pinKey(playingStandard.id, i)]));
-    chart = chorusChart(chorusBars, playingStandard.bars, playKey(), pinned);
-    leadSatOut = !solo && leadSitsOut(chorus, leadSatOut, leadLayOut(vibe.focus), rng());
-    planLead(solo);
+  /** The Colour moved: the Song picks its Substitutions again (pinned bars stay), heard from the next bar. */
+  const recolour = () => {
+    songPlan = recolourSong(songPlan, vibe.colour);
+    replanFromNextBar();
   };
 
   type Play = (notes: string[], dur: number, time: number, vel: number) => void;
@@ -480,25 +656,44 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   const scheduleNotes = (events: NoteEvent[], barTime: number, bpm: number, play: Play, jitterMs: number, part: PartName) => {
     // A sampled voice still downloading sits out; it comes in on the first bar after it's ready.
     if (!voiceReady(part)) return;
+    const swing = slotSwing();
+    playAt(
+      events.map((e) => ({ at: barTime + slotToSeconds(e.slot, bpm, swing), dur: slotsToSeconds(e.length, bpm), notes: e.notes, velocity: e.velocity, strumMs: e.strumMs })),
+      play,
+      jitterMs,
+      part,
+    );
+  };
+  /** Groove notes, placed by sixteenth step with the Song's swing style. */
+  const scheduleSteps = (events: StepEvent[], barTime: number, bpm: number, play: Play, jitterMs: number, part: PartName) => {
+    if (!voiceReady(part)) return;
+    const swing = swingNow();
+    playAt(
+      events.map((e) => ({ at: barTime + stepSeconds(e.step, bpm, swing, swingStyle()), dur: (e.steps * 60) / bpm / 4, notes: e.notes, velocity: e.velocity, strumMs: e.strumMs })),
+      play,
+      jitterMs,
+      part,
+    );
+  };
+  function playAt(notes: { at: number; dur: number; notes: number[]; velocity: number; strumMs?: number }[], play: Play, jitterMs: number, part: PartName) {
     const behind = laidBackMs(part, vibe.laidBack) / 1000;
-    for (const e of events) {
-      const base = barTime + behind + slotToSeconds(e.slot, bpm, swingNow()) + jitter(rng, jitterMs);
-      const dur = slotsToSeconds(e.length, bpm);
+    for (const e of notes) {
+      const base = e.at + behind + jitter(rng, jitterMs);
       if (e.strumMs && e.notes.length > 1) {
         const step = e.strumMs / 1000 / (e.notes.length - 1);
-        e.notes.forEach((n, i) => play([midiToNote(n)], dur - i * step, base + i * step, e.velocity * (1 - i * 0.04)));
+        e.notes.forEach((n, i) => play([midiToNote(n)], e.dur - i * step, base + i * step, e.velocity * (1 - i * 0.04)));
       } else {
-        play(e.notes.map(midiToNote), dur, base, e.velocity);
+        play(e.notes.map(midiToNote), e.dur, base, e.velocity);
       }
     }
-  };
+  }
 
   function cue(id: string) {
     const s = getStandard(id);
     if (!s) return;
     // Already ending: that song comes next instead.
     if (upNext) {
-      upNext = s;
+      upNext = writeSheet(s);
       return;
     }
     // The song already playing: stay on it (undo an earlier cue's wrap-up).
@@ -508,15 +703,27 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       return;
     }
     queued = s.id;
-    song.wrapUp();
+    song.wrapUp(true);
+  }
+
+  function cueSong(pick: SongPick) {
+    const p = plannedFrom(pick);
+    if (!p) return;
+    if (upNext) {
+      upNext = p;
+      return;
+    }
+    queued = p;
+    song.wrapUp(true);
   }
 
   /** The ending's two bars: everyone lands on the tonic together, easing the tempo, then it rings. */
   const playEnding = (step: number, time: number, bpm: number) => {
+    pushedIn = false;
     if (step > 0) return;
     if (!upNext) upNext = pickNext();
     const barSeconds = (4 * 60) / bpm;
-    glideTempo(vibe.bpm * 0.86, barSeconds * 1.5, time);
+    glideTempo(sheet().tempo * 0.86, barSeconds * 1.5, time);
     const end = endingEvents(mood() === "minor", playKey(), lastVoicing);
     if (playing.has("keys")) scheduleNotes(end.keys, time, bpm, keys.play, 0, "keys");
     if (playing.has("bass")) scheduleNotes(end.bass, time, bpm, playBassNotes, 0, "bass");
@@ -529,23 +736,33 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     }
   };
 
-  /** The Segue's bridge bar: the next Song's dominant on keys and bass, a light ride, no slowing down. */
+  /**
+   * The Segue's bridge bar, the Outro's last: the keys hold the next Song's
+   * dominant while the tempo glides to the next Song's. Its swing and Groove
+   * start on the next downbeat.
+   */
   const playSegue = (time: number, bpm: number): string => {
+    // The bridge bar has no Groove: the next Song's first bar plays its downbeat.
+    pushedIn = false;
     if (!upNext) upNext = pickNext();
-    const nextKey = vibe.key ?? upNext.key;
+    const glide = bridgeGlide(bpm, upNext.sheet);
+    glideTempo(glide.to, glide.seconds, time);
+    const nextKey = vibe.key ?? upNext.standard.key;
     const bridge = segueEvents(nextKey, lastVoicing);
     if (playing.has("keys")) {
       scheduleNotes(bridge.keys, time, bpm, keys.play, 0, "keys");
       lastVoicing = bridge.voicing;
-    }
-    if (playing.has("bass")) scheduleNotes(bridge.bass, time, bpm, playBassNotes, 0, "bass");
-    if (playing.has("drums")) {
-      for (const d of bridge.drums) {
-        const voice: BeatVoice = d.voice === "swish" ? "openhat" : "ride";
-        drums.play(voice, kitNow, time + slotToSeconds(d.slot, bpm, swingNow()) + jitter(rng, 4), d.velocity);
-      }
+    } else if (playing.has("bass")) {
+      // No keys: the bass carries the bridge instead.
+      scheduleNotes(bridge.bass, time, bpm, playBassNotes, 0, "bass");
     }
     return chordName(SEGUE_CHORD, nextKey);
+  };
+
+  /** The Hook played by the keys: each note raised by octaves until it sits above their comp. */
+  const aboveComp = (events: NoteEvent[]): NoteEvent[] => {
+    const top = Math.max(0, ...(lastVoicing ?? []));
+    return events.map((e) => ({ ...e, notes: e.notes.map((n) => (n <= top ? n + 12 * Math.ceil((top + 1 - n) / 12) : n)) }));
   };
 
   const loopId = transport.scheduleRepeat((time) => {
@@ -556,68 +773,93 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       startSong(upNext ?? pickNext(), time, plan.segue);
       plan = song.step(vibe.stay);
     }
-    advanceLineup(plan.kind === "tune" && plan.keysOnly);
     const bpm = transport.bpm.value;
 
     if (plan.kind === "segue") {
+      advanceLineup();
       const chord = playSegue(time, bpm);
-      Tone.getDraw().schedule(() => emit({ ...snapshot(true), phase: "segue", moment: null, chord }), time);
+      Tone.getDraw().schedule(() => emit({ ...snapshot(true), phase: "segue", moment: null, chord, chartBar: -1 }), time);
       return;
     }
     if (plan.kind === "ending") {
+      advanceLineup();
       playEnding(plan.step, time, bpm);
-      Tone.getDraw().schedule(() => emit({ ...snapshot(true), phase: "ending", moment: null, chord: "" }), time);
+      Tone.getDraw().schedule(() => emit({ ...snapshot(true), phase: "ending", moment: null, chord: "", chartBar: -1 }), time);
       return;
     }
     if (plan.kind !== "tune") return;
-    const barInChorus = plan.bar;
-    if (barInChorus === 0) startChorus(plan.chorus, plan.solo);
-    // A solo starting or ending mid-Chorus re-plans the rest of it.
-    else if (plan.soloStarts || plan.solo !== soloing) planLead(plan.solo);
-    soloing = plan.solo;
+    const section = songPlan.sections[plan.section]!;
+    // The whole band is in by the first Section after the Intro.
+    advanceLineup(plan.keysOnly, plan.bar === 0 && section.name !== "intro");
+    if (plan.bar === 0 || plan.section !== sectionNow) startSection(plan.section, plan.soloSpan);
+    else if (plan.soloSpan !== soloSpanNow) soloFrom(plan.soloSpan, plan.bar);
+    barNow = plan.bar;
+    chartBar = sectionVampBar(songPlan, plan.section, plan.bar);
 
-    const bars = chorusBars;
-    const bar = bars[barInChorus]!;
-    const nextBar = bars[(barInChorus + 1) % bars.length]!;
+    const texture = textureAt(section, plan.bar, songPlan.introHat);
+    const sounding = (p: PartName) => playing.has(p) && !texture.out.includes(p);
+    const bar = secBars[plan.bar]!;
+    const nextBar = secBars[plan.bar + 1] ?? sectionBars(songPlan, sectionAfter(plan.section)).played[0]!;
     const key = playKey();
-    const leadOn = playing.has("lead");
-    // With no lead playing, the keys take the solo.
-    const keysSolo = plan.solo && !leadOn && playing.has("keys");
-    const leadBusy = (leadOn || keysSolo) && (leadPlan?.leadBusy[barInChorus] ?? false);
-    // The intensity this bar: around the setting, building and settling
-    // through the song, lifted under a solo.
-    const energy = Math.min(1, intensityAt(vibe.intensity, plan.progress, vibe.steady, buildDepth(vibe.focus)) + (plan.solo ? 0.15 : 0));
+    const leadOn = sounding("lead");
+    // With no lead playing, the keys take the solo, and play the Hook an octave above their comp.
+    const keysSolo = plan.solo && !leadOn && sounding("keys");
+    const keysHook = !plan.solo && !leadOn && sounding("keys") && hookBar(section, plan.bar);
+    const leadBusy = (leadOn || keysSolo || keysHook) && (leadPlan?.leadBusy[plan.bar] ?? false);
+    // The intensity this bar: around the setting, shaped by the Section, lifted under a solo.
+    const energy = Math.min(1, sectionIntensity(vibe.intensity, sectionLift(section, plan.bar), vibe.steady, buildDepth(vibe.focus)) + (plan.solo ? 0.15 : 0));
     bus.gain.rampTo(BUS_GAIN * Tone.dbToGain(busLevelDb(energy)), 0.6, time);
 
-    if (playing.has("keys")) {
+    const groove = grooveNow();
+    const count = plan.count;
+    const line = leadPlan?.perBar[plan.bar] ?? [];
+    if (sounding("keys")) {
       // Soloing keys comp themselves with shells under the line.
-      const { events, lastVoicing: lv } = keysEvents(bar, key, lastVoicing, vibe.density, leadBusy, feel(), rng, keysSolo ? 0.1 : energy, keysFillScale(vibe.focus));
-      lastVoicing = lv;
-      scheduleNotes(events, time, bpm, keys.play, 10, "keys");
-      if (keysSolo && leadPlan) scheduleNotes(leadPlan.perBar[barInChorus] ?? [], time, bpm, keys.play, 12, "keys");
+      const k = grooveKeys(bar, nextBar, key, lastVoicing, groove, count, {
+        pushedIn,
+        density: vibe.density,
+        leadBusy,
+        energy: keysSolo ? 0.1 : energy,
+        fillScale: keysFillScale(vibe.focus),
+        rng,
+      });
+      lastVoicing = k.lastVoicing;
+      pushedIn = k.pushes;
+      const comp = texture.keysUp ? k.events.map((e) => ({ ...e, notes: e.notes.map((n) => n + texture.keysUp) })) : k.events;
+      scheduleSteps(comp, time, bpm, keys.play, 10, "keys");
+      if (keysSolo) scheduleNotes(line, time, bpm, keys.play, 12, "keys");
+      else if (keysHook) scheduleNotes(aboveComp(line), time, bpm, keys.play, 8, "keys");
+    } else {
+      pushedIn = false;
     }
-    if (playing.has("bass")) {
-      scheduleNotes(bassEvents(bar, nextBar, key, vibe.density, feel(), rng, energy), time, bpm, playBassNotes, 6, "bass");
+    if (sounding("bass")) {
+      scheduleSteps(grooveBass(bar, nextBar, key, groove, count, { density: vibe.density, energy, rng }), time, bpm, playBassNotes, 6, "bass");
     }
-    if (playing.has("drums")) {
-      // The grid, bar by bar from the song's top: it builds up, fills phrase ends, and thins before the ending.
-      const grid = vibe.beat ?? defaultBeatFor(feel());
-      const songBar = plan.chorus * bars.length + barInChorus;
-      const fill = drumFill(songBar, barInChorus === bars.length - 1, vibe.focus, rng());
-      const settle = !vibe.stay && plan.progress > 0.9;
-      // The kit follows the intensity setting, not the arc, so it never switches mid-song.
+    if (playing.has("drums") && texture.drums !== "none") {
+      const next = songPlan.sections[sectionAfter(plan.section)]!;
+      const lastBar = plan.bar === section.bars - 1;
+      // The Groove's drums: phrase ends fill (always into the Hook's return), and they settle before the Outro.
+      const intoHook = lastBar && section.name !== "intro" && (next.name === "A" || next.name === "A2");
+      const fill = texture.drums === "full" && drumFill(count, intoHook, vibe.focus, rng());
+      const settle = next.name === "outro" && plan.bar >= section.bars - 4;
+      // The kit follows the intensity setting, not the Sections, so it never switches mid-song.
       kitNow = kitFor(vibe.kit, feel(), vibe.intensity);
-      for (const h of beatBar(grid, songBar, { energy, fill, settle, rng, calm: calmness(vibe.focus), built: drumsBuilt })) {
-        drums.play(h.voice, kitNow, time + stepToSeconds(h.step, bpm, swingNow()) + jitter(rng, 5), h.velocity);
+      const swing = swingNow();
+      let hits = grooveDrums(groove, count, { energy, density: vibe.density, fill, settle, rng, calm: calmness(vibe.focus), built: section.name !== "intro" });
+      // The Intro's soft hat alone; a thin B's kick alone.
+      if (texture.drums === "hat") hits = hits.filter((h) => h.voice === "hat").map((h) => ({ ...h, velocity: h.velocity * 0.5 }));
+      if (texture.drums === "kick") hits = hits.filter((h) => h.voice === "kick");
+      for (const h of hits) {
+        const at = time + stepSeconds(h.step, bpm, swing, swingStyle()) + (h.lateMs ?? 0) / 1000 + jitter(rng, 6);
+        drums.play(h.voice, kitNow, at, h.velocity);
+        if (h.voice === "kick") pump(at);
       }
     }
-    if (leadOn && leadPlan) {
-      scheduleNotes(leadPlan.perBar[barInChorus] ?? [], time, bpm, lead.play, 14, "lead");
-    }
+    if (leadOn && leadPlan) scheduleNotes(line, time, bpm, lead.play, 14, "lead");
 
     const chord = bar.map((c) => chordName(c, key)).join(" · ");
     const moment = plan.solo ? ("solo" as const) : plan.keysOnly ? ("keys-only" as const) : null;
-    const shown = { bar: barInChorus + 1, chorus: plan.chorus + 1, phase: "tune" as const, moment };
+    const shown = { section: plan.section, bar: plan.bar + 1, bars: plan.bars, songBar: plan.songBar + 1, chartBar, phase: "tune" as const, moment };
     Tone.getDraw().schedule(() => emit({ ...snapshot(true), ...shown, chord }), time);
   }, "1m", 0);
 
@@ -627,7 +869,9 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       await reverb.ready;
       BED_NAMES.forEach((n) => beds[n].start());
       if (transport.state !== "started") {
-        song = newSong(playingStandard);
+        song = createSong(songPlan.sections);
+        sectionNow = -1;
+        barNow = -1;
         lastVoicing = null;
         transport.start("+0.1");
       }
@@ -645,10 +889,10 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       queued = null;
       upNext = null;
       transport.bpm.cancelScheduledValues(0);
-      transport.bpm.value = vibe.bpm;
+      transport.bpm.value = sheet().tempo;
       playing.clear();
       BED_NAMES.forEach((n) => beds[n].stop());
-      emit({ ...snapshot(false), chord: "", bar: 0, chorus: 0, phase: "tune", moment: null });
+      emit({ ...snapshot(false), chord: "", section: 0, bar: 0, songBar: 0, chartBar: -1, phase: "tune", moment: null });
     },
     setVibe(patch) {
       const prev = vibe;
@@ -664,16 +908,26 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
         // The tempo moved far from the rotation's (a slider drag adds up): pick songs for the new one.
         reanchor();
       }
-      if (vibe.bpm !== prev.bpm) glideTempo(vibe.bpm, 1.5);
+      // The room's centre moved: the playing Song (and the next, if picked) follows it now.
+      const before = centreOf(prev);
+      const after = centreOf(vibe);
+      if (before.bpm !== after.bpm || before.swing !== after.swing || before.swingStyle !== after.swingStyle || before.bounce !== after.bounce) {
+        const tempo = sheet().tempo;
+        songPlan = { ...songPlan, sheet: followRoom(songPlan.sheet, before, after) };
+        if (upNext) upNext = { ...upNext, sheet: followRoom(upNext.sheet, before, after) };
+        if (sheet().tempo !== tempo) glideTempo(sheet().tempo, 1.5);
+      }
       if (vibe.warmth !== prev.warmth) {
         warmth.frequency.rampTo(warmthHz(vibe.warmth), 0.4);
-        crackleWarmth.frequency.rampTo(warmthHz(vibe.warmth), 0.4);
+        crackleWarmth.frequency.rampTo(crackleHz(vibe.warmth), 0.4);
       }
+      if (vibe.colour !== prev.colour) recolour();
       if (patch.mix) applyMix();
       if (vibe.room !== prev.room) reverbReturn.volume.rampTo(roomReturnDb(vibe.room), 0.4);
       if (vibe.wobble !== prev.wobble) {
         const w = wobbleDepths(vibe.wobble);
-        keysWobble.depth.rampTo(w.keys, 0.4);
+        keysWobble.depth.rampTo(keysWowDepth(vibe.wobble), 0.4);
+        keysWobble.wet.value = keysWowDepth(vibe.wobble) > 0 ? 1 : 0;
         mixWobble.depth.rampTo(w.mix, 0.4);
         mixWobble.wet.value = w.mix > 0 ? 1 : 0;
         flutter.depth.rampTo(w.flutter, 0.4);
@@ -683,7 +937,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       if (vibe.keysTone !== prev.keysTone) {
         const old = keys;
         keys = createKeys(vibe.keysTone);
-        keys.output.connect(keysTremolo);
+        keys.output.connect(keysIn);
         setTimeout(() => old.dispose(), 3000);
       }
       if (vibe.bassSound !== prev.bassSound) {
@@ -698,13 +952,25 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
         lead.output.connect(leadClear);
         setTimeout(() => old.dispose(), 3000);
       }
-      // A new Motif is picked up at the next Chorus.
+      // A new Motif is the Hook from the next Song.
       emit(snapshot(state.playing));
     },
     getVibe: () => vibe,
     cue,
+    cueSong,
+    setSongSource(source) {
+      songSource = source;
+    },
+    playingSong: () => songRecord(songPlan),
+    pin(vamp, bar, choice) {
+      const before = songPlan;
+      songPlan = pinBar(songPlan, vamp, bar, choice);
+      if (songPlan === before) return;
+      replanFromNextBar();
+      emit(snapshot(state.playing));
+    },
     next() {
-      song.moment("end");
+      song.wrapUp(true);
     },
     moment(kind) {
       // A solo needs a soloist (the lead or the keys); keys only needs the keys.
@@ -749,7 +1015,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     describe() {
       const s = snapshot(state.playing);
       const lineup = s.leadVoice ? `${s.lineup} with ${s.leadVoice}` : s.lineup;
-      return `Lo-fi on the changes of ${s.standard.title} · ${s.keyName} · ${Math.round(vibe.bpm)} BPM · ${lineup}`;
+      return `Lo-fi on the changes of ${s.standard.title} · ${s.keyName} · ${s.bpm} BPM · ${lineup}`;
     },
     dispose() {
       if (pauseTimer) clearTimeout(pauseTimer);
@@ -763,7 +1029,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       bass.dispose();
       drums.dispose();
       [
-        keysTremolo, keysWobble, keysWowRate, leadClear, ...Object.values(channels),
+        keysIn, keysLowpass, keysWobble, keysWowRate, keysPump, leadClear, leadPump, bassLowpass, drumCrush, drumSaturation, ...Object.values(channels),
         reverbSend, reverb, reverbReturn, bus, mixWobble, mixWowRate, flutter, crackleWarmth, warmth, tape, comp, limiter, pauseFade, master,
       ].forEach((n) => n.dispose());
     },
@@ -779,8 +1045,18 @@ export function volumeGain(v: number): number {
   return c * c;
 }
 
-/** 0–1 warmth → lowpass cutoff, log-mapped 700 Hz–12 kHz. */
-function warmthHz(w: number): number {
+/** The warmth setting's default: the mix's low-pass sits at 12 kHz there. */
+const WARMTH_DEFAULT = 0.45;
+
+/** 0–1 warmth → the mix's low-pass cutoff, log-mapped: 2.5 kHz (dark) … 12 kHz at the default … 20 kHz (open). */
+export function warmthHz(w: number): number {
+  const c = Math.min(1, Math.max(0, Number.isFinite(w) ? w : WARMTH_DEFAULT));
+  const logLerp = (a: number, b: number, t: number) => Math.exp(Math.log(a) + t * (Math.log(b) - Math.log(a)));
+  return c <= WARMTH_DEFAULT ? logLerp(2500, 12000, c / WARMTH_DEFAULT) : logLerp(12000, 20000, (c - WARMTH_DEFAULT) / (1 - WARMTH_DEFAULT));
+}
+
+/** 0–1 warmth → the crackle Bed's own low-pass, log-mapped 700 Hz–12 kHz. */
+function crackleHz(w: number): number {
   const c = Math.min(1, Math.max(0, w));
   return Math.exp(Math.log(700) + c * (Math.log(12000) - Math.log(700)));
 }

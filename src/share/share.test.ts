@@ -62,3 +62,30 @@ describe("the page for AIs", () => {
     expect(r.opened.system?.plan.map((p) => p.kind)).toEqual(["today", "deadline", "breakdown", "capture"]);
   });
 });
+
+describe("a Snapshot from before the Grooves", () => {
+  // Its program draws a drum grid and names sounds the band no longer has; its hand settings too.
+  const program = [
+    'root = Room("Old room", scene, track, board, radio)',
+    'scene = Scene("kachidoki-panoramic-nook", 2, [])',
+    'track = Track("autumn-leaves", 70, [keys, bass, drums, lead], [], [beat])',
+    'beat = Beat(2, [thump, snap], "brushes")',
+    'thump = Hit("kick", [0, 10, 16, 26])',
+    'snap = Hit("rim", [4, 12, 20, 28], [15, 31])',
+    'keys = Player("keys", "felt")',
+    'bass = Player("bass", "upright")',
+    'drums = Player("drums")',
+    'lead = Player("lead", "sax")',
+    "board = Board([])",
+    'radio = Radio([])',
+  ].join("\n");
+  const vibe = { beat: { bars: 1, rows: [{ voice: "kick", steps: [0, 8] }] }, kit: "brushes", keysTone: "felt", leadVoice: "xylophone", bassSound: "upright", bpm: 72 };
+
+  it("opens its room as written, the grid dropped and retired sounds mapped to the nearest", () => {
+    const r = readSnapshot({ v: 1, room: { program, vibe } }, OPTS);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.opened.room).toEqual({ kind: "program", program });
+    expect(r.opened.vibe).toEqual({ kit: "brushes", keysTone: "osiris", leadVoice: "vibes", bassSound: "sneakybass", bpm: 72 });
+  });
+});

@@ -8,15 +8,18 @@
  * arrive, and the engine brings parts in on the next bar line.
  */
 
-import type { TrackEngine, Vibe } from "@/music/engine";
+import type { SongPick, TrackEngine, Vibe } from "@/music/engine";
+import { DEFAULT_KEYS } from "@/music/instruments";
 import { loadVolume, resumesAfterPause, saveVolume, type AudioCause } from "./volume";
 
 let engine: TrackEngine | null = null;
 let starting: Promise<TrackEngine> | null = null;
 let pending: Partial<Vibe> = {};
+/** Where the band gets its next Song (the Setlist), handed to the engine once it exists. */
+let songSource: (() => SongPick | null) | null = null;
 
 const SILENT: Partial<Vibe> = {
-  keysTone: "pad",
+  keysTone: DEFAULT_KEYS,
   parts: { keys: false, bass: false, drums: false, lead: false },
   beds: { rain: 0, crackle: 0, fireplace: 0, wind: 0 },
 };
@@ -72,10 +75,17 @@ async function create(lite: boolean): Promise<TrackEngine> {
   const { createTrackEngine } = await import("@/music/engine");
   const e = createTrackEngine(merge(SILENT, pending), { lite });
   pending = {};
+  e.setSongSource(songSource);
   e.setVolume(loadVolume());
   await e.start();
   engine = e;
   return e;
+}
+
+/** The Setlist the band takes its next Songs from (now, or once the engine starts). */
+export function setSongSource(source: (() => SongPick | null) | null): void {
+  songSource = source;
+  engine?.setSongSource(source);
 }
 
 export function getEngine(): TrackEngine | null {

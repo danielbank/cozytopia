@@ -13,12 +13,13 @@
  * The model picks parameters; it never writes notes or pixels.
  */
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { action, createLibrary, defineComponent, useTriggerAction, type ComponentRenderProps } from "@openuidev/react-lang";
 import { z } from "zod/v4";
-import { BEAT_BARS, BEAT_VOICES } from "@/music/beat";
+import { KIT_CHOICES, type KitChoice } from "@/music/beat";
 import { EXPRESSION_DEFAULTS } from "@/music/expression";
-import { BASS_SOUNDS, KEYS_TONES, LEAD_VOICES, isBassSound, isKeysTone, isLeadVoice } from "@/music/instruments";
+import { DEFAULT_BOUNCE, DEFAULT_SWING_STYLE, GROOVES, MAX_BOUNCE, SWING_STYLES, isSwingStyle } from "@/music/groove";
+import { DEFAULT_BASS, DEFAULT_KEYS, bassSoundOf, keysToneOf, leadVoiceOf } from "@/music/instruments";
 import { STANDARDS } from "@/music/standards";
 import { fireMoment, useWrittenLive } from "./moments";
 import { RadioPanel, SuggestionChip } from "./RadioPanel";
@@ -33,8 +34,9 @@ import { STICKY_CSS } from "./Sticky";
 import { PAPER_COLORS, paperStyle } from "./paper";
 import { loadStill, sceneOf } from "./stills";
 import { useRoomStore } from "./store";
-import { vibeStore } from "./vibe";
-import { DEFAULT_STEAM } from "./vibeSettings";
+import { useVibe, vibeStore } from "./vibe";
+import { DEFAULT_STEAM, effectiveSettings } from "./vibeSettings";
+import { chipLabel } from "./chipLabel";
 
 const STANDARD_IDS = STANDARDS.map((s) => s.id) as [string, ...string[]];
 
@@ -181,25 +183,42 @@ const Scene = defineComponent({
 
 const playerProps = z.object({
     part: z.enum(["keys", "bass", "drums", "lead"]),
+    // A plain string, so a room written before a sound was retired still reads; retired names map to the nearest sound.
     voice: z
-      .enum([...LEAD_VOICES, ...KEYS_TONES, ...BASS_SOUNDS])
+      .string()
       .optional()
       .describe(
-        "lead: vibes, flute, sax, harp or xylophone. keys: rhodes (electric piano), felt (soft felt piano), piano (acoustic upright piano) or pad (warm synth pad, the default). " +
-          "bass: upright (plucked double bass, the default), electric (warm flatwound electric bass) or synth",
+        "lead: flute, vibes or harp. keys: piano (acoustic upright piano, the default), osiris (soft, hushed una-corda piano), rhodes (warm electric piano), jrhodes (sampled Rhodes, bell-like) or pad (warm synth pad). " +
+          "bass: synth (round synth bass, the default), electric (warm flatwound electric bass) or sneakybass (quiet plucked double bass). " +
+          "drums: brushes or beat (the lo-fi kit); leave it out to let the band pick",
       ),
     chatty: z.number().min(0).max(1).optional().describe("Only for the lead: 0 sparse (few notes, lots of space) … 1 chatty; default 0.5"),
     wandering: z.number().min(0).max(1).optional().describe("Only for the lead: 0 close to the tune … 1 wandering far from it; default 0.3"),
   });
 
+/** A Player's voice as a setting: the part's sound (retired names mapped to the nearest), or the drums' kit. Unknown voices set nothing. */
+export function playerVoice(part: string, v: string | undefined) {
+  if (part === "lead") return leadVoiceOf(v) ? { leadVoice: leadVoiceOf(v)! } : {};
+  if (part === "keys") return keysToneOf(v) ? { keysTone: keysToneOf(v)! } : {};
+  if (part === "bass") return bassSoundOf(v) ? { bassSound: bassSoundOf(v)! } : {};
+  if (part === "drums" && KIT_CHOICES.includes(v as KitChoice)) return { kit: v as KitChoice };
+  return {};
+}
+
 function PlayerView({ props }: ComponentRenderProps<z.infer<typeof playerProps>>) {
     useEffect(() => {
-      const v = props.voice;
-      const voice = props.part === "lead" && isLeadVoice(v) ? { leadVoice: v } : props.part === "keys" && isKeysTone(v) ? { keysTone: v } : props.part === "bass" && isBassSound(v) ? { bassSound: v } : {};
+      const voice = playerVoice(props.part, props.voice);
       const style = props.part === "lead" ? { leadTalk: props.chatty ?? EXPRESSION_DEFAULTS.leadTalk, leadRoam: props.wandering ?? EXPRESSION_DEFAULTS.leadRoam } : {};
       vibeStore.getState().setProgram({ parts: { [props.part]: true }, ...voice, ...style });
-      // The keys' and bass's sound and the lead's style go back to the defaults with the statement.
-      const reset = props.part === "keys" ? { keysTone: "pad" as const } : props.part === "bass" ? { bassSound: "upright" as const } : props.part === "lead" ? { leadTalk: EXPRESSION_DEFAULTS.leadTalk, leadRoam: EXPRESSION_DEFAULTS.leadRoam } : {};
+      // The keys' and bass's sound, the drums' kit and the lead's style go back to the defaults with the statement.
+      const reset =
+        props.part === "keys"
+          ? { keysTone: DEFAULT_KEYS }
+          : props.part === "bass"
+            ? { bassSound: DEFAULT_BASS }
+            : props.part === "drums"
+              ? { kit: "auto" as const }
+              : { leadTalk: EXPRESSION_DEFAULTS.leadTalk, leadRoam: EXPRESSION_DEFAULTS.leadRoam };
       return () => vibeStore.getState().setProgram({ parts: { [props.part]: false }, ...reset });
     }, [props.part, props.voice, props.chatty, props.wandering]);
     return null;
@@ -209,8 +228,8 @@ const Player = defineComponent({
   name: "Player",
   description:
     "One Instrument in the Track's lineup: keys, bass, drums, or lead (the melody). It joins on the next bar line. " +
-    "A lead needs a voice: vibes, flute, sax, harp or xylophone, and may say how it plays: chatty 0–1 (sparse … chatty) and wandering 0–1 (close to the tune … wandering). " +
-    "Keys may name their sound: rhodes, felt, piano or pad. The bass may name its sound: upright, electric or synth. Keep the lineup to two, three or four players.",
+    "A lead needs a voice: flute, vibes or harp, and may say how it plays: chatty 0–1 (sparse … chatty) and wandering 0–1 (close to the tune … wandering). " +
+    "Keys may name their sound: piano, osiris, rhodes, jrhodes or pad. The bass may name its sound: synth, electric or sneakybass. The drums may name their kit: brushes or beat. Keep the lineup to two, three or four players.",
   props: playerProps,
   component: PlayerView,
 });
@@ -239,21 +258,35 @@ const Bed = defineComponent({
 // it back to the default when it goes away.
 
 const feelProps = z.object({
-  swing: z.number().min(0).max(1).describe("0 near-straight eighths … 1 lazy swing; 0.6 is the usual lo-fi lilt"),
+  swing: z.number().min(0).max(1).describe("0 near-straight … 1 lazy swing; 0.6 is the usual lo-fi lilt"),
   laidBack: z.number().min(0).max(1).optional().describe("0 on the beat … 1 the players sitting a little behind the drums; default 0.2"),
+  bounce: z
+    .number()
+    .min(0)
+    .max(MAX_BOUNCE)
+    .optional()
+    .describe(`How syncopated the drums, keys and bass are together, a whole number: ${GROOVES.map((g) => `${g.bounce} ${g.label}`).join(", ")}; default ${DEFAULT_BOUNCE}`),
+  swingStyle: z.enum(SWING_STYLES as unknown as [string, ...string[]]).optional().describe(`"16th" (the lo-fi head-nod: only the sixteenths swing, the default) or "8th" (jazz swing: the offbeat eighths swing)`),
 });
 
 function FeelView({ props }: ComponentRenderProps<z.infer<typeof feelProps>>) {
   useEffect(() => {
-    vibeStore.getState().setProgram({ swing: props.swing, laidBack: props.laidBack ?? EXPRESSION_DEFAULTS.laidBack });
-    return () => vibeStore.getState().setProgram({ swing: EXPRESSION_DEFAULTS.swing, laidBack: EXPRESSION_DEFAULTS.laidBack });
-  }, [props.swing, props.laidBack]);
+    vibeStore.getState().setProgram({
+      swing: props.swing,
+      laidBack: props.laidBack ?? EXPRESSION_DEFAULTS.laidBack,
+      bounce: props.bounce ?? DEFAULT_BOUNCE,
+      swingStyle: isSwingStyle(props.swingStyle) ? props.swingStyle : DEFAULT_SWING_STYLE,
+    });
+    return () =>
+      vibeStore.getState().setProgram({ swing: EXPRESSION_DEFAULTS.swing, laidBack: EXPRESSION_DEFAULTS.laidBack, bounce: DEFAULT_BOUNCE, swingStyle: DEFAULT_SWING_STYLE });
+  }, [props.swing, props.laidBack, props.bounce, props.swingStyle]);
   return null;
 }
 
 const Feel = defineComponent({
   name: "Feel",
-  description: "The band's feel: swing 0 (near-straight) to 1 (lazy swing), and laidBack 0–1 (playing behind the beat). Bossa novas always play straight.",
+  description:
+    "The band's feel: swing 0 (near-straight) to 1 (lazy swing), laidBack 0–1 (playing behind the beat), bounce 0–5 (the Groove the drums, keys and bass play together, straight-ahead … bouncy) and the swing style. Bossa novas always play straight.",
   props: feelProps,
   component: FeelView,
 });
@@ -321,53 +354,41 @@ const RoomSound = defineComponent({
   component: RoomSoundView,
 });
 
-// The beat: a step-sequencer grid. Each Hit is one voice's row; the Beat
-// reads its rows straight from them and hands the grid to the band.
-
-const stepsList = z.array(z.number());
-
-const hitProps = z.object({
-  voice: z.enum(BEAT_VOICES as unknown as [string, ...string[]]).describe("kick, snare, rim, hat, openhat or ride"),
-  steps: stepsList.describe("The steps it hits, 0-based sixteenths across the whole grid: 0–15 in bar 1, 16–31 in bar 2…"),
-  ghosts: stepsList.optional().describe("Ghost notes: steps it barely touches (snare and hat ghosts are the head-nod)"),
-});
+// Retired: the hand-drawn drum grid. Rooms written before the Grooves can
+// still carry a Beat and its Hit rows; they read, and only the kit is kept.
 
 const Hit = defineComponent({
   name: "Hit",
-  description: "One drum voice's row in a Beat: the steps it hits (sixteenths across the whole grid), plus optional ghost notes.",
-  props: hitProps,
-  // The Beat reads its rows; a Hit draws nothing.
+  description: "Retired: don't write it. Rooms from before the band's Grooves carry it inside an old Beat; it plays nothing.",
+  props: z.object({ voice: z.string(), steps: z.array(z.number()), ghosts: z.array(z.number()).optional() }),
   component: () => null,
 });
 
 const beatProps = z.object({
-  bars: z.number().describe("How long the grid is: 1, 2 or 4 bars of 16 steps"),
-  hits: z.array(z.nullable(Hit.ref)).describe("The rows, in the order they join as the beat builds up (kick and hats first, then the snare…)"),
-  kit: z.enum(["auto", "beat", "brushes"]).optional().describe("auto (default: brushes for ballads and a hushed band, the lo-fi kit otherwise), beat (the lo-fi kit) or brushes"),
+  bars: z.number(),
+  hits: z.array(z.nullable(Hit.ref)),
+  kit: z.string().optional(),
 });
 
 function BeatView({ props }: ComponentRenderProps<z.infer<typeof beatProps>>) {
-  // Mid-stream a row can be half-written: the Vibe keeps only the rows that make sense so far.
-  const rows = present(props.hits as unknown as ({ props?: Record<string, unknown> } | null)[]).map((n) => n.props ?? {});
-  const grid = JSON.stringify({ bars: props.bars, rows });
-  const kit = props.kit;
+  const kit = KIT_CHOICES.includes(props.kit as KitChoice) ? (props.kit as KitChoice) : null;
   useEffect(() => {
-    const { bars, rows } = JSON.parse(grid) as { bars: unknown; rows: unknown[] };
-    vibeStore.getState().setProgram({ beat: { bars, rows } as never, ...(kit ? { kit } : {}) });
-    return () => vibeStore.getState().removeProgramBeat();
-  }, [grid, kit]);
+    if (!kit) return;
+    vibeStore.getState().setProgram({ kit });
+    return () => vibeStore.getState().setProgram({ kit: "auto" });
+  }, [kit]);
   return null;
 }
 
 const Beat = defineComponent({
   name: "Beat",
-  description: `The drums' grid, like a step sequencer: ${BEAT_BARS.join(", ")} bars of 16 steps, one Hit row per voice. The band swings it, builds it up over the song and fills phrase ends.`,
+  description: "Retired: don't write it. Rooms from before the band's Grooves carry it; only its kit is kept. Name the kit on the drums Player instead.",
   props: beatProps,
   component: BeatView,
 });
 
 const momentProps = z.object({
-  kind: z.enum(["solo", "keys-only", "end"]).describe("solo: the lead (or the keys) stretches out for a chorus; keys-only: the others rest for a while; end: end this song gently and move on"),
+  kind: z.enum(["solo", "keys-only", "end"]).describe("solo: the lead (or the keys) stretches out over the next B section; keys-only: the others rest for a while; end: end this song gently and move on"),
 });
 
 /** Fires once, when the request streaming in wrote it; then it's history. */
@@ -395,7 +416,7 @@ const trackProps = z.object({
     band: z
       .array(z.union([Beat.ref, Feel.ref, Intensity.ref, Focus.ref, RoomSound.ref, Moment.ref]).nullable())
       .optional()
-      .describe("How the band plays: a Beat (the drums' grid) and any of Feel, Intensity, Focus, RoomSound (omit for the defaults), plus a Moment when asked for one"),
+      .describe("How the band plays: any of Feel, Intensity, Focus, RoomSound (omit for the defaults), plus a Moment when asked for one"),
   });
 
 function TrackView({ props, renderNode }: ComponentRenderProps<z.infer<typeof trackProps>>) {
@@ -416,7 +437,7 @@ const Track = defineComponent({
   name: "Track",
   description:
     "The music: lo-fi jazz on the chord changes of a jazz Standard, at a tempo, with its players and ambience Beds. " +
-    "Night and rain suit slower tempos (60–76) and minor Standards.",
+    "Most rooms sit around 80–88 bpm; night and rain suit slower tempos (70–80) and minor Standards.",
   props: trackProps,
   component: TrackView,
 });
@@ -592,8 +613,15 @@ const suggestProps = z.object({
 
 function SuggestView({ props, statementId }: ComponentRenderProps<z.infer<typeof suggestProps>>) {
   const trigger = useTriggerAction();
-  if (!props.label) return null;
-  return <SuggestionChip label={props.label} statement={statementId} onPick={() => void trigger(props.label, undefined, props.action)} />;
+  const hand = useVibe((s) => s.hand);
+  const program = useVibe((s) => s.program);
+  const lead = useMemo(() => {
+    const v = effectiveSettings(program, hand);
+    return v.parts.lead ? v.leadVoice : null;
+  }, [program, hand]);
+  const label = props.label ? chipLabel(props.label, lead) : null;
+  if (!label) return null;
+  return <SuggestionChip label={label} statement={statementId} onPick={() => void trigger(label, undefined, props.action)} />;
 }
 
 const Suggest = defineComponent({

@@ -89,9 +89,9 @@ describe("readProgram and groupStatements", () => {
     expect(g.root.map((s) => s.name)).toEqual(["root"]);
     expect(g.groups.map((x) => x.label)).toEqual(["Scene", "Band", "Board", "Radio"]);
     expect(g.groups[0]!.statements.map((s) => s.name)).toEqual(["scene", "lamp", "tea", "rain"]);
-    expect(g.groups[1]!.statements.map((s) => s.name)).toEqual(["track", "beat", "thump", "hats", "snap", "feel", "soft", "keys", "bass", "vinyl", "drizzle", "drums", "lead"]);
+    expect(g.groups[1]!.statements.map((s) => s.name)).toEqual(["track", "feel", "soft", "keys", "bass", "vinyl", "drizzle", "drums", "lead"]);
     expect(g.groups[2]!.statements.map((s) => s.name)).toEqual(["board", "plan", "words"]);
-    expect(g.groups[3]!.statements.map((s) => s.name)).toEqual(["radio", "sax", "piano", "dawn"]);
+    expect(g.groups[3]!.statements.map((s) => s.name)).toEqual(["radio", "flute", "piano", "dawn"]);
     expect(g.pending).toEqual([]);
   });
 

@@ -3,9 +3,11 @@
 /**
  * The Radio: the room's transport, fixed bottom-right. A strip with Pause/Play
  * and Next, and a readout of what the band plays (the Standard, the chord, the
- * bar and who's playing) with a line tracing the Chorus. Clicking the readout
- * opens a row of controls for right now (volume, stay on this song, the band's
- * moments, copy what's playing); clicking the lineup opens the players. How
+ * Section and bar, and who's playing) with a line tracing the Song, and a ♥
+ * that likes the playing Song. Clicking the readout opens a row of controls for
+ * right now (volume, stay on this song, the band's moments, copy what's
+ * playing, what's up next on the Setlist, and the Liked Songs); clicking the
+ * lineup opens the players. How
  * the band *sounds* is shaped in Fine-tune, not here.
  *
  * In a room program it carries the model's suggestion chips; when a program
@@ -13,20 +15,22 @@
  * <body> so an open row sits above the Board's stickies.
  */
 
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { EngineState, PartName } from "@/music/engine";
+import type { BarChoice } from "@/music/sections";
 import { getEngine, setMasterVolume } from "./audio";
 import { useVibe, vibeStore } from "./vibe";
 import { PART_NAMES, effectiveSettings, type HandSettings } from "./vibeSettings";
-import { chordName, type Bar } from "@/music/chords";
-import { pinKey, substitutionsFor } from "@/music/reharm";
-import { getStandard } from "@/music/standards";
 import { PHONE, useMediaQuery } from "./media";
+import { getStandard } from "@/music/standards";
 import { LEAD_VOICES, type LeadVoice } from "@/music/instruments";
+import { useStore } from "zustand";
+import { setlist } from "./setlistBridge";
+import { songId, type LikedSong } from "./liked";
 
 const PART_LABEL: Record<PartName, string> = { keys: "keys", bass: "bass", drums: "drums", lead: "lead" };
-const LEAD_LABEL: Record<LeadVoice, string> = { vibes: "vibraphone", flute: "flute", sax: "sax", harp: "harp", xylophone: "xylophone" };
+const LEAD_LABEL: Record<LeadVoice, string> = { flute: "flute", vibes: "vibraphone", harp: "harp" };
 const MOMENT_LABEL = { solo: "Take a solo", "keys-only": "Just the keys", end: "End gently" } as const;
 
 /** The band's state, live; null until the engine exists. */
@@ -102,19 +106,20 @@ function useDock(): { bottom: number; right: number; maxWidth: number } {
   return dock;
 }
 
-type Row = "controls" | "players" | "changes" | null;
+type Row = "controls" | "players" | "changes" | "liked" | null;
 type Toggle = (r: Exclude<Row, null>, el: HTMLButtonElement) => void;
 
 /** Something asked of the band that waits for a musical boundary, shown until it happens. */
 type Queued = "solo" | "keys-only" | "end" | "next";
 const QUEUED_LABEL: Record<Queued, string> = {
-  solo: "solo from the next phrase",
-  "keys-only": "just the keys from the next phrase",
-  end: "ending after this phrase",
-  next: "next song after this phrase",
+  solo: "solo coming up",
+  "keys-only": "just the keys from the next bar",
+  end: "ending from the next bar",
+  next: "next song in a moment",
 };
-/** Give up waiting after this long (a phrase is at most a few bars). */
+/** Give up waiting after this long (moments start on the next bar; a solo asked in the Intro waits for the A). */
 const QUEUE_TIMEOUT_MS = 20000;
+const SOLO_TIMEOUT_MS = 30000;
 
 /** The lineup's name, with a one-player band called that rather than "solo" (a moment is a solo). */
 const lineupWord = (l: EngineState["lineup"]) => (l === "solo" ? "one player" : l);
@@ -125,6 +130,8 @@ const readChord = (c: string) => c.replaceAll(" · ", " ");
 
 /** Taps on touch screens get 44px, without making the strip bigger for a mouse. */
 const TOUCH = "pointer-coarse:min-h-11";
+/** The chord, whereabouts and line-up links under the title: a full 44px row on touch, their text centred by its line height (so it still truncates). */
+const LINE_TOUCH = "pointer-coarse:my-0 pointer-coarse:py-0 pointer-coarse:leading-[44px]";
 
 const isTyping = (t: EventTarget | null) => {
   const el = t as HTMLElement | null;
@@ -149,7 +156,7 @@ function useQueue(band: EngineState | null) {
   // ...or once it's been too long to still be waiting for it.
   useEffect(() => {
     if (!queued) return;
-    const t = setTimeout(() => setQueued((q) => (q === queued ? null : q)), QUEUE_TIMEOUT_MS);
+    const t = setTimeout(() => setQueued((q) => (q === queued ? null : q)), queued.what === "solo" ? SOLO_TIMEOUT_MS : QUEUE_TIMEOUT_MS);
     return () => clearTimeout(t);
   }, [queued]);
 
@@ -163,7 +170,6 @@ export function RadioPanel({ children }: { children?: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   /** The open row's own Esc: the Changes row clears a picked bar before the row closes. */
-  const rowEscapeRef = useRef<(() => boolean) | null>(null);
   const dock = useDock();
   const playing = !!band && band.liveParts.length > 0;
   // Phones: a full-width bar on the bottom edge. Its height goes on the root as
@@ -183,12 +189,12 @@ export function RadioPanel({ children }: { children?: ReactNode }) {
     setRow((r) => (r === which ? null : which));
   }, []);
 
-  // Esc or a click elsewhere closes the open row (Esc first lets the row undo its own pick).
+  // Esc or a click elsewhere closes the open row.
   useEffect(() => {
     if (!row) return;
     const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (rowEscapeRef.current?.()) return;
+      // A menu inside the row closes first.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       close();
     };
     const down = (e: PointerEvent) => root.current && !root.current.contains(e.target as Node) && setRow(null);
@@ -216,7 +222,7 @@ export function RadioPanel({ children }: { children?: ReactNode }) {
       {/* On a phone an open row has the screen: its chips wait until it closes. */}
       {children && !(phone && row) ? <RadioChips phone={phone}>{children}</RadioChips> : null}
       {playing ? (
-        <Strip band={band} row={row} toggle={toggle} queued={queued?.what ?? null} queue={queue} rowEscapeRef={rowEscapeRef} width={phone ? "100%" : Math.min(STRIP_W, dock.maxWidth)} phone={phone} />
+        <Strip band={band} row={row} toggle={toggle} queued={queued?.what ?? null} queue={queue} width={phone ? "100%" : Math.min(STRIP_W, dock.maxWidth)} phone={phone} />
       ) : null}
     </div>,
     document.body,
@@ -310,7 +316,6 @@ function Strip({
   toggle,
   queued,
   queue,
-  rowEscapeRef,
   width,
   phone,
 }: {
@@ -319,12 +324,11 @@ function Strip({
   toggle: Toggle;
   queued: Queued | null;
   queue: (q: Queued) => void;
-  rowEscapeRef: React.RefObject<(() => boolean) | null>;
   width: number | string;
   /** A full-width bar on the bottom edge: square bottom corners, clear of the home indicator. */
   phone: boolean;
 }) {
-  const progress = band.bars ? band.bar / band.bars : 0;
+  const progress = band.songBars ? band.songBar / band.songBars : 0;
 
   return (
     <div
@@ -334,35 +338,43 @@ function Strip({
     >
       <div className="flex items-stretch">
         <TransportKeys band={band} queue={queue} />
-        <div className="relative flex min-w-0 flex-1 flex-col justify-center px-3 py-1.5">
+        <div className="relative flex min-w-0 flex-1 flex-col justify-center px-3 py-1.5 pointer-coarse:pb-0 pointer-coarse:pt-1">
           <div className="flex min-w-0 items-baseline gap-2">
             <button
               type="button"
               data-radio-title
               aria-expanded={row === "controls"}
-              aria-label={`On the changes of ${band.standard.title}. Band controls`}
+              aria-label={`${band.title ? `${band.title}, on` : "On"} the changes of ${band.standard.title}. Band controls`}
               onClick={(e) => toggle("controls", e.currentTarget)}
               className="min-w-0 truncate text-left text-sm font-semibold text-amber-50 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-amber-300"
             >
-              {band.standard.title}
+              {band.title ?? band.standard.title}
+              {band.title ? <span className="font-normal text-amber-100/75"> · {band.standard.title}</span> : null}
             </button>
             <span aria-live="polite" className="ml-auto shrink-0 text-[12px] italic text-amber-300">
               {queued ? QUEUED_LABEL[queued] : ""}
             </span>
           </div>
-          <div className="relative flex min-w-0 items-center gap-1 font-mono text-xs tabular-nums text-amber-100/75">
+          <div className="relative flex min-w-0 items-center gap-1 font-mono text-xs tabular-nums text-amber-100/75 pointer-coarse:min-h-11">
             <ChordButton band={band} open={row === "changes"} toggle={toggle} />
             <span aria-hidden>·</span>
-            <span className="min-w-0 truncate">
+            <button
+              type="button"
+              aria-expanded={row === "changes"}
+              aria-label={`${whereaboutsText(band)}. ${row === "changes" ? "Hide" : "Show"} where the band is in the song`}
+              onClick={(e) => toggle("changes", e.currentTarget)}
+              className={`relative z-10 -my-[5px] shrink-0 whitespace-pre rounded px-0.5 py-[5px] text-left underline pointer-coarse:min-w-11 decoration-amber-100/40 underline-offset-2 hover:text-amber-50 ${LINE_TOUCH} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300`}
+            >
               <Whereabouts band={band} />
-            </span>
+            </button>
             <span aria-hidden className="ml-auto">·</span>
             <LineupButton band={band} open={row === "players"} toggle={toggle} />
           </div>
           <span aria-hidden className="absolute bottom-0 left-0 h-0.5 bg-amber-300/70 transition-[width] duration-500" style={{ width: `${progress * 100}%` }} />
         </div>
+        <LikeKey band={band} />
       </div>
-      <OpenRow row={row} band={band} queued={queued} queue={queue} rowEscapeRef={rowEscapeRef} />
+      <OpenRow row={row} band={band} queued={queued} queue={queue} toggle={toggle} />
     </div>
   );
 }
@@ -371,6 +383,7 @@ function Strip({
 function TransportKeys({ band, queue }: { band: EngineState; queue: (q: Queued) => void }) {
   const movingOn = band.phase !== "tune";
   const verb = band.paused ? "Play" : "Pause";
+  const next = useUpNext(band);
   return (
     <div className="flex shrink-0 border-r border-white/10">
       <button
@@ -386,9 +399,9 @@ function TransportKeys({ band, queue }: { band: EngineState; queue: (q: Queued) 
       <button
         type="button"
         className={KEY}
-        aria-label="Next song"
+        aria-label={next ? `Next song: ${next.title}` : "Next song"}
         aria-keyshortcuts="N"
-        title="Next song (N)"
+        title={next ? `Next: ${next.title}, ${next.tempo} BPM (N)` : "Next song (N)"}
         aria-disabled={movingOn}
         onClick={() => {
           if (movingOn) return;
@@ -414,7 +427,7 @@ function ChordButton({ band, open, toggle }: { band: EngineState; open: boolean;
       aria-keyshortcuts="C"
       aria-label={`${chord ? `Now ${chord}. ` : ""}${open ? "Hide" : "Show"} the changes (C)`}
       onClick={(e) => toggle("changes", e.currentTarget)}
-      className={`relative z-10 -my-[5px] w-[11ch] shrink-0 truncate rounded px-0.5 py-[5px] text-left underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+      className={`relative z-10 -my-[5px] w-[9ch] shrink-0 truncate rounded px-0.5 py-[5px] text-left underline underline-offset-2 ${LINE_TOUCH} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
         quiet ? "text-amber-100/75 decoration-amber-100/40" : "text-amber-300 decoration-amber-300/40 hover:text-amber-200"
       }`}
     >
@@ -423,15 +436,25 @@ function ChordButton({ band, open, toggle }: { band: EngineState; open: boolean;
   );
 }
 
-/** Where the band is: paused, ending, crossing to the next song, or the bar it's on (and any moment). */
+/** The whereabouts as plain words, for the button's label. */
+const whereaboutsText = (band: EngineState) =>
+  band.paused
+    ? "Paused"
+    : band.phase === "ending"
+      ? "Ending"
+      : band.phase === "segue"
+        ? "Crossing to the next song"
+        : `${band.sections[band.section]?.label ?? ""}, bar ${band.bar} of ${band.bars}${band.moment ? (band.moment === "solo" ? ", solo" : ", just the keys") : ""}`;
+
+/** Where the band is: paused, ending, crossing to the next song, or the Section and bar it's on (and any moment). */
 function Whereabouts({ band }: { band: EngineState }) {
   if (band.paused) return <span className="text-amber-300">paused</span>;
   if (band.phase === "ending") return <span className="text-amber-300">ending{band.upNext ? ` → ${band.upNext.title}` : ""}</span>;
   if (band.phase === "segue") return <span className="text-amber-300">→ {band.upNext?.title ?? "next song"}</span>;
   return (
     <>
-      bar {String(band.bar).padStart(String(band.bars).length, " ")}/{band.bars}
-      {band.moment ? <span className="text-amber-300"> · {band.moment === "solo" ? "solo" : "just the keys"}</span> : null}
+      {band.sections[band.section]?.label ?? ""} {String(band.bar).padStart(String(band.bars).length, " ")}/{band.bars}
+      {band.moment ? <span className="text-amber-300"> · {band.moment === "solo" ? "solo" : "keys"}</span> : null}
     </>
   );
 }
@@ -450,7 +473,7 @@ function LineupButton({ band, open, toggle }: { band: EngineState; open: boolean
       aria-expanded={open}
       aria-label={`${now}: ${band.liveParts.map((p) => PART_LABEL[p]).join(", ")}${lineupNext ? `, ${lineupNext} from the next bar` : ""}. Choose who plays`}
       onClick={(e) => toggle("players", e.currentTarget)}
-      className="relative z-10 -my-[5px] shrink-0 rounded px-0.5 py-[5px] underline decoration-amber-100/40 underline-offset-2 hover:text-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+      className={`relative z-10 -my-[5px] min-w-0 truncate rounded px-0.5 py-[5px] underline decoration-amber-100/40 underline-offset-2 hover:text-amber-50 ${LINE_TOUCH} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300`}
     >
       {now}
       {lineupNext ? <span className="text-amber-300"> → {lineupNext}</span> : null}
@@ -464,46 +487,23 @@ function OpenRow({
   band,
   queued,
   queue,
-  rowEscapeRef,
+  toggle,
 }: {
   row: Row;
   band: EngineState;
   queued: Queued | null;
   queue: (q: Queued) => void;
-  rowEscapeRef: React.RefObject<(() => boolean) | null>;
+  toggle: Toggle;
 }) {
-  if (row === "controls") return <Controls band={band} queued={queued} queue={queue} />;
+  if (row === "controls") return <Controls band={band} queued={queued} queue={queue} toggle={toggle} />;
   if (row === "players") return <Players />;
-  if (row === "changes") return <Changes band={band} rowEscapeRef={rowEscapeRef} />;
+  if (row === "changes") return <Changes band={band} />;
+  if (row === "liked") return <Liked band={band} queue={queue} />;
   return null;
 }
 
 /** Right now: volume, stay on this song, the band's moments, copy what's playing. Always the same controls, so it never changes size. */
-function Controls({ band, queued, queue }: { band: EngineState; queued: Queued | null; queue: (q: Queued) => void }) {
-  const hand = useVibe((s) => s.hand);
-  const program = useVibe((s) => s.program);
-  const v = useMemo(() => effectiveSettings(program, hand), [program, hand]);
-  const [copied, setCopied] = useState<"" | "ok" | "failed">("");
-  const ending = band.phase === "ending";
-  const busy = band.phase !== "tune" || band.moment !== null || queued !== null;
-  const moments = [
-    { kind: "solo" as const, ok: !busy && (band.liveParts.includes("lead") || band.liveParts.includes("keys")), on: band.moment === "solo" || queued === "solo" },
-    { kind: "keys-only" as const, ok: !busy && v.parts.keys, on: band.moment === "keys-only" || queued === "keys-only" },
-    { kind: "end" as const, ok: band.phase === "tune" && queued === null, on: ending || queued === "end" },
-  ];
-
-  const copy = async () => {
-    const text = getEngine()?.describe();
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied("ok");
-    } catch {
-      setCopied("failed");
-    }
-    setTimeout(() => setCopied(""), 2000);
-  };
-
+function Controls({ band, queued, queue, toggle }: { band: EngineState; queued: Queued | null; queue: (q: Queued) => void; toggle: Toggle }) {
   return (
     <div role="group" aria-label="Band controls" className="flex flex-col gap-1 border-b border-white/10 px-3 py-2 text-xs">
       <div className="flex items-center gap-3">
@@ -525,279 +525,383 @@ function Controls({ band, queued, queue }: { band: EngineState; queued: Queued |
           <input type="checkbox" checked={band.stay} onChange={() => setHand({ stay: !band.stay })} className="h-4 w-4 accent-amber-300" />
           Stay on this song
         </label>
-        <button
-          type="button"
-          aria-label={copied === "ok" ? "Copied what's playing" : copied === "failed" ? "Couldn't copy" : "Copy what's playing"}
-          title="Copy what's playing"
-          onClick={() => void copy()}
-          className={`ml-auto flex min-h-7 min-w-7 ${TOUCH} items-center justify-center gap-1 rounded text-amber-100/75 hover:text-amber-100`}
-        >
-          <span aria-live="polite" className={copied === "failed" ? "text-amber-300" : undefined}>
-            {copied === "ok" ? "Copied" : copied === "failed" ? "Couldn't copy" : ""}
-          </span>
-          <CopyIcon />
-        </button>
+        <CopyPlaying />
       </div>
-      <div role="group" aria-label="Band moments" className="flex items-center gap-3">
-        {moments.map((m) => (
-          <button
-            key={m.kind}
-            type="button"
-            aria-disabled={!m.ok}
-            aria-pressed={m.on}
-            onClick={() => {
-              if (!m.ok) return;
-              getEngine()?.moment(m.kind);
-              queue(m.kind);
-            }}
-            className={`min-h-7 ${TOUCH} underline underline-offset-2 ${
-              m.on ? "font-semibold text-amber-300 no-underline" : m.ok ? "decoration-amber-300/50 hover:text-amber-50" : "cursor-default text-amber-100/75 no-underline opacity-60"
-            }`}
-          >
-            {MOMENT_LABEL[m.kind]}
-          </button>
-        ))}
-      </div>
+      <BandMoments band={band} queued={queued} queue={queue} />
+      <UpNext band={band} toggle={toggle} />
     </div>
   );
 }
 
-/** One row of the chord grid, in px. */
-const ROW_H = 28;
-/** The grid is always this many rows tall (a 32-bar form); longer forms scroll inside it. */
-const GRID_ROWS = 8;
-
-/** A pin mark: filled while a pin plays or waits to, hollow while an unpinned bar plays its last chorus. */
-function PinDot({ hollow, on }: { hollow?: boolean; on?: boolean }) {
-  const ink = on ? "border-stone-900 bg-stone-900" : "border-amber-300 bg-amber-300";
-  return <span aria-hidden className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full border ${hollow ? (on ? "border-stone-900" : "border-amber-300") : ink}`} />;
+/** Copies a description of what's playing, and says for two seconds whether it worked. */
+function CopyPlaying() {
+  const [copied, setCopied] = useState<"" | "ok" | "failed">("");
+  const copy = async () => {
+    const text = getEngine()?.describe();
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("ok");
+    } catch {
+      setCopied("failed");
+    }
+    setTimeout(() => setCopied(""), 2000);
+  };
+  const said = COPY_SAID[copied];
+  return (
+    <button
+      type="button"
+      aria-label={said.label}
+      title="Copy what's playing"
+      onClick={() => void copy()}
+      className={`ml-auto flex min-h-7 min-w-7 ${TOUCH} pointer-coarse:min-w-11 items-center justify-center gap-1 rounded text-amber-100/75 hover:text-amber-100`}
+    >
+      <span aria-live="polite" className={copied === "failed" ? "text-amber-300" : undefined}>
+        {said.shown}
+      </span>
+      <CopyIcon />
+    </button>
+  );
 }
 
-/**
- * The Changes as the band plays them this Chorus, four bars to a line like a
- * lead sheet, the bar being played lit. Bars the band reharmonized this
- * Chorus are dotted; pinned ones have a dot.
- *
- * The grid is always eight rows tall and the footer always the same height,
- * so nothing here changes size: not when you pick a bar, pin, or the next
- * song is shorter. The grid is one Tab stop; arrow keys move between bars.
- */
-function Changes({ band, rowEscapeRef }: { band: EngineState; rowEscapeRef: React.RefObject<(() => boolean) | null> }) {
-  const list = useRef<HTMLOListElement>(null);
-  const live = band.phase === "tune" && !band.paused;
-  const current = band.phase === "tune" ? band.bar - 1 : -1;
-  const [picked, setPicked] = useState<number | null>(null);
-  /** The bar that holds the grid's one Tab stop. */
-  const [cursor, setCursor] = useState<number | null>(null);
-  /** Rows scrolled out of view, above and below (only forms longer than 32 bars scroll). */
-  const [view, setView] = useState({ first: 0, last: GRID_ROWS - 1 });
-  const pins = useVibe((s) => s.hand.pins);
-  const standard = getStandard(band.standard.id);
-  const count = band.chart.length;
-  const rows = Math.ceil(count / 4);
-  const swappable = useMemo(() => (standard ? standard.bars.map((_, i) => substitutionsFor(standard.bars, i).length > 0) : []), [standard]);
+const COPY_SAID = {
+  "": { label: "Copy what's playing", shown: "" },
+  ok: { label: "Copied what's playing", shown: "Copied" },
+  failed: { label: "Couldn't copy", shown: "Couldn't copy" },
+} as const;
 
-  // Keep the bar being played in view (never scrolling the page), unless you're choosing one.
-  useEffect(() => {
-    const ol = list.current;
-    if (!ol || current < 0 || picked !== null) return;
-    const row = Math.floor(current / 4);
-    const first = Math.round(ol.scrollTop / ROW_H);
-    if (row < first || row > first + GRID_ROWS - 1) ol.scrollTo({ top: Math.max(0, (row - 2) * ROW_H), behavior: "smooth" });
-  }, [current, picked]);
+/** The band's moments: a solo, just the keys, or end gently. Each can be asked for only while the band is free to do it. */
+function BandMoments({ band, queued, queue }: { band: EngineState; queued: Queued | null; queue: (q: Queued) => void }) {
+  const hand = useVibe((s) => s.hand);
+  const program = useVibe((s) => s.program);
+  const v = useMemo(() => effectiveSettings(program, hand), [program, hand]);
+  const busy = band.phase !== "tune" || band.moment !== null || queued !== null;
+  const hasSoloist = band.liveParts.includes("lead") || band.liveParts.includes("keys");
+  const moments = [
+    { kind: "solo" as const, ok: !busy && band.soloSlot && hasSoloist, on: band.moment === "solo" || queued === "solo" },
+    { kind: "keys-only" as const, ok: !busy && v.parts.keys, on: band.moment === "keys-only" || queued === "keys-only" },
+    { kind: "end" as const, ok: band.phase === "tune" && queued === null, on: band.phase === "ending" || queued === "end" },
+  ];
+  return (
+    <div role="group" aria-label="Band moments" className="flex items-center gap-3">
+      {moments.map((m) => (
+        <button
+          key={m.kind}
+          type="button"
+          aria-disabled={!m.ok}
+          aria-pressed={m.on}
+          onClick={() => {
+            if (!m.ok) return;
+            getEngine()?.moment(m.kind);
+            queue(m.kind);
+          }}
+          className={`min-h-7 ${TOUCH} underline underline-offset-2 ${
+            m.on ? "font-semibold text-amber-300 no-underline" : m.ok ? "decoration-amber-300/50 hover:text-amber-50" : "cursor-default text-amber-100/75 no-underline opacity-60"
+          }`}
+        >
+          {MOMENT_LABEL[m.kind]}
+        </button>
+      ))}
+    </div>
+  );
+}
 
-  // A new song: whatever bar you were choosing belongs to the old one.
-  const songId = band.standard.id;
-  const [pickedFor, setPickedFor] = useState(songId);
-  if (pickedFor !== songId) {
-    setPickedFor(songId);
-    setPicked(null);
-    setCursor(null);
-  }
+/** What plays next, and the way into the Liked Songs. */
+function UpNext({ band, toggle }: { band: EngineState; toggle: Toggle }) {
+  const next = useUpNext(band);
+  const likedCount = useStore(setlist.view, (s) => s.liked.length);
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="min-w-0 truncate text-amber-100/75">
+        Up next:{" "}
+        {next ? (
+          <>
+            <b className="font-semibold text-amber-50">{next.title}</b> · {next.tempo} BPM{next.liked ? " · ♥" : ""}
+          </>
+        ) : (
+          "the band's own pick"
+        )}
+      </span>
+      <button
+        type="button"
+        onClick={(e) => toggle("liked", e.currentTarget)}
+        className={`ml-auto min-h-7 ${TOUCH} shrink-0 underline decoration-amber-300/50 underline-offset-2 hover:text-amber-50`}
+      >
+        Liked songs ({likedCount})
+      </button>
+    </div>
+  );
+}
 
-  // Esc clears a picked bar first; the next Esc closes the row.
-  useEffect(() => {
-    rowEscapeRef.current = () => {
-      if (picked === null) return false;
-      setPicked(null);
-      return true;
-    };
-    return () => {
-      rowEscapeRef.current = null;
-    };
-  }, [picked, rowEscapeRef]);
+/** What plays next: the Song the band has already picked (ending, or on the bridge bar), else the Setlist's. */
+function useUpNext(band: EngineState): { title: string; tempo: number; liked: boolean } | null {
+  const fromSetlist = useStore(setlist.view, (s) => s.upNext);
+  if (band.upNext) return { title: band.upNext.title, tempo: band.upNext.tempo, liked: false };
+  return fromSetlist ? { title: fromSetlist.title, tempo: fromSetlist.tempo, liked: fromSetlist.liked } : null;
+}
 
-  const tabStop = cursor ?? picked ?? Math.max(current, 0);
-  const focusBar = (i: number) => {
-    const n = Math.min(count - 1, Math.max(0, i));
-    setCursor(n);
-    (list.current?.children[n]?.querySelector("button") as HTMLButtonElement | null)?.focus();
+/** The ♥: likes the playing Song (its sheet, seed and Substitutions, so it plays again exactly), or un-likes it. */
+function LikeKey({ band }: { band: EngineState }) {
+  const id = songId(band.standard.id, band.seed);
+  const liked = useStore(setlist.view, (s) => s.liked.some((l) => l.id === id));
+  const name = band.title ?? band.standard.title;
+  return (
+    <button
+      type="button"
+      className={`${KEY} shrink-0 border-l border-white/10 ${liked ? "text-amber-300" : ""}`}
+      aria-pressed={liked}
+      aria-label={liked ? `Liked: ${name}. Un-like` : `Like ${name}`}
+      title={liked ? "Liked: it comes back now and then in rooms like this" : "Like this song"}
+      onClick={() => {
+        if (liked) setlist.unlike(id);
+        else {
+          const e = getEngine();
+          if (e) setlist.like(e.playingSong());
+        }
+      }}
+    >
+      <HeartIcon filled={liked} />
+    </button>
+  );
+}
+
+/** The Liked Songs: each to play now or un-like. Newest first. */
+function Liked({ band, queue }: { band: EngineState; queue: (q: Queued) => void }) {
+  const liked = useStore(setlist.view, (s) => s.liked);
+  const list = useMemo(() => [...liked].sort((a, b) => b.likedAt - a.likedAt), [liked]);
+  const playingId = songId(band.standard.id, band.seed);
+  const play = (l: LikedSong) => {
+    getEngine()?.cueSong({ replay: l });
+    queue("next");
   };
-  const onGridKey = (e: React.KeyboardEvent, i: number) => {
-    const to = gridKeyTarget(e.key, i, count);
-    if (to === null) return;
-    e.preventDefault();
-    focusBar(to);
+  return (
+    <div role="group" aria-label="Liked songs" className="flex flex-col gap-1 border-b border-white/10 px-3 py-2 text-xs">
+      {list.length === 0 ? (
+        <p className="text-amber-100/75">No liked songs yet. Tap ♥ while a song plays; it comes back now and then in rooms like this one.</p>
+      ) : (
+        <ul className="flex max-h-40 flex-col gap-0.5 overflow-y-auto overscroll-contain">
+          {list.map((l) => (
+            <li key={l.id} className="flex min-w-0 items-center gap-2">
+              <button
+                type="button"
+                aria-label={`Play ${l.sheet.title ?? "this song"} next`}
+                disabled={l.id === playingId}
+                onClick={() => play(l)}
+                className={`grid h-7 w-7 ${TOUCH} pointer-coarse:w-11 shrink-0 place-items-center rounded text-amber-100 hover:bg-white/10 disabled:opacity-40`}
+              >
+                <PlayIcon />
+              </button>
+              <span className="min-w-0 flex-1 truncate">
+                <b className="font-semibold text-amber-50">{l.sheet.title ?? getTitle(l)}</b>
+                <span className="text-amber-100/75"> · {getTitle(l)} · {Math.round(l.sheet.tempo)} BPM</span>
+              </span>
+              <button
+                type="button"
+                aria-label={`Un-like ${l.sheet.title ?? getTitle(l)}`}
+                onClick={() => setlist.unlike(l.id)}
+                className={`grid h-7 w-7 ${TOUCH} pointer-coarse:w-11 shrink-0 place-items-center rounded text-amber-300 hover:bg-white/10`}
+              >
+                <HeartIcon filled />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+const getTitle = (l: LikedSong) => getStandard(l.sheet.standard)?.title ?? l.sheet.standard;
+
+/** The grid is as tall as the Vamp: one row of four bars, or two. 28px a row, 44px on touch. */
+const gridHeight = (bars: number) => (bars > 4 ? "h-14 pointer-coarse:h-22" : "h-7 pointer-coarse:h-11");
+
+/** The pinning options under the grid, which a bar's button opens. */
+const BAR_OPTIONS_ID = "radio-bar-options";
+
+/** What each option of a bar is, after its chords. */
+const CHOICE_LABEL: Record<BarChoice, string> = { written: "as written", pick: "band's pick", tritone: "tritone sub", two: "ii–V", backdoor: "backdoor", leadin: "lead-in" };
+
+/**
+ * The playing Section's Vamp as the band plays it, four bars to a line like
+ * a lead sheet, the bar being played lit, under a one-line Section plan with
+ * the playing Section picked out. Bars the Hook plays over carry a dot; bars
+ * the band reharmonized are dotted underneath; bars pinned have a solid line.
+ * Each bar opens a menu of its options: picking one pins it for the rest of
+ * the Song, heard the next time the band gets there.
+ */
+function Changes({ band }: { band: EngineState }) {
+  const live = band.phase === "tune" && !band.paused;
+  const current = band.phase === "tune" ? band.chartBar : -1;
+  const count = band.chart.length;
+  const section = band.sections[band.section];
+  const inSong = band.phase === "tune";
+  const [menu, setMenu] = useState<{ vamp: number; bar: number } | null>(null);
+  // A Section on another Vamp: the menu was for bars no longer showing.
+  if (menu && (menu.vamp !== band.chartVamp || menu.bar >= count)) setMenu(null);
+  const open = menu && menu.vamp === band.chartVamp && menu.bar < count ? menu.bar : null;
+  const bars = useRef<(HTMLButtonElement | null)[]>([]);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLOListElement>(null);
+
+  const closeMenu = useCallback(
+    (refocus: boolean) => {
+      if (refocus && open !== null) bars.current[open]?.focus();
+      setMenu(null);
+    },
+    [open],
+  );
+
+  // A click away from the menu (and the bars) closes it.
+  const clickedAway = useEffectEvent(() => closeMenu(false));
+  useEffect(() => {
+    if (open === null) return;
+    const down = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!menuRef.current?.contains(t) && !gridRef.current?.contains(t)) clickedAway();
+    };
+    window.addEventListener("pointerdown", down);
+    return () => window.removeEventListener("pointerdown", down);
+  }, [open]);
+
+  // Opened: focus moves to the bar's current option.
+  useEffect(() => {
+    if (open === null) return;
+    menuRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
+  }, [open]);
+
+  const pick = (bar: number, choice: BarChoice) => {
+    const e = getEngine();
+    e?.pin(band.chartVamp, bar, choice);
+    // A Liked Song keeps the pins made after it was liked.
+    if (e) setlist.relike(e.playingSong());
+    closeMenu(true);
   };
 
   return (
     <div className="border-b border-white/10 px-3 py-2">
-      <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs text-amber-100/75">
+      <div className="mb-1 flex items-baseline justify-between gap-2 text-xs text-amber-100/75">
         <span className="truncate">
           The changes of <b className="text-amber-50">{band.standard.title}</b>, in {band.keyName}
         </span>
-        <span className="shrink-0 tabular-nums">{chorusLabel(band)}</span>
+        <span className="shrink-0 tabular-nums">{band.phase === "tune" ? `${band.bpm} BPM` : band.phase}</span>
       </div>
-      <div className="relative">
-        <ol
-          ref={list}
-          aria-label={`The changes of ${band.standard.title}, ${count} bars, this chorus. Arrow keys move between bars; pick one to swap its chord.`}
-          onScroll={(e) => {
-            const first = Math.round(e.currentTarget.scrollTop / ROW_H);
-            setView({ first, last: first + GRID_ROWS - 1 });
-          }}
-          className="grid snap-y snap-mandatory auto-rows-[28px] grid-cols-4 content-start overflow-y-auto overscroll-contain rounded-md bg-black/25 font-mono text-xs select-none"
-          style={{ height: ROW_H * GRID_ROWS }}
-        >
-          {band.chart.map((bar, i) => (
-            <ChartBar
-              key={pinKey(songId, i)}
-              bar={bar}
-              index={i}
-              on={i === current}
-              live={live}
-              picked={picked === i}
-              wanted={!!pins?.[pinKey(songId, i)]}
-              canSwap={swappable[i] ?? true}
-              tabStop={i === tabStop}
-              onPick={() => {
-                setCursor(i);
-                setPicked((p) => (p === i ? null : i));
-              }}
-              onKeyDown={(e) => onGridKey(e, i)}
-            />
-          ))}
-          {rows < GRID_ROWS ? (
-            <li aria-hidden className="col-span-4 flex items-center justify-center text-amber-100/70" style={{ height: ROW_H }}>
-              end of the form · then round again
+      <ol aria-label="The song's sections" className="mb-1.5 flex flex-wrap items-baseline gap-x-1 font-mono text-xs text-amber-100/75">
+        {band.sections.map((s, i) => {
+          const on = inSong && i === band.section;
+          return (
+            <li key={i} aria-current={on ? "true" : undefined} aria-label={`${s.label}, ${s.bars} bars${on ? ", playing now" : ""}`} className="flex items-baseline gap-x-1">
+              {i > 0 ? <span aria-hidden>·</span> : null}
+              <span className={on ? "font-semibold text-amber-300" : undefined}>{s.label}</span>
             </li>
-          ) : null}
-        </ol>
-        <ScrollHint current={current} view={view} rows={rows} count={count} />
-      </div>
-      {/* Fixed height: one heading line and one line of chips (or the hint and legend), whatever is picked. */}
-      <div className="mt-2 h-[60px] text-xs pointer-coarse:h-24">
-        {picked === null || !standard ? (
-          <ChangesLegend />
-        ) : (
-          <BarSwaps band={band} standardBars={standard.bars} picked={picked} pinned={pins?.[pinKey(songId, picked)]} focusBar={focusBar} />
-        )}
-      </div>
+          );
+        })}
+      </ol>
+      <ol
+        ref={gridRef}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || open === null) return;
+          e.preventDefault();
+          e.stopPropagation();
+          closeMenu(true);
+        }}
+        aria-label={`The vamp of the ${section?.label ?? ""} section, ${count} bars. Pick a bar to pin its chords.`}
+        className={`grid auto-rows-[28px] grid-cols-4 content-start overflow-hidden rounded-md bg-black/25 font-mono text-xs select-none pointer-coarse:auto-rows-[44px] ${gridHeight(count)}`}
+      >
+        {band.chart.map((bar, i) => (
+          <ChartBar
+            key={i}
+            bar={bar}
+            index={i}
+            on={i === current}
+            live={live}
+            open={open === i}
+            buttonRef={(el) => {
+              bars.current[i] = el;
+            }}
+            onOpen={() => setMenu((m) => (m && m.vamp === band.chartVamp && m.bar === i ? null : { vamp: band.chartVamp, bar: i }))}
+          />
+        ))}
+      </ol>
+      {open !== null ? (
+        <BarMenu bar={band.chart[open]!} index={open} menuRef={menuRef} gridRef={gridRef} onPick={(c) => pick(open, c)} onClose={closeMenu} />
+      ) : (
+        <p className="mt-2 text-xs leading-snug text-amber-100/75">
+          <span aria-hidden className="text-amber-300">•</span> the Hook plays here (no swaps).{" "}
+          <span className="underline decoration-dotted decoration-amber-300/70 underline-offset-2">Dotted</span>: the band&apos;s swaps.{" "}
+          <span className="underline decoration-amber-300 decoration-2 underline-offset-2">Solid</span>: your pins. Tap a bar to pin its chords.
+        </p>
+      )}
     </div>
   );
 }
 
-/** Where an arrow, Home or End key moves the grid's focus from bar `i`; null for any other key. */
-function gridKeyTarget(key: string, i: number, count: number): number | null {
-  const step = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 } as Record<string, number>)[key];
-  if (step !== undefined) return i + step;
-  if (key === "Home") return 0;
-  if (key === "End") return count - 1;
-  return null;
-}
-
-/** "ending", "segue", or which Chorus the band is on. */
-function chorusLabel(band: EngineState) {
-  if (band.phase === "ending") return "ending";
-  if (band.phase === "segue") return "segue";
-  return `chorus ${band.chorus}`;
-}
-
-const barName = (bar: Bar, keyPc: number) => bar.map((c) => chordName(c, keyPc)).join(" ");
-const sameBar = (a: Bar | undefined, b: Bar) => !!a && JSON.stringify(a) === JSON.stringify(b);
-
-const pinBar = (songId: string, i: number, bar: Bar) => setHand({ pins: { [pinKey(songId, i)]: bar } });
-const unpinBar = (songId: string, i: number) => {
-  const rest = { ...(vibeStore.getState().hand.pins ?? {}) };
-  delete rest[pinKey(songId, i)];
-  const hand = { ...vibeStore.getState().hand };
-  if (Object.keys(rest).length) hand.pins = rest;
-  else delete hand.pins;
-  vibeStore.getState().replaceHand(hand);
-};
-
 type ChartBarData = EngineState["chart"][number];
 
-/** Where a bar stands with pins this Chorus, or whether the band reharmonized it. */
-function barStatus(bar: ChartBarData, wanted: boolean) {
-  if (bar.pinned && !wanted) return "leaving"; // Unpinned, but this Chorus still plays the pin.
-  if (bar.pinned) return "pinned";
-  if (wanted) return "waiting"; // Pinned, but it plays from the next Chorus.
-  if (bar.reharmonized) return "reharmonized";
-  return "plain";
-}
-
-/** For each status: what the bar's label adds, and its tooltip. */
-const BAR_NOTE = {
-  leaving: [", unpinned from the next chorus", "Unpinned: back to the band's own from the next chorus"],
-  pinned: [", pinned", "Pinned"],
-  waiting: [", pinned from the next chorus", "Pinned: plays from the next chorus"],
-  reharmonized: [", reharmonized by the band", "The band reharmonized this bar this chorus"],
-  plain: ["", ""],
-} as const;
-
-/** A bar's colours: lit while it plays (dimmer when not live), then picked, then whether it has swaps. */
-function barLook({ on, live, picked, canSwap }: { on: boolean; live: boolean; picked: boolean; canSwap: boolean }) {
+/** A bar's colours: lit while it plays (dimmer when paused), lighter while its options are open. */
+const barLook = (on: boolean, live: boolean, open: boolean) => {
   if (on) return live ? "bg-amber-300 text-stone-900" : "bg-amber-300/40 text-amber-50";
-  if (picked) return "bg-white/15 text-amber-50";
-  return canSwap ? "text-amber-50/90 hover:bg-white/10" : "text-amber-100/70 hover:bg-white/5";
-}
+  return open ? "bg-white/10 text-amber-50" : "text-amber-50/90 hover:bg-white/10";
+};
 
-/** One bar of the grid: lit while it plays, marked if pinned or the band reharmonized it. */
+/** Under a bar's chords: a solid line if pinned, dotted if the band reharmonized it (not while lit). */
+const barMark = (bar: ChartBarData, on: boolean) => {
+  if (bar.pinned) return `underline decoration-2 underline-offset-2 ${on ? "decoration-current" : "decoration-amber-300"}`;
+  if (bar.reharmonized && !on) return "underline decoration-dotted decoration-amber-300/70 underline-offset-2";
+  return undefined;
+};
+
+/** What a screen reader hears after a bar's chords: the Hook, and a pin or the band's swap. */
+const barNote = (bar: ChartBarData) => {
+  const hook = bar.hook ? ", the Hook plays here" : "";
+  if (bar.pinned) return `${hook}, pinned ${CHOICE_LABEL[bar.choice]}`;
+  return bar.reharmonized ? `${hook}, reharmonized by the band` : hook;
+};
+
+/** A bar's tooltip: its pin, or that the band swapped it. */
+const barTitle = (bar: ChartBarData) => {
+  if (bar.pinned) return `Pinned: ${CHOICE_LABEL[bar.choice]}`;
+  return bar.reharmonized ? "The band reharmonized this bar in this song" : undefined;
+};
+
+/** One bar of the grid, a button that opens its options: lit while it plays, a dot where the Hook plays, dotted underneath if the band reharmonized it, a solid line if pinned. */
 function ChartBar({
   bar,
   index,
   on,
   live,
-  picked,
-  wanted,
-  canSwap,
-  tabStop,
-  onPick,
-  onKeyDown,
+  open,
+  buttonRef,
+  onOpen,
 }: {
   bar: ChartBarData;
   index: number;
   on: boolean;
   live: boolean;
-  picked: boolean;
-  /** You've pinned this bar (it may not play until the next Chorus). */
-  wanted: boolean;
-  canSwap: boolean;
-  tabStop: boolean;
-  onPick: () => void;
-  onKeyDown: (e: React.KeyboardEvent) => void;
+  open: boolean;
+  buttonRef: (el: HTMLButtonElement | null) => void;
+  onOpen: () => void;
 }) {
-  const status = barStatus(bar, wanted);
-  const [note, statusTitle] = BAR_NOTE[status];
-  const title = statusTitle || (canSwap ? "Pick to swap this chord" : "Nothing to swap here");
-
+  const mark = barMark(bar, on);
   return (
-    <li aria-current={on ? "true" : undefined} className="snap-start border-l border-white/10 [&:nth-child(4n+1)]:border-l-0">
+    <li aria-current={on ? "true" : undefined} className="min-w-0 border-l border-white/10 [&:nth-child(4n+1)]:border-l-0">
       <button
+        ref={buttonRef}
         type="button"
-        tabIndex={tabStop ? 0 : -1}
-        aria-pressed={picked}
-        aria-label={`Bar ${index + 1}: ${bar.chords.join(" ")}${on ? ", playing now" : ""}${note}${canSwap ? "" : ", nothing to swap"}`}
-        title={title}
-        onClick={onPick}
-        onKeyDown={onKeyDown}
-        style={{ height: ROW_H }}
-        className={`flex w-full items-center gap-1 truncate px-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-300 ${barLook({ on, live, picked, canSwap })} ${picked ? "shadow-[inset_0_0_0_2px_rgb(255_251_235)]" : ""}`}
+        aria-expanded={open}
+        aria-controls={open ? BAR_OPTIONS_ID : undefined}
+        aria-label={`Bar ${index + 1}: ${bar.chords.join(" ")}${on ? ", playing now" : ""}${barNote(bar)}. Pin its chords`}
+        title={barTitle(bar)}
+        onClick={onOpen}
+        className={`flex h-full w-full items-center gap-1 truncate px-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-300 ${barLook(on, live, open)}`}
       >
-        {wanted || status === "leaving" ? <PinDot hollow={!wanted} on={on} /> : null}
+        {bar.hook ? (
+          <span aria-hidden className={on ? undefined : "text-amber-300"}>
+            •
+          </span>
+        ) : null}
         {bar.chords.map((c, j) => (
-          <span key={j} className={bar.reharmonized && !on ? "underline decoration-dotted decoration-amber-300/70 underline-offset-2" : undefined}>
+          <span key={j} className={mark}>
             {c}
           </span>
         ))}
@@ -806,95 +910,87 @@ function ChartBar({
   );
 }
 
-/** The fade at the grid's foot when there's more below, or the playing bar is scrolled out of view. */
-function ScrollHint({ current, view, rows, count }: { current: number; view: { first: number; last: number }; rows: number; count: number }) {
-  const playingRow = current >= 0 ? Math.floor(current / 4) : -1;
-  const playingBelow = playingRow > view.last;
-  const playingAbove = playingRow >= 0 && playingRow < view.first;
-  const moreBelow = rows - 1 > view.last;
-  if (!moreBelow && !playingAbove) return null;
-  const text = playingBelow ? `playing bar ${current + 1} below` : playingAbove ? `playing bar ${current + 1} above` : `bars ${view.last * 4 + 5}–${count} below`;
-  return (
-    <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 flex h-6 items-end justify-center rounded-b-md bg-gradient-to-t from-stone-900 to-transparent pb-0.5 text-[12px] text-amber-100/80">
-      {text}
-    </span>
-  );
-}
-
-/** What shows under the grid when no bar is picked: how to use it, and what the marks mean. */
-function ChangesLegend() {
-  return (
-    <div className="flex h-full flex-col justify-center gap-1 leading-snug text-amber-100/75">
-      <p>Pick a bar to swap its chord. A pin plays every chorus from the next one.</p>
-      <p className="flex flex-wrap items-center gap-x-3">
-        <span className="flex items-center gap-1">
-          <PinDot /> pinned
-        </span>
-        <span className="flex items-center gap-1">
-          <PinDot hollow /> unpinned next chorus
-        </span>
-        <span className="underline decoration-dotted decoration-amber-300/70 underline-offset-2">the band&apos;s own swap</span>
-      </p>
-    </div>
-  );
-}
-
-/** The picked bar: what it plays now, the chords you could swap in (each a pin), and unpin. */
-function BarSwaps({
-  band,
-  standardBars,
-  picked,
-  pinned,
-  focusBar,
+/**
+ * A bar's options, under the grid: its chords as written, the band's pick,
+ * and the swaps that fit, the one playing ticked. Arrow keys move, Enter
+ * picks, Esc closes.
+ */
+function BarMenu({
+  bar,
+  index,
+  menuRef,
+  gridRef,
+  onPick,
+  onClose,
 }: {
-  band: EngineState;
-  standardBars: readonly Bar[];
-  picked: number;
-  /** Your pin on the picked bar, if any. */
-  pinned: Bar | undefined;
-  focusBar: (i: number) => void;
+  bar: ChartBarData;
+  index: number;
+  menuRef: RefObject<HTMLDivElement | null>;
+  /** The bars: focus moving to one of them leaves the menu to its click. */
+  gridRef: RefObject<HTMLOListElement | null>;
+  onPick: (c: BarChoice) => void;
+  onClose: (refocus: boolean) => void;
 }) {
-  const songId = band.standard.id;
-  const playingNow = band.chart[picked]?.chords.join(" ") ?? "";
-  // What you could swap in: never what the band is already playing there (unless it's your pin).
-  const subs = substitutionsFor(standardBars, picked).filter((sub) => barName(sub.bar, band.keyPc) !== playingNow || sameBar(pinned, sub.bar));
-
+  const move = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose(true);
+      return;
+    }
+    const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>("[role=radio]") ?? [])];
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const to =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? (at + 1) % items.length
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? (at - 1 + items.length) % items.length
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? items.length - 1
+              : -1;
+    if (to < 0 || items.length === 0) return;
+    e.preventDefault();
+    items[to]!.focus();
+  };
   return (
-    <div role="group" aria-label={`Substitutions for bar ${picked + 1}`} className="flex h-full flex-col justify-center gap-1">
-      <div className="flex min-h-6 items-center justify-between gap-2">
-        <span className="truncate text-amber-100/75">
-          Bar {picked + 1}, now <span className="font-mono text-amber-50">{playingNow}</span>
-          {subs.length ? " · swap for" : ""}
-        </span>
-        <button
-          type="button"
-          aria-disabled={!pinned}
-          aria-hidden={!pinned}
-          tabIndex={pinned ? 0 : -1}
-          onClick={() => {
-            if (!pinned) return;
-            unpinBar(songId, picked);
-            // The link fades out: keep the keyboard on the bar you were changing.
-            focusBar(picked);
-          }}
-          className={`min-h-6 ${TOUCH} shrink-0 rounded px-1 underline underline-offset-2 ${pinned ? "text-amber-100/80 hover:text-amber-50" : "pointer-events-none text-transparent no-underline"}`}
-        >
-          unpin
-        </button>
-      </div>
-      <div className="flex gap-1.5 overflow-x-auto overscroll-contain select-none">
-        {subs.length === 0 ? <span className="flex min-h-7 items-center text-amber-100/75">Nothing new to swap here.</span> : null}
-        {subs.map((sub) => {
-          const chosen = sameBar(pinned, sub.bar);
+    <div
+      ref={menuRef}
+      id={BAR_OPTIONS_ID}
+      role="radiogroup"
+      aria-label={`Bar ${index + 1}'s chords`}
+      onKeyDown={move}
+      onBlur={(e) => {
+        // Tabbing out of the menu closes it.
+        const to = e.relatedTarget as Node | null;
+        if (to && !e.currentTarget.contains(to) && !gridRef.current?.contains(to)) onClose(false);
+      }}
+      className="mt-2 flex flex-col gap-1 text-xs"
+    >
+      <p className="leading-snug text-amber-100/75">
+        Bar {index + 1}: {bar.hookBar ? "the Hook needs its chords, so no swaps here." : "pick its chords for the rest of this song."}
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {bar.options.map((o) => {
+          const checked = o.kind === bar.choice;
           return (
             <button
-              key={sub.kind}
+              key={o.kind}
               type="button"
-              aria-pressed={chosen}
-              onClick={() => (chosen ? unpinBar(songId, picked) : pinBar(songId, picked, sub.bar))}
-              className={`min-h-7 ${TOUCH} shrink-0 whitespace-nowrap rounded-full px-2.5 ring-1 transition ${chosen ? "bg-amber-300 text-stone-900 ring-amber-300" : "text-amber-100/85 ring-white/25 hover:text-amber-50"}`}
+              role="radio"
+              aria-checked={checked}
+              tabIndex={checked ? 0 : -1}
+              onClick={() => onPick(o.kind)}
+              className={`flex min-h-7 ${TOUCH} items-center gap-1.5 rounded-full px-3 ring-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+                checked ? "bg-amber-100 text-stone-900 ring-amber-100" : "text-amber-100/80 ring-white/25 hover:text-amber-50"
+              }`}
             >
-              {sub.label} <span className="font-mono">{barName(sub.bar, band.keyPc)}</span>
+              <span aria-hidden className="w-2.5">
+                {checked ? "✓" : ""}
+              </span>
+              <span className="font-mono">{o.chords.join(" ")}</span>
+              <span className={checked ? "text-stone-700" : "text-amber-100/60"}>{CHOICE_LABEL[o.kind]}</span>
             </button>
           );
         })}
@@ -948,7 +1044,7 @@ export function SuggestionChip({ label, onPick, statement }: { label: string; on
       type="button"
       data-statement={statement}
       onClick={onPick}
-      className="min-h-8 rounded-full bg-amber-100/90 px-3 py-1 text-xs font-semibold text-stone-900 shadow-sm ring-1 ring-black/10 transition hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+      className="min-h-8 shrink-0 whitespace-nowrap rounded-full bg-amber-100/90 px-3 py-1 text-xs font-semibold text-stone-900 shadow-sm ring-1 ring-black/10 transition hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
     >
       {label}
     </button>
@@ -970,6 +1066,17 @@ const NextIcon = () => (
   <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
     <path d="M2.5 3v10l7.5-5z" fill="currentColor" />
     <rect x="11" y="3" width="2.5" height="10" rx="1" fill="currentColor" />
+  </svg>
+);
+const HeartIcon = ({ filled = false }: { filled?: boolean }) => (
+  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+    <path
+      d="M8 13.5s-5.5-3.2-5.5-7A2.9 2.9 0 0 1 8 4.6a2.9 2.9 0 0 1 5.5 1.9c0 3.8-5.5 7-5.5 7z"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 const SpeakerIcon = () => (

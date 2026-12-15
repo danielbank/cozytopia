@@ -2,13 +2,14 @@
  * The Snapshot: a Room and its Board in a form the student's own AI can keep
  * and hand back, and the setup link that carries one.
  *
- *   { v: 1, room, board? | system? (+ level?), roughDay? }
+ *   { v: 1, room, board? | system? (+ level?), roughDay?, liked? }
  *
  * `room` is one of `{scene}` (a quick scene id), `{prompt}` (Live generation)
  * or `{program}` (OpenUI Lang), each with optional `vibe` hand settings.
  * `board` is the stickies as stored; `system` is OpenUI `System([...])` text of
- * Primitives, written by an agent. If both come, `board` wins. A Snapshot with
- * only `room` is a Room link.
+ * Primitives, written by an agent. If both come, `board` wins. `liked` is this
+ * browser's Liked Songs (older Snapshots have none). A Snapshot with only
+ * `room` is a Room link.
  *
  * The page writes `#s=<deflate-raw, base64url>`; the reader also takes
  * `#snapshot=<percent-encoded JSON>` for agents that can't run code.
@@ -25,6 +26,7 @@ import { pauseTimer, resetTimer, timerPhase } from "@/room/board/timer";
 import { isEmptyHand, sanitizeHand, type HandSettings } from "@/room/vibeSettings";
 import { readTurn, unfence, type Part } from "@/planning/turn";
 import { withoutStickies } from "@/room/scenes";
+import { likedForSnapshot, readLikedList, type LikedSong } from "@/room/liked";
 import { SNAPSHOT_VERSION } from "./version";
 
 /** The longest program or System text a link may carry (a saved live room's own limit). */
@@ -44,6 +46,8 @@ export interface Snapshot {
   level?: PlanLevel;
   /** The local date Rough day? is on for; it travels only if that's today. */
   roughDay?: string;
+  /** Liked Songs, each enough to play it again exactly. */
+  liked?: ReturnType<typeof likedForSnapshot>[];
 }
 
 // --- Writing -----------------------------------------------------------------------
@@ -80,6 +84,8 @@ export interface WriteInput {
   roughDay: string | null;
   today: string;
   now: number;
+  /** This browser's Liked Songs. */
+  liked?: readonly LikedSong[];
 }
 
 function roomOf(input: Pick<WriteInput, "scene" | "program" | "hand">): SnapshotRoom | undefined {
@@ -101,6 +107,7 @@ export function writeSnapshot(input: WriteInput): Snapshot {
     ...(room ? { room } : {}),
     board,
     ...(input.roughDay && input.roughDay === input.today ? { roughDay: input.roughDay } : {}),
+    ...(input.liked?.length ? { liked: input.liked.map(likedForSnapshot) } : {}),
   };
 }
 
@@ -226,6 +233,8 @@ export interface Opened {
   roomOnly: boolean;
   /** A board or System came but couldn't be read, so the Board is left alone. */
   planDropped: boolean;
+  /** Liked Songs it carried (readable ones only); they join this browser's. */
+  liked?: LikedSong[];
 }
 
 export type ReadResult = { ok: true; opened: Opened } | { ok: false; reason: string };
@@ -327,6 +336,8 @@ export function readSnapshot(raw: unknown, o: ReadOptions): ReadResult {
   const { room, vibe, fellBack } = readRoom(snap.room, o);
   const opened: Opened = { room, vibe, fellBack, roughDay: false, newer, roomOnly: true, planDropped: false };
   if (newer) return { ok: true, opened };
+  const liked = readLikedList(snap.liked);
+  if (liked.length) opened.liked = liked;
   if (snap.board !== undefined || snap.system !== undefined) opened.planDropped = true;
 
   // `board` wins over `system`, but only a board that reads: otherwise the System still gets its turn.

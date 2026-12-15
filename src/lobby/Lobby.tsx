@@ -17,7 +17,7 @@ import { RECORDED_SCENES, LIVE_IDEAS } from "@/room/scenes";
 import { peelTo } from "@/room/peelTo";
 import { WelcomePad, type PadSticky } from "./WelcomePad";
 import { TIP_JAR_URL } from "@/room/TipJar";
-import { DEMO_VIDEO_URL, OPENUI_URL, REPO_URL, SOUND_CREDITS, THESYS_URL } from "@/room/credits";
+import { DEMO_VIDEO_URL, OPENUI_URL, REPO_URL, SAMPLE_ATTRIBUTIONS, SOUND_CREDITS, THESYS_URL } from "@/room/credits";
 import { ENTRY_URL, upvoteWords } from "@/room/upvote";
 import { useVotingClock } from "@/room/UpvoteNote";
 import { FireUpvote } from "./FireUpvote";
@@ -308,7 +308,7 @@ function HowItsBuilt() {
             <span className="opacity-[.92]">{text}</span>
           </li>
         ))}
-        {/* One line of thanks: OpenUI, and the people behind the free (CC0) recordings the sounds are cut from. */}
+        {/* One line of thanks: OpenUI, the people behind the free (CC0) recordings the sounds are cut from, and the credit the CC BY ones ask for. */}
         <li>
           <b>🙏 Thanks</b>{" "}
           <span className="opacity-[.92]">
@@ -327,6 +327,19 @@ function HowItsBuilt() {
                   {who}
                 </a>
                 {i < SOUND_CREDITS.length - 2 ? ", " : i === SOUND_CREDITS.length - 2 ? " and " : "."}
+              </span>
+            ))}
+            {SAMPLE_ATTRIBUTIONS.map((a) => (
+              <span key={a.href}>
+                {" "}
+                <a href={a.href} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
+                  {a.what}
+                </a>{" "}
+                by {a.who} (
+                <a href={a.licenceHref} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${PAPER_FOCUS}`}>
+                  {a.licence}
+                </a>
+                ).
               </span>
             ))}
           </span>

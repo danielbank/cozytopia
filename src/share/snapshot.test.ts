@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { RECORDED_SCENES } from "@/room/scenes";
 import { makeSticky, makeVibe, type BoardSticky } from "@/room/board/model";
 import { makeTimer, startTimer } from "@/room/board/timer";
+import { likedForSnapshot, likedFrom, loadLiked, mergeLiked, saveLiked, type LikedSong } from "@/room/liked";
+import { barOptions, pinBar, planSong, recolourSong, replaySong, songRecord } from "@/music/sections";
+import { getStandard } from "@/music/standards";
 import { encodeSnapshot, hasSnapshot, linkFor, readFragment, readSnapshot, readSystem, readableProgram, roomOnly, stopTimers, writeRoomLink, writeSnapshot, type Snapshot } from "./snapshot";
 
 const TODAY = "2026-12-12";
@@ -231,5 +234,68 @@ describe("hostile or broken input", () => {
 
   it("roomOnly drops a scene's stickies from a program, and keeps the rest", () => {
     expect(roomOnly('root = Room("x", scene, track, board)\nboard = Board([a])\na = Sticky("hi")')).toBe('root = Room("x", scene, track, board)\nboard = Board([])');
+  });
+});
+
+describe("Liked Songs in a Snapshot", () => {
+  const std = getStandard("autumn-leaves")!;
+  const sheet = { standard: std.id, hook: { degrees: [5, 3, 2, 1], durations: [1, 1, 2, 4] }, tempo: 80, swingStyle: "16th" as const, swing: 0.6, bounce: 2, title: "Steam on the Glass" };
+  const kept = () => {
+    const p = recolourSong(planSong(std, sheet, 1234, 0.3, 0.4), 0.9);
+    return likedFrom(songRecord(p), NOW)!;
+  };
+
+  it("travel through a link and back, and still play the same Song", async () => {
+    const l = kept();
+    const s = writeSnapshot({ scene: SCENE.id, program: "", hand: {}, stickies: board(), roughDay: null, today: TODAY, now: NOW, liked: [l] });
+    const r = await roundTrip(s);
+    expect(r.ok).toBe(true);
+    const back = r.ok ? r.opened.liked! : [];
+    expect(back).toEqual([l]);
+    const a = replaySong(std, l);
+    const b = replaySong(std, back[0]!);
+    expect(b.sections).toEqual(a.sections);
+    expect(b.vamps).toEqual(a.vamps);
+  });
+
+  it("keep the bars pinned, through a link and through storage", async () => {
+    const base = recolourSong(planSong(std, sheet, 1234, 0.3, 0.4), 0.9);
+    const swap = base.written.flatMap((bars, v) => bars.map((_, b) => ({ v, b, o: barOptions(base, v, b)[2] }))).find((x) => x.o)!;
+    const p = pinBar(pinBar(base, swap.v, swap.b, swap.o!.kind), 0, 0, "written");
+    expect(Object.keys(p.pins)).toHaveLength(2);
+    const l = likedFrom(songRecord(p), NOW)!;
+    expect(l.pins).toEqual(p.pins);
+    const r = await roundTrip(writeSnapshot({ scene: SCENE.id, program: "", hand: {}, stickies: board(), roughDay: null, today: TODAY, now: NOW, liked: [l] }));
+    const back = r.ok ? r.opened.liked! : [];
+    expect(back).toEqual([l]);
+    expect(replaySong(std, back[0]!).vamps).toEqual(p.vamps);
+    // Kept the way the Room keeps them, and read back the way it reads them.
+    const m = new Map<string, string>();
+    const storage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+    saveLiked([l, { ...l, seed: 99, pins: "lots" } as unknown as LikedSong], storage);
+    const stored = loadLiked(storage);
+    expect(stored[0]).toEqual(l);
+    // Unreadable pins are dropped, never the Song.
+    expect(stored[1]?.pins).toBeUndefined();
+  });
+
+  it("an older Snapshot without them still opens, with none", async () => {
+    const s = writeSnapshot({ scene: SCENE.id, program: "", hand: {}, stickies: board(), roughDay: null, today: TODAY, now: NOW });
+    expect(s).not.toHaveProperty("liked");
+    const r = await roundTrip(s);
+    expect(r.ok && r.opened.liked).toBeUndefined();
+    expect(r.ok && r.opened.board?.length).toBe(3);
+  });
+
+  it("drops a Liked Song it can't play, and keeps the rest", () => {
+    const good = likedForSnapshot(kept());
+    const r = readSnapshot({ v: 1, room: { scene: SCENE.id }, liked: [good, { ...good, sheet: { ...good.sheet, standard: "nope" } }, { ...good, seed: -1 }, "♥"] }, OPTS);
+    expect(r.ok && r.opened.liked?.map((l) => l.id)).toEqual(["autumn-leaves:1234"]);
+    expect(readSnapshot({ v: 1, room: { scene: SCENE.id }, liked: "lots" }, OPTS).ok).toBe(true);
+  });
+
+  it("merge into this browser's, each Song once", () => {
+    const l = kept();
+    expect(mergeLiked([l], [l, { ...l, id: "x:1" }]).map((x) => x.id)).toEqual([l.id, "x:1"]);
   });
 });

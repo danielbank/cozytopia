@@ -1,15 +1,22 @@
 /**
- * One Song on the radio, bar by bar: its Choruses, then done (the engine
- * moves to the next Song).
+ * One Song on the radio, bar by bar: its Sections in order, then done (the
+ * engine moves to the next Song).
  *
- * When the Song simply runs its course, it Segues: one bridge bar, then the
- * next Song, with the band still playing. "Next song" (a skip, "end", or a
- * new Song asked for) lets the band finish the phrase it's in, then play the
- * full ending: a short gentle landing on the tonic. "Stay on this song" keeps it going round.
- * Moments (a solo, keys only) also start at the next phrase and go back to
- * normal on their own; the song doesn't end in the middle of one. Pure: the
- * engine asks for each bar's plan as the bar comes up.
+ * When the Song runs its course, the Outro's last bar becomes the Segue's
+ * bridge bar and the next Song follows with the band still playing. "Next
+ * song" (a skip, or a new Song asked for) lands on the tonic at the very
+ * next bar and the next Song follows a bar later; "end" plays the full
+ * two-bar ending from the next bar. "Stay on this song" goes round again from the first A instead of
+ * playing the Outro.
+ *
+ * Moments start on the next bar. A solo takes the rest of the B it's asked
+ * in, or the remaining answer bars of an A or A′ (the Hook still plays on
+ * time); asked in the Intro or Outro, it waits for the next such Section.
+ * Keys only goes back to normal on its own. Pure: the engine asks for each bar's
+ * plan as the bar comes up.
  */
+
+import type { Section, SectionName } from "./arrangement";
 
 /** One-off band moments: a solo, the others resting, or ending the song now. */
 export type MomentKind = "solo" | "keys-only" | "end";
@@ -19,22 +26,29 @@ const KEYS_ONLY_BARS = 8;
 
 /** Bars of the ending: the tonic chord struck softly, then left to ring. */
 export const ENDING_BARS = 2;
-/** Bars of a Segue: the bridge into the next Song. */
+/** A skip's ending: the tonic struck, and the next Song in a bar later. */
+export const SKIP_ENDING_BARS = 1;
+/** Bars of a Segue: the Outro's last bar, the bridge into the next Song. */
 export const SEGUE_BARS = 1;
-/** Phrases are four bars; endings and moments wait for the next one. */
-const PHRASE = 4;
+/** Where a solo plays in a Section: all of a B, or an A′'s answer bars. */
+export type SoloSpan = "section" | "answers" | null;
 
 export type BarPlan =
   | {
       kind: "tune";
-      /** 0-based Chorus and bar within it. */
-      chorus: number;
+      /** Index of the Section in the plan, its name, and the bar within it (0-based). */
+      section: number;
+      name: SectionName;
       bar: number;
-      /** 0–1 through the planned song (it wraps when the song stays on). */
-      progress: number;
-      /** The lead (or the keys) stretches out; `soloStarts` on its first bar. */
+      /** The Section's length in bars. */
+      bars: number;
+      /** Where this bar sits in the Song's plan (0-based), and bars played since the Song began. */
+      songBar: number;
+      count: number;
+      /** Where the solo plays in this Section, decided as it starts. */
+      soloSpan: SoloSpan;
+      /** The lead (or the keys) stretches out this bar. */
       solo: boolean;
-      soloStarts: boolean;
       /** Everyone but the keys rests. */
       keysOnly: boolean;
     }
@@ -46,34 +60,57 @@ export type BarPlan =
 export interface Song {
   /** The plan for the bar about to play, and move on one bar. */
   step(stay: boolean): BarPlan;
-  /** End at the next phrase. */
-  wrapUp(): void;
+  /** End from the next bar; `quick` (a skip) plays the one-bar ending. */
+  wrapUp(quick?: boolean): void;
   /** Take back a wrap-up that hasn't reached its ending yet. */
   unwrap(): void;
-  /** Start a moment at the next phrase ("end" wraps up). */
+  /** Start a moment from the next bar ("end" wraps up with the full ending). */
   moment(kind: MomentKind): void;
+  /** Whether a solo asked for now would still find a B or A′ in this Song. */
+  soloSlot(stay: boolean): boolean;
   readonly ending: boolean;
+  readonly sections: readonly Section[];
 }
 
-export function createSong(bars: number, choruses: number): Song {
-  let chorus = 0;
+/** Whether the Lead solos in a Section's bar, given the Section's solo span. */
+export const soloesAt = (span: SoloSpan, bar: number) => span === "section" || (span === "answers" && bar % 4 >= 2);
+
+export function createSong(sections: readonly Section[]): Song {
+  let index = 0;
   let bar = 0;
+  let count = 0;
   let ending: number | null = null;
   let segue: number | null = null;
   let wrap = false;
-  let pending: Exclude<MomentKind, "end"> | null = null;
-  let solo = 0;
+  let endingBars = ENDING_BARS;
+  let pendingSolo = false;
+  let pendingKeys = false;
+  let soloSpan: SoloSpan = null;
   let keysOnly = 0;
-  const length = Math.max(1, bars * choruses);
+  const firstA = Math.max(0, sections.findIndex((s) => s.name === "A"));
+  const outro = sections.findIndex((s) => s.name === "outro");
+
+  /** Sections still to come after `i`, in the order they'll play (round again when staying). */
+  const ahead = (i: number, stay: boolean): Section[] => {
+    const rest = sections.slice(i + 1).filter((s) => s.name !== "outro");
+    return stay ? [...rest, ...sections.slice(firstA).filter((s) => s.name !== "outro")] : rest;
+  };
+  /** The solo's span in Section `i`, if a pending solo lands there: all of a B, or an A's answer bars. */
+  const soloSpanFor = (i: number): SoloSpan => {
+    const name = sections[i]!.name;
+    if (name === "B") return "section";
+    if (name === "A" || name === "A2") return "answers";
+    return null;
+  };
 
   return {
+    sections,
     step(stay) {
-      const atPhrase = bar % PHRASE === 0;
+      const s = sections[index]!;
       if (ending === null && segue === null) {
-        const inMoment = solo > 0 || keysOnly > 0 || pending !== null;
-        // Asked to end: the full ending. Run its course: a Segue.
-        if (wrap && atPhrase) ending = 0;
-        else if (!stay && atPhrase && chorus >= choruses && !inMoment) segue = 0;
+        if (wrap) ending = 0;
+        // The Outro's last bar is the bridge bar.
+        else if (!stay && index === outro && bar === s.bars - 1) segue = 0;
       }
       if (segue !== null) {
         if (segue >= SEGUE_BARS) return { kind: "done", segue: true };
@@ -81,49 +118,68 @@ export function createSong(bars: number, choruses: number): Song {
         return { kind: "segue" };
       }
       if (ending !== null) {
-        if (ending >= ENDING_BARS) return { kind: "done", segue: false };
+        if (ending >= endingBars) return { kind: "done", segue: false };
         return { kind: "ending", step: ending++ };
       }
-      let soloStarts = false;
-      if (pending && atPhrase) {
-        // A new moment takes over from the one playing.
-        if (pending === "solo") {
-          solo = bars;
-          soloStarts = true;
-          keysOnly = 0;
-        } else {
-          keysOnly = KEYS_ONLY_BARS;
-          solo = 0;
-        }
-        pending = null;
+      if (bar === 0) soloSpan = null;
+      if (pendingSolo) {
+        soloSpan = soloSpanFor(index);
+        if (soloSpan) pendingSolo = false;
       }
+      if (pendingKeys) {
+        keysOnly = KEYS_ONLY_BARS;
+        pendingKeys = false;
+        soloSpan = null;
+      }
+      const solo = soloesAt(soloSpan, bar);
       const plan: BarPlan = {
         kind: "tune",
-        chorus,
+        section: index,
+        name: s.name,
         bar,
-        progress: ((chorus * bars + bar) % length) / length,
-        solo: solo > 0,
-        soloStarts,
+        bars: s.bars,
+        songBar: s.start + bar,
+        count,
+        soloSpan,
+        solo: solo && keysOnly === 0,
         keysOnly: keysOnly > 0,
       };
-      if (solo > 0) solo--;
       if (keysOnly > 0) keysOnly--;
+      count++;
       bar++;
-      if (bar >= bars) {
+      if (bar >= s.bars) {
         bar = 0;
-        chorus++;
+        index++;
+        // Staying: round again from the first A instead of the Outro.
+        if (index >= sections.length || (stay && index === outro)) index = firstA;
       }
       return plan;
     },
-    wrapUp() {
+    wrapUp(quick = false) {
       wrap = true;
+      endingBars = quick ? SKIP_ENDING_BARS : ENDING_BARS;
     },
     unwrap() {
       wrap = false;
     },
     moment(kind) {
-      if (kind === "end") wrap = true;
-      else pending = kind;
+      if (kind === "end") {
+        wrap = true;
+        endingBars = ENDING_BARS;
+      }
+      else if (kind === "solo") {
+        pendingSolo = true;
+        pendingKeys = false;
+      } else {
+        pendingKeys = true;
+        pendingSolo = false;
+      }
+    },
+    soloSlot(stay) {
+      if (wrap || ending !== null || segue !== null) return false;
+      const here = sections[index]!;
+      const answersLeft = (here.name === "A" || here.name === "A2") && bar < here.bars - 1;
+      return here.name === "B" || answersLeft || ahead(index, stay).some((s) => s.name === "B" || s.name === "A" || s.name === "A2");
     },
     get ending() {
       return ending !== null || segue !== null || wrap;

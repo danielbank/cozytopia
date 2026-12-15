@@ -1,17 +1,20 @@
 /**
- * The Lead's melody: a short Motif (written by the model, or rolled here)
- * developed across a Chorus in phrases, the way a player would:
+ * The Lead's melody: a short Motif (from the Song sheet, or rolled here)
+ * played through a Song's Sections, the way a player would:
  *
- *   statement → answer → (lay out) → development … → turnaround fill
+ *   Hook (exactly as written) → answer → Hook → answer   in A and A′
+ *   a looser variation                                    in B
  *
- * Development moves the Motif by scale step to fit each chord (sequence),
- * inverts it, displaces it rhythmically, fragments it, and lands long or
- * strong notes on chord tones (guide tones). A dynamic and register arc runs
- * over the Chorus. Randomness lives here, seeded; the Motif supplies character.
+ * The Hook is the Motif stated exactly, the same notes and rhythm every
+ * time. Answers vary it: moved by a scale step (sequence), inverted,
+ * displaced or fragmented, with long or strong notes landing on chord tones
+ * (guide tones). Over a substituted chord, strong notes land on its 3rd, 7th
+ * or new root. Randomness lives here, seeded; the Motif supplies character.
  */
 
 import { barSegments, type NoteEvent } from "./theory";
-import { chordTones, mod12, type Bar } from "./chords";
+import { chordTones, guideTones, mod12, type Bar } from "./chords";
+import type { LeadRole } from "./arrangement";
 import type { Mood } from "./standards";
 
 /**
@@ -135,25 +138,17 @@ function place(m: Motif, start: number, variant: Variant, shift: number): Placed
   return out;
 }
 
-type Role = "statement" | "answer" | "rest" | "development";
-
 /** How the Lead plays: `talk` 0 sparse … 1 chatty; `roam` 0 close to the tune … 1 wandering. */
 export interface LeadStyle {
   talk: number;
   roam: number;
-  /** Scales the chance of a turnaround run into the next Chorus (1 = as before Focus). */
+  /** Scales the chance of a run into the Hook at the end of a B (1 = as often as a chatty player). */
   turnaround?: number;
 }
 
 const DEFAULT_LEAD_STYLE: LeadStyle = { talk: 0.5, roam: 0.3 };
-
-/**
- * Whether the Lead lays out for a whole Chorus: never the Song's first, never
- * two in a row, otherwise by `chance` (from Focus).
- */
-export function leadSitsOut(chorus: number, satOutLast: boolean, chance: number, r: number): boolean {
-  return chorus > 0 && !satOutLast && r < chance;
-}
+/** A solo stretches out: chatty, wandering, busier. */
+export const SOLO_STYLE: LeadStyle = { talk: 0.95, roam: 0.85 };
 
 /** Eighth-note runs that fill a gap of `from`..`to` slots, stepping toward the next note. */
 function chatter(from: Placed, to: Placed | undefined, end: number): Placed[] {
@@ -171,60 +166,119 @@ function chatter(from: Placed, to: Placed | undefined, end: number): Placed[] {
   return out;
 }
 
+/** The Hook's velocity: the same every statement, the first note a little stronger. */
+const HOOK_VELOCITY = 0.56;
+
 /**
- * Plan the whole Chorus for the Lead. Returns one event list per bar.
- * `leadBusy[i]` tells the keys whether to comp quietly or fill in bar i.
+ * The Hook: the Motif exactly as written over two bars, as each bar's notes.
+ * No fitting to the chords and no dice, so every statement is identical.
  */
-export function planLeadChorus(
+export function hookEvents(motif: Motif, key: number, mood: Mood): [NoteEvent[], NoteEvent[]] {
+  const out: [NoteEvent[], NoteEvent[]] = [[], []];
+  place(motif, 0, "statement", 0).forEach((n, i) => {
+    if (n.degree === null || n.slot >= 16) return;
+    out[n.slot < 8 ? 0 : 1].push({
+      slot: n.slot % 8,
+      notes: [fold(degreeToMidi(n.degree, key, mood))],
+      length: Math.min(n.length, 16 - n.slot) - 0.15,
+      velocity: HOOK_VELOCITY + (i === 0 ? 0.08 : 0),
+    });
+  });
+  return out;
+}
+
+/** What the Lead plays in one bar of a Section. */
+export interface LeadBar {
+  role: LeadRole;
+  /** The Lead stretches out (a solo). */
+  solo?: boolean;
+  /** The band substituted this bar's chords: strong notes land on the new chords' guide tones and roots. */
+  substituted?: boolean;
+}
+
+/** The pitch classes a strong note may land on in a bar's chord. */
+const strongTones = (chord: Bar[number], key: number, substituted: boolean) => (substituted ? guideTones(chord, key, true) : chordTones(chord, key));
+
+/** A strong note: on a beat that carries the bar (1 or 3), or held. */
+export const isStrong = (slot: number, length: number) => slot === 0 || slot === 4 || length >= 1.85;
+
+/**
+ * Plan the Lead through one Section: one event list per bar. `plan[i]` says
+ * what bar i is for (the Hook, an answer, a looser variation, rest).
+ * `leadBusy[i]` tells the keys whether to comp quietly or fill in bar i. The
+ * Lead never rests through a whole Section that gives it anything to play.
+ */
+export function planLeadSection(
   motif: Motif,
   bars: readonly Bar[],
+  plan: readonly LeadBar[],
   key: number,
   mood: Mood,
   density: number,
   rng: () => number,
   style: LeadStyle = DEFAULT_LEAD_STYLE,
 ): { perBar: NoteEvent[][]; leadBusy: boolean[] } {
-  const talk = Math.min(1, Math.max(0, style.talk));
-  const roam = Math.min(1, Math.max(0, style.roam));
-  // Each is 0 at the default style, so the default plays exactly as before.
-  const sparse = Math.max(0, 0.5 - talk) * 1.6;
-  const chatty = Math.max(0, talk - 0.5) * 1.6;
-  const stray = Math.max(0, roam - 0.3) * 0.8;
-  const restChance = 0.45 - density * 0.3 + (0.5 - talk) * 0.6;
-  const developChance = 0.5 + (roam - 0.3) * 0.7;
-  const reach = 2 + (roam - 0.3) * 5;
   const perBar: NoteEvent[][] = bars.map(() => []);
-  const leadBusy = bars.map(() => false);
-  const phraseLen = bars.length % 4 === 0 ? 4 : 2;
-  const phrases = Math.ceil(bars.length / phraseLen);
-  const roles: Role[] = [];
-  for (let p = 0; p < phrases; p++) {
-    if (p === 0) roles.push("statement");
-    else if (roles[p - 1] === "statement" && !(sparse > 0 && rng() < sparse)) roles.push("answer");
-    else roles.push(rng() < restChance ? "rest" : rng() < developChance ? "development" : "statement");
-  }
+  const hook = hookEvents(motif, key, mood);
 
-  for (let p = 0; p < phrases; p++) {
-    const role = roles[p]!;
-    if (role === "rest") continue;
-    const startBar = p * phraseLen;
-    const arc = Math.sin(Math.PI * Math.min(1, (p + 0.5) / phrases)); // 0 → 1 → 0 over the Chorus
-    const registerShift = Math.round(arc * reach); // scale steps
+  // Units: the Hook's two bars, two-bar answers and variations, the Hook's first bar alone.
+  const units: { start: number; length: number; role: Exclude<LeadRole, null>; solo: boolean }[] = [];
+  for (let i = 0; i < bars.length; ) {
+    const role = plan[i]?.role ?? null;
+    if (role === null) {
+      i++;
+      continue;
+    }
+    const pair = role !== "hook-start" && i + 1 < bars.length && plan[i + 1]?.role === role;
+    units.push({ start: i, length: pair ? 2 : 1, role, solo: !!plan[i]?.solo });
+    i += pair ? 2 : 1;
+  }
+  const playable = units.filter((u) => u.role === "free" || u.role === "answer");
+
+  units.forEach((u, k) => {
+    if (u.role === "hook") {
+      for (let b = 0; b < u.length; b++) perBar[u.start + b]!.push(...hook[b]!.map((e) => ({ ...e, notes: [...e.notes] })));
+      return;
+    }
+    if (u.role === "hook-start") {
+      // The Hook's first bar closes the Song: its last note rings to the bar's end.
+      const first = hook[0].map((e) => ({ ...e, notes: [...e.notes] }));
+      const last = first[first.length - 1];
+      if (last) last.length = Math.max(last.length, 8 - last.slot - 0.15);
+      perBar[u.start]!.push(...first);
+      return;
+    }
+    const st = u.solo ? SOLO_STYLE : style;
+    const dens = u.solo ? Math.max(density, 0.8) : density;
+    const talk = Math.min(1, Math.max(0, st.talk));
+    const roam = Math.min(1, Math.max(0, st.roam));
+    const chatty = Math.max(0, talk - 0.5) * 1.6;
+    const stray = Math.max(0, roam - 0.3) * 0.8 + (u.role === "free" ? 0.15 : 0);
+    const reach = 2 + (roam - 0.3) * 5;
+    const slots = u.length * 8;
+
+    // A looser variation may rest a unit, but never every one in the Section.
+    if (u.role === "free" && !u.solo) {
+      const restChance = Math.max(0, 0.3 - dens * 0.3 + (0.5 - talk) * 0.6);
+      const othersPlay = playable.some((o) => o !== u && perBar.slice(o.start, o.start + o.length).some((evs) => evs.length > 0)) || playable.indexOf(u) < playable.length - 1;
+      if (othersPlay && rng() < restChance) return;
+    }
+
+    const arc = Math.sin(Math.PI * Math.min(1, (k + 0.5) / Math.max(1, units.length)));
+    const shift = Math.round(arc * reach * (u.role === "free" ? 1 : 0.5));
     const notes: Placed[] = [];
-    if (role === "statement") {
-      notes.push(...place(motif, 0, "statement", registerShift));
-      if (phraseLen === 4 && !(sparse > 0 && rng() < sparse)) notes.push(...place(motif, 8, "sequence", registerShift + (rng() < 0.5 ? 1 : -1)));
-    } else if (role === "answer") {
-      const v: Variant = rng() < 0.5 ? "inversion" : "displaced";
-      notes.push(...place(motif, 0, v, registerShift));
+    if (u.role === "answer") {
+      const v: Variant = (["inversion", "displaced", "sequence"] as const)[Math.floor(rng() * 3)]!;
+      notes.push(...place(motif, 0, v, shift + (v === "sequence" ? (rng() < 0.5 ? 1 : -1) : 0)));
     } else {
-      // Development: a fragment climbing by step, then a resolution.
-      const climbs = phraseLen === 4 ? 3 : 2;
-      const frag = place(motif, 0, "fragment", 0);
-      const fragLen = frag.reduce((s, n) => s + n.length, 0);
-      const gap = Math.max(fragLen, 4);
-      for (let c = 0; c < climbs; c++) {
-        notes.push(...place(motif, c * gap, "fragment", registerShift + c));
+      // A looser variation: a fragment climbing by step, or the Motif turned over.
+      if (rng() < 0.6) {
+        const frag = place(motif, 0, "fragment", 0);
+        const fragLen = frag.reduce((sum, n) => sum + n.length, 0);
+        const gap = Math.max(fragLen, 4);
+        for (let c = 0; c * gap < slots; c++) notes.push(...place(motif, c * gap, "fragment", shift + c));
+      } else {
+        notes.push(...place(motif, 0, rng() < 0.5 ? "inversion" : "displaced", shift + 1));
       }
     }
     // Wandering: notes step away from the Motif.
@@ -234,59 +288,76 @@ export function planLeadChorus(
     // Chatty: eighth-note runs into the gaps between ideas.
     if (chatty > 0) {
       notes.sort((a, b) => a.slot - b.slot);
-      const runs = notes.flatMap((n, i) => (rng() < chatty ? chatter(n, notes[i + 1], phraseLen * 8 - 8) : []));
+      const runs = notes.flatMap((n, i) => (rng() < chatty ? chatter(n, notes[i + 1], slots) : []));
       notes.push(...runs);
       notes.sort((a, b) => a.slot - b.slot);
     }
-    // Leave the phrase's last bar for a held guide tone, unless notes reach it.
-    const lastNoteEnd = Math.max(...notes.map((n) => n.slot + n.length));
-    const phraseSlots = phraseLen * 8;
-    if (lastNoteEnd < phraseSlots - 4) {
+    // End on a held guide tone, unless notes already reach the unit's end.
+    const lastNoteEnd = Math.max(0, ...notes.filter((n) => n.slot < slots).map((n) => n.slot + n.length));
+    if (lastNoteEnd < slots - 4) {
       const lastDeg = [...notes].reverse().find((n) => n.degree !== null)?.degree ?? 3;
-      notes.push({ slot: Math.max(lastNoteEnd, phraseSlots - 8), degree: lastDeg, length: 6 });
+      notes.push({ slot: Math.max(lastNoteEnd, slots - 8), degree: lastDeg, length: 6 });
     }
 
     // Realize pitches and fit them to the chords.
+    const firstSlot = notes.find((n) => n.degree !== null)?.slot;
     for (const n of notes) {
-      if (n.degree === null || n.slot >= phraseSlots) continue;
-      const barIdx = startBar + Math.floor(n.slot / 8);
-      if (barIdx >= bars.length) continue;
+      if (n.degree === null || n.slot >= slots) continue;
+      const barIdx = u.start + Math.floor(n.slot / 8);
       const slotInBar = n.slot % 8;
-      const seg = barSegments(bars[barIdx]!).filter((s) => s.slot <= slotInBar).pop()!;
+      const length = Math.min(n.length, slots - n.slot) - 0.15;
+      const seg = barSegments(bars[barIdx]!).filter((x) => x.slot <= slotInBar).pop()!;
       let pitch = fold(degreeToMidi(n.degree, key, mood));
-      const strong = slotInBar === 0 || slotInBar === 4 || n.length >= 2;
-      if (strong) pitch = fold(nearestChordTone(pitch, chordTones(seg.chord, key)));
-      const accent = n.slot === notes[0]!.slot ? 0.08 : 0;
+      if (isStrong(slotInBar, length)) pitch = fold(nearestChordTone(pitch, strongTones(seg.chord, key, !!plan[barIdx]?.substituted)));
       perBar[barIdx]!.push({
         slot: slotInBar,
         notes: [pitch],
-        length: Math.min(n.length, phraseSlots - n.slot) - 0.15,
-        velocity: Math.min(0.9, 0.38 + arc * 0.25 + accent + rng() * 0.06),
+        length,
+        velocity: Math.min(0.9, 0.38 + arc * 0.22 + (n.slot === firstSlot ? 0.08 : 0) + rng() * 0.06),
       });
-      leadBusy[barIdx] = true;
     }
-  }
+  });
 
-  // Turnaround fill into the next Chorus: a quick scale run up to the 3rd of bar 1.
+  // A run up into the Hook at the end of a B.
   const last = bars.length - 1;
-  if (roles[roles.length - 1] !== "rest" && rng() < (0.4 + density * 0.4 + (talk - 0.5) * 0.6) * (style.turnaround ?? 1) && perBar[last]!.every((e) => e.slot < 4)) {
-    const target = fold(nearestChordTone(degreeToMidi(3, key, mood), chordTones(bars[0]![0]!, key)));
+  const lastUnit = units[units.length - 1];
+  if (
+    lastUnit?.role === "free" &&
+    lastUnit.start + lastUnit.length - 1 === last &&
+    perBar[last]!.every((e) => e.slot < 4) &&
+    rng() < (0.4 + density * 0.4 + (style.talk - 0.5) * 0.6) * (style.turnaround ?? 1)
+  ) {
+    const target = hook[0][0]?.notes[0] ?? fold(degreeToMidi(3, key, mood));
     for (let k = 0; k < 4; k++) {
-      perBar[last]!.push({
-        slot: 4 + k,
-        notes: [fold(nearestScale(target - (4 - k) * 2, key, mood))],
-        length: 0.9,
-        velocity: 0.35 + k * 0.05,
-      });
+      perBar[last]!.push({ slot: 4 + k, notes: [fold(nearestScale(target - (4 - k) * 2, key, mood))], length: 0.9, velocity: 0.35 + k * 0.05 });
     }
-    leadBusy[last] = true;
   }
-  // Keep notes within a bar from overlapping (monophonic lead).
+  // Keep notes within a bar in order (monophonic lead).
   perBar.forEach((evs) => evs.sort((a, b) => a.slot - b.slot));
-  return { perBar, leadBusy };
+  return { perBar, leadBusy: perBar.map((evs) => evs.length > 0) };
 }
 
 function nearestScale(pitch: number, key: number, mood: Mood): number {
   const scale = SCALES[mood].map((s) => mod12(s + key));
   return nearestChordTone(pitch, scale);
+}
+
+/**
+ * The chords changed under a planned Section (Colour moved): keep the Lead's
+ * rhythm and line, and re-fit its strong notes to the new chords from bar
+ * `from` on, as the planner does. Bars before `from`, and the Hook's bars
+ * (`plan[i].role`), are left as planned; `plan[i].substituted` fits a bar's
+ * strong notes to its guide tones and roots.
+ */
+export function refitLead(perBar: readonly NoteEvent[][], bars: readonly Bar[], key: number, from: number, plan: readonly LeadBar[] = []): NoteEvent[][] {
+  return perBar.map((events, i) => {
+    const bar = bars[i];
+    const role = plan[i]?.role;
+    if (i < from || !bar || role === "hook" || role === "hook-start") return events;
+    return events.map((e) => {
+      if (!isStrong(e.slot, e.length)) return e;
+      const seg = barSegments(bar).filter((s) => s.slot <= e.slot).pop()!;
+      return { ...e, notes: e.notes.map((n) => fold(nearestChordTone(n, strongTones(seg.chord, key, !!plan[i]?.substituted)))) };
+    });
+  });
 }

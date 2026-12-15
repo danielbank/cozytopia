@@ -1,30 +1,39 @@
 import { describe, expect, it } from "vitest";
 import { COOKING } from "./theory";
-import { EXPRESSION_DEFAULTS, buildDepth, busLevelDb, byFocus, calmness, drumFill, intensityAt, laidBackMs, roomReturnDb, swingRatio, wobbleDepths, WOW } from "./expression";
+import { EXPRESSION_DEFAULTS, buildDepth, busLevelDb, byFocus, calmness, drumFill, laidBackMs, roomReturnDb, sectionIntensity, swingRatio, wobbleDepths, WOW } from "./expression";
+import { sectionLift } from "./arrangement";
 
-describe("the intensity arc through a song", () => {
-  it("starts soft, builds to a peak, and settles before the ending", () => {
-    const level = 0.5;
-    const start = intensityAt(level, 0, false);
-    const peak = intensityAt(level, 0.65, false);
-    const end = intensityAt(level, 0.99, false);
-    expect(start).toBeLessThan(level);
-    expect(peak).toBeGreaterThan(level);
-    expect(end).toBeLessThan(peak);
-    expect(end).toBeLessThan(level + 0.05);
+describe("the intensity through a Song's Sections", () => {
+  const A = { name: "A", bars: 8 } as const;
+  const lifts = {
+    intro: sectionLift({ name: "intro", bars: 4 }, 0),
+    A: sectionLift(A, 3),
+    B: sectionLift({ name: "B", bars: 8 }, 3),
+    A2: sectionLift({ name: "A2", bars: 8 }, 3),
+    outroStart: sectionLift({ name: "outro", bars: 4 }, 0),
+    outroEnd: sectionLift({ name: "outro", bars: 4 }, 3),
+  };
+
+  it("is low in the Intro, middling in A, dips in B, peaks in A′ and falls through the Outro", () => {
+    expect(lifts.intro).toBeLessThan(lifts.A);
+    expect(lifts.B).toBeLessThan(lifts.A);
+    expect(lifts.A2).toBeGreaterThan(lifts.A);
+    expect(Math.max(...Object.values(lifts))).toBe(lifts.A2);
+    expect(lifts.outroEnd).toBeLessThan(lifts.outroStart);
+    expect(lifts.outroStart).toBeLessThan(lifts.A);
   });
 
   it("at the default setting never reaches cooking, even at the peak", () => {
-    for (let p = 0; p <= 1; p += 0.01) expect(intensityAt(EXPRESSION_DEFAULTS.intensity, p, false)).toBeLessThan(COOKING);
+    expect(sectionIntensity(EXPRESSION_DEFAULTS.intensity, lifts.A2, false)).toBeLessThan(COOKING);
   });
 
   it("'steady' holds it flat at the setting", () => {
-    for (const p of [0, 0.3, 0.65, 1]) expect(intensityAt(0.7, p, true)).toBe(0.7);
+    for (const l of Object.values(lifts)) expect(sectionIntensity(0.7, l, true)).toBe(0.7);
   });
 
   it("stays between hushed and cooking", () => {
-    expect(intensityAt(0, 0, false)).toBe(0);
-    expect(intensityAt(1, 0.65, false)).toBe(1);
+    expect(sectionIntensity(0, lifts.intro, false)).toBe(0);
+    expect(sectionIntensity(1, lifts.A2, false)).toBe(1);
   });
 
   it("makes the band quieter when hushed and louder when cooking", () => {
@@ -58,15 +67,15 @@ describe("room sound", () => {
     expect(roomReturnDb(1)).toBeLessThanOrEqual(0);
   });
 
-  it("tape wobble: none at zero, more on the keys than the whole mix", () => {
-    expect(wobbleDepths(0).mix).toBe(0);
-    // The default wobble is today's keys wobble and leaves the mix alone.
-    expect(wobbleDepths(EXPRESSION_DEFAULTS.wobble).mix).toBe(0);
-    expect(wobbleDepths(EXPRESSION_DEFAULTS.wobble).keys).toBeCloseTo(0.12, 2);
+  it("tape wobble: none at zero, a slow wow on the whole mix at the default, extra on the keys only past it", () => {
+    expect(wobbleDepths(0)).toMatchObject({ mix: 0, keys: 0 });
+    // The default is about 0.3% of pitch on the mix (depth 0.2 at 0.5 Hz) and nothing extra on the keys.
+    expect(wobbleDepths(EXPRESSION_DEFAULTS.wobble).mix).toBeCloseTo(0.2, 9);
+    expect(wobbleDepths(EXPRESSION_DEFAULTS.wobble).keys).toBe(0);
     const w = wobbleDepths(1);
-    expect(w.keys).toBeGreaterThan(w.mix);
-    expect(w.mix).toBeGreaterThan(0);
-    expect(w.mix).toBeLessThan(0.3);
+    expect(w.mix).toBeGreaterThan(0.2);
+    expect(w.mix).toBeLessThanOrEqual(0.45);
+    expect(w.keys).toBeGreaterThan(0);
   });
 
   it("tape flutter: none at zero, faint at the default, growing with the wobble", () => {
@@ -106,15 +115,15 @@ describe("the Focus dial", () => {
 });
 
 describe("drum fills", () => {
-  /** Fills per 32-bar Chorus, averaged over many rolls. */
-  const perChorus = (focus: number) => {
+  /** Fills per 32 bars, averaged over many rolls, the last one forced (into the Hook). */
+  const per32 = (focus: number) => {
     let n = 0;
     const rolls = 200;
     for (let k = 0; k < rolls; k++) for (let b = 0; b < 32; b++) if (drumFill(b, b === 31, focus, (k + 0.5) / rolls)) n++;
     return n / rolls;
   };
 
-  it("always fills the Chorus's last bar, even at deep focus", () => {
+  it("always fills into the Hook's return, even at deep focus", () => {
     expect(drumFill(31, true, 1, 0.999)).toBe(true);
   });
 
@@ -122,17 +131,18 @@ describe("drum fills", () => {
     for (const b of [0, 1, 2, 4, 5, 6, 8]) expect(drumFill(b, false, 0, 0)).toBe(false);
   });
 
-  it("plays today's ~6 fills a Chorus at 0.2, and one or two at the default", () => {
-    expect(perChorus(0.2)).toBeCloseTo(6, 0);
-    expect(perChorus(EXPRESSION_DEFAULTS.focus)).toBeCloseTo(1.75, 1);
-    expect(perChorus(1)).toBeLessThan(perChorus(EXPRESSION_DEFAULTS.focus));
+  it("plays today's ~6 fills in 32 bars at 0.2, and one or two at the default", () => {
+    expect(per32(0.2)).toBeCloseTo(6, 0);
+    expect(per32(EXPRESSION_DEFAULTS.focus)).toBeCloseTo(1.75, 1);
+    expect(per32(1)).toBeLessThan(per32(EXPRESSION_DEFAULTS.focus));
   });
 });
 
-describe("the build through a Song, by Focus", () => {
-  it("builds and settles less towards focus, and as before at 0.2", () => {
-    const swing = (focus: number) => intensityAt(0.5, 0.65, false, buildDepth(focus)) - intensityAt(0.5, 0, false, buildDepth(focus));
-    expect(swing(0.2)).toBeCloseTo(intensityAt(0.5, 0.65, false) - intensityAt(0.5, 0, false));
+describe("how far a Song's Sections move the band, by Focus", () => {
+  it("moves less towards focus, and fully at 0.2", () => {
+    const lift = sectionLift({ name: "A2", bars: 8 }, 0) - sectionLift({ name: "intro", bars: 4 }, 0);
+    const swing = (focus: number) => sectionIntensity(0.5, lift, false, buildDepth(focus)) - 0.5;
+    expect(swing(0.2)).toBeCloseTo(lift);
     expect(swing(EXPRESSION_DEFAULTS.focus)).toBeLessThan(swing(0.2));
     expect(swing(1)).toBeLessThan(swing(EXPRESSION_DEFAULTS.focus));
     expect(swing(1)).toBeGreaterThan(0);
