@@ -1,0 +1,273 @@
+{
+  "suite": "scenes",
+  "model": "bfl/flux-3.1-image",
+  "reasoning": "",
+  "promptVersion": "165fb28+-2d9206f5d7",
+  "date": "2026-12-15",
+  "cost": 1.6162,
+  "runsPerCase": 2,
+  "judges": {
+    "scene-fit": {
+      "passed": 35,
+      "judged": 40
+    }
+  },
+  "checks": {
+    "marked": {
+      "attic-skylight": [
+        0,
+        2
+      ],
+      "bay-window": [
+        1,
+        2
+      ],
+      "cabin-stained": [
+        2,
+        2
+      ],
+      "castle-tower": [
+        1,
+        2
+      ],
+      "cat-bedroom": [
+        2,
+        2
+      ],
+      "city-loft": [
+        1,
+        2
+      ],
+      "dog-lodge": [
+        1,
+        2
+      ],
+      "dorm": [
+        2,
+        2
+      ],
+      "farmhouse-kitchen": [
+        2,
+        2
+      ],
+      "greenhouse": [
+        0,
+        2
+      ],
+      "houseboat": [
+        2,
+        2
+      ],
+      "lighthouse": [
+        2,
+        2
+      ],
+      "paris-cafe": [
+        0,
+        2
+      ],
+      "plant-sill": [
+        2,
+        2
+      ],
+      "rose-window": [
+        1,
+        2
+      ],
+      "sleeper": [
+        1,
+        2
+      ],
+      "space-station": [
+        2,
+        2
+      ],
+      "submarine": [
+        2,
+        2
+      ],
+      "treehouse": [
+        1,
+        2
+      ],
+      "wizard": [
+        0,
+        2
+      ]
+    },
+    "slip-free": {
+      "attic-skylight": [
+        2,
+        2
+      ],
+      "bay-window": [
+        2,
+        2
+      ],
+      "cabin-stained": [
+        2,
+        2
+      ],
+      "castle-tower": [
+        2,
+        2
+      ],
+      "cat-bedroom": [
+        2,
+        2
+      ],
+      "city-loft": [
+        2,
+        2
+      ],
+      "dog-lodge": [
+        2,
+        2
+      ],
+      "dorm": [
+        2,
+        2
+      ],
+      "farmhouse-kitchen": [
+        2,
+        2
+      ],
+      "greenhouse": [
+        2,
+        2
+      ],
+      "houseboat": [
+        2,
+        2
+      ],
+      "lighthouse": [
+        2,
+        2
+      ],
+      "paris-cafe": [
+        1,
+        2
+      ],
+      "plant-sill": [
+        2,
+        2
+      ],
+      "rose-window": [
+        2,
+        2
+      ],
+      "sleeper": [
+        2,
+        2
+      ],
+      "space-station": [
+        2,
+        2
+      ],
+      "submarine": [
+        2,
+        2
+      ],
+      "treehouse": [
+        1,
+        2
+      ],
+      "wizard": [
+        2,
+        2
+      ]
+    },
+    "band": {
+      "attic-skylight": [
+        2,
+        2
+      ],
+      "bay-window": [
+        2,
+        2
+      ],
+      "cabin-stained": [
+        2,
+        2
+      ],
+      "castle-tower": [
+        2,
+        2
+      ],
+      "cat-bedroom": [
+        2,
+        2
+      ],
+      "city-loft": [
+        2,
+        2
+      ],
+      "dog-lodge": [
+        2,
+        2
+      ],
+      "dorm": [
+        2,
+        2
+      ],
+      "farmhouse-kitchen": [
+        2,
+        2
+      ],
+      "greenhouse": [
+        2,
+        2
+      ],
+      "houseboat": [
+        1,
+        2
+      ],
+      "lighthouse": [
+        2,
+        2
+      ],
+      "paris-cafe": [
+        2,
+        2
+      ],
+      "plant-sill": [
+        1,
+        2
+      ],
+      "rose-window": [
+        2,
+        2
+      ],
+      "sleeper": [
+        2,
+        2
+      ],
+      "space-station": [
+        1,
+        2
+      ],
+      "submarine": [
+        2,
+        2
+      ],
+      "treehouse": [
+        2,
+        2
+      ],
+      "wizard": [
+        2,
+        2
+      ]
+    },
+    "animal": {
+      "cat-bedroom": [
+        2,
+        2
+      ],
+      "dog-lodge": [
+        2,
+        2
+      ]
+    }
+  }
+}
