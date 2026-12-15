@@ -170,6 +170,65 @@ function blurredBackdrop(still: HTMLImageElement, view: HTMLImageElement | null)
   return src;
 }
 
+/** How far a zoomed-out room's top and bottom edges fade into the bands, as a share of its height. */
+const SEAM = 0.07;
+/** The backdrop's rows at each edge stretched over a band, as a share of its height. */
+const EDGE_ROWS = 0.03;
+/** How dark a band gets at the screen's edge (over the ground colour). */
+const BAND_DIM = 0.6;
+
+/**
+ * The bands above and below a zoomed-out room: its blurred edge rows,
+ * stretched out from the room, so the colours carry on across the seam, then
+ * darkening toward the screen's edge.
+ */
+function drawBands(g: CanvasRenderingContext2D, bd: HTMLCanvasElement, r: Frame, H: number): void {
+  const rows = Math.max(1, Math.round(bd.height * EDGE_ROWS));
+  const bottom = r.y + r.h;
+  const band = (sy: number, y0: number, y1: number, dark: number) => {
+    if (y1 - y0 < 0.5) return;
+    g.drawImage(bd, 0, sy, bd.width, rows, r.x, y0, r.w, y1 - y0);
+    const fade = g.createLinearGradient(0, dark === y0 ? y1 : y0, 0, dark);
+    fade.addColorStop(0, `rgba(${GROUND}, 0)`);
+    fade.addColorStop(1, `rgba(${GROUND}, ${BAND_DIM})`);
+    g.fillStyle = fade;
+    g.fillRect(r.x, y0, r.w, y1 - y0);
+  };
+  // A pixel of overlap under the room, so no hairline shows at the seam.
+  band(0, 0, r.y + 1, 0);
+  band(bd.height - rows, bottom - 1, H, H);
+}
+
+/**
+ * Fade the room's top and bottom edges into the bands: the blurred copy of
+ * the room, lined up with it, drawn over each edge and fading out inward.
+ * `scratch` is a reusable canvas (in CSS pixels) for the faded strip.
+ */
+function featherSeams(g: CanvasRenderingContext2D, scratch: HTMLCanvasElement, bd: HTMLCanvasElement, r: Frame, W: number, H: number): void {
+  const depth = Math.max(8, Math.round(r.h * SEAM));
+  const w = Math.ceil(W);
+  if (scratch.width !== w || scratch.height !== depth) {
+    scratch.width = w;
+    scratch.height = depth;
+  }
+  const s = scratch.getContext("2d")!;
+  const edge = (top: boolean) => {
+    const y = top ? r.y : r.y + r.h - depth;
+    if (top ? r.y <= 0.5 : r.y + r.h >= H - 0.5) return;
+    s.globalCompositeOperation = "copy";
+    s.drawImage(bd, r.x, r.y - y, r.w, r.h);
+    s.globalCompositeOperation = "destination-in";
+    const fade = s.createLinearGradient(0, 0, 0, depth);
+    fade.addColorStop(top ? 0 : 1, "rgba(0,0,0,1)");
+    fade.addColorStop(top ? 1 : 0, "rgba(0,0,0,0)");
+    s.fillStyle = fade;
+    s.fillRect(0, 0, w, depth);
+    g.drawImage(scratch, 0, y, w, depth);
+  };
+  edge(true);
+  edge(false);
+}
+
 function maskBox(c: HTMLCanvasElement): Box | null {
   const g = c.getContext("2d");
   if (!g || !c.width || !c.height) return null;
@@ -457,6 +516,8 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
   // Scratch for one cone at a time.
   const cone = document.createElement("canvas");
   const cctx = cone.getContext("2d")!;
+  // Scratch for a zoomed-out room's faded edge.
+  const seam = document.createElement("canvas");
   const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   let W = 0, H = 0;
   const resize = () => {
@@ -783,19 +844,20 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
     ]);
     const t = now / 1000;
     ctx.globalAlpha = sceneAlpha;
-    // Zoomed out to fit a narrow screen: a blurred, dimmed copy of the room fills the bands.
-    if (r.h < H - 1) {
+    // Zoomed out to fit a narrow screen: the room's own top and bottom edges,
+    // blurred, carry on into the bands and darken toward the screen's edge.
+    const banded = r.h < H - 1;
+    if (banded) {
       assets.backdrop ??= blurredBackdrop(assets.stillImg, twoLayer ? assets.viewImg : null);
-      const b = frameStill(W, H, iw, ih, [], 0.5);
-      ctx.drawImage(assets.backdrop, b.x, b.y, b.w, b.h);
-      ctx.fillStyle = `rgba(${GROUND}, .55)`;
-      ctx.fillRect(0, 0, W, H);
+      drawBands(ctx, assets.backdrop, r, H);
     }
     // Two layers: the view, then the room PNG over it. Everything kept to
     // the glass below is cut by the room's transparency, so it lands
     // between the two, as if drawn there.
     if (twoLayer) ctx.drawImage(assets.viewImg!, r.x, r.y, r.w, r.h);
     ctx.drawImage(assets.stillImg, r.x, r.y, r.w, r.h);
+    // ...and the room's edges fade into them, so there's no hard line.
+    if (banded) featherSeams(ctx, seam, assets.backdrop!, r, W, H);
 
     // tint
     const tint = tintAt(cur.hour);
