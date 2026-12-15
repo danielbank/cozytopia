@@ -722,7 +722,12 @@ function RecipeDrawer({ drawerRef, scrollRef, open, beside, style, onClose, onSc
             <CloseIcon />
           </button>
         </div>
-        <p className="recipe-sub">Each line builds part of the room.</p>
+        <p className="recipe-sub">
+          Each line builds part of the room. ·{" "}
+          <a href="/privacy" target="_blank" className="underline underline-offset-2">
+            Privacy
+          </a>
+        </p>
       </header>
 
       <div ref={scrollRef} id={RECIPE_LINES} className="recipe-scroll" tabIndex={0} aria-label="The recipe's lines" onScroll={onScroll}>

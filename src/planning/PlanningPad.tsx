@@ -34,7 +34,7 @@ import { useModal } from "@/room/modal";
 import { isResting } from "@/room/resting";
 import { forgetPlanning, lastChoice, rememberChoice, usePlanningSession, type LastChoice, type PlanningSession, type Saved } from "./usePlanningSession";
 
-const PRIVACY = "What you type goes to an AI to make your plan. Don't type passwords or private stuff. Your plan stays on this device.";
+const PRIVACY = "What you type goes to an AI to make your plan. It isn't kept. Don't type your name, passwords or private stuff. Your plan stays on this device.";
 
 export interface BuiltPlan {
   planned: Planned[];
@@ -1202,7 +1202,11 @@ export function PlanningPad({ onLeave, onBuilt, inRoom, still }: PlanningPadProp
         <div className="flex flex-col items-center">
           <PlanningSheet pad={pad} level={level} onBuild={build} landing={landing} />
           {/* Clear of the pad's edges underneath (they sit up to 12px out). */}
-          <p className="mt-6 max-w-[400px] text-center text-[12px] leading-snug text-amber-100/85">🔒 {PRIVACY}</p>
+          <p className="mt-6 max-w-[400px] text-center text-[12px] leading-snug text-amber-100/85">🔒 {PRIVACY}{" "}
+            <a href="/privacy" target="_blank" className="underline underline-offset-2 hover:text-amber-50">
+              Privacy
+            </a>
+          </p>
         </div>
 
         <AnsweredStack stack={answeredOf(st)} onPick={pad.goBack} />
