@@ -18,6 +18,7 @@
     ],
     "music": "bossa nova, flute lead, light drums (Blue Bossa, Summertime)"
   },
+  "stars": 0.85,
   "paintedSky": { "look": "cloudy", "cloud": 0.6 },
   "sky": [
     [[0.8894, 0.2755], [0.8894, 0.3102], [0.9025, 0.3124], [0.9075, 0.3091], [0.9094, 0.3046], [0.9125, 0.3035], [0.9106, 0.2755]],

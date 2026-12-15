@@ -19,6 +19,7 @@
     ],
     "music": "a soft minor ballad, vibraphone over soft piano, brushes (Autumn Leaves, In a Sentimental Mood)"
   },
+  "stars": 0.15,
   "paintedSky": { "look": "hazy", "cloud": 0.1 },
   "sky": [
     [[0.2988, 0.3819], [0.2988, 0.4401], [0.3025, 0.439], [0.3031, 0.4289], [0.3062, 0.4278], [0.3062, 0.439], [0.3137, 0.4479], [0.3137, 0.4378], [0.3162, 0.4367], [0.3162, 0.3807]],

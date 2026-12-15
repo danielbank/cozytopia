@@ -19,6 +19,7 @@
     ],
     "music": "a gentle bossa, soft piano and vibes, soft brushes (Corcovado, Wave)"
   },
+  "stars": 0.25,
   "paintedSky": { "look": "hazy", "cloud": 0.1 },
   "sky": [
     [[0.2019, 0.3987], [0.2019, 0.4188], [0.2275, 0.4188], [0.2275, 0.3998]],

@@ -44,6 +44,11 @@ export interface RoomManifest {
   /** Optional: where floor light would land, as one polygon of fractions. */
   floor?: [number, number][];
   /**
+   * How many stars its clear night sky shows, 0–1: a big city's glow leaves
+   * a few (0.1), a remote valley or a dark-sky town shows hundreds (0.9).
+   */
+  stars?: number;
+  /**
    * What the Still's own image already shows in its Sky: a look and how much
    * of it is cloud, 0–1. Drawn weather never contradicts it.
    */

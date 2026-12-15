@@ -19,6 +19,7 @@
     ],
     "music": "a slow minor Ethio-jazz groove, vibraphone over electric piano, soft drums (Footprints, Song for My Father)"
   },
+  "stars": 0.4,
   "paintedSky": { "look": "hazy", "cloud": 0.1 },
   "sky": [
     [[0.3881, 0.3113], [0.3769, 0.3158], [0.3769, 0.4244], [0.3881, 0.4222]],

@@ -19,6 +19,7 @@
     ],
     "music": "a slow, soft ballad, soft piano and vibes, brushes (Autumn Leaves, Misty)"
   },
+  "stars": 0.3,
   "paintedSky": { "look": "hazy", "cloud": 0.1 },
   "sky": [
     [[0.5588, 0.3897], [0.5588, 0.4267], [0.5638, 0.4222], [0.5688, 0.4222], [0.5675, 0.4087], [0.5712, 0.3897]],

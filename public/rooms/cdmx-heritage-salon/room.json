@@ -19,6 +19,7 @@
     ],
     "music": "a lazy, warm groove, electric piano and vibes, light drums (Recorda Me, Song for My Father)"
   },
+  "stars": 0.15,
   "paintedSky": { "look": "cloudy", "cloud": 0.7 },
   "sky": [
     [[0.6481, 0.2956], [0.6338, 0.2956], [0.6338, 0.3259], [0.6362, 0.3225], [0.64, 0.3225], [0.6438, 0.3102], [0.6481, 0.3102]],
