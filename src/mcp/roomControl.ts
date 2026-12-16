@@ -127,8 +127,9 @@ export function planUpdate(input: UpdateInput, o: { program: VibeSettings; hand:
     changed.push(`lamp "${req.id}" ${level > ON ? `on at ${round(level)}${bulb !== was.bulb ? `, ${bulb} bulb` : ""}` : "off"}`);
   }
 
+  const cupIds = new Set(o.marks.cups);
   for (const req of input.cups ?? []) {
-    if (!o.marks.cups.includes(req.id)) {
+    if (!cupIds.has(req.id)) {
       rejected.push(`cup "${req.id}": this room has no steaming cup by that name. Its cups: ${list(o.marks.cups)}`);
       continue;
     }

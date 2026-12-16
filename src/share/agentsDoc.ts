@@ -91,8 +91,9 @@ interface SchemaProp {
 /** \`Lamp(name, bulb?, level? 0–1)\`: what it does. Off the room schema, so it matches what the page reads. */
 function statement(name: (typeof STATEMENTS)[number]): string {
   const d = (roomSchema as unknown as { $defs: Record<string, { properties: Record<string, SchemaProp>; required?: string[]; description: string }> }).$defs[name]!;
+  const required = new Set(d.required);
   const args = Object.entries(d.properties).map(([k, v]) => {
-    const opt = d.required?.includes(k) ? "" : "?";
+    const opt = required.has(k) ? "" : "?";
     const r = v.minimum !== undefined && v.maximum !== undefined ? ` ${v.minimum}–${v.maximum}` : "";
     return `${k}${opt}${r}`;
   });
