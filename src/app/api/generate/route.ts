@@ -8,6 +8,7 @@ import { checkClient, checkWords, REFUSALS, textToCheck, type Verdict } from "./
 import { planningOutcome, roomOutcome, type Outcome } from "./outcome";
 import { errorKind, flushTraces, promptVersion, readSession, traceCall, type CallInfo } from "./tracing";
 import { writeSheets } from "./setlist";
+import { SPAN_HEADER } from "@/room/feedback";
 
 const MAX_API_KEY_LENGTH = 512;
 
@@ -337,6 +338,8 @@ export async function POST(req: NextRequest) {
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
         "Cache-Control": "no-cache, no-transform",
+        // The reply's span, so the student's 👎 can rate it (/api/feedback).
+        ...(span?.spanId ? { [SPAN_HEADER]: span.spanId } : {}),
       },
     });
   } catch (err) {
