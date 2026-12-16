@@ -4,7 +4,7 @@
  * Cozytopia's OpenUI component library (provisional, first cut).
  *
  * A Room program has three parts the model writes top-down, in reading order:
- *   Scene  — a bundled Still + weather and lamps (drawn by the Room canvas)
+ *   Scene  — a Still (bundled, or Painted from Scene words) + weather and lamps (drawn by the Room canvas)
  *   Track  — the music: a Standard's changes, its players and ambience Beds
  *   Board  — stickies the model posts (the Vibe sticky, study stickies)
  *
@@ -33,6 +33,9 @@ import { DEFAULT_H, DEFAULT_W, MAX_SIZE, stickyLabel } from "./board/model";
 import { STICKY_CSS } from "./Sticky";
 import { PAPER_COLORS, paperStyle } from "./paper";
 import { loadStill, sceneOf } from "./stills";
+import { isStillId } from "./painted";
+import type { Painted as PaintedSpec } from "./painting";
+import { usePaintedStill } from "./usePaintedStill";
 import { bulbOf } from "./throw";
 import { useRoomStore } from "./store";
 import { useVibe, vibeStore } from "./vibe";
@@ -157,8 +160,25 @@ const Steam = defineComponent({
   component: SteamView,
 });
 
+const paintedProps = z.object({
+    words: z.string().describe("The Scene words: a short description of the room to paint (the place, what's in it, the mood), not the whole request"),
+    fallback: z.string().describe("The closest room id the rules list: shown while it paints, and if it can't be"),
+    id: z.string().optional().describe("Written by the app once painted; never write one yourself"),
+  });
+
+/** Nothing of its own on screen: the Scene shows it (see usePaintedStill). */
+const Painted = defineComponent({
+  name: "Painted",
+  description: "A room painted for this request from Scene words, with the closest listed room as its fallback. The Scene's still refers to it.",
+  props: paintedProps,
+  component: () => null,
+});
+
 const sceneProps = z.object({
-    still: z.string().describe("Which room: one of the room ids the rules list"),
+    still: z
+      .union([z.string(), Painted.ref])
+      .nullable()
+      .describe("Which room: a Painted statement (a room painted from Scene words), or one of the room ids the rules list"),
     hour: z.number().min(0).max(24).describe("Time of day, e.g. 2 = 2am (deep night blue), 18 = golden hour"),
     overlays: z.array(z.union([Rain.ref, Snow.ref, Clouds.ref, Lamp.ref, Steam.ref]).nullable()).describe("Weather, lamps and steam"),
     timezone: z
@@ -170,11 +190,13 @@ const sceneProps = z.object({
 function SceneView({ props, renderNode }: ComponentRenderProps<z.infer<typeof sceneProps>>) {
     const setScene = useRoomStore((s) => s.setScene);
     const set = useRoomStore((s) => s.set);
+    const bundled = typeof props.still === "string" ? props.still : null;
     useEffect(() => {
-      const a = loadStill(props.still);
-      setScene(sceneOf(a));
-      return () => setScene(null);
-    }, [props.still, setScene]);
+      if (bundled === null) return;
+      setScene(sceneOf(loadStill(bundled)));
+    }, [bundled, setScene]);
+    useEffect(() => () => setScene(null), [setScene]);
+    usePaintedStill(paintedOf(props.still));
     useEffect(() => {
       set({ grain: 0.3, vignette: 0.55 });
     }, [set]);
@@ -191,10 +213,20 @@ function SceneView({ props, renderNode }: ComponentRenderProps<z.infer<typeof sc
     return <>{renderNode(present(props.overlays))}</>;
 }
 
+/** A Scene's Painted statement, once its words and fallback are written. */
+function paintedOf(still: unknown): PaintedSpec | null {
+  if (!still || typeof still !== "object") return null;
+  const n = still as { typeName?: string; partial?: boolean; props?: Record<string, unknown> };
+  if (n.typeName !== "Painted" || n.partial || !n.props) return null;
+  const { words, fallback, id } = n.props;
+  if (typeof words !== "string" || !words.trim() || typeof fallback !== "string") return null;
+  return { words: words.trim(), fallback, id: isStillId(id) ? id : null };
+}
+
 const Scene = defineComponent({
   name: "Scene",
   description:
-    "The room's look: a bundled Still (no weather in it), the hour of day (0–24, drives the light), its weather and lamps, and optionally the place's time zone for a live clock. " +
+    "The room's look: a Still (no weather in it: a Painted one, or a bundled room), the hour of day (0–24, drives the light), its weather and lamps, and optionally the place's time zone for a live clock. " +
     "Weather is only ever drawn through the Still's window glass.",
   props: sceneProps,
   component: SceneView,
@@ -700,6 +732,6 @@ const Room = defineComponent({
 });
 
 export const roomLibrary = createLibrary({
-  components: [Room, Scene, Rain, Snow, Clouds, Lamp, Steam, Track, Player, Bed, Beat, Hit, Feel, Intensity, Focus, RoomSound, Moment, Board, Sticky, Timer, Countdown, Event, Remove, Radio, Suggest],
+  components: [Room, Scene, Painted, Rain, Snow, Clouds, Lamp, Steam, Track, Player, Bed, Beat, Hit, Feel, Intensity, Focus, RoomSound, Moment, Board, Sticky, Timer, Countdown, Event, Remove, Radio, Suggest],
   root: "Room",
 });

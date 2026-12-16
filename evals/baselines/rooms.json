@@ -2,17 +2,17 @@
   "suite": "rooms",
   "model": "google/gemini-3.1-flash-lite",
   "reasoning": "",
-  "promptVersion": "658048d+-55d1f5d1ad",
-  "date": "2026-12-15",
-  "cost": 0.5992,
+  "promptVersion": "d62088b+-6bba53d5ff",
+  "date": "2026-12-16",
+  "cost": 0.6698,
   "runsPerCase": 6,
   "judges": {
     "mood-fit": {
-      "passed": 75,
-      "judged": 80
+      "passed": 80,
+      "judged": 83
     },
     "patch-faithfulness": {
-      "passed": 40,
+      "passed": 39,
       "judged": 42
     }
   },
@@ -23,7 +23,7 @@
         6
       ],
       "new-paris": [
-        4,
+        5,
         6
       ],
       "new-maui": [
@@ -43,7 +43,7 @@
         6
       ],
       "new-beach-hut": [
-        5,
+        6,
         6
       ],
       "new-library": [
@@ -99,7 +99,7 @@
         6
       ],
       "patch-paris": [
-        5,
+        6,
         6
       ]
     },
@@ -109,7 +109,7 @@
         6
       ],
       "new-paris": [
-        4,
+        5,
         6
       ],
       "new-maui": [
@@ -129,7 +129,7 @@
         6
       ],
       "new-beach-hut": [
-        5,
+        6,
         6
       ],
       "new-library": [
@@ -185,7 +185,7 @@
         6
       ],
       "patch-paris": [
-        5,
+        6,
         6
       ]
     },
@@ -207,7 +207,7 @@
         6
       ],
       "new-teahouse": [
-        5,
+        6,
         6
       ]
     },
@@ -217,7 +217,7 @@
         6
       ],
       "new-paris": [
-        4,
+        5,
         6
       ],
       "new-maui": [
@@ -237,7 +237,7 @@
         6
       ],
       "new-beach-hut": [
-        5,
+        3,
         6
       ],
       "new-library": [
@@ -245,7 +245,7 @@
         6
       ],
       "new-cabin": [
-        6,
+        5,
         6
       ],
       "new-bedtime": [
@@ -257,7 +257,7 @@
         6
       ],
       "study-block": [
-        5,
+        2,
         6
       ],
       "study-spanish": [
@@ -265,7 +265,7 @@
         6
       ],
       "patch-snow": [
-        5,
+        6,
         6
       ],
       "patch-slower": [
@@ -273,7 +273,7 @@
         6
       ],
       "patch-flute": [
-        3,
+        5,
         6
       ],
       "patch-tick": [
@@ -285,7 +285,7 @@
         6
       ],
       "patch-break": [
-        0,
+        1,
         6
       ],
       "patch-night": [
@@ -293,7 +293,7 @@
         6
       ],
       "patch-paris": [
-        5,
+        6,
         6
       ]
     }

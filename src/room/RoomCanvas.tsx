@@ -39,6 +39,7 @@ import { setRoomSpots, setStillRect } from "./stillRect";
 import { chromeBand } from "./chromeBand";
 import { useRoomStore, type LampState } from "./store";
 import { cloudCover } from "./vibeSettings";
+import { roomImage } from "./stills";
 import { BULB_RGB, EDGE, UP_REACH, bulbOf, falloff, lightAt, placeThrow, shadeStrength, throwStrength, type PlacedThrow } from "./throw";
 
 interface Drop { x: number; y: number; len: number; speed: number; depth: number }
@@ -441,9 +442,8 @@ function createSceneAssets() {
         a.backdrop = null;
         stillChanged = true;
         if (a.stillUrl) {
-          const img = new Image();
+          const img = roomImage(a.stillUrl);
           img.onload = () => (a.stillImg = img);
-          img.src = a.stillUrl;
         }
       }
       if ((scene?.view ?? null) !== a.viewUrl) {
@@ -451,9 +451,8 @@ function createSceneAssets() {
         a.viewImg = null;
         a.backdrop = null;
         if (a.viewUrl) {
-          const img = new Image();
+          const img = roomImage(a.viewUrl);
           img.onload = () => (a.viewImg = img);
-          img.src = a.viewUrl;
         }
       }
       // An explicit mask wins; otherwise a two-layer room's transparency is the mask.
@@ -1219,5 +1218,5 @@ export function RoomCanvas() {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => startRoomRenderer(ref.current!), []);
 
-  return <canvas ref={ref} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />;
+  return <canvas ref={ref} data-room-canvas className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />;
 }

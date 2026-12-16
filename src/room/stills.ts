@@ -38,6 +38,8 @@ export interface StillAsset {
   paintedSky?: PaintedSky;
   /** How many stars its clear night sky shows, 0–1. */
   stars?: number;
+  /** What stands in front of the glass (a lampshade, a chair): polygons cut out of the masks, so they stay dry. */
+  dry?: [number, number][][];
 }
 
 /** Designer rooms registered at runtime (from `public/rooms/`), by id. */
@@ -82,16 +84,20 @@ function resolve(id: string): StillAsset {
 
 /** A registered designer room by id; any other id gets the default room. */
 export function loadStill(id: string): StillAsset {
-  const a = resolve(id);
+  return withMasks(resolve(id));
+}
+
+/** Draw a Still's masks from its polygons, once (a designer room's, or a painted one's). */
+export function withMasks(a: StillAsset): StillAsset {
   // Window polygons instead of a mask image: draw the mask once (white glass on black).
   if (!a.mask && !a.view && a.windows?.length && typeof document !== "undefined") {
-    a.mask = polygonMask(a.windows, a.size);
+    a.mask = polygonMask(a.windows, a.size, a.dry);
   }
   if (a.glass && a.dropMask === undefined && typeof document !== "undefined") {
-    a.dropMask = polygonMask(a.glass, a.size);
+    a.dropMask = polygonMask(a.glass, a.size, a.dry);
   }
   if (a.sky?.length && a.windows?.length && a.skyMask === undefined && typeof document !== "undefined") {
-    a.skyMask = skyMask(a.windows, a.sky, a.size);
+    a.skyMask = skyMask(a.windows, a.sky, a.size, a.dry);
   }
   return a;
 }
@@ -106,7 +112,7 @@ function tracePolygons(g: CanvasRenderingContext2D, polys: [number, number][][],
 }
 
 /** The Sky (even-odd, so a flag inside it is a hole) cut to the window glass: white sky on black. */
-function skyMask(windows: [number, number][][], sky: [number, number][][], size?: [number, number]): string {
+function skyMask(windows: [number, number][][], sky: [number, number][][], size?: [number, number], dry?: [number, number][][]): string {
   const [w, h] = maskSizeFor(size);
   const c = document.createElement("canvas");
   c.width = w;
@@ -118,6 +124,7 @@ function skyMask(windows: [number, number][][], sky: [number, number][][], size?
   g.globalCompositeOperation = "destination-in";
   tracePolygons(g, windows, w, h);
   g.fill();
+  cutDry(g, dry, w, h);
   // Under the sky, black.
   g.globalCompositeOperation = "destination-over";
   g.fillStyle = "#000";
@@ -139,13 +146,18 @@ const warm = new Map<string, { ready: Promise<void>; images: HTMLImageElement[] 
  */
 export function preloadStill(id: string, timeoutMs = 1500): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
-  const a = resolve(id);
+  return preloadAsset(resolve(id), timeoutMs);
+}
+
+/** Fetch and decode a Still's images (a designer room's or a painted one's), as `preloadStill`. */
+export function preloadAsset(a: StillAsset, timeoutMs = 1500): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
   const urls = [a.still, a.view].filter((u): u is string => !!u);
   const key = urls.join("|");
   let entry = warm.get(key);
   if (!entry) {
     // The images are kept, so the decoded room stays in memory for the canvas.
-    const images = urls.map((url) => Object.assign(new Image(), { src: url }));
+    const images = urls.map(roomImage);
     entry = { ready: Promise.all(images.map((img) => img.decode().catch(() => undefined))).then(() => undefined), images };
     warm.set(key, entry);
   }
@@ -164,7 +176,7 @@ export function maskSizeFor(size: readonly [number, number] | undefined): [numbe
 }
 
 /** A B/W mask from window polygons (fractions of the image), in the still's shape. */
-function polygonMask(windows: [number, number][][], size?: [number, number]): string {
+function polygonMask(windows: [number, number][][], size?: [number, number], dry?: [number, number][][]): string {
   const [w, h] = maskSizeFor(size);
   const c = document.createElement("canvas");
   c.width = w;
@@ -179,5 +191,28 @@ function polygonMask(windows: [number, number][][], size?: [number, number]): st
     g.closePath();
     g.fill();
   }
+  if (dry?.length) {
+    g.fillStyle = "#000";
+    tracePolygons(g, dry, w, h);
+    g.fill("nonzero");
+  }
   return c.toDataURL("image/png");
+}
+
+/** Cut what stands in front of the glass out of a mask drawn on transparency. */
+function cutDry(g: CanvasRenderingContext2D, dry: [number, number][][] | undefined, w: number, h: number) {
+  if (!dry?.length) return;
+  g.save();
+  g.globalCompositeOperation = "destination-out";
+  tracePolygons(g, dry, w, h);
+  g.fill("nonzero");
+  g.restore();
+}
+
+/** An image for the Room canvas: one from another origin (the Still store) loads with CORS, so the canvas stays readable. */
+export function roomImage(url: string): HTMLImageElement {
+  const img = new Image();
+  if (/^https?:/.test(url) && !url.startsWith(location.origin)) img.crossOrigin = "anonymous";
+  img.src = url;
+  return img;
 }

@@ -11,7 +11,8 @@ import { RECORDED_SCENES, patchPromptOptions, roomPromptOptions } from "@/room/s
 import { boardContext } from "@/room/board/delivery";
 import { makeSticky, makeVibe, type BoardSticky } from "@/room/board/model";
 import { roomLibrary } from "@/room/library";
-import { isNewRoom, mergePatch, stillOf } from "@/room/patch";
+import { isNewRoom, mergePatch } from "@/room/patch";
+import { lampName, paintedIn, placeholderOf } from "@/room/painted";
 import { siteRooms } from "@/room/readRooms";
 import { unfenceRoom, validateRoom, type Validity } from "@/room/validate";
 import { RAINY_TOKYO } from "@/room/streams";
@@ -126,12 +127,14 @@ function styleIssues(c: Case, patch: string, program: string, base: string | nul
     if (calls(program, "Rain").length && calls(program, "Snow").length) out.push("Rain and Snow");
     if (/Player\(\s*"lead"\s*\)/.test(program)) out.push("lead without a voice");
     if (/Scene\([^\n]*"UTC"/.test(program)) out.push('"UTC" time zone (the rule says "local")');
+    if (!paintedIn(program)) out.push("not painted (no Painted still)");
   }
   const suggests = calls(program, "Suggest").length;
   if (!calls(program, "Radio").length || suggests < 2 || suggests > 3) out.push(`Radio with ${suggests} Suggests`);
   if (c.kind === "patch" && !newRoom && !calls(patch, "Radio").length) out.push("Radio not re-declared");
-  const still = stillOf(program);
-  const lamps = still ? lampsByStill.get(still) : undefined;
+  // A painted room's Lamps are "lamp", "lamp2"…; a listed room's, its own.
+  const still = placeholderOf(program);
+  const lamps = paintedIn(program) ? [0, 1, 2].map(lampName) : still ? lampsByStill.get(still) : undefined;
   for (const l of calls(program, "Lamp")) {
     const name = /Lamp\(\s*"([^"]*)"/.exec(l)?.[1];
     if (lamps && name && !lamps.includes(name)) out.push(`unknown lamp "${name}" in ${still}`);
@@ -178,7 +181,8 @@ export function score(c: Case, out: string, error?: string, recorded?: string | 
     task = c.check?.(out, b.base!, b.board) ?? null;
   }
   if (error) v.problems.unshift(`error: ${error}`);
-  const still = stillOf(program);
+  // The bundled room it shows (a painted room's fallback): the closest to the request.
+  const still = placeholderOf(program);
   const stills = c.kind === "new" ? c.stills : undefined;
   return {
     valid: v.problems.length === 0,

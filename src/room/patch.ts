@@ -8,6 +8,7 @@
 
 import { mergeStatements, split, tokenize } from "@openuidev/lang-core";
 import { localHour } from "./clock";
+import { dropMovedId, paintedIn } from "./painted";
 
 /** The Patch up to the last statement a later one has closed. */
 export function completePrefix(patch: string): string {
@@ -17,7 +18,7 @@ export function completePrefix(patch: string): string {
 
 /** The program to render: the base with the Patch merged in (only its complete statements while streaming). */
 export function mergePatch(base: string, patch: string, streaming: boolean): string {
-  return mergeStatements(base, holdPatchedHour(base, streaming ? completePrefix(patch) : patch));
+  return dropMovedId(base, mergeStatements(base, holdPatchedHour(base, streaming ? completePrefix(patch) : patch)));
 }
 
 /** The still a program's Scene names, once that argument is fully written. */
@@ -26,15 +27,22 @@ export function stillOf(program: string): string | null {
 }
 
 /**
- * A Patch is a new room when its Scene names a different still (a different
- * place): the Vibe and hand settings reset. Anything else changes only what
- * it names. With no base yet, everything is a new room.
+ * A Patch is a new room when it's a different place: the Vibe and hand
+ * settings reset. Anything else changes only what it names. With no base yet,
+ * everything is a new room.
+ *
+ * Among bundled rooms, a different place is a Scene naming a different still.
+ * A painted room (or a Patch that paints one) is a new place when the answer
+ * is a whole room (it re-declares the root); a Patch that only re-declares its
+ * `still` is a look change in the same place, and keeps the music and Board.
  */
 export function isNewRoom(base: string, patch: string): boolean {
   const before = stillOf(base);
-  if (before === null) return true;
+  const painted = paintedIn(base) !== null;
+  if (before === null && !painted) return true;
   const after = stillOf(patch);
-  return after !== null && after !== before;
+  if (after !== null && after !== before) return true;
+  return (painted || /=\s*Painted\(/.test(patch)) && /^\s*root\s*=\s*Room\(/m.test(patch);
 }
 
 interface Stmt {
