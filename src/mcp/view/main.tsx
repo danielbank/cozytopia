@@ -9,7 +9,7 @@
  */
 
 import "./memoryStorage";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useStillRect } from "@/room/stillRect";
 import { createRoot } from "react-dom/client";
 import { Renderer } from "@openuidev/react-lang";
@@ -181,6 +181,15 @@ function TapToPlay() {
   );
 }
 
+/** The host frame's size, re-rendering when the host resizes it; no clamp before there is a frame. */
+function onFrameResize(l: () => void): () => void {
+  window.addEventListener("resize", l);
+  return () => window.removeEventListener("resize", l);
+}
+const frameWidth = () => window.innerWidth;
+const frameHeight = () => window.innerHeight;
+const noFrameYet = () => Infinity;
+
 /**
  * The Board laid over the picture itself. In a frame taller than the room (the
  * side pane), the canvas zooms the Still out and fills the rest with a blurred
@@ -188,10 +197,12 @@ function TapToPlay() {
  */
 function OverTheStill({ children }: { children: ReactNode }) {
   const rect = useStillRect();
+  const frameW = useSyncExternalStore(onFrameResize, frameWidth, noFrameYet);
+  const frameH = useSyncExternalStore(onFrameResize, frameHeight, noFrameYet);
   if (!rect) return <div className="absolute inset-0">{children}</div>;
   // data-board-box: the Board's own box, which the AI's sticky places are measured in.
   const left = Math.max(0, rect.x), top = Math.max(0, rect.y);
-  const right = Math.min(window.innerWidth, rect.x + rect.w), bottom = Math.min(window.innerHeight, rect.y + rect.h);
+  const right = Math.min(frameW, rect.x + rect.w), bottom = Math.min(frameH, rect.y + rect.h);
   return (
     <div data-board-box className="absolute" style={{ left, top, width: right - left, height: bottom - top }}>
       {children}
