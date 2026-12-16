@@ -25,7 +25,7 @@ Your Board, your plan, your room and your settings are saved in this browser onl
 
 ## What goes to an AI
 
-When you ask for a room, change one, or plan your work, what you type is sent to an AI model to write the answer, together with your stickies' text so it knows your Board. It goes through Vercel's AI Gateway to Google (Gemini, for rooms) or Anthropic (Claude, for planning), who handle it under their own policies. **I don't keep what you type, or the AI's answers.**
+When you ask for a room, change one, or plan your work, what you type is sent to an AI model to write the answer, together with your stickies' text so it knows your Board. It goes through Vercel's AI Gateway to Google (Gemini, for rooms) or Anthropic (Claude, for planning), who handle it under their own policies. What you type also goes to Anthropic (Claude) to check that it's safe and kind before the answer comes back. **I don't keep what you type, or the AI's answers.**
 
 When a new room gets its own painted picture, a short description of the scene (never your stickies) goes to Anthropic (Claude) to plan the picture and to Black Forest Labs (FLUX) to paint it, and Claude looks at the picture to find its windows and lamps.
 
@@ -33,7 +33,7 @@ Please don't type your name, passwords or anything private.
 
 ## What I keep
 
-For each AI request, a short usage record: which model answered, what kind of request it was (a room, a painted picture, a planning question, a song list), how long it took, how many tokens it used, whether it worked, and whether the answer came out right (a room that loads, a plan without a made-up date: yes or no, never what it said). It holds **no text you typed, no answer text and no IP address**. A random id groups one tab's or one plan's requests together; it isn't tied to you or your device.
+For each AI request, a short usage record: which model answered, what kind of request it was (a room, a painted picture, a planning question, a song list), how long it took, how many tokens it used, whether it worked, and whether the answer came out right (a room that loads, a plan without a made-up date: yes or no, never what it said). If you tap 👎 on a room, the record also keeps that, and the reason you picked if you picked one (from a fixed list, never words you typed). It holds **no text you typed, no answer text and no IP address**. A random id groups one tab's or one plan's requests together; it isn't tied to you or your device.
 
 These records are stored by [Arize](https://arize.com/privacy-policy/) for **up to 30 days**, so I can spot errors and slow or broken answers.
 

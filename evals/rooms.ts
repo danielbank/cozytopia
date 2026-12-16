@@ -123,7 +123,9 @@ function styleIssues(c: Case, patch: string, program: string, base: string | nul
     const stickies = calls(program, "Sticky").length;
     if (players < 2 || players > 4) out.push(`${players} Players`);
     if (beds < 1 || beds > 2) out.push(`${beds} Beds`);
-    if (c.id !== "study-block" && (stickies < 1 || stickies > 3)) out.push(`${stickies} Stickies`);
+    // A room gets stickies only when the request asks for something on the board.
+    const asks = c.kind === "new" && c.asksForStickies === true;
+    if (asks ? stickies < 1 || stickies > 3 : stickies > 0) out.push(`${stickies} Stickies${asks ? "" : " (none asked for)"}`);
     if (calls(program, "Rain").length && calls(program, "Snow").length) out.push("Rain and Snow");
     if (/Player\(\s*"lead"\s*\)/.test(program)) out.push("lead without a voice");
     if (/Scene\([^\n]*"UTC"/.test(program)) out.push('"UTC" time zone (the rule says "local")');

@@ -3,6 +3,12 @@
  * suite (`npm run eval`), so the suite gates what production actually uses.
  */
 
+/**
+ * The Check model (./check): one word on whether what someone typed is safe
+ * and kind, read beside every room and Planning answer. Fast and cheap.
+ */
+export const CHECK_MODEL = "anthropic/claude-haiku-5.5";
+
 /** The Room model: new rooms, Patches and the Setlist. */
 export const GATEWAY_ROOM_MODEL = "google/gemini-3.1-flash-lite";
 

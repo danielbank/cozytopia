@@ -15,7 +15,7 @@
 import { useEffect, useRef } from "react";
 import { paintedAsset } from "./painted";
 import { endVeil, forgetId, openStill, paintFailed, rememberId, requestPaint, startVeil, usePaintStore, type Painted } from "./painting";
-import { swapUnderVeil } from "./PaintVeil";
+import { swapUnderVeil } from "./veilSwap";
 import { loadStill, preloadAsset, sceneOf, withMasks } from "./stills";
 import { useRoomStore } from "./store";
 import type { StillRecord } from "@/scenes/store";

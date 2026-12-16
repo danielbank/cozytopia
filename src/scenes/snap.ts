@@ -52,8 +52,9 @@ function fill(cv: CV, polys: Poly[]) {
 }
 
 export async function snapWindows(buf: Buffer, marking: Marking): Promise<Marking["windows"]> {
-  const cv = await opencv();
-  const { data } = await sharp(buf).resize(W, H).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  // The plate's resize runs on sharp's worker threads while opencv.js starts (on a cold instance).
+  // sharp goes first: opencv's first call loads the module synchronously, which would hold back the resize.
+  const [{ data }, cv] = await Promise.all([sharp(buf).resize(W, H).removeAlpha().raw().toBuffer({ resolveWithObject: true }), opencv()]);
   // Around each shade and each object in front of the glass (a little wider), the model's polygon stands.
   const shades = fill(cv, [...marking.lamps.map((l) => l.shade ?? []), ...(marking.front ?? [])]);
   const ks = cv.getStructuringElement(cv.MORPH_ELLIPSE, new cv.Size(9, 9));

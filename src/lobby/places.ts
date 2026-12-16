@@ -10,6 +10,7 @@
  */
 
 import { QUICK_PLACES, type PlaceRegion } from "@/room/localWeather";
+import { jaroWinkler } from "./similarity";
 
 export type GroupId = PlaceRegion | "elsewhere";
 
@@ -73,7 +74,18 @@ const words = (s: string | undefined) => (s ? fold(s).split(/[^\p{L}\p{N}]+/u).f
  * country, then the room's title, then its mood or region, and a whole word
  * counts half again ("tea" in "tea hills" beats "teak", but a mood never
  * outranks a title).
+ *
+ * A word that starts nothing may be a typo: if it's close to a word of the
+ * place's names or country (Jaro-Winkler, see `NEAR`), it counts for a third,
+ * so "mara" finds Marrakech, below any place the word really starts.
  */
+/** How alike a typed word and a place's word must be to count as a typo of it. */
+const NEAR = 0.85;
+/** Shorter words are left exact: two or three letters are alike too easily. */
+const NEAR_MIN_LENGTH = 4;
+
+const isNear = (typed: string, ws: readonly string[]) => typed.length >= NEAR_MIN_LENGTH && ws.some((h) => jaroWinkler(typed, h) >= NEAR);
+
 function placeScore(s: { id: string; title: string }, query: string): number {
   const typed = words(query);
   if (typed.length === 0) return 1;
@@ -86,7 +98,9 @@ function placeScore(s: { id: string; title: string }, query: string): number {
   ];
   let score = 0;
   for (const w of typed) {
-    const best = Math.max(0, ...tiers.map(([n, ws]) => (ws.includes(w) ? n * 1.5 : ws.some((h) => h.startsWith(w)) ? n : 0)));
+    const best =
+      Math.max(0, ...tiers.map(([n, ws]) => (ws.includes(w) ? n * 1.5 : ws.some((h) => h.startsWith(w)) ? n : 0))) ||
+      Math.max(0, ...tiers.slice(0, 2).map(([n, ws]) => (isNear(w, ws) ? n / 3 : 0)));
     if (best === 0) return 0;
     score += best;
   }

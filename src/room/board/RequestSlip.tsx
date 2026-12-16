@@ -20,7 +20,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Ref, type RefObject } from "react";
 import type { BoardSticky } from "./model";
 import { MAX_CHARS } from "./model";
-import { keepDraft, sendRequest, useRequest, type RequestStatus } from "./request";
+import { keepDraft, sendRequest, useRequest, voteOnReply, type RequestStatus } from "./request";
+import { FEEDBACK_REASONS } from "../feedback";
 import { BACK_CSS, SlipBack } from "./SlipBack";
 import { boardStore, useBoard } from "./store";
 import { isResting } from "../resting";
@@ -170,31 +171,79 @@ function SlipStrip({ request, line, busy, onOpen, stripRef }: { request: string;
 }
 
 /** Under the request: where the build is, beside the Send or Retry button. */
+/**
+ * The 👎 on a built reply, and once pressed the reasons to pick from (one, or
+ * none). Tapping the picked reason again leaves a plain 👎; tapping 👎 again
+ * takes it back. It's there until the next request (see voteOnReply).
+ */
+function ReplyVote() {
+  const vote = useRequest((r) => r.reply?.vote ?? null);
+  const down = vote !== null;
+  return (
+    <button
+      type="button"
+      aria-pressed={down}
+      aria-label={down ? "You didn't like this room. Take it back" : "Didn't like this room"}
+      title={down ? "Take it back" : "Didn't like this room"}
+      onClick={() => voteOnReply(down ? null : "down")}
+      className="slip-vote"
+    >
+      <span aria-hidden>👎</span>
+    </button>
+  );
+}
+
+function VoteReasons() {
+  const vote = useRequest((r) => r.reply?.vote ?? null);
+  if (vote === null) return null;
+  return (
+    <div role="group" aria-label="What was off? (optional)" className="slip-reasons">
+      <span className="slip-reasons-ask">Thanks. What was off?</span>
+      {FEEDBACK_REASONS.map((r) => (
+        <button key={r.id} type="button" aria-pressed={vote === r.id} onClick={() => voteOnReply(vote === r.id ? "down" : r.id)} className="slip-reason">
+          {r.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Whether the slip offers a 👎: a reply of yours has built, and you're not writing the next one. */
+function useVotable({ status, saved, editing, unsent }: SlipState): boolean {
+  const reply = useRequest((r) => r.reply !== null);
+  return reply && status.kind === "built" && saved === null && !editing && !unsent;
+}
+
 function SlipFoot({ slip, onSend }: { slip: SlipState; onSend: () => void }) {
   const line = slipLine(slip);
   const action = slipAction(slip, onSend);
+  const votable = useVotable(slip);
   return (
-    <div className="slip-foot">
-      <p className="slip-note" style={line.error ? { color: ERROR_INK } : undefined}>
-        {line.text}
-      </p>
-      {action ? (
-        <button
-          type="button"
-          aria-label={action.name}
-          disabled={action.disabled}
-          // pointerdown + preventDefault keeps the textarea focused until the click lands
-          onPointerDown={(e) => e.preventDefault()}
-          onClick={action.onClick}
-          className="slip-send"
-          style={{ color: action.ink }}
-          title={action.title}
-        >
-          <span>{action.label}</span>
-          <ReturnIcon />
-        </button>
-      ) : null}
-    </div>
+    <>
+      <div className="slip-foot">
+        <p className="slip-note" style={line.error ? { color: ERROR_INK } : undefined}>
+          {line.text}
+        </p>
+        {votable ? <ReplyVote /> : null}
+        {action ? (
+          <button
+            type="button"
+            aria-label={action.name}
+            disabled={action.disabled}
+            // pointerdown + preventDefault keeps the textarea focused until the click lands
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={action.onClick}
+            className="slip-send"
+            style={{ color: action.ink }}
+            title={action.title}
+          >
+            <span>{action.label}</span>
+            <ReturnIcon />
+          </button>
+        ) : null}
+      </div>
+      {votable ? <VoteReasons /> : null}
+    </>
   );
 }
 
@@ -538,6 +587,26 @@ export const SLIP_CSS = BACK_CSS + `
 .slip-send:enabled:hover { background: rgba(43,74,139,.08); }
 .slip-send:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .slip-send:disabled { opacity: .45; cursor: default; }
+.slip-vote {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  min-width: 44px; min-height: 44px; margin-right: -8px; padding: 0;
+  border: 0; border-radius: 4px; background: transparent; cursor: pointer;
+  font-size: 15px; filter: grayscale(1); opacity: .55; transition: opacity 120ms, filter 120ms;
+}
+.slip-vote:hover { opacity: .85; background: rgba(43,74,139,.08); }
+.slip-vote[aria-pressed="true"] { filter: none; opacity: 1; }
+.slip-vote:focus-visible { outline: 2px solid ${INK}; outline-offset: -2px; }
+.slip-reasons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 6px; }
+.slip-reasons-ask { width: 100%; font-size: 12px; color: var(--color-ink-muted); }
+.slip-reason {
+  min-height: 30px; padding: 3px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(0,0,0,.18); background: rgba(255,255,255,.45);
+  font-size: 12px; color: ${SLIP_PAPER.ink};
+}
+.slip-reason:hover { background: rgba(255,255,255,.8); }
+.slip-reason[aria-pressed="true"] { border-color: ${INK}; background: rgba(43,74,139,.12); color: ${INK}; font-weight: 600; }
+.slip-reason:focus-visible { outline: 2px solid ${INK}; outline-offset: 1px; }
+@media (pointer: coarse) { .slip-reason { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) {
   .slip-dot.is-busy { animation: none; }
   .slip-card.is-turning { animation: slip-fade 120ms ease-out both; }

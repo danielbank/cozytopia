@@ -6,8 +6,8 @@
 // widget, so this changes nothing there.
 (globalThis as Record<symbol, unknown>)[Symbol.for("openui.devtools.autoMount")] = true;
 
-// Vercel BotID on the room's AI and its painter: the page proves it's a
-// browser on each request to /api/generate and /api/paint, and the routes
+// Vercel BotID on the room's AI, its painter and the 👎: the page proves it's a
+// browser on each request to /api/generate, /api/paint and /api/feedback, and the routes
 // check that (checkBotId) before they spend the server's key. Skipped in
 // development.
 import { initBotId } from "botid/client/core";
@@ -16,5 +16,6 @@ initBotId({
   protect: [
     { path: "/api/generate", method: "POST" },
     { path: "/api/paint", method: "POST" },
+    { path: "/api/feedback", method: "POST" },
   ],
 });

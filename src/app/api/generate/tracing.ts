@@ -15,7 +15,10 @@ import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import { SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 
-export type Purpose = "room" | "planning" | "setlist" | "paint";
+/** The Arize project the spans go to (and /api/feedback annotates in). */
+export const arizeProject = () => process.env.ARIZE_PROJECT || "cozytopia";
+
+export type Purpose = "room" | "planning" | "setlist" | "paint" | "check";
 
 /** What a call is, known before it starts. */
 export interface CallInfo {
@@ -111,7 +114,7 @@ const key = process.env.ARIZE_API_KEY;
 const provider =
   space && key
     ? new TracerProvider({
-        resource: resourceFromAttributes({ "openinference.project.name": process.env.ARIZE_PROJECT || "cozytopia" }),
+        resource: resourceFromAttributes({ "openinference.project.name": arizeProject() }),
         spanProcessors: [
           new SimpleSpanProcessor({
             exporter: new OTLPTraceExporter({
@@ -129,16 +132,18 @@ const open = new Set<Promise<void>>();
 
 /**
  * Starts timing a call. `end` records how it went (once; later calls are
- * ignored). A no-op when tracing is off.
+ * ignored). `spanId` names the span (16 hex digits), so a student's 👎 can
+ * annotate it later (/api/feedback). A no-op, with no id, when tracing is off.
  */
-export function traceCall(call: CallInfo): { end: (result: CallResult) => void } {
-  if (!tracer) return { end: () => {} };
+export function traceCall(call: CallInfo): { end: (result: CallResult) => void; spanId: string | null } {
+  if (!tracer) return { end: () => {}, spanId: null };
   const span = tracer.startSpan(`cozytopia.${call.purpose}`);
   let done: () => void = () => {};
   const ended = new Promise<void>((resolve) => (done = resolve));
   open.add(ended);
   let finished = false;
   return {
+    spanId: span.spanContext().spanId,
     end(result) {
       if (finished) return;
       finished = true;

@@ -48,8 +48,11 @@ async function askOnce<T>(gw: Gateway, model: string, text: string, image?: { mi
     headers: { "content-type": "application/json", authorization: `Bearer ${gw.apiKey}` },
     body: JSON.stringify({ model, max_tokens: 8000, messages: [{ role: "user", content }], ...(model.startsWith("anthropic/") ? { reasoning_effort: "low" } : {}) }),
   });
+  if (!r.ok) {
+    const e = (await r.json().catch(() => ({}))) as { error?: unknown };
+    throw new GatewayError(`${model} ${r.status}: ${JSON.stringify(e.error ?? "").slice(0, 200)}`, r.status);
+  }
   const j = (await r.json().catch(() => ({}))) as { choices?: { message?: { content?: string } }[]; usage?: { cost?: number }; error?: unknown };
-  if (!r.ok) throw new GatewayError(`${model} ${r.status}: ${JSON.stringify(j.error ?? "").slice(0, 200)}`, r.status);
   const reply = j.choices?.[0]?.message?.content ?? "";
   const m = /\{[\s\S]*\}/.exec(reply);
   if (!m) throw new Error(`${model} gave no JSON (${r.status}): ${JSON.stringify(j.error ?? reply).slice(0, 200)}`);
@@ -77,6 +80,10 @@ async function paintOnce(gw: Gateway, prompt: string): Promise<{ buf: Buffer; ms
     headers: { "content-type": "application/json", authorization: `Bearer ${gw.apiKey}` },
     body: JSON.stringify({ model: PLATE_MODEL, prompt, n: 1, providerOptions: { blackForestLabs: { width: 2560, height: 1440, mode: "fast", outputFormat: "jpeg", safetyTolerance: 0 } } }),
   });
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({}));
+    throw new GatewayError(`paint ${r.status}: ${JSON.stringify(e).slice(0, 300)}`, r.status);
+  }
   const j = (await r.json().catch(() => ({}))) as { data?: { b64_json?: string }[] };
   const b = j.data?.[0]?.b64_json;
   if (!b) throw new GatewayError(`paint ${r.status}: ${JSON.stringify(j).slice(0, 300)}`, r.status);

@@ -26,7 +26,8 @@ import { ADD_MENU_CSS, AddStickyMenu } from "@/room/board/AddStickyMenu";
 import { TRASH_CSS, TrashMenu } from "@/room/board/TrashMenu";
 import { PAPER_MENU_CSS } from "@/room/paperMenu";
 import { PILL_CSS, PencilIcon, PlanIcon, WindowIcon } from "@/room/chromeIcons";
-import { sendRequest, setRequestSender, setUndoRoomHandler, useRequest } from "@/room/board/request";
+import { flushFeedback, sendRequest, setRequestSender, setUndoRoomHandler, useRequest } from "@/room/board/request";
+import { SPAN_HEADER } from "@/room/feedback";
 import { setPageHandlers } from "@/share/inPageApi";
 import { RadioPanel } from "@/room/RadioPanel";
 import { requestFromAction, useRadio } from "@/room/radio";
@@ -133,6 +134,9 @@ function useProgram(prompts: { full: string; patch: string }) {
   const clear = () => {
     halt();
     resetRoom();
+    // A scene playing isn't a reply to rate.
+    flushFeedback();
+    useRequest.getState().setReply(null);
   };
 
   /** A Recorded stream: its stickies are temporary (and, for a quick scene, that scene's own). */
@@ -196,6 +200,9 @@ function useProgram(prompts: { full: string; patch: string }) {
     halt();
     setError(null);
     newRequest();
+    // The last reply's 👎 goes now; this reply can be rated once it's built.
+    flushFeedback();
+    useRequest.getState().setReply(null);
     let mode: "patch" | "new" = base ? "patch" : "new";
     if (mode === "patch") {
       delivery.continueGeneration();
@@ -234,6 +241,7 @@ function useProgram(prompts: { full: string; patch: string }) {
       if (!res.ok || !res.body) {
         throw new Error(failureMessage(res.status, await res.text().catch(() => "")));
       }
+      useRequest.getState().setReply(res.headers.get(SPAN_HEADER));
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let acc = "";

@@ -95,10 +95,9 @@ export async function mark(gw: Gateway, buf: Buffer, extra = ""): Promise<{ mark
   let marking: Marking | undefined,
     ms = 0,
     cost = 0,
-    tries = 0,
     err: unknown;
-  while (tries < 2) {
-    tries++;
+  /** One ask. A retry, not parallel work: the second ask only happens when this one fails or comes back incomplete. */
+  const attempt = async () => {
     try {
       const r = await askJson<Marking>(gw, MARK_MODEL, MARK_PROMPT + extra, { mime: "image/png", data: grid });
       marking = fractions(r.json) as Marking;
@@ -106,11 +105,13 @@ export async function mark(gw: Gateway, buf: Buffer, extra = ""): Promise<{ mark
       if (!marking.front.length) delete marking.front;
       ms += r.ms;
       cost += r.cost;
-      if (complete(marking)) break;
+      return complete(marking);
     } catch (e) {
       err = e;
+      return false;
     }
-  }
+  };
+  const tries = (await attempt()) ? 1 : (await attempt(), 2);
   if (!marking) throw err;
   return { marking, ms, cost, tries };
 }

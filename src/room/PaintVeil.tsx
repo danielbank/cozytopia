@@ -12,48 +12,12 @@
  */
 
 import { useEffect, useState } from "react";
-import { create } from "zustand";
-import { dismissPaintToast, endVeil, paintAgain, paintStage, usePaintStore, type PaintToast } from "./painting";
+import { dismissPaintToast, paintAgain, paintStage, usePaintStore, type PaintToast } from "./painting";
 import { TOAST, TOAST_ACTION, TOAST_BOTTOM } from "./toast";
+import { reducedMotion, roomCanvas, SWAP_MS, useVeilFrame, VEIL } from "./veilSwap";
 
-const VEIL = "blur(18px) saturate(0.55) brightness(0.62)";
-/** The veiled frame's crossfade to the painted room, then the veil's clearing. */
-const SWAP_MS = 900;
+/** The Veil's clearing, after the crossfade. */
 const CLEAR_MS = 2400;
-
-const reducedMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-const roomCanvas = () => (typeof document === "undefined" ? null : document.querySelector<HTMLCanvasElement>("canvas[data-room-canvas]"));
-
-/** The veiled room's last frame, over the painted room while it crossfades away. */
-const useOverlay = create<{ src: string | null; going: boolean }>(() => ({ src: null, going: false }));
-
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/**
- * Put the painted room in under the Veil: the veiled frame crossfades to it,
- * then the Veil clears. With reduced motion, the room is simply there.
- */
-export async function swapUnderVeil(apply: () => void, words: string): Promise<void> {
-  if (reducedMotion()) {
-    apply();
-    endVeil(words);
-    return;
-  }
-  let src: string | null = null;
-  try {
-    src = roomCanvas()?.toDataURL("image/jpeg", 0.9) ?? null;
-  } catch {
-    // A canvas that can't be read: no crossfade.
-  }
-  if (src) useOverlay.setState({ src, going: false });
-  apply();
-  // The canvas loads the decoded Still and draws it before the frame over it goes.
-  await wait(350);
-  useOverlay.setState({ going: true });
-  await wait(SWAP_MS);
-  useOverlay.setState({ src: null, going: false });
-  endVeil(words);
-}
 
 function Card({ words, since }: { words: string; since: number }) {
   const [now, setNow] = useState(since);
@@ -111,7 +75,8 @@ export function PaintVeil() {
   const veil = usePaintStore((s) => s.veil);
   const toast = usePaintStore((s) => s.toast);
   const resting = usePaintStore((s) => s.resting);
-  const overlay = useOverlay();
+  const frame = useVeilFrame((s) => s.src);
+  const going = useVeilFrame((s) => s.going);
 
   // The canvas itself is veiled, so everything above it stays sharp and usable.
   const on = veil !== null;
@@ -139,16 +104,16 @@ export function PaintVeil() {
   return (
     <>
       <style>{`@keyframes paint-breathe { 0%,100% { opacity: .55 } 50% { opacity: 1 } } .paint-breathe { animation: paint-breathe 2.2s infinite } @media (prefers-reduced-motion: reduce) { .paint-breathe { animation: none } }`}</style>
-      {overlay.src ? (
+      {frame ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={overlay.src}
+          src={frame}
           alt=""
           className="pointer-events-none absolute inset-0 h-full w-full"
-          style={{ opacity: overlay.going ? 0 : 1, transition: `opacity ${SWAP_MS}ms ease-in-out`, filter: VEIL }}
+          style={{ opacity: going ? 0 : 1, transition: `opacity ${SWAP_MS}ms ease-in-out`, filter: VEIL }}
         />
       ) : null}
-      {veil && !overlay.src ? <Card key={veil.words} words={veil.words} since={veil.since} /> : null}
+      {veil && !frame ? <Card key={veil.words} words={veil.words} since={veil.since} /> : null}
       {toast ? <Toast toast={toast} resting={resting} /> : null}
     </>
   );
