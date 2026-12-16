@@ -843,14 +843,15 @@ export const LIVE_IDEAS = [
  * The examples as painted rooms: the Scene's still is a `Painted` statement
  * (Scene words and the closest bundled room), and the Lamp and cup take a
  * painted Still's names. Both name a time, so neither gives a time zone.
+ * Neither asks for anything on the board, so their boards are empty.
  */
-const PAINTED_TOKYO = RAINY_TOKYO.program
+const PAINTED_TOKYO = withoutStickies(RAINY_TOKYO.program)
   .replace(
     'scene = Scene("kachidoki-panoramic-nook", 2, [lamp, tea, rain])',
     'scene = Scene(still, 2, [lamp, tea, rain])\nstill = Painted("a small apartment nook high above Tokyo, a wide window over the city, a desk with a warm lamp, a cup of tea, books and a plant", "kachidoki-panoramic-nook")',
   )
   .replace('tea = Steam("teacup", 0.8)', 'tea = Steam("cup", 0.8)');
-const PAINTED_TEAHOUSE = SNOWY_TEAHOUSE.program
+const PAINTED_TEAHOUSE = withoutStickies(SNOWY_TEAHOUSE.program)
   .replace(
     'scene = Scene("jiuzhaigou-tatami-parlor", 8.5, [lamp, snow, cup])',
     'scene = Scene(still, 8.5, [lamp, snow, cup])\nstill = Painted("a tiny wooden teahouse up a mountain, a tatami floor, a low table with a cup of green tea, a paper lantern, a window onto pine slopes", "jiuzhaigou-tatami-parlor")',
@@ -892,7 +893,7 @@ export function roomPromptOptions(rooms: readonly RoomEntry[]): PromptOptions {
       "The drums, keys and bass play one Groove together, so they hit together; Feel's 3rd and 4th arguments pick it: `Feel(swing, laidBack, bounce, swingStyle)`. bounce is a whole number: 0 straight-ahead (focus-y, good for brushes), 1 classic boom bap, 2 ghost snares with a keys push (the default), 3 a wandering kick, 4 a lazy late snare, 5 half-time (one snare a bar, the kick bouncing). swingStyle \"16th\" is the lo-fi head-nod (the default); \"8th\" is a jazz swing. E.g. `feel = Feel(0.6, 0.3, 4)` for a lazy, laid-back groove, `feel = Feel(0.2, 0.2, 0)` for something straight and calm. Words to settings: \"bouncier\", \"more groove\" → a higher bounce; \"simpler drums\", \"steadier\" → a lower one; \"jazzier swing\" → \"8th\". The drums fill phrase ends by themselves.",
       "Each room in the list has a Vibe with a music line (a style, the lead, whether there are drums, two example songs). When the request doesn't say how the band should sound, take the chosen room's music line as the default: pick a standard in that style, use that lead and that lineup, and leave the drums out when it says no drums. Anything the user asks for about the music wins over it.",
       "Use 2–4 Players; a lead needs a voice (flute, vibes or harp). When the room's music line names a sound, keep it (a soft piano is osiris); otherwise vibes suit night and smoky moods, harp gentle mornings, flute bright and airy scenes, and piano a classic piano trio. Add 1–2 Beds that match the scene (rain with Rain, fireplace or wind with Snow, crackle for vinyl warmth).",
-      "Board: list what this answer does to the user's board: 1–3 new Stickies that would help a student there (a checklist, a small table, a tip; use different colors), each written around the room's place and theme: a few words in the local language as a table (word, how to say it, English), friendly facts about the place, math or code using things from the scene, a plan with a step about the place, plus any rewrites or Remove. If the user only asked to change or clear the board, add no new stickies. Don't restate the request: the app already shows it on the user's Vibe sticky, which you never write.",
+      "Board: list what this answer does to the user's board. A new room's board is empty, `board = Board([])`, unless the user asks for something on it (a checklist, a plan, words to learn, notes, help revising): then post 1–3 Stickies with just that, built from what they said (use different colors). Never add stickies they didn't ask for: no made-up facts, tips, quizzes or math problems about the room. Plus any rewrites or Remove. Don't restate the request: the app already shows it on the user's Vibe sticky, which you never write.",
       "The board is additive: every answer adds to what's already there. Never position stickies: the Board places them, and the user moves them.",
       "The request ends with the user's current board. To change one of their study stickies (tick items, shorten it, add to it), post a Sticky with that sticky's id as its third argument `replaces`, e.g. `plan = Sticky(\"## Tonight\\n- [x] Read\", \"mint\", \"s-abc123\")`; it rewrites that sticky's text and color in place, so start from its current text in the summary and change only what was asked. Only use ids listed in the board summary; otherwise post a new Sticky. Never post a second copy of a sticky the user already has.",
       "When the user asks for a timer, a study block, a pomodoro or a break, add a `Timer(minutes, label?)` to the Board, e.g. `focus = Timer(25, \"Focus block\")` or `rest = Timer(5, \"Break\")`. It lands stopped; the user starts it. Don't write a timer as a Sticky, and never Remove the user's existing timers to make room for a new one.",
