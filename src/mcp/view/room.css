@@ -13,5 +13,5 @@ html, body { margin: 0; background: #120e0b; }
   background: #fbf7ec; color: #2a2f45; box-shadow: 0 4px 14px rgb(0 0 0 / .35); cursor: pointer;
 }
 .cozy-quiet { font: 14px system-ui, sans-serif; color: #5c5446; background: #fbf7ec; padding: 14px 16px; border-radius: 10px; }
-/* Left out of the Embedded Room (ticket 140): the slip, Fine-tune and the Radio. */
+/* Left out of the Embedded Room: the slip, Fine-tune and the Radio. */
 .request-slip, [data-radio], [data-radio-chips] { display: none !important; }

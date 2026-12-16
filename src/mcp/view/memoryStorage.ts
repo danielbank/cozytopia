@@ -1,5 +1,5 @@
 /**
- * PROTOTYPE (mcp-app branch): the Embedded Room keeps nothing (ticket 140).
+ * PROTOTYPE (mcp-app branch): the Embedded Room keeps nothing.
  * Imported first, so every room module that reaches for localStorage gets a
  * fresh in-memory one and each render starts from the Snapshot alone.
  */
