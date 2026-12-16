@@ -81,8 +81,30 @@ function land(r: EmbeddedRoom): string {
 
 let clockSet = false;
 
+/**
+ * One band at a time: every Room the host shows (inline, the side panel, an
+ * earlier reply) is its own frame on the same sandbox origin. The one that
+ * starts playing tells the others, and they pause.
+ */
+const FRAME_ID = Math.random().toString(36).slice(2);
+const band = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("cozytopia-band");
+const announcePlaying = () => band?.postMessage({ playing: FRAME_ID });
+
 function TapToPlay() {
-  const [state, setState] = useState<"idle" | "starting" | "playing" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "starting" | "playing" | "failed" | "paused">("idle");
+  useEffect(() => {
+    if (!band) return;
+    const onMessage = (m: MessageEvent<{ playing?: string }>) => {
+      if (!m.data?.playing || m.data.playing === FRAME_ID) return;
+      const e = getEngine();
+      if (e && e.getState().playing && !e.getState().paused) {
+        e.pause();
+        setState("paused");
+      }
+    };
+    band.addEventListener("message", onMessage);
+    return () => band.removeEventListener("message", onMessage);
+  }, []);
   if (state === "playing") return null;
   return (
     <button
@@ -100,6 +122,8 @@ function TapToPlay() {
           }
           const e = await startAudio();
           if (!e.getState().playing) await e.start();
+          else if (e.getState().paused) e.resume();
+          announcePlaying();
           setState("playing");
         } catch (err) {
           console.error("[cozy-mcp] audio failed", err);
@@ -107,7 +131,13 @@ function TapToPlay() {
         }
       }}
     >
-      {state === "starting" ? "Tuning up…" : state === "failed" ? "The band couldn't start. Tap to try again" : "▶ Tap to start the music"}
+      {state === "starting"
+        ? "Tuning up…"
+        : state === "failed"
+          ? "The band couldn't start. Tap to try again"
+          : state === "paused"
+            ? "▶ Play the music here"
+            : "▶ Tap to start the music"}
     </button>
   );
 }
