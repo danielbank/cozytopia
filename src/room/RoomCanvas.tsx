@@ -146,6 +146,8 @@ function loadMask(
     fg.drawImage(c, 0, 0);
     done(f);
   };
+  // Read back with getImageData, so a mask from another origin (an MCP host's frame) must load with CORS.
+  if (new URL(url, document.baseURI).origin !== location.origin) img.crossOrigin = "anonymous";
   img.src = url;
 }
 

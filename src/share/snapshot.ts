@@ -19,8 +19,9 @@
  * Pure (no DOM, no stores), so all of it is unit-tested.
  */
 
-import { createParser } from "@openuidev/react-lang";
-import { roomLibrary } from "@/room/library";
+import { createParser, type LibraryJSONSchema } from "@openuidev/lang-core";
+// The room language from its JSON schema (kept current by a test), not the client library, so a server route can read Snapshots too.
+import roomSchema from "@/room/roomSchema.json";
 import { MAX_BYTES, PLAN_LEVELS, byteLength, parseBoard, type BoardSticky, type PlanLevel } from "@/room/board/model";
 import { pauseTimer, resetTimer, timerPhase } from "@/room/board/timer";
 import { isEmptyHand, sanitizeHand, type HandSettings } from "@/room/vibeSettings";
@@ -239,7 +240,7 @@ export interface Opened {
 
 export type ReadResult = { ok: true; opened: Opened } | { ok: false; reason: string };
 
-const roomParser = createParser(roomLibrary.toJSONSchema(), "Room");
+const roomParser = createParser(roomSchema as unknown as LibraryJSONSchema, "Room");
 
 /** A room program the page can render: its root is a Room, and nothing in it fails to parse. */
 export function readableProgram(program: string): boolean {
