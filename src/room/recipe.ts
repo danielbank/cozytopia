@@ -140,6 +140,7 @@ type Family = "room" | "scene" | "band" | "board" | "radio";
 const FAMILY: Record<string, Family> = {
   Room: "room",
   Scene: "scene",
+  Painted: "scene",
   Rain: "scene",
   Snow: "scene",
   Lamp: "scene",

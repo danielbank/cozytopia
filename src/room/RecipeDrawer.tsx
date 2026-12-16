@@ -179,6 +179,7 @@ function thingOf(s: Statement): Thing {
     case "Rain":
     case "Snow":
     case "Scene":
+    case "Painted":
       return { kind: "glass" };
     default:
       return null;
