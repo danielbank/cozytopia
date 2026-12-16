@@ -31,7 +31,11 @@ import { primeRecord } from "@/room/painting";
 import type { Opened } from "@/share/snapshot";
 import { registerRoomTools } from "./tools";
 import { claimRoom, isSuperseded, setRoomSource, startPublishing, whenSuperseded, boardBox } from "./live";
-import { arrange } from "../boardControl";
+import { arrange, offBoard, overlaps } from "../boardControl";
+import { fillScreen } from "@/room/framing";
+
+// No chrome in a chat app's frame to hide a zoomed-out room's band under: the Still always fills it.
+fillScreen();
 
 /** What `open_room` puts in `structuredContent`. */
 export interface EmbeddedRoom {
@@ -99,13 +103,17 @@ function land(r: EmbeddedRoom): string {
   startVibeBridge();
   vibeStore.getState().replaceHand(o.vibe);
   setRoomSource({ scene: r.isScene && r.opened.room.kind === "scene" ? r.opened.room.id : null, program: r.program, title: r.title });
-  if (r.tidy) tidyWhenLanded();
+  tidyWhenLanded(r.tidy === true);
   startPublishing(app);
   return r.isScene ? sceneProgramOver(r.program, boardStore.getState().stickies) : r.program;
 }
 
-/** Tidy once the stickies have stopped arriving (a System lands one by one) and the Board is laid over the Still. */
-function tidyWhenLanded() {
+/**
+ * Tidy once the stickies have stopped arriving (a System lands one by one) and
+ * the Board is laid over the Still: always when the AI asked, otherwise only
+ * when a layout saved on a wider screen overlaps or falls off this frame.
+ */
+function tidyWhenLanded(asked: boolean) {
   let last = boardStore.getState().stickies;
   let quiet = 0;
   const tick = setInterval(() => {
@@ -114,11 +122,10 @@ function tidyWhenLanded() {
     last = now;
     if (quiet < 4 || !document.querySelector("[data-board-box]")) return;
     clearInterval(tick);
-    boardStore.setState({ stickies: arrange(now, boardBox()).stickies });
+    const box = boardBox();
+    if (asked || overlaps(now, box).length || offBoard(now, box).length) boardStore.setState({ stickies: arrange(now, box).stickies });
   }, 150);
 }
-
-let clockSet = false;
 
 /**
  * One band at a time: every Room the host shows (inline, the side panel, an
@@ -154,12 +161,7 @@ function TapToPlay() {
         setState("starting");
         try {
           // A host's CSP has no blob: (Claude's doesn't), so Tone's Worker clock never ticks: tick on timeouts.
-          const Tone = await import("tone");
-          if (!clockSet) {
-            Tone.setContext(new Tone.Context({ clockSource: "timeout", latencyHint: "playback" }));
-            clockSet = true;
-          }
-          const e = await startAudio();
+          const e = await startAudio({ clock: "timeout" });
           if (!e.getState().playing) await e.start();
           else if (e.getState().paused) e.resume();
           announcePlaying();

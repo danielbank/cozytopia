@@ -41,6 +41,16 @@ export interface Spot {
   y: number;
 }
 
+let fill = false;
+
+/**
+ * Always cover the screen, never zoom out to a band. For a page with no chrome
+ * to hide the band under (a Room inside a chat app's tall side pane).
+ */
+export function fillScreen(): void {
+  fill = true;
+}
+
 /** How tall the room is on a phone held upright, and the smallest it ever gets, as a share of the screen height. */
 export const MIN_HEIGHT = 0.6;
 
@@ -109,6 +119,13 @@ function glassStrip(columns: ArrayLike<number>, spans: readonly Span[]): Span | 
  */
 export function frameStill(W: number, H: number, iw: number, ih: number, keep: readonly Span[] = [], focusX = 0.5, clear?: Band): Frame {
   const cover = Math.max(W / iw, H / ih);
+  if (fill) {
+    // No chrome to tuck a band under: always cover, leaning to keep what fits in view.
+    const w = iw * cover, h = ih * cover, shown = W / w;
+    const { min, max, lean } = place(keep, shown);
+    const left = Math.min(max, Math.max(min, lean ?? focusX - shown / 2));
+    return { x: 0 - left * w, y: (H - h) / 2, w, h };
+  }
   const narrow = W / (iw * cover) < NARROW;
   // The most a room may shrink is to MIN_HEIGHT, and never so far its sides
   // show. Upright, it always shrinks that far, to show more of the room;

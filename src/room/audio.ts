@@ -12,6 +12,8 @@ import type { SongSource, TrackEngine, Vibe } from "@/music/engine";
 import { DEFAULT_KEYS } from "@/music/instruments";
 import { loadVolume, resumesAfterPause, saveVolume, type AudioCause } from "./volume";
 
+type ClockSource = "worker" | "timeout";
+
 let engine: TrackEngine | null = null;
 let starting: Promise<TrackEngine> | null = null;
 let pending: Partial<Vibe> = {};
@@ -49,8 +51,11 @@ const touchDevice = () => typeof window !== "undefined" && window.matchMedia("(p
  * tap, before the music code downloads (Android doesn't always count a later
  * start as part of the tap), and with a bigger buffer so a phone's audio
  * thread keeps up. Desktop keeps Tone's own context.
+ *
+ * `clock: "timeout"` for a page whose CSP has no blob: (a chat app's frame),
+ * where Tone's Worker clock never ticks and only the Beds would play.
  */
-export function startAudio(): Promise<TrackEngine> {
+export function startAudio({ clock = "worker" }: { clock?: ClockSource } = {}): Promise<TrackEngine> {
   if (engine) return Promise.resolve(engine);
   if (!starting && touchDevice()) {
     try {
@@ -58,15 +63,20 @@ export function startAudio(): Promise<TrackEngine> {
       void raw.resume();
       starting = (async () => {
         const Tone = await import("tone");
-        Tone.setContext(raw);
-        Tone.getContext().lookAhead = 0.25;
+        Tone.setContext(new Tone.Context({ context: raw, clockSource: clock, lookAhead: 0.25 }));
         return create(true);
       })();
     } catch {
       // No AudioContext options here: fall through to Tone's own context.
     }
   }
-  starting ??= create(false);
+  starting ??= (async () => {
+    if (clock !== "worker") {
+      const Tone = await import("tone");
+      Tone.setContext(new Tone.Context({ clockSource: clock, latencyHint: "playback" }));
+    }
+    return create(false);
+  })();
   return starting;
 }
 
