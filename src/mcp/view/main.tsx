@@ -25,6 +25,8 @@ import { sceneProgramOver } from "@/room/scenes";
 import { boardStore } from "@/room/board/store";
 import { landBoard, landPlan, planFor } from "@/share/landing";
 import type { RoomEntry } from "@/room/rooms";
+import type { StillRecord } from "@/scenes/store";
+import { primeRecord } from "@/room/painting";
 import type { Opened } from "@/share/snapshot";
 
 /** What `open_room` puts in `structuredContent`. */
@@ -38,6 +40,8 @@ export interface EmbeddedRoom {
   opened: Opened;
   /** The designer rooms the program's Scene may name. */
   rooms: RoomEntry[];
+  /** Painted Stills the program names, looked up on the server. */
+  stills: Record<string, StillRecord>;
 }
 type Result = EmbeddedRoom | { ok: false; reason: string };
 
@@ -66,6 +70,7 @@ function useToolResult(): Result | null {
 /** Put the Snapshot's Board (or System) on the wall, in memory only. */
 function land(r: EmbeddedRoom): string {
   registerRooms(r.rooms);
+  for (const [id, rec] of Object.entries(r.stills ?? {})) primeRecord(id, rec);
   const o = r.opened;
   if (o.board) landBoard(o.board, o.roughDay);
   else if (o.system) landPlan(planFor(o.system.plan, o.system.level, o.roughDay), o.roughDay);

@@ -12,6 +12,9 @@ import { ROOM_HTML } from "@/mcp/generated/roomHtml";
 
 export const maxDuration = 60;
 
+/** Where painted Stills' plates live (Vercel Blob). */
+const BLOB_HOSTS = "https://*.public.blob.vercel-storage.com";
+
 const ROOM_URI = "ui://cozytopia/room-v1.html";
 
 /** Our own origin, which the frame loads the Stills, samples and ambience from. */
@@ -39,7 +42,7 @@ function handlerFor(origin: string) {
           _meta: { ui: { resourceUri: ROOM_URI } },
         },
         async ({ snapshot }) => {
-          const r = openRoom(snapshot);
+          const r = await openRoom(snapshot);
           if (!r.ok) {
             return {
               isError: true,
@@ -60,7 +63,7 @@ function handlerFor(origin: string) {
             text: ROOM_HTML.replace("__ORIGIN__", origin),
             _meta: {
               ui: {
-                csp: { resourceDomains: [origin], connectDomains: [origin], baseUriDomains: [origin] },
+                csp: { resourceDomains: [origin, BLOB_HOSTS], connectDomains: [origin, BLOB_HOSTS], baseUriDomains: [origin] },
                 prefersBorder: false,
               },
             },

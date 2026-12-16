@@ -119,6 +119,11 @@ async function open(id: string): Promise<OpenOutcome> {
   }
 }
 
+/** A Still's record that arrived some other way (an MCP host's tool result), so it's never fetched. */
+export function primeRecord(id: string, record: StillRecord) {
+  records.set(id, record);
+}
+
 /** A Still's record, when this page has already painted or opened it. */
 export const knownRecord = (id: string): StillRecord | undefined => records.get(id);
 
