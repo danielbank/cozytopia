@@ -68,7 +68,12 @@ export function shownRoom() {
     ...state,
     // What the picture draws, not only what was asked: a lamp is lit only if the canvas lights it.
     lamps: state.lamps.map((l) => ({ ...l, on: (drawn[l.id]?.level ?? 0) > 0.01, level: Math.round((drawn[l.id]?.level ?? 0) * 100) / 100 })),
-    music: { ...state.music, playing: !!e?.playing && !e.paused, ...(e?.playing ? {} : { note: "The band hasn't started: the user taps the room to start it." }) },
+    music: {
+      ...state.music,
+      playing: !!e?.playing && !e.paused,
+      paused: !!e?.playing && !!e.paused,
+      ...(e?.playing ? {} : { note: "The band hasn't started: the user taps the room to start it." }),
+    },
   };
 }
 
@@ -176,6 +181,11 @@ export function arrangeHere(list: readonly BoardSticky[], order: readonly string
   return fitting.reduce((best, t) => (cost(t.stickies) < cost(best.stickies) ? t : best));
 }
 
+let refit: (() => void) | null = null;
+
+/** The Board's box changed size with nothing else changing (the Radio appeared or went): fit again. */
+export const boardBoxChanged = () => refit?.();
+
 /**
  * Once the stickies stop arriving (a System lands one by one) and the Board is
  * laid over the Still: tidy for real when the AI asked; otherwise, while
@@ -184,6 +194,7 @@ export function arrangeHere(list: readonly BoardSticky[], order: readonly string
  * whenever the frame changes (inline ↔ side pane).
  */
 export function fitBoardToFrame(asked: boolean): void {
+  refit = () => soon();
   let timer: ReturnType<typeof setTimeout> | null = null;
   const check = () => {
     timer = null;
@@ -267,7 +278,7 @@ function contextText(s: Awaited<ReturnType<typeof liveState>>): string {
   const stickies = b.stickies.map((t) => `- "${t.id}" ${t.label}: "${t.headline}" x ${t.x} y ${t.y} w ${t.w} h ${t.h} rotation ${t.rotation} z ${t.z}`).join("\n");
   return [
     `The Cozytopia room "${s.room.title}" is open in this chat, as the user sees it now (their ticks, moves and settings included).`,
-    `Lamps: ${lamps}. Cups: ${cups}. Hour ${s.room.hour}, rain ${s.room.rain}, snow ${s.room.snow}, cloud ${s.room.cloud}. Band: ${s.room.music.playing ? "playing" : "not started"}, ${s.room.music.standard} at ${s.room.music.bpm} bpm.`,
+    `Lamps: ${lamps}. Cups: ${cups}. Hour ${s.room.hour}, rain ${s.room.rain}, snow ${s.room.snow}, cloud ${s.room.cloud}. Band: ${s.room.music.playing ? "playing" : s.room.music.paused ? 'paused (update_room "paused": false plays it again)' : "not started"}, ${s.room.music.standard} at ${s.room.music.bpm} bpm.`,
     `Board, drawn ${b.size.w}×${b.size.h} px at scale ${b.size.scale}. ${b.units}`,
     ...(b.fittedToFrame ? ["The stickies are laid out to fit this frame for now; the Snapshot keeps the saved layout until the Board is changed."] : []),
     stickies || "(no stickies)",
@@ -298,6 +309,23 @@ export function startPublishing(app: App): void {
   };
   boardStore.subscribe((b, prev) => b.stickies !== prev.stickies && soon());
   vibeStore.subscribe((v, prev) => (v.hand !== prev.hand || v.program !== prev.program) && soon());
+  // The band starting, pausing or playing again (the engine exists only once the user taps).
+  const watchEngine = () => {
+    const e = getEngine();
+    if (!e) return false;
+    const said = () => `${e.getState().playing}/${e.getState().paused}`;
+    let was = said();
+    e.subscribe(() => {
+      if (said() === was) return;
+      was = said();
+      soon();
+    });
+    soon();
+    return true;
+  };
+  if (!watchEngine()) {
+    const poll = setInterval(() => watchEngine() && clearInterval(poll), 1000);
+  }
   // The board's size and scale change with the frame (inline ↔ side pane), and with them what overlaps.
   window.addEventListener("resize", soon);
   soon();

@@ -22,7 +22,7 @@ import { PAPER_MENU_CSS } from "@/room/paperMenu";
 import { registerRooms } from "@/room/stills";
 import { startVibeBridge, vibeStore } from "@/room/vibe";
 import { closeAudio, getEngine, startAudio } from "@/room/audio";
-import { holdDrawing } from "@/room/drawing";
+import { drawingHeld, holdDrawing, onDrawingChange } from "@/room/drawing";
 import { sceneProgramOver } from "@/room/scenes";
 import { boardStore } from "@/room/board/store";
 import { landBoard, landPlan, planFor } from "@/share/landing";
@@ -32,10 +32,10 @@ import { primeRecord } from "@/room/painting";
 import type { Opened } from "@/share/snapshot";
 import { registerRoomTools } from "./tools";
 import { watchBand } from "./band";
-import { RadioPanel } from "@/room/RadioPanel";
+import { RadioPanel, useBand } from "@/room/RadioPanel";
 import { useRadio } from "@/room/radio";
 import { useUndoShortcut } from "@/room/undoShortcut";
-import { claimRoom, fitBoardToFrame, isSuperseded, setRoomSource, startPublishing, whenSuperseded } from "./live";
+import { boardBoxChanged, claimRoom, fitBoardToFrame, isSuperseded, setRoomSource, startPublishing, whenSuperseded } from "./live";
 import { fillScreen } from "@/room/framing";
 
 // No chrome in a chat app's frame to hide a zoomed-out room's band under: the Still always fills it.
@@ -130,11 +130,21 @@ function land(r: EmbeddedRoom): string {
 
 /**
  * Before the band has started: the tap that starts it (browsers need one).
- * Once it plays, the Radio steers it, so this goes away for good.
+ * Once it plays, the Radio steers it, so this goes away, unless the band is
+ * paused with no Radio to play it again (only the ambience was playing).
  */
-function TapToPlay() {
+function TapToPlay({ radioShown }: { radioShown: boolean }) {
   const [state, setState] = useState<"idle" | "starting" | "playing" | "failed">(() => (getEngine() ? "playing" : "idle"));
-  if (state === "playing") return null;
+  const band = useBand();
+  if (state === "playing") {
+    if (radioShown || !band?.paused) return null;
+    return (
+      <button type="button" className="cozy-tap" onClick={() => getEngine()?.resume()}>
+        <PlayIcon />
+        Play the music here
+      </button>
+    );
+  }
   return (
     <button
       type="button"
@@ -212,15 +222,17 @@ const RADIO_CLEAR = 64;
  * The Board laid over the picture itself, clipped to the frame: the Still
  * covers the frame (fillScreen), so its edges can run past it.
  */
-function OverTheStill({ children }: { children: ReactNode }) {
+function OverTheStill({ radioShown, children }: { radioShown: boolean; children: ReactNode }) {
   const rect = useStillRect();
   const frameW = useSyncExternalStore(onFrameResize, frameWidth, noFrameYet);
   const frameH = useSyncExternalStore(onFrameResize, frameHeight, noFrameYet);
+  // The box changes size with the Radio and nothing else: the Board fits itself again.
+  useEffect(() => boardBoxChanged(), [radioShown]);
   if (!rect) return <div className="absolute inset-0">{children}</div>;
   // data-board-box: the Board's own box, which the AI's sticky places are measured in.
   const left = Math.max(0, rect.x), top = Math.max(0, rect.y);
-  // The Radio's height stays clear along the bottom, so no sticky is laid out under it.
-  const right = Math.min(frameW, rect.x + rect.w), bottom = Math.min(frameH - RADIO_CLEAR, rect.y + rect.h);
+  // While the Radio shows, its height stays clear along the bottom, so no sticky is laid out under it.
+  const right = Math.min(frameW, rect.x + rect.w), bottom = Math.min(frameH - (radioShown ? RADIO_CLEAR : 0), rect.y + rect.h);
   return (
     <div data-board-box className="absolute" style={{ left, top, width: right - left, height: bottom - top }}>
       {children}
@@ -251,42 +263,43 @@ function useSuperseded(): boolean {
 /** Out of view (scrolled past in the chat), the room stops drawing; the band plays on. */
 function useOffscreenHold() {
   const ref = useRef<HTMLElement>(null);
-  const [away, setAway] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => {
-      const out = !e!.isIntersecting;
-      holdDrawing("offscreen", out);
-      setAway(out);
-    });
+    // Several entries can queue up (out and back in during a fast scroll): the last is now.
+    const io = new IntersectionObserver((entries) => holdDrawing("offscreen", !entries.at(-1)!.isIntersecting));
     io.observe(el);
     return () => {
       io.disconnect();
       holdDrawing("offscreen", false);
     };
   }, []);
-  return { ref, away };
+  return ref;
 }
 
 function Room({ r }: { r: EmbeddedRoom }) {
   const [program] = useState(() => land(r));
   const superseded = useSuperseded();
-  const { ref, away } = useOffscreenHold();
+  const ref = useOffscreenHold();
+  const held = useSyncExternalStore(onDrawingChange, drawingHeld);
   const programRadio = useRadio((x) => x.mounted > 0);
-  useUndoShortcut();
+  const band = useBand();
+  // The plain Radio shows only once some player is in; the program's always.
+  const radioShown = !superseded && (programRadio || (band?.liveParts.length ?? 0) > 0);
+  // A replaced copy is frozen: no ⌘Z into its Board.
+  useUndoShortcut(!superseded);
   return (
-    <main ref={ref} className={`cozy-room cozy-embed relative w-full overflow-clip bg-(--cozy-night) text-amber-50${superseded || away ? " cozy-held" : ""}`}>
+    <main ref={ref} className={`cozy-room cozy-embed relative w-full overflow-clip bg-(--cozy-night) text-amber-50${held ? " cozy-held" : ""}`}>
       <style>{STICKY_CSS + PAPER_MENU_CSS + PINNED_CSS}</style>
       {/* First in the tab order (they're placed absolutely): starting the band, and the room's size. */}
       {superseded ? null : (
         <>
-          <TapToPlay />
+          <TapToPlay radioShown={radioShown} />
           <SizeToggle />
         </>
       )}
       <Renderer response={program} library={roomLibrary} isStreaming={false} />
-      <OverTheStill>
+      <OverTheStill radioShown={radioShown}>
         <Board />
       </OverTheStill>
       {superseded ? (

@@ -825,7 +825,8 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
   let reported = false;
   /**
    * While drawing is held (see drawing.ts) the loop stops, keeping its last
-   * frame; `oneMore` lets one frame through first (at the start, after a resize).
+   * frame; `oneMore` lets frames through until one shows the whole picture
+   * (the Still loaded and faded fully in), at the start and after a resize.
    */
   let oneMore = true;
   const wake = () => {
@@ -844,9 +845,10 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
       return;
     }
     lastDraw = now;
-    oneMore = false;
     try {
       drawFrame(now);
+      // Held before the Still arrived (or mid fade-in): keep drawing until it shows in full.
+      if (sceneAlpha > 0.99) oneMore = false;
     } catch (e) {
       if (!reported) {
         reported = true;
