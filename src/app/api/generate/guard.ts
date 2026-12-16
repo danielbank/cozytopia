@@ -64,3 +64,9 @@ export function createRateLimiter(limit = LIMIT, windowMs = WINDOW_MS) {
     },
   };
 }
+
+/**
+ * The rooms' gateway key: AI_GATEWAY_ROOM_API_KEY, named like the Planning and
+ * paint keys; AI_GATEWAY_API_KEY, its old name, still works.
+ */
+export const roomGatewayKey = () => process.env.AI_GATEWAY_ROOM_API_KEY || process.env.AI_GATEWAY_API_KEY;

@@ -17,5 +17,5 @@ export function failureMessage(status: number, body: string): string {
   try {
     msg = (JSON.parse(body) as { error?: string }).error ?? body;
   } catch {}
-  return status === 401 ? "No API key: set AI_GATEWAY_API_KEY (or OPENAI_API_KEY) in .env and restart the dev server." : msg || `HTTP ${status}`;
+  return status === 401 ? "No API key: set AI_GATEWAY_ROOM_API_KEY (or OPENAI_API_KEY) in .env and restart the dev server." : msg || `HTTP ${status}`;
 }

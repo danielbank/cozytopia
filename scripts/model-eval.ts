@@ -18,7 +18,7 @@
  * --concurrency (per model, default 3), --out (directory for results.jsonl and
  * outputs), --reasoning (low|minimal|none: sent as reasoning_effort; default:
  * whatever the route sends, i.e. nothing). Reads OPENAI_BASE_URL and
- * AI_GATEWAY_API_KEY (or OPENAI_API_KEY) from the environment.
+ * AI_GATEWAY_ROOM_API_KEY (or OPENAI_API_KEY) from the environment.
  */
 
 import { createHash } from "node:crypto";
@@ -64,8 +64,8 @@ function rescore(file: string) {
 async function main() {
   const again = arg("rescore");
   if (again) return rescore(again);
-  const apiKey = process.env.AI_GATEWAY_API_KEY || process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("Set AI_GATEWAY_API_KEY (or OPENAI_API_KEY): `set -a; source .env; set +a`.");
+  const apiKey = process.env.AI_GATEWAY_ROOM_API_KEY || process.env.AI_GATEWAY_API_KEY || process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("Set AI_GATEWAY_ROOM_API_KEY (or OPENAI_API_KEY): `set -a; source .env; set +a`.");
   const client = new OpenAI({ apiKey, baseURL: process.env.OPENAI_BASE_URL });
   const models = (arg("models") ?? DEFAULT_MODELS.join(",")).split(",").map((m) => m.trim()).filter(Boolean);
   const runs = Number(arg("runs") ?? 1);
