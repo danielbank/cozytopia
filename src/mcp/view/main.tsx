@@ -197,7 +197,9 @@ function SizeToggle() {
       data-keep-clear="hard"
       aria-label={label}
       title={label}
-      onClick={() => void app.requestDisplayMode({ mode: bigger ? "fullscreen" : "inline" }).then(readDisplay, (e: unknown) => console.warn("[cozy-mcp] display mode", e))}
+      onClick={() => void app.requestDisplayMode({ mode: bigger ? "fullscreen" : "inline" })
+        .then(readDisplay)
+        .catch((e: unknown) => console.warn("[cozy-mcp] display mode", e))}
     >
       <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         {bigger ? <path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" /> : <path d="M13 7H9V3M9 7l4.5-4.5M3 9h4v4M7 9l-4.5 4.5" />}
