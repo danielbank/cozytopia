@@ -54,11 +54,8 @@ function fill(cv: CV, polys: Poly[]) {
 export async function snapWindows(buf: Buffer, marking: Marking): Promise<Marking["windows"]> {
   const cv = await opencv();
   const { data } = await sharp(buf).resize(W, H).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  // Around each shade (a little wider), the model's polygon stands.
-  const shades = fill(
-    cv,
-    marking.lamps.map((l) => l.shade ?? []),
-  );
+  // Around each shade and each object in front of the glass (a little wider), the model's polygon stands.
+  const shades = fill(cv, [...marking.lamps.map((l) => l.shade ?? []), ...(marking.front ?? [])]);
   const ks = cv.getStructuringElement(cv.MORPH_ELLIPSE, new cv.Size(9, 9));
   cv.dilate(shades, shades, ks);
   ks.delete();

@@ -18,6 +18,8 @@ export interface Marking {
   sky?: Poly[];
   lamps: { name?: string; fixture: string; emitter: Pt; aim?: Pt; shade?: Poly }[];
   cup: Pt | null;
+  /** Objects standing in front of the glass (a chair, a café table), outlined on a re-mark; kept dry like a shade. */
+  front?: Poly[];
 }
 
 /** The size plates are marked and checked at. */
@@ -34,6 +36,23 @@ Mark the room for an app that draws weather in its windows and lights its lamps:
 5. cup: the point just above the drink (cup or mug), where steam would rise from; null if none.
 
 Answer only JSON: {"windows":[{"poly":[[x,y],...],"open":false}],"paintedSky":{"look":"...","cloud":0.0},"sky":[[[x,y],...]],"lamps":[{"name":"...","fixture":"desk","emitter":[x,y],"aim":[x,y],"shade":[[x,y],...]}],"cup":[x,y]}`;
+
+/**
+ * Added on a re-mark when the check found cyan on objects in front of the
+ * glass: mark whole panes and outline the objects instead of tracing the
+ * glass around them. Only on a re-mark: as a first mark it left roof glass
+ * uncovered more often than it helped.
+ */
+export const FRONT_PROMPT = `
+
+Objects in front of the glass: mark each window's WHOLE glass up to the inner edge of its frame, as if nothing stood in front of it (simple shapes: usually 4 corners). Then add "front": a list of outline polygons (8–20 points each), one for each object that stands in front of the glass and hides part of it: furniture, a chair and anything draped on it, plants and their pots, books, the table and what's on it, the lamp. The app keeps those outlines dry, so outline them closely. Leave out thin things like a single stem.`;
+
+/** What a re-mark adds to the prompt: the check's findings, and the front outlines when the findings name cyan on objects. */
+export function remarkPrompt(findings: { kind: string; detail?: string }[]): string {
+  const listed = findings.map((f) => `- ${f.kind}${f.detail ? `: ${f.detail}` : ""}`).join("\n");
+  const front = findings.some((f) => f.kind === "cyan-off-glass") ? FRONT_PROMPT : "";
+  return `${front}\n\nA check of an earlier marking of this picture found these problems. Avoid them this time:\n${listed}`;
+}
 
 /** The plate at marking size, and a copy with the magenta grid the prompt describes. */
 export async function gridded(buf: Buffer): Promise<{ small: Buffer; grid: Buffer }> {
@@ -83,6 +102,8 @@ export async function mark(gw: Gateway, buf: Buffer, extra = ""): Promise<{ mark
     try {
       const r = await askJson<Marking>(gw, MARK_MODEL, MARK_PROMPT + extra, { mime: "image/png", data: grid });
       marking = fractions(r.json) as Marking;
+      marking.front = (marking.front ?? []).filter((p) => Array.isArray(p) && p.length >= 3);
+      if (!marking.front.length) delete marking.front;
       ms += r.ms;
       cost += r.cost;
       if (complete(marking)) break;

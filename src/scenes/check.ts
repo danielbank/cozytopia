@@ -104,6 +104,7 @@ export async function overlay(buf: Buffer, a: Marking, w = MARK_W, h = MARK_H, l
     if (l.shade?.length) s += `<polygon points="${pts(l.shade)}" fill="#ffff00" fill-opacity="0.35" stroke="#ffff00" stroke-width="2"/>`;
     if (l.emitter) s += `<circle cx="${l.emitter[0] * w}" cy="${l.emitter[1] * h}" r="${h / 120}" fill="#ff8800"/>`;
   }
+  for (const p of a.front ?? []) s += `<polygon points="${pts(p)}" fill="#ffff00" fill-opacity="0.35" stroke="#ffff00" stroke-width="2"/>`;
   if (Array.isArray(a.cup)) s += `<circle cx="${a.cup[0] * w}" cy="${a.cup[1] * h}" r="${h / 100}" fill="#ff0000"/>`;
   if (label) s += `<text x="8" y="${h - 10}" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="18" font-family="sans-serif">${label.replace(/[<&]/g, " ")}</text>`;
   s += "</svg>";
@@ -132,6 +133,11 @@ Check the marks and the painting. Rate each mark problem:
 Answer only JSON:
 {"uncoveredGlass":[{"where":"...","size":"big|small"}],"cyanOffGlass":[{"window":1,"where":"...","size":"big|small"}],"curveMismatch":[],"cupMissed":false,"lampMissed":false,"creature":false,"creatures":"","paintedSteam":false,"lampLit":false,"text":false,"note":"one short sentence"}`;
 
+/** Added when the Marking outlines objects in front of the glass (drawn yellow, like a shade). */
+export const FRONT_VERIFY = `
+
+Translucent YELLOW without an orange dot also outlines an object standing in front of the glass; the app keeps it dry too, so cyan under any yellow is fine: don't report it. Judge lampMissed only by the yellow that has an orange dot.`;
+
 export interface Verdict {
   uncoveredGlass?: { where: string; size: string }[];
   cyanOffGlass?: { window: number; where: string; size: string }[];
@@ -148,7 +154,7 @@ export interface Verdict {
 
 export async function verify(gw: Gateway, buf: Buffer, a: Marking): Promise<{ findings: Finding[]; verdict: Verdict; ms: number; cost: number }> {
   const img = await overlay(buf, a);
-  const r = await askJson<Verdict>(gw, MARK_MODEL, VERIFY_PROMPT, { mime: "image/jpeg", data: img });
+  const r = await askJson<Verdict>(gw, MARK_MODEL, VERIFY_PROMPT + (a.front?.length ? FRONT_VERIFY : ""), { mime: "image/jpeg", data: img });
   const v = r.json,
     found: Finding[] = [];
   for (const u of v.uncoveredGlass ?? []) if (u.size === "big") found.push({ kind: "uncovered-glass", detail: u.where, fix: "remark" });
