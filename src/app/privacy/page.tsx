@@ -25,7 +25,7 @@ Your Board, your plan, your room and your settings are saved in this browser onl
 
 ## What goes to an AI
 
-When you ask for a room, change one, or plan your work, what you type is sent to an AI model to write the answer, together with your stickies' text so it knows your Board. It goes through Vercel's AI Gateway to Google (Gemini, for rooms) or Anthropic (Claude, for planning), who handle it under their own policies. **I don't keep what you type, or the AI's answers.**
+When you ask for a room, change one, or plan your work, what you type is sent to an AI model to write the answer, together with your stickies' text so it knows your Board. It goes through Vercel's AI Gateway to Google (Gemini, for rooms) or Anthropic (Claude, for planning), who handle it under their own policies. What you type also goes to Anthropic (Claude) to check that it's safe and kind before the answer comes back. **I don't keep what you type, or the AI's answers.**
 
 When a new room gets its own painted picture, a short description of the scene (never your stickies) goes to Anthropic (Claude) to plan the picture and to Black Forest Labs (FLUX) to paint it, and Claude looks at the picture to find its windows and lamps.
 

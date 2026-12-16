@@ -4,6 +4,7 @@ import { checkBotId } from "botid/server";
 import OpenAI from "openai";
 import { MAX_CONVERSATION_CHARS, MAX_PROMPT_CHARS, MAX_SYSTEM_PROMPT_CHARS, clientIp, createRateLimiter, roomGatewayKey, sameOrigin } from "./guard";
 import { isSitePrompt } from "./prompts";
+import { checkClient, checkWords, REFUSALS, textToCheck, type Verdict } from "./check";
 import { planningOutcome, roomOutcome, type Outcome } from "./outcome";
 import { errorKind, flushTraces, promptVersion, readSession, traceCall, type CallInfo } from "./tracing";
 import { writeSheets } from "./setlist";
@@ -248,6 +249,11 @@ export async function POST(req: NextRequest) {
       if (process.env.NODE_ENV === "production") return json(403, "The room's AI only answers Cozytopia's own prompts.");
       console.warn("[generate] This system prompt isn't in promptHashes.json; production would refuse it. Run npm run prompts.");
     }
+    // On the server's key, the check (./check) reads everything sent besides the
+    // system prompt, beside the answer's own call: the answer only reaches the page once it says ok.
+    const checker = server ? checkClient(roomGatewayKey()) : null;
+    if (server && !checker && process.env.NODE_ENV !== "production") console.warn("[generate] No gateway key, so requests aren't checked (./check).");
+    const checking: Promise<Verdict | "unchecked"> | null = checker ? checkWords(checker, textToCheck(prompt, history), { signal: req.signal, session, traced }) : null;
     const { model, reasoning } = planning ? planningFor(baseURL) : { model: modelFor(baseURL), reasoning: "" };
     // Planning resends the whole conversation every turn: at the gateway, cache it.
     // `caching: "auto"` puts Anthropic's cache markers on the prefix (91% of input
@@ -271,6 +277,13 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       span?.end({ status: req.signal.aborted ? "aborted" : "error", outputChars: 0, errorKind: errorKind(err) });
       throw err;
+    }
+
+    const verdict = checking ? await checking : "unchecked";
+    if (verdict !== "ok" && verdict !== "unchecked") {
+      completion.controller.abort();
+      span?.end({ status: "aborted", outputChars: 0, outcome: { check: verdict } });
+      return json(422, REFUSALS[verdict]);
     }
 
     const encoder = new TextEncoder();
