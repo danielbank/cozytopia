@@ -62,5 +62,7 @@ export const STICKY_CSS = `
 .sticky-md table { border-collapse: collapse; font-size: 11px; }
 .sticky-md th, .sticky-md td { border: 1px solid rgba(0,0,0,.18); padding: .15em .4em; }
 @keyframes sticky-slap { 0% { opacity: 0; transform: scale(1.12) translateY(-12px) } 60% { opacity: 1; transform: scale(.98) } 100% { transform: scale(1) } }
-.sticky-arrive { animation: sticky-slap 380ms cubic-bezier(.2,.9,.3,1.2) both; }
+.sticky-arrive { animation: sticky-slap 380ms cubic-bezier(.25,1,.5,1) both; }
+@keyframes sticky-fade { from { opacity: 0 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .sticky-arrive { animation: sticky-fade 200ms ease-out both; } }
 `;

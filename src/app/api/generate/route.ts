@@ -2,7 +2,7 @@ import { GATEWAY_ROOM_MODEL, MAX_OUTPUT_TOKENS, PLANNING_DEFAULT } from "./model
 import { after, NextRequest } from "next/server";
 import { checkBotId } from "botid/server";
 import OpenAI from "openai";
-import { MAX_CONVERSATION_CHARS, MAX_PROMPT_CHARS, MAX_SYSTEM_PROMPT_CHARS, clientIp, createRateLimiter, sameOrigin } from "./guard";
+import { MAX_CONVERSATION_CHARS, MAX_PROMPT_CHARS, MAX_SYSTEM_PROMPT_CHARS, clientIp, createRateLimiter, roomGatewayKey, sameOrigin } from "./guard";
 import { isSitePrompt } from "./prompts";
 import { planningOutcome, roomOutcome, type Outcome } from "./outcome";
 import { errorKind, flushTraces, promptVersion, readSession, traceCall, type CallInfo } from "./tracing";
@@ -95,14 +95,15 @@ function bearerApiKey(req: NextRequest): string | null {
 }
 
 /**
- * The server's own key for local demos: OPENAI_API_KEY, or AI_GATEWAY_API_KEY
+ * The server's own key for local demos: OPENAI_API_KEY, or the rooms' gateway key (roomGatewayKey)
  * (which sends requests through the gateway unless OPENAI_BASE_URL says otherwise).
  */
 function serverApiKey(): { key: string; gateway: boolean } | null {
   const atGateway = /ai-gateway\.vercel\.sh/.test(process.env.OPENAI_BASE_URL ?? "");
-  if (atGateway && process.env.AI_GATEWAY_API_KEY) return { key: process.env.AI_GATEWAY_API_KEY, gateway: true };
+  const gatewayKey = roomGatewayKey();
+  if (atGateway && gatewayKey) return { key: gatewayKey, gateway: true };
   if (process.env.OPENAI_API_KEY) return { key: process.env.OPENAI_API_KEY, gateway: false };
-  if (process.env.AI_GATEWAY_API_KEY) return { key: process.env.AI_GATEWAY_API_KEY, gateway: true };
+  if (gatewayKey) return { key: gatewayKey, gateway: true };
   return null;
 }
 

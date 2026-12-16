@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
-import { clientIp, createRateLimiter, sameOrigin } from "./guard";
+import { afterEach, describe, expect, it, test, vi } from "vitest";
+import { clientIp, createRateLimiter, roomGatewayKey, sameOrigin } from "./guard";
 
 const h = (o: Record<string, string>) => new Headers(o);
 
@@ -30,5 +30,21 @@ describe("createRateLimiter", () => {
     expect([0, 1, 2, 3].map((t) => rl.allow("a", t))).toEqual([true, true, true, false]);
     expect(rl.allow("b", 10)).toBe(true);
     expect(rl.allow("a", 1000)).toBe(true);
+  });
+});
+
+describe("roomGatewayKey", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("reads AI_GATEWAY_ROOM_API_KEY first", () => {
+    vi.stubEnv("AI_GATEWAY_ROOM_API_KEY", "room");
+    vi.stubEnv("AI_GATEWAY_API_KEY", "old");
+    expect(roomGatewayKey()).toBe("room");
+  });
+
+  it("falls back to the old name", () => {
+    vi.stubEnv("AI_GATEWAY_ROOM_API_KEY", "");
+    vi.stubEnv("AI_GATEWAY_API_KEY", "old");
+    expect(roomGatewayKey()).toBe("old");
   });
 });

@@ -450,3 +450,8 @@ export function stickyHeadline(s: BoardSticky): string {
   const short = words.length > 44 ? `${words.slice(0, 43)}…` : words;
   return s.kind === "timer" && s.timer ? `${short} · ${s.timer.minutes} min` : short;
 }
+
+/** The tilts the touch Tilt handle steps through, one tap each: a sticky's usual range, level in the middle. */
+const TILTS = [-8, -4, 0, 4, 8] as const;
+/** The next tilt after this rotation, back to the first after the last. */
+export const nextTilt = (rotation: number): number => TILTS.find((t) => t > normalizeAngle(rotation) + 0.5) ?? TILTS[0];

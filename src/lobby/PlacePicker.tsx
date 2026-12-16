@@ -18,7 +18,7 @@ import { anotherPlace, placeGroups, searchPlaces, type PlaceGroup } from "./plac
 import type { RecordedScene } from "@/room/scenes";
 
 /** The focus ring on paper: one colour everywhere on the stickies and the picker. */
-export const PAPER_FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b4a8b] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent";
+export const PAPER_FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-blue focus-visible:ring-offset-1 focus-visible:ring-offset-transparent";
 
 /** Controls on paper are a finger's size on a touch screen. */
 export const TOUCH = "pointer-coarse:min-h-11";
@@ -119,7 +119,7 @@ function PlaceMark({ here, active }: { here: boolean; active: boolean }) {
   if (here) return <span className="shrink-0 pr-1 text-xs font-semibold">here</span>;
   if (!active) return null;
   return (
-    <span aria-hidden className="shrink-0 pr-1 text-xs font-semibold text-[#2b4a8b]">
+    <span aria-hidden className="shrink-0 pr-1 text-xs font-semibold text-ink-blue">
       ↵
     </span>
   );
@@ -144,7 +144,7 @@ export function PlaceButton({ scene, onPick, here = false, busy = false, active 
       aria-label={here ? `${card.name}, you're here` : card.name}
       aria-describedby={moodId}
       aria-current={here ? "true" : undefined}
-      className={`${PLACE_ROW} scroll-mt-9 ${here ? "bg-black/[.08]" : ""} ${active ? "ring-2 ring-[#2b4a8b]/70" : ""}`}
+      className={`${PLACE_ROW} scroll-mt-9 ${here ? "bg-black/[.08]" : ""} ${active ? "ring-2 ring-ink-blue/70" : ""}`}
     >
       <span aria-hidden className="text-xl leading-none">
         {card.emoji}
@@ -371,7 +371,7 @@ function RegionList({ groups, uid, option }: { groups: readonly PlaceGroup<Recor
   return groups.map((g) => (
     <div key={g.id} id={`${uid}-${g.id}`} role="group" aria-labelledby={`${uid}-${g.id}-name`} className="scroll-mt-0">
       {/* Each region's name stays in view while its places scroll under it. */}
-      <div id={`${uid}-${g.id}-name`} role="presentation" className="sticky top-0 z-10 bg-[#fbf7ec] px-1 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5c5446]">
+      <div id={`${uid}-${g.id}-name`} role="presentation" className="sticky top-0 z-10 bg-paper px-1 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
         {g.title}
       </div>
       <div className="flex flex-col gap-1">{g.scenes.map(option)}</div>
