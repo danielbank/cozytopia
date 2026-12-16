@@ -113,7 +113,7 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
           </button>
         </div>
         {undoRoom ? (
-          <button type="button" className="back-action back-undo" disabled={building} onClick={undoRoomChange}>
+          <button type="button" data-undo className="back-action back-undo" disabled={building} onClick={undoRoomChange}>
             Undo room change: back to “{undoRoom.title}”
           </button>
         ) : null}

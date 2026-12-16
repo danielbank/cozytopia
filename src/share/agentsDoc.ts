@@ -236,7 +236,7 @@ A \`Lamp\`'s \`level\` is its brightness: 0 is off and it defaults to 0.8. A lam
 In a chat app with Cozytopia's MCP connector (Claude, for one), \`open_room({ snapshot })\` opens the room inside the chat as a widget. To change a room that's open, take whichever route the chat offers:
 
 - **The widget's own tools**, where the chat app lists them for the open widget. They change that room in place (the music keeps playing) and answer with the result:
-  - \`update_room\`: lamps, cups, time of day, weather, band. "Lamp off" is \`{ "lamps": [{ "id": "lamp", "on": false }] }\`; \`"on": true\` brings it back at its earlier brightness. Pass its \`notes\` on to the student.
+  - \`update_room\`: lamps, cups, time of day, weather, band, and \`"paused": true\` or \`false\` to pause or play the music once the student has started it with a tap. "Lamp off" is \`{ "lamps": [{ "id": "lamp", "on": false }] }\`; \`"on": true\` brings it back at its earlier brightness. Pass its \`notes\` on to the student.
   - \`arrange_board\`: organizes the stickies in tidy rows at the widget's real size. You choose only the \`order\` (ids side by side to group them).
   - \`move_stickies\`: moves, tilts or restacks stickies by id.
   - \`get_room\`: the room as the student sees it now, with every sticky's id and place, a Snapshot and a link.

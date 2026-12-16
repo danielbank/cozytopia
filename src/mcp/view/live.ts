@@ -19,9 +19,10 @@ import { roughDayStore } from "@/room/board/roughDay";
 import { getEngine } from "@/room/audio";
 import { linkFor, writeSnapshot, type Snapshot } from "@/share/snapshot";
 import { roomState, type Marks } from "../roomControl";
-import { arrange, boardView, offBoard, overlaps, type BoardBox } from "../boardControl";
+import { arrange, boardView, offBoard, overlaps, studyStickies, type BoardBox } from "../boardControl";
 import { onStillRect } from "@/room/stillRect";
-import type { BoardSticky } from "@/room/board/model";
+import type { BoardSticky, Rect } from "@/room/board/model";
+import { placementAvoid } from "@/room/board/delivery";
 
 // --- The room this frame opened ---------------------------------------------------
 
@@ -120,6 +121,61 @@ function savedStickies(): BoardSticky[] {
 
 const fits = (list: readonly BoardSticky[], box: BoardBox) => !overlaps(list, box).length && !offBoard(list, box).length;
 
+/** A rect in % of the Board's box, as % of the frame (the page's own measures are in frame %). */
+function toFrame(): ((r: Rect) => Rect) | null {
+  const el = document.querySelector<HTMLElement>("[data-board-box]");
+  if (!el) return null;
+  const b = el.getBoundingClientRect();
+  const vw = window.innerWidth, vh = window.innerHeight;
+  return (r) => ({
+    x: ((b.left + (r.x / 100) * b.width) / vw) * 100,
+    y: ((b.top + (r.y / 100) * b.height) / vh) * 100,
+    w: (((r.w / 100) * b.width) / vw) * 100,
+    h: (((r.h / 100) * b.height) / vh) * 100,
+  });
+}
+
+/** What the site's Tidy steps around: the window glass, the room's lamp and cup, and chrome (here, the size toggle). */
+function roomAvoid(): ((r: Rect) => number) | undefined {
+  const at = toFrame();
+  if (!at) return undefined;
+  const cost = placementAvoid({ w: window.innerWidth, h: window.innerHeight });
+  return (r) => cost(at(r));
+}
+
+/** Only the frame's own controls (marked data-keep-clear). */
+function chromeAvoid(): ((r: Rect) => number) | undefined {
+  const at = toFrame();
+  if (!at) return undefined;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const chrome = [...document.querySelectorAll<HTMLElement>("[data-keep-clear]")].map((el) => {
+    const c = el.getBoundingClientRect();
+    return { x: (c.left / vw) * 100, y: (c.top / vh) * 100, w: (c.width / vw) * 100, h: (c.height / vh) * 100 };
+  });
+  return (r) => {
+    const f = at(r);
+    return chrome.some((c) => f.x < c.x + c.w && c.x < f.x + f.w && f.y < c.y + c.h && c.y < f.y + f.h) ? 1 : 0;
+  };
+}
+
+/**
+ * Tidy rows at this frame's real size. Three tries (around the window, lamp
+ * and controls; around the controls only; plain rows), and the one that fits
+ * (no overlap, nothing off) and covers the least of the room wins: in a small
+ * frame, plain rows along the top often cover less than stepping around does.
+ */
+export function arrangeHere(list: readonly BoardSticky[], order: readonly string[] = []): { stickies: BoardSticky[]; unknown: string[] } {
+  const box = boardBox();
+  const room = roomAvoid();
+  const tries = [room, chromeAvoid(), undefined].map((avoid) => arrange(list, box, order, avoid));
+  if (!room) return tries[tries.length - 1]!;
+  const cost = (l: readonly BoardSticky[]) =>
+    studyStickies(l).reduce((sum, s) => sum + room({ x: s.x, y: s.y, w: ((s.w * box.scale) / box.w) * 100, h: ((s.h * box.scale) / box.h) * 100 }), 0);
+  const fitting = tries.filter((t) => fits(t.stickies, box));
+  if (!fitting.length) return tries[tries.length - 1]!;
+  return fitting.reduce((best, t) => (cost(t.stickies) < cost(best.stickies) ? t : best));
+}
+
 /**
  * Once the stickies stop arriving (a System lands one by one) and the Board is
  * laid over the Still: tidy for real when the AI asked; otherwise, while
@@ -136,7 +192,7 @@ export function fitBoardToFrame(asked: boolean): void {
     const box = boardBox();
     if (asked) {
       asked = false;
-      boardStore.setState({ stickies: arrange(now, box).stickies });
+      boardStore.setState({ stickies: arrangeHere(now).stickies });
       return;
     }
     landed ??= now;
@@ -145,7 +201,7 @@ export function fitBoardToFrame(asked: boolean): void {
     const key = `${box.w}x${box.h}@${box.scale}`;
     if (now === fitted && key === fittedFor) return;
     fittedFor = key;
-    fitted = fits(landed, box) ? null : arrange(landed, box).stickies;
+    fitted = fits(landed, box) ? null : arrangeHere(landed).stickies;
     const show = fitted ?? landed;
     if (show !== now) boardStore.setState({ stickies: show });
   };

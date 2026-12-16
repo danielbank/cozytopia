@@ -9,7 +9,21 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 const viewDir = path.join(root, "src/mcp/view");
 
+/**
+ * zod's `z.locales` (every language's error messages, ~250 KB) can't be
+ * tree-shaken: ext-apps imports zod as a namespace. Nothing here calls
+ * `z.locales.*`, and English is imported on its own, so it's left out.
+ */
+const noZodLocales = {
+  name: "no-zod-locales",
+  setup(b) {
+    b.onResolve({ filter: /^\.\.\/locales\/index\.js$/ }, (a) => (a.importer.includes(`${path.sep}zod${path.sep}`) ? { path: "zod-locales", namespace: "empty" } : undefined));
+    b.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "export {}", loader: "js" }));
+  },
+};
+
 const js = await build({
+  plugins: [noZodLocales],
   entryPoints: [path.join(viewDir, "main.tsx")],
   bundle: true,
   write: false,
@@ -29,6 +43,7 @@ const css = await postcss([tailwind({ base: root, optimize: true })]).process(re
 const script = js.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cozytopia room</title>
 <base href="__ORIGIN__/">
 <style>${css.css}</style></head>
 <body><div id="root"></div><script>${script}</script></body></html>`;

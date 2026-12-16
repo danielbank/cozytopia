@@ -9,11 +9,12 @@
 import { z } from "zod";
 import type { App } from "@modelcontextprotocol/ext-apps";
 import { vibeStore } from "@/room/vibe";
+import { getEngine } from "@/room/audio";
 import { boardStore } from "@/room/board/store";
 import { BULBS } from "@/room/throw";
 import { planUpdate } from "../roomControl";
-import { applyMoves, arrange, offBoard, overlaps } from "../boardControl";
-import { boardBox, isSuperseded, liveState, marks, roomOpen, shownBoard, shownRoom } from "./live";
+import { applyMoves, offBoard, overlaps } from "../boardControl";
+import { arrangeHere, boardBox, isSuperseded, liveState, marks, roomOpen, shownBoard, shownRoom } from "./live";
 
 let remembered: Record<string, number> = {};
 
@@ -67,6 +68,7 @@ const updateInput = z.object({
   bpm: z.number().min(56).max(100).optional().describe("The band's tempo"),
   players: z.object({ keys: z.boolean(), bass: z.boolean(), drums: z.boolean(), lead: z.boolean() }).partial().optional().describe("Who plays: false sits a player out, true brings them back"),
   beds: z.object({ rain: level, crackle: level, fireplace: level, wind: level }).partial().optional().describe("Ambience under the music, each 0–1 (crackle is vinyl)"),
+  paused: z.boolean().optional().describe("true pauses the band (and the ambience), false plays it again. Only once the user has started the music here: browsers need their tap first"),
 });
 
 const moveInput = z.object({
@@ -90,6 +92,22 @@ const arrangeInput = z.object({
     .describe("Sticky ids in the order to lay them out: left to right, then row by row. Put stickies that belong together next to each other. Stickies left out follow in their current order."),
 });
 
+/** Pause or play the band, which the user must have started here first (a browser needs their tap). */
+function pauseBand(paused: boolean, plan: { changed: string[]; unchanged: string[]; rejected: string[] }) {
+  const e = getEngine();
+  if (!e?.getState().playing) {
+    plan.rejected.push(`paused: the music hasn't started here. Ask the user to tap "Tap to start the music" in the room`);
+    return;
+  }
+  if (e.getState().paused === paused) {
+    plan.unchanged.push(paused ? "paused: the band was already paused" : "paused: the band was already playing");
+    return;
+  }
+  if (paused) e.pause();
+  else e.resume();
+  plan.changed.push(paused ? "paused the band" : "the band plays again");
+}
+
 export function registerRoomTools(app: App): void {
   app.registerTool(
     "get_room",
@@ -105,17 +123,19 @@ Includes anything the user ticked, moved or changed in the widget. Sticky places
     "update_room",
     {
       title: "Change the open room",
-      description: `Change the open Cozytopia room in place (lamps, cups, time of day, weather, band); the music keeps playing. "Lamp off": { "lamps": [{ "id": "lamp", "on": false }] }.
+      description: `Change the open Cozytopia room in place (lamps, cups, time of day, weather, band); the music keeps playing unless you pause it ("paused": true; false plays it again). "Lamp off": { "lamps": [{ "id": "lamp", "on": false }] }.
 One call per request. "on": true brings a lamp back at its earlier brightness. Lamp and cup ids are this room's own: get_room lists them. The answer is the room as it now shows (each lamp's on and level as drawn), what changed, what was already so, and what was refused and why. Pass its "notes" on to the user: they explain what a change can't do, such as light painted into the picture.`,
       inputSchema: updateInput,
     },
     (input) => {
       const no = unavailable();
       if (no) return no;
+      const { paused, ...settings } = input;
       const v = vibeStore.getState();
-      const plan = planUpdate(input, { program: v.program, hand: v.hand, marks: marks(), remembered });
+      const plan = planUpdate(settings, { program: v.program, hand: v.hand, marks: marks(), remembered });
       remembered = plan.remembered;
       if (plan.changed.length) vibeStore.getState().replaceHand(plan.hand);
+      if (paused !== undefined) pauseBand(paused, plan);
       const ok = plan.rejected.length === 0 || plan.changed.length > 0;
       return reply(
         {
@@ -142,8 +162,7 @@ One call per request. "on": true brings a lamp back at its earlier brightness. L
     ({ order }) => {
       const no = unavailable();
       if (no) return no;
-      const box = boardBox();
-      const r = arrange(boardStore.getState().stickies, box, order ?? []);
+      const r = arrangeHere(boardStore.getState().stickies, order ?? []);
       moveWithUndo(r.stickies, "Your AI organized the board.");
       return reply({ ok: true, ...(r.unknown.length ? { unknownIds: r.unknown } : {}), board: shownBoard() });
     },

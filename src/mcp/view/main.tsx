@@ -9,7 +9,7 @@
  */
 
 import "./memoryStorage";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useStillRect } from "@/room/stillRect";
 import { createRoot } from "react-dom/client";
 import { Renderer } from "@openuidev/react-lang";
@@ -21,7 +21,8 @@ import { PINNED_CSS } from "@/room/PinnedNote";
 import { PAPER_MENU_CSS } from "@/room/paperMenu";
 import { registerRooms } from "@/room/stills";
 import { startVibeBridge, vibeStore } from "@/room/vibe";
-import { getEngine, startAudio } from "@/room/audio";
+import { closeAudio, getEngine, startAudio } from "@/room/audio";
+import { holdDrawing } from "@/room/drawing";
 import { sceneProgramOver } from "@/room/scenes";
 import { boardStore } from "@/room/board/store";
 import { landBoard, landPlan, planFor } from "@/share/landing";
@@ -30,6 +31,10 @@ import type { StillRecord } from "@/scenes/store";
 import { primeRecord } from "@/room/painting";
 import type { Opened } from "@/share/snapshot";
 import { registerRoomTools } from "./tools";
+import { watchBand } from "./band";
+import { RadioPanel } from "@/room/RadioPanel";
+import { useRadio } from "@/room/radio";
+import { useUndoShortcut } from "@/room/undoShortcut";
 import { claimRoom, fitBoardToFrame, isSuperseded, setRoomSource, startPublishing, whenSuperseded } from "./live";
 import { fillScreen } from "@/room/framing";
 
@@ -57,6 +62,23 @@ export interface EmbeddedRoom {
 }
 type Result = EmbeddedRoom | { ok: false; reason: string };
 
+/** The host's display mode, and whether it offers the other one (inline card ↔ side pane). */
+type Display = { mode: "inline" | "fullscreen" | "pip"; canToggle: boolean };
+let display: Display = { mode: "inline", canToggle: false };
+const displayListeners = new Set<() => void>();
+function readDisplay(): void {
+  const ctx = app.getHostContext();
+  const mode = ctx?.displayMode ?? "inline";
+  const other = mode === "fullscreen" ? "inline" : "fullscreen";
+  const next = { mode, canToggle: ctx?.availableDisplayModes?.includes(other) ?? false };
+  document.documentElement.setAttribute("data-display", mode);
+  if (next.mode === display.mode && next.canToggle === display.canToggle) return;
+  display = next;
+  for (const l of displayListeners) l();
+}
+const onDisplay = (l: () => void) => (displayListeners.add(l), () => void displayListeners.delete(l));
+const useDisplay = () => useSyncExternalStore(onDisplay, () => display);
+
 const app = new App({ name: "Cozytopia Room", version: "0.0.1" }, { tools: { listChanged: true } }, { autoResize: true });
 // The room's own tools for the host's AI (get_room, update_room, arrange_board, move_stickies): registered before the handshake.
 registerRoomTools(app);
@@ -82,11 +104,10 @@ function useToolResult(): Result | null {
       return {};
     };
     // The side pane (fullscreen) gives the room the whole frame; inline it keeps its 16:10 card.
-    const markMode = () => document.documentElement.setAttribute("data-display", app.getHostContext()?.displayMode ?? "inline");
-    app.onhostcontextchanged = markMode;
+    app.onhostcontextchanged = readDisplay;
     void app
       .connect()
-      .then(markMode)
+      .then(readDisplay)
       .catch((e: unknown) => console.error("[cozy-mcp] connect failed", e));
   }, []);
   return result;
@@ -108,29 +129,11 @@ function land(r: EmbeddedRoom): string {
 }
 
 /**
- * One band at a time: every Room the host shows (inline, the side panel, an
- * earlier reply) is its own frame on the same sandbox origin. The one that
- * starts playing tells the others, and they pause.
+ * Before the band has started: the tap that starts it (browsers need one).
+ * Once it plays, the Radio steers it, so this goes away for good.
  */
-const FRAME_ID = Math.random().toString(36).slice(2);
-const band = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("cozytopia-band");
-const announcePlaying = () => band?.postMessage({ playing: FRAME_ID });
-
 function TapToPlay() {
-  const [state, setState] = useState<"idle" | "starting" | "playing" | "failed" | "paused">("idle");
-  useEffect(() => {
-    if (!band) return;
-    const onMessage = (m: MessageEvent<{ playing?: string }>) => {
-      if (!m.data?.playing || m.data.playing === FRAME_ID) return;
-      const e = getEngine();
-      if (e && e.getState().playing && !e.getState().paused) {
-        e.pause();
-        setState("paused");
-      }
-    };
-    band.addEventListener("message", onMessage);
-    return () => band.removeEventListener("message", onMessage);
-  }, []);
+  const [state, setState] = useState<"idle" | "starting" | "playing" | "failed">(() => (getEngine() ? "playing" : "idle"));
   if (state === "playing") return null;
   return (
     <button
@@ -144,7 +147,7 @@ function TapToPlay() {
           const e = await startAudio({ clock: "timeout" });
           if (!e.getState().playing) await e.start();
           else if (e.getState().paused) e.resume();
-          announcePlaying();
+          watchBand();
           setState("playing");
         } catch (err) {
           console.error("[cozy-mcp] audio failed", err);
@@ -152,13 +155,43 @@ function TapToPlay() {
         }
       }}
     >
-      {state === "starting"
-        ? "Tuning up…"
-        : state === "failed"
-          ? "The band couldn't start. Tap to try again"
-          : state === "paused"
-            ? "▶ Play the music here"
-            : "▶ Tap to start the music"}
+      {state === "idle" ? <PlayIcon /> : null}
+      {state === "starting" ? "Tuning up…" : state === "failed" ? "The band couldn't start. Tap to try again" : "Tap to start the music"}
+    </button>
+  );
+}
+
+function PlayIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14">
+      <path d="M4.5 2.8v10.4a.6.6 0 0 0 .9.5l8.3-5.2a.6.6 0 0 0 0-1L5.4 2.3a.6.6 0 0 0-.9.5Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * Inline, the room is a card in the chat and its stickies are drawn small: this
+ * asks the host for its side pane, where they read at a proper size (and back).
+ * Shown only where the host offers the other mode.
+ */
+function SizeToggle() {
+  const { mode, canToggle } = useDisplay();
+  if (!canToggle) return null;
+  const bigger = mode !== "fullscreen";
+  const label = bigger ? "Open the room bigger" : "Back to the card in the chat";
+  return (
+    <button
+      type="button"
+      className="cozy-size"
+      // Chrome a tidy layout steps around, when the frame has room for that (see arrangeHere).
+      data-keep-clear="hard"
+      aria-label={label}
+      title={label}
+      onClick={() => void app.requestDisplayMode({ mode: bigger ? "fullscreen" : "inline" }).then(readDisplay, (e: unknown) => console.warn("[cozy-mcp] display mode", e))}
+    >
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        {bigger ? <path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" /> : <path d="M13 7H9V3M9 7l4.5-4.5M3 9h4v4M7 9l-4.5 4.5" />}
+      </svg>
     </button>
   );
 }
@@ -172,6 +205,9 @@ const frameWidth = () => window.innerWidth;
 const frameHeight = () => window.innerHeight;
 const noFrameYet = () => Infinity;
 
+/** The Radio's strip (or a phone's bar) and its gap, in px from the frame's bottom. */
+const RADIO_CLEAR = 64;
+
 /**
  * The Board laid over the picture itself, clipped to the frame: the Still
  * covers the frame (fillScreen), so its edges can run past it.
@@ -183,7 +219,8 @@ function OverTheStill({ children }: { children: ReactNode }) {
   if (!rect) return <div className="absolute inset-0">{children}</div>;
   // data-board-box: the Board's own box, which the AI's sticky places are measured in.
   const left = Math.max(0, rect.x), top = Math.max(0, rect.y);
-  const right = Math.min(frameW, rect.x + rect.w), bottom = Math.min(frameH, rect.y + rect.h);
+  // The Radio's height stays clear along the bottom, so no sticky is laid out under it.
+  const right = Math.min(frameW, rect.x + rect.w), bottom = Math.min(frameH - RADIO_CLEAR, rect.y + rect.h);
   return (
     <div data-board-box className="absolute" style={{ left, top, width: right - left, height: bottom - top }}>
       {children}
@@ -191,26 +228,63 @@ function OverTheStill({ children }: { children: ReactNode }) {
   );
 }
 
-/** An older copy of the room, once the AI opened a newer one: silent, greyed, pointing down the chat. */
+/**
+ * An older copy of the room, once the AI opened a newer one: greyed, pointing
+ * down the chat, and frozen for good. Its band and audio context close, and
+ * its canvas keeps its last frame, so it costs the newer copy nothing (on a
+ * phone, a copy that kept drawing starved the newer one's band).
+ */
 function useSuperseded(): boolean {
   const [gone, setGone] = useState(isSuperseded);
-  useEffect(
-    () =>
-      whenSuperseded(() => {
-        getEngine()?.pause();
-        setGone(true);
-      }),
-    [],
-  );
+  useEffect(() => {
+    const freeze = () => {
+      holdDrawing("replaced", true);
+      void closeAudio();
+      setGone(true);
+    };
+    if (isSuperseded()) freeze();
+    return whenSuperseded(freeze);
+  }, []);
   return gone;
+}
+
+/** Out of view (scrolled past in the chat), the room stops drawing; the band plays on. */
+function useOffscreenHold() {
+  const ref = useRef<HTMLElement>(null);
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => {
+      const out = !e!.isIntersecting;
+      holdDrawing("offscreen", out);
+      setAway(out);
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      holdDrawing("offscreen", false);
+    };
+  }, []);
+  return { ref, away };
 }
 
 function Room({ r }: { r: EmbeddedRoom }) {
   const [program] = useState(() => land(r));
   const superseded = useSuperseded();
+  const { ref, away } = useOffscreenHold();
+  const programRadio = useRadio((x) => x.mounted > 0);
+  useUndoShortcut();
   return (
-    <main className="cozy-room cozy-embed relative w-full overflow-clip bg-[#120e0b] text-amber-50">
+    <main ref={ref} className={`cozy-room cozy-embed relative w-full overflow-clip bg-(--cozy-night) text-amber-50${superseded || away ? " cozy-held" : ""}`}>
       <style>{STICKY_CSS + PAPER_MENU_CSS + PINNED_CSS}</style>
+      {/* First in the tab order (they're placed absolutely): starting the band, and the room's size. */}
+      {superseded ? null : (
+        <>
+          <TapToPlay />
+          <SizeToggle />
+        </>
+      )}
       <Renderer response={program} library={roomLibrary} isStreaming={false} />
       <OverTheStill>
         <Board />
@@ -220,16 +294,49 @@ function Room({ r }: { r: EmbeddedRoom }) {
           This room moved to a newer copy further down the chat.
         </div>
       ) : (
-        <TapToPlay />
+        <>
+          {/* The program's Radio when it has one (its chips are hidden here), else a plain one. */}
+          {programRadio ? null : <RadioPanel />}
+        </>
       )}
     </main>
   );
 }
 
+/** How long to wait for the host to hand the room over before saying so. */
+const ARRIVAL_MS = 15000;
+
 function Root() {
   const result = useToolResult();
-  if (!result) return <div className="cozy-quiet">Opening the room…</div>;
-  if (!result.ok) return <div className="cozy-quiet">This Snapshot didn&apos;t open.</div>;
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (result) return;
+    const t = setTimeout(() => setLate(true), ARRIVAL_MS);
+    return () => clearTimeout(t);
+  }, [result]);
+  if (!result) {
+    return (
+      <div className="cozy-quiet" role="status">
+        {late ? (
+          <>
+            <p>The room didn&apos;t arrive.</p>
+            <p className="cozy-quiet-more">Ask your AI to open it again.</p>
+          </>
+        ) : (
+          <p>Opening the room…</p>
+        )}
+      </div>
+    );
+  }
+  if (!result.ok) {
+    return (
+      <div className="cozy-quiet" role="alert">
+        <p>This Snapshot didn&apos;t open.</p>
+        {result.reason && result.reason !== "error" && result.reason !== "no content" ? <p className="cozy-quiet-more">Why: {result.reason}</p> : null}
+        <p className="cozy-quiet-more">Ask your AI to fix the Snapshot and open the room again.</p>
+      </div>
+    );
+  }
   return <Room r={result} />;
 }
 

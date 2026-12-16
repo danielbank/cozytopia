@@ -28,6 +28,7 @@ import { LEAD_VOICES, type LeadVoice } from "@/music/instruments";
 import { useStore } from "zustand";
 import { setlist } from "./setlistBridge";
 import { songId, type LikedSong } from "./liked";
+import { isTyping } from "./keys";
 
 const PART_LABEL: Record<PartName, string> = { keys: "keys", bass: "bass", drums: "drums", lead: "lead" };
 const LEAD_LABEL: Record<LeadVoice, string> = { flute: "flute", vibes: "vibraphone", harp: "harp" };
@@ -132,11 +133,6 @@ const readChord = (c: string) => c.replaceAll(" · ", " ");
 const TOUCH = "pointer-coarse:min-h-11";
 /** The chord, whereabouts and line-up links under the title: a full 44px row on touch, their text centred by its line height (so it still truncates). */
 const LINE_TOUCH = "pointer-coarse:my-0 pointer-coarse:py-0 pointer-coarse:leading-[44px]";
-
-const isTyping = (t: EventTarget | null) => {
-  const el = t as HTMLElement | null;
-  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
-};
 
 type QueuedAsk = { what: Queued; song: string; at: number };
 
@@ -555,6 +551,7 @@ function CopyPlaying() {
   return (
     <button
       type="button"
+      data-site-only
       aria-label={said.label}
       title="Copy what's playing"
       onClick={() => void copy()}
@@ -628,6 +625,7 @@ function UpNext({ band, toggle }: { band: EngineState; toggle: Toggle }) {
       </span>
       <button
         type="button"
+        data-site-only
         onClick={(e) => toggle("liked", e.currentTarget)}
         className={`ml-auto min-h-7 ${TOUCH} shrink-0 underline decoration-amber-300/50 underline-offset-2 hover:text-amber-50`}
       >
@@ -652,6 +650,7 @@ function LikeKey({ band }: { band: EngineState }) {
   return (
     <button
       type="button"
+      data-site-only
       className={`${KEY} shrink-0 border-l border-white/10 ${liked ? "text-amber-300" : ""}`}
       aria-pressed={liked}
       aria-label={liked ? `Liked: ${name}. Un-like` : `Like ${name}`}

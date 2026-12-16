@@ -31,6 +31,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { drawingHeld, onDrawingChange } from "./drawing";
 import { darknessAt, roomDarkAt, steamLook, viewGradeAt, type Rgb } from "./ambience";
 import { glassColumns, glassMapFrom, setGlass, type GlassMap } from "./glass";
 import { frameStill, keepSpans, type Band, type Frame, type Span } from "./framing";
@@ -543,15 +544,14 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
   const seam = document.createElement("canvas");
   const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   let W = 0, H = 0;
-  const resize = () => {
+  const size = () => {
     W = canvas.clientWidth;
     H = canvas.clientHeight;
     canvas.width = weather.width = fx.width = light.width = litRoom.width = cone.width = Math.round(W * dpr);
     canvas.height = weather.height = fx.height = light.height = litRoom.height = cone.height = Math.round(H * dpr);
     for (const c of [ctx, wctx, fctx, lctx, rctx, cctx]) c.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
-  resize();
-  window.addEventListener("resize", resize);
+  size();
 
   const drops: Drop[] = Array.from({ length: MAX_DROPS }, () => {
     const depth = Math.random();
@@ -823,13 +823,28 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
    * error overlay, which freezes the tab.)
    */
   let reported = false;
+  /**
+   * While drawing is held (see drawing.ts) the loop stops, keeping its last
+   * frame; `oneMore` lets one frame through first (at the start, after a resize).
+   */
+  let oneMore = true;
+  const wake = () => {
+    if (raf !== 0 || (drawingHeld() && !oneMore)) return;
+    last = performance.now();
+    raf = requestAnimationFrame(frame);
+  };
   const frame = (now: number) => {
+    if (drawingHeld() && !oneMore) {
+      raf = 0;
+      return;
+    }
     const calm = reduced || (cur.rain < 0.01 && cur.snow < 0.01);
     if (calm && now - lastDraw < CALM_FRAME_MS) {
       raf = requestAnimationFrame(frame);
       return;
     }
     lastDraw = now;
+    oneMore = false;
     try {
       drawFrame(now);
     } catch (e) {
@@ -1230,8 +1245,17 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
 
     raf = requestAnimationFrame(frame);
   };
+  // A resize clears the canvas: even a held room draws itself once more.
+  const resize = () => {
+    size();
+    oneMore = true;
+    wake();
+  };
+  window.addEventListener("resize", resize);
   raf = requestAnimationFrame(frame);
+  const offDrawing = onDrawingChange(wake);
   return () => {
+    offDrawing();
     cancelAnimationFrame(raf);
     setStillRect(null);
     setRoomSpots([]);

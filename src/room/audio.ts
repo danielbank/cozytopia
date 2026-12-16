@@ -108,6 +108,21 @@ export function getEngine(): TrackEngine | null {
   return engine;
 }
 
+/**
+ * For good (an Embedded Room replaced by a newer copy): stop the band and
+ * close the audio context, so nothing keeps running silently. Nothing here
+ * if the band never started.
+ */
+export async function closeAudio(): Promise<void> {
+  const e = engine ?? (await starting?.catch(() => null)) ?? null;
+  if (!e) return;
+  e.stop();
+  engine = null;
+  starting = null;
+  const Tone = await import("tone");
+  await (Tone.getContext().rawContext as AudioContext).close?.().catch(() => {});
+}
+
 // Dev-only: lets a browser console (or a test harness) inspect the engine.
 if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
   (window as unknown as { __cozyEngine?: () => TrackEngine | null }).__cozyEngine = () => engine;

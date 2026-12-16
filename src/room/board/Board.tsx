@@ -1011,6 +1011,7 @@ function NoticeToast({ notice, onHold }: { notice: NonNullable<BoardState["notic
       <span>{notice.msg}</span>
       {notice.undo ? (
         <button
+          data-undo
           onClick={(e) => {
             // A swipe that started on Undo isn't a tap on it; a key press always is (it has no pointer, so detail is 0).
             if (swiped.current && e.detail > 0) return;
