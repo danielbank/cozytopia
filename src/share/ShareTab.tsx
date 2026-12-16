@@ -128,7 +128,10 @@ export function ShareTab({ title }: { title: string }) {
         <>
           <p className="pr-6 text-[13px] font-semibold leading-tight">Copied. Now:</p>
           <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-[13px] leading-snug" aria-live="polite">
-            <li>Open Claude, ChatGPT or Gemini</li>
+            <li>
+              Open <AiLink href="https://claude.ai/new">Claude</AiLink>, <AiLink href="https://chatgpt.com/">ChatGPT</AiLink> or{" "}
+              <AiLink href="https://gemini.google.com/app">Gemini</AiLink>
+            </li>
             <li>Paste</li>
             <li>It keeps your room and your plan</li>
           </ol>
@@ -150,5 +153,14 @@ export function ShareTab({ title }: { title: string }) {
       </button>
       {friend.state === "failed" ? <CopyByHand text={friend.text} what="the link" /> : null}
     </section>
+  );
+}
+
+/** One of the AIs to paste into, opened in a new tab. */
+function AiLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="underline decoration-1 underline-offset-2 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-stone-900">
+      {children}
+    </a>
   );
 }
