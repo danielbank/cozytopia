@@ -38,7 +38,7 @@ export const MAX_WORDS_CHARS = 300;
 const limiter = createRateLimiter(30, 60 * 60_000);
 
 /** AI_GATEWAY_PAINT_API_KEY (its own $10/week budget, so paints can't put Rooms into Resting); else the rooms' key. */
-const paintKey = () => process.env.AI_GATEWAY_PAINT_API_KEY || process.env.AI_GATEWAY_API_KEY;
+const paintKey = () => process.env.AI_GATEWAY_PAINT_API_KEY || process.env.AI_GATEWAY_ROOM_API_KEY || process.env.AI_GATEWAY_API_KEY;
 
 type Body =
   | { outcome: "painted"; id: string; still: StillRecord }
