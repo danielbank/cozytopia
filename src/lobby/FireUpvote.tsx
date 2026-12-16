@@ -143,7 +143,7 @@ const FIRE_CSS = `
   100% { opacity: 0; transform: translate(var(--drift), calc(var(--rise) * -1 * var(--heat))) scale(.3); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fire-up, .fire-up-face::after, .fire-up-aura, .fire-up-flame { animation: none; transition: none; }
+  .fire-up, .fire-up-face::after, .fire-up-aura, .fire-up-flame, .fire-up-flame.outer, .fire-up-flame.core { animation: none; transition: none; }
   .fire-up-ember { display: none; }
 }
 `;

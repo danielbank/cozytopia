@@ -319,19 +319,19 @@ export const TRASH_CSS = `
 .trash-list { max-height: min(60vh, 440px); overflow-y: auto; overscroll-behavior: contain; scrollbar-color: rgba(107,95,74,.45) transparent; scrollbar-width: thin; }
 .trash-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px 10px 16px; border-bottom: 1px solid rgba(0,0,0,.05); }
 .trash-chip { flex: none; width: 14px; height: 16px; margin-top: 2px; border-radius: 1px; box-shadow: 0 1px 1px rgba(0,0,0,.18); }
-.trash-chip.is-stack { box-shadow: 0 1px 1px rgba(0,0,0,.18), 3px -3px 0 -1px #fbf7ec, 3px -3px 0 0 rgba(0,0,0,.14); }
+.trash-chip.is-stack { box-shadow: 0 1px 1px rgba(0,0,0,.18), 3px -3px 0 -1px var(--color-paper), 3px -3px 0 0 rgba(0,0,0,.14); }
 .trash-what { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .trash-name { font-size: 13px; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trash-preview { font-size: 12px; line-height: 1.4; color: #4f4a5c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trash-when { font-size: 11.5px; line-height: 1.4; color: #6b6478; font-variant-numeric: tabular-nums; }
 .trash-acts { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
 .trash-act { padding: 3px 6px; border-radius: 3px; font-size: 12px; line-height: 1.3; }
-.trash-act.is-main { font-weight: 600; color: #2b4a8b; }
+.trash-act.is-main { font-weight: 600; color: var(--color-ink-blue); }
 .trash-act.is-quiet { color: #7a4a4a; }
 .trash-act:hover { text-decoration: underline; text-underline-offset: 3px; background: rgba(43,74,139,.06); }
-.trash-act:focus-visible { outline: 2px solid #2b4a8b; outline-offset: 1px; }
+.trash-act:focus-visible { outline: 2px solid var(--color-ink-blue); outline-offset: 1px; }
 @media (pointer: coarse) { .trash-act { min-height: 44px; } .paper-menu-close { min-height: 44px; min-width: 44px; } }
-.trash-undo { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 16px; background: rgba(43,74,139,.07); font-size: 12px; color: #2a2f45; }
+.trash-undo { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 16px; background: rgba(43,74,139,.07); font-size: 12px; color: var(--color-ink); }
 .trash-clear { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 16px; border-bottom: 1px solid rgba(0,0,0,.08); }
 .trash-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 12px 10px 16px; }
 `;

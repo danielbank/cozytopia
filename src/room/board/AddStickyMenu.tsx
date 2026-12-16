@@ -213,18 +213,19 @@ export function AddStickyMenu({ className }: { className: string }) {
 export const ADD_MENU_CSS = `
 .add-menu { min-width: 240px; }
 .add-menu-body { padding: 6px; }
-.add-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 3px; text-align: left; color: #2a2f45; }
+.add-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 3px; text-align: left; color: var(--color-ink); }
 .add-item:hover, .add-item:focus-visible { background: rgba(43,74,139,.1); outline: none; }
-.add-item:focus-visible { box-shadow: inset 0 0 0 2px #2b4a8b; }
-.add-label { font-size: 13px; font-weight: 600; color: #2a2f45; }
-.add-hint { font-size: 12px; color: #5c5446; }
-.add-group { margin: 2px 10px 2px; font-size: 12px; font-weight: 600; color: #5c5446; }
+.add-item:focus-visible { box-shadow: inset 0 0 0 2px var(--color-ink-blue); }
+.add-label { font-size: 13px; font-weight: 600; color: var(--color-ink); }
+.add-hint { font-size: 12px; color: var(--color-ink-muted); }
+.add-group { margin: 2px 10px 2px; font-size: 12px; font-weight: 600; color: var(--color-ink-muted); }
 .add-sep { margin: 6px 4px; border: 0; border-top: 1px solid rgba(0,0,0,.1); }
-.add-back { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; color: #2a2f45; }
+.add-back { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; color: var(--color-ink); }
 .add-back:hover, .add-back:focus-visible { background: rgba(43,74,139,.1); outline: none; }
+.add-back:focus-visible { outline: 2px solid var(--color-ink-blue); outline-offset: 1px; }
 .add-grid { display: grid; gap: 3px; padding: 4px; border-radius: 3px; outline: none; width: max-content; }
-.add-grid:focus-visible { box-shadow: 0 0 0 2px #2b4a8b; }
+.add-grid:focus-visible { box-shadow: 0 0 0 2px var(--color-ink-blue); }
 .add-cell { width: 22px; height: 18px; border: 1.5px solid rgba(43,74,139,.35); border-radius: 2px; background: #fff; cursor: pointer; }
 .add-cell.is-head { border-bottom-width: 3px; }
-.add-cell.is-on { background: rgba(43,74,139,.22); border-color: #2b4a8b; }
+.add-cell.is-on { background: rgba(43,74,139,.22); border-color: var(--color-ink-blue); }
 `;

@@ -367,7 +367,7 @@ function MaskPeek() {
 // --- The top bar ---
 
 const pill = (on: boolean) =>
-  `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 phone:px-2.5 text-xs backdrop-blur transition pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 ${on ? "bg-amber-300 font-semibold text-stone-900" : "bg-black/45 text-amber-100/85 hover:bg-black/65"}`;
+  `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 phone:px-2.5 text-xs backdrop-blur phone:backdrop-blur-none transition pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 ${on ? "bg-amber-300 font-semibold text-stone-900" : "bg-black/45 text-amber-100/85 hover:bg-black/65 phone:bg-black/65"}`;
 
 /** Open the request slip for writing (the header's "Change the room"). */
 function editRequest() {
@@ -447,7 +447,11 @@ type Program = ReturnType<typeof useProgram>;
 function EmptyStage({ program, opening }: { program: Program; opening: string | null }) {
   if (program.error) return null;
   if (!program.streaming) return <>Pick a place above, or write on the slip.</>;
-  return <span className="animate-pulse">{opening ? `Setting up ${opening}…` : "The AI is thinking up your room…"}</span>;
+  return (
+    <span role="status" className="motion-safe:animate-pulse">
+      {opening ? `Setting up ${opening}…` : "The AI is thinking up your room…"}
+    </span>
+  );
 }
 
 interface RoomViewProps {
@@ -505,7 +509,7 @@ function RoomView({ program, opening, currentScene, sceneChanged, planning, onHo
           }}
         />
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center text-sm text-amber-100/50">
+        <div className="absolute inset-0 flex items-center justify-center text-sm text-amber-100/80">
           <EmptyStage program={program} opening={opening} />
         </div>
       )}
