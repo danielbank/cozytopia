@@ -9,7 +9,8 @@
  */
 
 import "./memoryStorage";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useStillRect } from "@/room/stillRect";
 import { createRoot } from "react-dom/client";
 import { Renderer } from "@openuidev/react-lang";
 import { App } from "@modelcontextprotocol/ext-apps";
@@ -69,7 +70,13 @@ function useToolResult(): Result | null {
       getEngine()?.stop?.();
       return {};
     };
-    void app.connect().catch((e: unknown) => console.error("[cozy-mcp] connect failed", e));
+    // The side pane (fullscreen) gives the room the whole frame; inline it keeps its 16:10 card.
+    const markMode = () => document.documentElement.setAttribute("data-display", app.getHostContext()?.displayMode ?? "inline");
+    app.onhostcontextchanged = markMode;
+    void app
+      .connect()
+      .then(markMode)
+      .catch((e: unknown) => console.error("[cozy-mcp] connect failed", e));
   }, []);
   return result;
 }
@@ -150,13 +157,32 @@ function TapToPlay() {
   );
 }
 
+/**
+ * The Board laid over the picture itself. In a frame taller than the room (the
+ * side pane), the canvas zooms the Still out and fills the rest with a blurred
+ * band; the stickies belong on the room, not in the band.
+ */
+function OverTheStill({ children }: { children: ReactNode }) {
+  const rect = useStillRect();
+  if (!rect) return <div className="absolute inset-0">{children}</div>;
+  const left = Math.max(0, rect.x), top = Math.max(0, rect.y);
+  const right = Math.min(window.innerWidth, rect.x + rect.w), bottom = Math.min(window.innerHeight, rect.y + rect.h);
+  return (
+    <div className="absolute" style={{ left, top, width: right - left, height: bottom - top }}>
+      {children}
+    </div>
+  );
+}
+
 function Room({ r }: { r: EmbeddedRoom }) {
   const [program] = useState(() => land(r));
   return (
     <main className="cozy-room cozy-embed relative w-full overflow-clip bg-[#120e0b] text-amber-50">
       <style>{STICKY_CSS + PAPER_MENU_CSS + PINNED_CSS}</style>
       <Renderer response={program} library={roomLibrary} isStreaming={false} />
-      <Board />
+      <OverTheStill>
+        <Board />
+      </OverTheStill>
       <TapToPlay />
     </main>
   );

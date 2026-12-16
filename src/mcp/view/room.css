@@ -15,3 +15,5 @@ html, body { margin: 0; background: #120e0b; }
 .cozy-quiet { font: 14px system-ui, sans-serif; color: #5c5446; background: #fbf7ec; padding: 14px 16px; border-radius: 10px; }
 /* Left out of the Embedded Room: the slip, Fine-tune and the Radio. */
 .request-slip, [data-radio], [data-radio-chips] { display: none !important; }
+/* In the host's side pane the room fills the frame instead of keeping its card shape. */
+[data-display="fullscreen"] .cozy-embed { aspect-ratio: auto; height: 100dvh; max-height: none; min-height: 0; }
