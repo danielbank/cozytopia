@@ -28,6 +28,7 @@ import type { RoomEntry } from "@/room/rooms";
 import type { StillRecord } from "@/scenes/store";
 import { primeRecord } from "@/room/painting";
 import type { Opened } from "@/share/snapshot";
+import { registerRoomTools, setRoomSource } from "./tools";
 
 /** What `open_room` puts in `structuredContent`. */
 export interface EmbeddedRoom {
@@ -45,14 +46,20 @@ export interface EmbeddedRoom {
 }
 type Result = EmbeddedRoom | { ok: false; reason: string };
 
-// PROTOTYPE diagnostics: what the band is doing, from the frame's console.
-(window as unknown as { __cozy: unknown }).__cozy = { engine: getEngine };
-window.addEventListener("unhandledrejection", (e) => console.error("[cozy-mcp] unhandled", e.reason?.name, e.reason?.message, e.reason?.stack));
-
-const app = new App({ name: "Cozytopia Room", version: "0.0.1" }, {}, { autoResize: true });
+const app = new App({ name: "Cozytopia Room", version: "0.0.1" }, { tools: { listChanged: true } }, { autoResize: true });
+// The room's own tools for the host's AI (get_room, update_room): registered before the handshake.
+registerRoomTools(app);
 
 function useToolResult(): Result | null {
   const [result, setResult] = useState<Result | null>(null);
+  // PROTOTYPE diagnostics: what the band is doing, from the frame's console.
+  useEffect(() => {
+    (window as unknown as { __cozy: unknown }).__cozy = { engine: getEngine };
+    const onRejection = (e: PromiseRejectionEvent) =>
+      console.error("[cozy-mcp] unhandled", e.reason?.name, e.reason?.message, e.reason?.stack);
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => window.removeEventListener("unhandledrejection", onRejection);
+  }, []);
   useEffect(() => {
     app.ontoolresult = (p) => {
       const sc = p.structuredContent as Result | undefined;
@@ -76,6 +83,7 @@ function land(r: EmbeddedRoom): string {
   else if (o.system) landPlan(planFor(o.system.plan, o.system.level, o.roughDay), o.roughDay);
   startVibeBridge();
   vibeStore.getState().replaceHand(o.vibe);
+  setRoomSource({ scene: r.isScene && r.opened.room.kind === "scene" ? r.opened.room.id : null, program: r.program, title: r.title });
   return r.isScene ? sceneProgramOver(r.program, boardStore.getState().stickies) : r.program;
 }
 
