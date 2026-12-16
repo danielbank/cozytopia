@@ -1,11 +1,12 @@
 /**
  * Where the Still sits on screen. Normally it covers the screen, centred. A
- * phone held upright shows only about a quarter of a widescreen room, so
- * there the frame is chosen to keep the room's cup, its lamp and a piece of
- * the window in view, and clear of the page's own chrome (the slip, the top
- * bar), zooming out (never below `MIN_HEIGHT` of the screen) when they don't
- * fit at full height. The bands that leaves get a blurred copy of the room
- * (drawn by the canvas).
+ * phone held upright would show only about a quarter of a widescreen room at
+ * full height, too little to get a sense of the room, so there the room is
+ * zoomed out to `MIN_HEIGHT` of the screen (a little under half its width in
+ * view), and the frame is chosen to keep the room's cup, its lamp and a piece
+ * of the window in view, and clear of the page's own chrome (the slip, the
+ * top bar). The bands that leaves get a blurred copy of the room (drawn by
+ * the canvas), mostly under the chrome.
  */
 
 export interface Frame {
@@ -40,13 +41,13 @@ export interface Spot {
   y: number;
 }
 
-/** The smallest the room may get when zooming out, as a share of the screen height. */
+/** How tall the room is on a phone held upright, and the smallest it ever gets, as a share of the screen height. */
 export const MIN_HEIGHT = 0.6;
 
 /**
- * Only below this share of the Still's width in view (a phone or tablet held
- * upright) is the frame moved or shrunk for the chrome: a laptop's slight crop
- * doesn't need it.
+ * Only below this share of the Still's width in view at full height (a phone
+ * or tablet held upright) is the room zoomed out and moved for the chrome: a
+ * laptop's slight crop doesn't need it.
  */
 const NARROW = 0.5;
 
@@ -109,12 +110,13 @@ function glassStrip(columns: ArrayLike<number>, spans: readonly Span[]): Span | 
 export function frameStill(W: number, H: number, iw: number, ih: number, keep: readonly Span[] = [], focusX = 0.5, clear?: Band): Frame {
   const cover = Math.max(W / iw, H / ih);
   const narrow = W / (iw * cover) < NARROW;
-  // Zoom out only as far as the spans that can fit at all need: the most a
-  // room may shrink is to MIN_HEIGHT, and never so far its sides show.
+  // The most a room may shrink is to MIN_HEIGHT, and never so far its sides
+  // show. Upright, it always shrinks that far, to show more of the room;
+  // otherwise only as far as the spans that can fit at all need.
   const smallest = Math.min(cover, Math.max((MIN_HEIGHT * H) / ih, W / iw));
   const fits = place(keep, W / (iw * smallest)).kept;
-  let sc = cover;
-  if (fits.length) {
+  let sc = narrow ? smallest : cover;
+  if (!narrow && fits.length) {
     const need = Math.max(...fits.map((s) => s.to)) - Math.min(...fits.map((s) => s.from));
     if (need > W / (iw * cover)) sc = Math.max(smallest, W / (iw * need));
   }

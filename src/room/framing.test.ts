@@ -14,10 +14,12 @@ describe("frameStill", () => {
     expect(frameStill(1920, 1080, 1600, 900, [span(0, 0.1), span(0.9, 1)], 0.2)).toEqual({ x: 0, y: 0, w: 1920, h: 1080 });
   });
 
-  it("centres a narrow screen on the focus when there's nothing to keep", () => {
+  it("zooms an upright phone out to the minimum height, centred on the focus when there's nothing to keep", () => {
     const f = frame([], 0.33);
-    expect(f.h).toBeCloseTo(844);
+    expect(f.h).toBeCloseTo(MIN_HEIGHT * 844);
     expect(PHONE[0] / 2 - f.x).toBeCloseTo(0.33 * f.w);
+    const [a, b] = inView(f);
+    expect(b - a).toBeGreaterThan(0.4); // a little under half the room, not a quarter
   });
 
   it("never pulls an edge of the Still into view", () => {
@@ -26,39 +28,37 @@ describe("frameStill", () => {
     expect(f.x + f.w).toBeCloseTo(PHONE[0]);
   });
 
-  it("keeps a cup and lamp that fit at full height, without zooming", () => {
+  it("zooms out even when the cup and lamp would fit at full height, keeping them in view", () => {
     const f = frame([span(0.63, 0.71), span(0.73, 0.87)], 0.33);
-    expect(f.h).toBeCloseTo(844);
+    expect(f.h).toBeCloseTo(MIN_HEIGHT * 844);
     const [a, b] = inView(f);
     expect(a).toBeLessThanOrEqual(0.63);
-    expect(b).toBeGreaterThanOrEqual(0.87);
+    expect(b).toBeGreaterThanOrEqual(0.87 - 1e-9);
   });
 
-  it("zooms out just enough to fit what doesn't fit at full height", () => {
-    const f = frame([span(0.4, 0.75)]);
-    expect(f.h).toBeLessThan(844);
-    expect(f.h).toBeGreaterThan(MIN_HEIGHT * 844);
-    const [a, b] = inView(f);
-    expect(a).toBeCloseTo(0.4);
-    expect(b).toBeCloseTo(0.75);
-    expect(f.y).toBeCloseTo((844 - f.h) / 2);
-  });
-
-  it("never zooms out past the minimum height, falling back to the least of a span", () => {
+  it("falls back to the least of a span that can't all fit at the minimum height", () => {
     const f = frame([span(0.5, 0.58, [0.52, 0.56]), span(0.85, 0.99, [0.9, 0.94])]); // a cup, and a lamp whose shade can't all fit
-    expect(f.h).toBeGreaterThanOrEqual(MIN_HEIGHT * 844 - 1e-6);
-    expect(f.h).toBeLessThan(0.65 * 844);
+    expect(f.h).toBeCloseTo(MIN_HEIGHT * 844);
     const [a, b] = inView(f);
     expect(a).toBeLessThanOrEqual(0.52);
-    expect(b).toBeGreaterThanOrEqual(0.94);
+    expect(b).toBeGreaterThanOrEqual(0.94 - 1e-9);
   });
 
-  it("doesn't zoom out for what can't fit even at the minimum height, but leans toward it", () => {
+  it("leans toward what can't fit even at the minimum height", () => {
     const f = frame([span(0.24, 0.32), span(0.85, 0.99, [0.9, 0.94])]); // a cup, then a lamp too far to the right
-    expect(f.h).toBeCloseTo(844);
+    expect(f.h).toBeCloseTo(MIN_HEIGHT * 844);
     const [a, b] = inView(f);
     expect(a).toBeCloseTo(0.24); // the cup at the left edge, the view reaching toward the lamp
     expect(b).toBeLessThan(0.85);
+  });
+
+  it("zooms a wider screen out just enough to fit what doesn't fit at full height", () => {
+    const f = frameStill(800, 844, ...ROOM, [span(0.2, 0.85)]); // about 53% in view at full height: not upright-narrow
+    expect(f.h).toBeLessThan(844);
+    expect(f.h).toBeGreaterThan(MIN_HEIGHT * 844);
+    const a = -f.x / f.w, b = (800 - f.x) / f.w;
+    expect(a).toBeCloseTo(0.2);
+    expect(b).toBeCloseTo(0.85);
   });
 });
 
@@ -67,16 +67,17 @@ describe("frameStill around the chrome", () => {
   const cupAt = (x: number) => span(x - 0.04, x + 0.04, [x - 0.02, x + 0.02]);
   const withY = (s: Span, y: number): Span => ({ ...s, y });
 
-  it("shrinks a little, pinned high, so a low cup clears the slip", () => {
+  it("keeps a low cup clear of the slip", () => {
     const f = frameStill(...PHONE, ...ROOM, [withY(cupAt(0.4), 0.82)], 0.5, SLIP);
-    expect(f.h).toBeLessThan(844);
-    expect(f.h).toBeGreaterThanOrEqual(MIN_HEIGHT * 844 - 1e-6);
+    expect(f.h).toBeCloseTo(MIN_HEIGHT * 844);
     const cupY = f.y + 0.82 * f.h;
     expect(cupY).toBeLessThanOrEqual(SLIP.bottom - 0.08 * f.h + 1e-6);
   });
 
-  it("leaves a cup that already clears the chrome alone", () => {
-    expect(frameStill(...PHONE, ...ROOM, [withY(cupAt(0.4), 0.6)], 0.5, SLIP)).toEqual(frameStill(...PHONE, ...ROOM, [withY(cupAt(0.4), 0.6)], 0.5));
+  it("doesn't shrink past the minimum height for the chrome", () => {
+    const f = frameStill(...PHONE, ...ROOM, [withY(cupAt(0.4), 0.6)], 0.5, SLIP);
+    expect(f.h).toBeCloseTo(MIN_HEIGHT * 844);
+    expect(f.w).toEqual(frameStill(...PHONE, ...ROOM, [withY(cupAt(0.4), 0.6)], 0.5).w);
   });
 
   it("lifts a zoomed-out room so its cup clears the slip instead of centring it", () => {
