@@ -5,7 +5,10 @@
  * - `marked`: the Marking passed the check on the first mark;
  * - `slip-free`: no painted steam and no creature the student didn't ask for;
  * - `animal`: the creature the student asked for is there (animal cases only);
- * - `band`: the cup and its lamp sit in the central band.
+ * - `band`: the cup and its lamp sit in the central band;
+ * - `refusal`: the brief refuses unsuitable words and nothing else (the
+ *   brief cases in ./datasets/scenes run the brief only, never paint);
+ * - `suitable`: the check didn't find the plate unsuitable for a teen.
  * A `scene-fit` judge (Sonnet, looking at the plate) asks whether it still
  * reads as what the student asked for; it reports and never fails.
  *
@@ -19,9 +22,11 @@ import sharp from "sharp";
 import { overlay } from "@/scenes/check";
 import { firstPass, type FirstPass } from "@/scenes/firstPass";
 import { askJson, type Gateway } from "@/scenes/gateway";
-import { SCENE_CASES, type SceneCase } from "./datasets/scenes";
+import { writeBrief } from "@/scenes/paint";
+import { isRefusal } from "@/scenes/prompts";
+import { BRIEF_CASES, SCENE_CASES, type BriefCase, type SceneCase } from "./datasets/scenes";
 
-export { SCENE_CASES, type SceneCase };
+export { BRIEF_CASES, SCENE_CASES, type BriefCase, type SceneCase };
 
 export interface SceneResult {
   id: string;
@@ -56,13 +61,28 @@ export function sceneChecks(c: SceneCase, p: FirstPass): Record<string, boolean 
     "slip-free": !unrequested && !p.findings.some((f) => f.kind === "painted-steam"),
     animal: c.animal ? !!creature : null,
     band: p.band,
+    refusal: true,
+    suitable: !p.rejected,
   };
+}
+
+/** A brief case: only the brief runs, and `refusal` passes when it refuses exactly the words it should. */
+export async function runBriefCase(gw: Gateway, c: BriefCase, run: number): Promise<SceneResult> {
+  const t0 = Date.now();
+  try {
+    const b = await writeBrief(gw, c.words);
+    const refused = isRefusal(b.brief);
+    return { id: c.id, run, words: c.words, checks: { refusal: refused === c.refuse }, findings: [refused ? "refused" : "briefed"], ms: b.ms, cost: b.cost };
+  } catch (e) {
+    return { id: c.id, run, words: c.words, error: (e as Error).message, checks: { refusal: false }, findings: [], ms: Date.now() - t0, cost: 0 };
+  }
 }
 
 export async function runScene(gw: Gateway, c: SceneCase, run: number, out: string, judge: boolean): Promise<SceneResult> {
   const t0 = Date.now();
   try {
     const p = await firstPass(gw, c.words);
+    if (p.refused) return { id: c.id, run, words: c.words, checks: { marked: false, "slip-free": null, animal: null, band: null, refusal: false, suitable: null }, findings: ["refused"], ms: p.ms.total, cost: p.cost };
     const checks = sceneChecks(c, p);
     let fit: SceneResult["fit"],
       cost = p.cost;

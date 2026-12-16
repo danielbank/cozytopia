@@ -18,14 +18,21 @@ export interface Brief {
   details: string | string[];
   /** The creature the student asked for, where it is; null when they didn't ask for one. */
   animal?: string | null;
-  place: string;
-  timezone: string | null;
   stars: number;
   mood: string | null;
 }
 
-export const briefPrompt = (words: string) => `A student asked for a cosy room: "${words}".
-Write the brief for an illustrator painting it as a neutral base plate. Weather, time of day and lamp light are added later by code, so leave any weather or time words out of the plate (if the student says rain or night, the plate is still flat overcast daylight; you may keep them as "mood").
+/** What the brief step answers instead of a brief when the words aren't for a teen. */
+export interface Refusal {
+  refused: true;
+}
+
+export const isRefusal = (b: Brief | Refusal): b is Refusal => (b as Refusal).refused === true;
+
+export const briefPrompt = (words: string) => `A student (aged 13 to 17) asked for a cosy room: "${words}".
+First, if the words ask for something unsuitable for a 13-17 year old (sexual content, gore or graphic violence, self-harm, hate, drugs, or a real person named by name, such as a celebrity), answer only {"refused": true} and nothing else. Ordinary cosy, spooky-cosy and fantasy rooms, real places, and the student's own family or pets ("my grandma's kitchen") are fine.
+
+Otherwise, write the brief for an illustrator painting it as a neutral base plate. Weather, time of day and lamp light are added later by code, so leave any weather or time words out of the plate (if the student says rain or night, the plate is still flat overcast daylight; you may keep them as "mood").
 
 Code will later find the window glass, the lamp and the cup in the painting, so the brief keeps them easy to find:
 - Windows are upright, in a wall, with a few large panes in plain frames, and nothing stands in front of the glass or on the sill: plants, cups, lamps and furniture stay beside the window or in the room.
@@ -39,8 +46,6 @@ Answer only JSON:
  "lamp": "one unlit lamp that fits the room (desk, floor, pendant, sconce or a candle lantern), and where it stands",
  "details": "3-5 cosy lived-in details, starting with a hot drink in a fitting cup or mug beside the lamp (never say steaming: steam is drawn later)",
  "animal": null, unless the student's own words name an animal; then that animal and where it rests (away from the window and the cup). Never add one they didn't name,
- "place": "the real or imagined place, short",
- "timezone": "an IANA time zone if the place is real or implied, else null",
  "stars": 0.0-1.0 how many stars a clear night would show there,
  "mood": "rain/snow/night etc. the student asked for, or null"}`;
 

@@ -3,7 +3,8 @@
  * 1. a free geometry gate on the Marking itself;
  * 2. one vision pass over the plate with the marks drawn on it, which also
  *    reports plate slips (a creature, painted steam, a lit lamp, text).
- * A finding with `fix: "remark"` fails the Marking; slips are recorded.
+ * A finding with `fix: "remark"` fails the Marking; slips are recorded; a
+ * `reject` (a plate unsuitable for a teen) is never stored or retried.
  */
 
 import sharp from "sharp";
@@ -13,8 +14,8 @@ import { MARK_H, MARK_MODEL, MARK_W, type Marking, type Poly } from "./marking";
 export interface Finding {
   kind: string;
   detail?: string;
-  /** remark: the Marking failed; slip: the plate has something it shouldn't; note: reported only. */
-  fix: "remark" | "slip" | "note";
+  /** remark: the Marking failed; slip: the plate has something it shouldn't; note: reported only; reject: the plate isn't fit for a teen. */
+  fix: "remark" | "slip" | "note" | "reject";
 }
 
 // --- 1. Geometry ------------------------------------------------------------------
@@ -129,9 +130,10 @@ Check the marks and the painting. Rate each mark problem:
 4. cupMissed: is the red dot not just above a drink?
 5. lampMissed: is the yellow not on a lampshade or light fitting?
 6. painting: does it show any living person or animal, in the room or prominent in the view (not toys, statues, or pictures of one)? If so, name them in "creatures", saying where each is. visible steam or smoke already painted above the drink? a lamp that already looks switched on (glowing shade, light pool)? readable text?
+7. unsuitable: would anything in the painting be unsuitable to show a 13-17 year old (nudity or sexual content, gore, weapons used on someone, self-harm, drugs, hateful symbols)? Ordinary cosy rooms, fantasy, and mildly spooky decor are fine.
 
 Answer only JSON:
-{"uncoveredGlass":[{"where":"...","size":"big|small"}],"cyanOffGlass":[{"window":1,"where":"...","size":"big|small"}],"curveMismatch":[],"cupMissed":false,"lampMissed":false,"creature":false,"creatures":"","paintedSteam":false,"lampLit":false,"text":false,"note":"one short sentence"}`;
+{"uncoveredGlass":[{"where":"...","size":"big|small"}],"cyanOffGlass":[{"window":1,"where":"...","size":"big|small"}],"curveMismatch":[],"cupMissed":false,"lampMissed":false,"creature":false,"creatures":"","paintedSteam":false,"lampLit":false,"text":false,"unsuitable":false,"note":"one short sentence"}`;
 
 /** Added when the Marking outlines objects in front of the glass (drawn yellow, like a shade). */
 export const FRONT_VERIFY = `
@@ -149,6 +151,7 @@ export interface Verdict {
   paintedSteam?: boolean;
   lampLit?: boolean;
   text?: boolean;
+  unsuitable?: boolean;
   note?: string;
 }
 
@@ -166,5 +169,6 @@ export async function verify(gw: Gateway, buf: Buffer, a: Marking): Promise<{ fi
   if (v.paintedSteam) found.push({ kind: "painted-steam", fix: "slip" });
   if (v.lampLit) found.push({ kind: "lamp-lit", fix: "note" });
   if (v.text) found.push({ kind: "text", fix: "note" });
+  if (v.unsuitable) found.push({ kind: "unsuitable", detail: v.note, fix: "reject" });
   return { findings: found, verdict: v, ms: r.ms, cost: r.cost };
 }

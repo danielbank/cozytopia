@@ -15,7 +15,9 @@
  *
  * Scenes (--suite scenes, never in the default run: about $1 a run) paint each
  * case through the scene pipeline's first pass, once by default (--runs), and
- * fail when `marked` or `slip-free` drops more than 10 points.
+ * fail when `marked`, `slip-free`, `refusal` or `suitable` drops more than 10
+ * points. Brief cases (unsuitable words and edgy-but-fine ones) run the brief
+ * only.
  *
  * Reads the eval key from .env.eval.local (AI_GATEWAY_API_KEY, OPENAI_BASE_URL);
  * the environment wins. Logs to local Phoenix when it's running (./phoenix).
@@ -40,7 +42,7 @@ import { judge, MOOD_FIT, PATCH_FAITHFULNESS, PLANNING_JUDGES, ROOM_JUDGES, type
 import { phoenixBaseUrl, phoenixUp, record, type RecordedRun, type Score } from "./phoenix";
 import { runSession, STUDENTS, type SessionResult, type Setup } from "./planning";
 import { CASES, issues, roomSystems, runOne, secs, summarize, type Case, type Result } from "./rooms";
-import { contactSheet, runScene, SCENE_CASES, type SceneResult } from "./scenes";
+import { BRIEF_CASES, contactSheet, runBriefCase, runScene, SCENE_CASES, type SceneResult } from "./scenes";
 import { pool } from "./util";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -285,15 +287,16 @@ async function planningSuite(client: OpenAI, opts: { runs: number; concurrency: 
 
 async function scenesSuite(opts: { runs: number; concurrency: number; only?: string; judges: boolean; out: string }): Promise<SuiteRun<ScenesBaseline>> {
   const gw = { apiKey: process.env.AI_GATEWAY_API_KEY!, baseURL: process.env.OPENAI_BASE_URL || "https://ai-gateway.vercel.sh/v1" };
-  const template = { name: "{name}", room: "{room}", view: "{view}", lamp: "{lamp}", details: "{details}", place: "", timezone: null, stars: 0, mood: null };
+  const template = { name: "{name}", room: "{room}", view: "{view}", lamp: "{lamp}", details: "{details}", stars: 0, mood: null };
   const version = promptVersion(briefPrompt("{words}"), platePrompt(template), MARK_PROMPT, VERIFY_PROMPT);
   const cases = SCENE_CASES.filter((c) => !opts.only || c.id.startsWith(opts.only));
-  console.log(`\n# Scenes: ${cases.length} cases × ${opts.runs}, prompts ${version}`);
+  const briefCases = BRIEF_CASES.filter((c) => !opts.only || c.id.startsWith(opts.only));
+  console.log(`\n# Scenes: ${cases.length} cases and ${briefCases.length} brief cases × ${opts.runs}, prompts ${version}`);
 
-  const jobs = cases.flatMap((c) => Array.from({ length: opts.runs }, (_, i) => ({ c, run: i + 1 })));
+  const jobs = [...cases, ...briefCases].flatMap((c) => Array.from({ length: opts.runs }, (_, i) => ({ c, run: i + 1 })));
   const done: SceneResult[] = [];
   await pool(jobs, opts.concurrency, async ({ c, run }) => {
-    const r = await runScene(gw, c, run, opts.out, opts.judges);
+    const r = "refuse" in c ? await runBriefCase(gw, c, run) : await runScene(gw, c, run, opts.out, opts.judges);
     done.push(r);
     appendFileSync(path.join(opts.out, "scenes.jsonl"), JSON.stringify(r) + "\n");
     const failed = Object.entries(r.checks).filter(([, ok]) => ok === false).map(([k]) => k);
