@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_BYTES, MAX_CHARS, MAX_STICKIES, MAX_STORED, MIN_SIZE, STORAGE_KEY, makeSticky, makeVibe, parseBoard, roughDayLead, snapAngle, tickedCount, toggleTask, untickAll } from "./model";
+import { MAX_BYTES, MAX_CHARS, MAX_STICKIES, MAX_STORED, MIN_SIZE, STORAGE_KEY, makeSticky, makeVibe, nextTilt, parseBoard, roughDayLead, snapAngle, tickedCount, toggleTask, untickAll } from "./model";
 import { loadBoard, saveBoard, type StorageLike } from "./persist";
 import { createBoardStore } from "./store";
 
@@ -210,5 +210,19 @@ describe("Start fresh", () => {
     const id = (store.getState().add({ text: "- [ ] one" }) as { id: string }).id;
     store.getState().startFresh(id);
     expect(store.getState().notice).toBeNull();
+  });
+});
+
+describe("nextTilt", () => {
+  it("steps through the tilts and wraps around", () => {
+    expect(nextTilt(-8)).toBe(-4);
+    expect(nextTilt(0)).toBe(4);
+    expect(nextTilt(8)).toBe(-8);
+  });
+  it("moves on from a tilt between steps, or a full turn away", () => {
+    expect(nextTilt(2.3)).toBe(4);
+    expect(nextTilt(-1.2)).toBe(0);
+    expect(nextTilt(363)).toBe(4);
+    expect(nextTilt(30)).toBe(-8);
   });
 });

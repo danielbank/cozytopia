@@ -48,9 +48,9 @@ const flag = (name: string) => process.argv.includes(`--${name}`);
 
 
 async function main() {
-  const apiKey = process.env.AI_GATEWAY_API_KEY || process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("Set AI_GATEWAY_API_KEY (or OPENAI_API_KEY): `set -a; source .env; set +a`.");
-  const baseURL = process.env.OPENAI_BASE_URL || (process.env.AI_GATEWAY_API_KEY ? "https://ai-gateway.vercel.sh/v1" : undefined);
+  const apiKey = process.env.AI_GATEWAY_ROOM_API_KEY || process.env.AI_GATEWAY_API_KEY || process.env.OPENAI_API_KEY;
+  if (!apiKey) throw new Error("Set AI_GATEWAY_ROOM_API_KEY (or OPENAI_API_KEY): `set -a; source .env; set +a`.");
+  const baseURL = process.env.OPENAI_BASE_URL || (process.env.AI_GATEWAY_ROOM_API_KEY || process.env.AI_GATEWAY_API_KEY ? "https://ai-gateway.vercel.sh/v1" : undefined);
   const client = new OpenAI({ apiKey, baseURL });
   const today = arg("today", "2026-12-12");
 

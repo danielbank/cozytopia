@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/*
+ * The paper-and-ink palette the menus, slip, recipe and place picker share.
+ * Static, so the CSS written in components (var(--color-ink-blue)) always finds them.
+ */
+@theme static {
+  --color-paper: #fbf7ec;
+  --color-ink: #2a2f45;
+  --color-ink-muted: #5c5446;
+  --color-ink-blue: #2b4a8b;
+}
+
 /* Phones, held either way (the same query as PHONE in src/room/media.ts). */
 @custom-variant phone {
   @media (max-width: 767px), (max-height: 499px) and (pointer: coarse) {

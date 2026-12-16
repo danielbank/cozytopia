@@ -400,7 +400,7 @@ function LiveBox({ onGo, busy }: { onGo: (p: string) => void; busy: boolean }) {
         maxLength={2000}
         aria-label="Describe a room. Enter builds it, Shift+Enter starts a new line."
         placeholder="Describe a cozy room… a treehouse in a storm?"
-        className="max-h-48 min-h-16 w-full resize-y rounded-md bg-white/60 px-3 py-2 text-sm leading-snug text-stone-900 ring-1 ring-black/15 placeholder:text-stone-600 focus:bg-white/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2b4a8b]"
+        className="max-h-48 min-h-16 w-full resize-y rounded-md bg-white/60 px-3 py-2 text-sm leading-snug text-stone-900 ring-1 ring-black/15 placeholder:text-stone-600 focus:bg-white/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-ink-blue"
       />
       <button
         type="submit"
