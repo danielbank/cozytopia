@@ -175,7 +175,7 @@ export const EMPTY_ROOM: VibeSettings = {
   kit: "auto",
 };
 
-const RANGES = {
+export const RANGES = {
   hour: [0, 24],
   rain: [0, 1],
   snow: [0, 1],

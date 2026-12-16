@@ -25,9 +25,13 @@ function originOf(req: Request): string {
   return `${proto}://${host}`;
 }
 
-const DESCRIPTION = `Open a Cozytopia Room in the chat from a Snapshot: the painted room with its weather and lamps, a lo-fi jazz band (after the user taps to start it), and the Board's sticky notes.
+function descriptionFor(origin: string) {
+  return `Open a Cozytopia room in the chat from a Snapshot: a painted room with live weather and lamps, a lo-fi jazz band (it starts when the user taps the room), and the student's sticky notes.
 
-The snapshot is the same JSON a Cozytopia setup link carries: { "v": 1, "room": {...}, "board"?: [...], "system"?: "...", "level"?: "...", "roughDay"?: "YYYY-MM-DD" }. If the user pasted a "Copy for your AI" Snapshot, pass its JSON as-is. "room" is { "scene": "<quick scene id>" } or { "program": "<OpenUI Lang Room program>" }, never { "prompt": ... }. To write one yourself, read the format at https://cozytopia.arthurmeimei.com/agents.md first.`;
+Use this to open a room. To change a room that's already open (a lamp, the time of day, the weather, the band), use the open widget's own tools instead: update_room changes it in place and get_room reads it. Calling open_room again opens a second copy, with its own music.
+
+The snapshot is the JSON a Cozytopia setup link carries: { "v": 1, "room": {...}, "board"?: [...], "system"?: "...", "level"?: "...", "roughDay"?: "YYYY-MM-DD" }. If the user pasted a "Copy for your AI" Snapshot, pass its JSON as-is. "room" is { "scene": "<quick scene id>" } or { "program": "<OpenUI Lang Room program>" }; { "prompt": ... } is refused here. The format, the quick scenes and the room's settings are at ${origin}/agents.md.`;
+}
 
 function handlerFor(origin: string) {
   return createMcpHandler(
@@ -37,7 +41,7 @@ function handlerFor(origin: string) {
         "open_room",
         {
           title: "Open a Cozytopia Room",
-          description: DESCRIPTION,
+          description: descriptionFor(origin),
           inputSchema: z.object({ snapshot: z.record(z.string(), z.unknown()).describe("The Snapshot JSON object") }),
           _meta: { ui: { resourceUri: ROOM_URI } },
         },
@@ -50,8 +54,14 @@ function handlerFor(origin: string) {
               structuredContent: { ok: false, reason: r.reason },
             };
           }
-          const stickies = r.room.opened.board?.length ?? r.room.opened.system?.plan.length ?? 0;
-          const text = [`Opened "${r.room.title}" with ${stickies} ${r.room.opened.board ? "stickies" : r.room.opened.system ? "plan parts" : "stickies"}. The user taps the room to start the music.`, ...r.dropped.map((d) => `Note: ${d}.`)].join(" ");
+          const o = r.room.opened;
+          const plan = o.board ? `${o.board.filter((s) => s.kind !== "vibe").length} stickies` : o.system ? `a plan of ${o.system.plan.length} parts` : "its own stickies";
+          const lamps = [...new Set([...r.room.program.matchAll(/Lamp\(\s*"([^"]+)"/g)].map((m) => m[1]!))];
+          const text = [
+            `Opened "${r.room.title}" with ${plan}. It's open in the widget now; the user taps it to start the music.`,
+            `To change this room, call the widget's update_room (lamp off: { "lamps": [{ "id": "${lamps[0] ?? "lamp"}", "on": false }] }); get_room reads it, with every lamp and cup id.${lamps.length ? ` Lamps lit by its program: ${lamps.map((l) => `"${l}"`).join(", ")}.` : ""}`,
+            ...r.dropped.map((d) => `Note: ${d}.`),
+          ].join("\n");
           return { content: [{ type: "text", text }], structuredContent: r.room as unknown as Record<string, unknown> };
         },
       );

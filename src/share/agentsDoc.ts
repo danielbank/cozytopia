@@ -14,6 +14,8 @@ import { Breakdown, Capture, Deadline, FocusBlock, Reference, Routine, Row, Step
 import { LEVEL_SAY, PLAN_LEVELS } from "@/room/board/model";
 import { SNAPSHOT_VERSION } from "./version";
 import { OPENUI_REPO_URL, OPENUI_URL, THESYS_URL } from "@/room/credits";
+import roomSchema from "@/room/roomSchema.json";
+import { BED_NAMES, BULBS, PART_NAMES, RANGES } from "@/room/vibeSettings";
 
 interface Defined {
   name: string;
@@ -59,6 +61,44 @@ const EXAMPLE = {
   level: "Shared",
 };
 
+// --- The room's settings and statements (read off the sanitizer's ranges and the room schema) ---
+
+const range = (k: keyof typeof RANGES) => `${RANGES[k][0]}–${RANGES[k][1]}`;
+
+/** The \`vibe\` fields an AI is likely to change, each with its range from the sanitizer. */
+const SETTINGS: [string, string][] = [
+  ["lamps", `\`{ "<lamp name>": { "bulb": ${BULBS.map((b) => `"${b}"`).join(" or ")}, "level": ${range("level")} } }\`. \`level\` 0 is off. Both fields are needed for each lamp`],
+  ["steam", `\`{ "<cup name>": ${range("level")} }\`: how much a marked cup steams; 0 is none`],
+  ["hour", `${range("hour")}: time of day in the room (13 early afternoon, 21 night). Sets the light outside and how dark the room is`],
+  ["rain", `${range("rain")}: rain outside the window`],
+  ["snow", `${range("snow")}: snow outside the window`],
+  ["cloud", `${range("cloud")}: cloud cover, clear to overcast`],
+  ["wind", `${range("wind")}: wind slanting rain and snow, left to right`],
+  ["bpm", `${range("bpm")}: the band's tempo`],
+  ["parts", `\`{ ${PART_NAMES.map((p) => `"${p}"`).join(", ")} }\`, each true or false: who plays`],
+  ["beds", `\`{ ${BED_NAMES.map((b) => `"${b}"`).join(", ")} }\`, each ${range("level")}: ambience under the music (crackle is vinyl)`],
+];
+
+const STATEMENTS = ["Scene", "Lamp", "Steam", "Rain", "Snow", "Clouds", "Track", "Player", "Bed"] as const;
+
+interface SchemaProp {
+  type?: string;
+  enum?: string[];
+  minimum?: number;
+  maximum?: number;
+}
+
+/** \`Lamp(name, bulb?, level? 0–1)\`: what it does. Off the room schema, so it matches what the page reads. */
+function statement(name: (typeof STATEMENTS)[number]): string {
+  const d = (roomSchema as unknown as { $defs: Record<string, { properties: Record<string, SchemaProp>; required?: string[]; description: string }> }).$defs[name]!;
+  const args = Object.entries(d.properties).map(([k, v]) => {
+    const opt = d.required?.includes(k) ? "" : "?";
+    const r = v.minimum !== undefined && v.maximum !== undefined ? ` ${v.minimum}–${v.maximum}` : "";
+    return `${k}${opt}${r}`;
+  });
+  return `- \`${name}(${args.join(", ")})\`: ${d.description}`;
+}
+
 /** The page as markdown. `origin` is where Cozytopia is served, e.g. `https://cozytopia.app`. */
 export function agentsDoc(origin: string): string {
   const site = origin.replace(/\/+$/, "");
@@ -91,9 +131,9 @@ A JSON object. Unknown fields are ignored.
 - \`room\`: the place and its music. One of:
   - \`{ "scene": "<id>" }\`: a quick scene from the list below. The simplest and safest choice.
   - \`{ "prompt": "<words>" }\`: a room described in words (up to 2000 characters), built live by Cozytopia's own model. The room gets its own painted picture, which can take up to half a minute; a nearby picture shows meanwhile. If live building is busy, the default scene opens instead.
-  - \`{ "program": "<OpenUI Lang>" }\`: a room exactly as Cozytopia wrote it. Copy it back unchanged; don't write one by hand. A painted room's picture is kept while it's being opened: copy the program back unchanged and the same picture returns.
+  - \`{ "program": "<OpenUI Lang>" }\`: a room exactly as Cozytopia wrote it. Pass it back as it came: its picture, lamps and band all hang on it, and a painted room keeps its picture this way.
 
-  Any of them may carry \`"vibe": { … }\`, the student's own settings (time of day, rain, tempo…). Keep it as it is.
+  Any of them may carry \`"vibe": { … }\`: settings laid over the room (time of day, lamps, weather, tempo). **To change a room, change \`vibe\`**, not the program: see "Changing a room" below.
 - \`board\`: the stickies exactly as the page stored them. Opening it **replaces** the student's Board, and they can undo. Edit a sticky's \`text\` (markdown) if you like; keep every other field as it is, and don't invent new stickies here. To build a new plan, use \`system\`.
 - \`system\`: a plan as \`System([...])\` text (below). Cozytopia turns it into stickies, as if the student had just planned with it. If both \`board\` and \`system\` are present, \`board\` wins.
 - \`level\`: how much the plan carries for the student. One of ${PLAN_LEVELS.map((l) => `\`"${l}"\` ("${LEVEL_SAY[l]}")`).join(", ")}. Default \`"Shared"\`. Only used with \`system\`.
@@ -157,6 +197,35 @@ A write that can't go ahead changes nothing and resolves to \`{ ok: false, reaso
 - \`"invalid"\`: the Snapshot or request didn't read; \`errors\` says why. Unlike a link, an unknown scene id or a \`board\`/\`system\` that can't be read is refused rather than skipped.
 - \`"resting"\`: Cozytopia's room-building AI is resting for now. \`open\` still works.
 - \`"failed"\`: the request didn't get through; \`detail\` says why.
+
+## Changing a room
+
+A room is its program plus \`vibe\`, settings that win over what the program says. Change a room by setting \`vibe\` fields; leave the program as it came. A field you set stays until you set it again, and a field you leave out keeps the program's value.
+
+| field | what it is |
+| --- | --- |
+${SETTINGS.map(([k, v]) => `| \`${k}\` | ${v} |`).join("\n")}
+
+For example, "lamp off, and make it night": \`"vibe": { "lamps": { "lamp": { "bulb": "warm", "level": 0 } }, "hour": 21 }\`. Lamp and cup names are the ones in the room's \`Lamp(...)\` and \`Steam(...)\` statements.
+
+**Light painted into the picture.** A lamp's light is drawn over the room's picture, so turning a lamp off removes that light. Some pictures also have a lamp's glow painted in. After dark (hour 20 or later) the room's night shade covers it; by day it stays visible. Say so if the student asks for a lamp off in daylight.
+
+### Reading a room program
+
+A room program is [OpenUI Lang](${OPENUI_URL}), one statement per line, with arguments in order. These statements set what the settings above override (\`?\` marks an optional argument):
+
+${STATEMENTS.map(statement).join("\n")}
+
+A \`Lamp\`'s \`level\` is its brightness: 0 is off and it defaults to 0.8. A lamp the program doesn't name is off until \`vibe\` lights it.
+
+## In a chat app: Cozytopia's connector
+
+In a chat app with Cozytopia's MCP connector (Claude, for one), the room opens inside the chat as a widget:
+
+- \`open_room({ snapshot })\` opens a room from a Snapshot. Each call opens another copy with its own music, so use it once per room.
+- The open widget has its own tools, for changing that room in place (the music keeps playing and the stickies stay):
+  - \`update_room\` changes lamps, cups, the time of day, the weather or the band. "Lamp off" is \`{ "lamps": [{ "id": "lamp", "on": false }] }\`; \`"on": true\` brings it back at its earlier brightness. It answers with the room as it now shows, what changed, and what was refused and why; pass its \`notes\` on to the student.
+  - \`get_room\` reads the room as it shows now, including what the student changed in it: every lamp and cup id, the settings, the stickies, and a Snapshot to keep.
 
 ## Quick scenes
 
