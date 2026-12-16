@@ -437,6 +437,20 @@ const HANDLE_ICONS = {
 } as const;
 
 /**
+ * Eat the click that follows a placing tap, so it doesn't land on the room.
+ * Deliberately outlives the Move effect (which stops before the click arrives)
+ * and cleans up after itself: gone after one click, or after 500ms if none comes.
+ */
+function swallowNextClick() {
+  const swallow = (c: Event) => {
+    c.preventDefault();
+    c.stopPropagation();
+  };
+  window.addEventListener("click", swallow, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener("click", swallow, true), 500);
+}
+
+/**
  * Touch, without dragging: Move (tap it, then tap where the sticky goes) and
  * Tilt (each tap steps through TILTS). Shown on the Selected sticky only; a
  * mouse and the keyboard have their own ways (drag, the handles, arrow keys).
@@ -463,12 +477,7 @@ function TapHandles({ s, nudge }: { s: BoardSticky; nudge: (patch: Partial<Board
       }
       e.preventDefault();
       e.stopPropagation(); // ours, not the room's: no lamp flips, and the sticky stays Selected
-      const swallow = (c: Event) => {
-        c.preventDefault();
-        c.stopPropagation();
-      };
-      window.addEventListener("click", swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener("click", swallow, true), 500);
+      swallowNextClick();
       const rect = board.getBoundingClientRect();
       const box = sticky.getBoundingClientRect();
       nudge({ x: ((e.clientX - rect.left - box.width / 2) / rect.width) * 100, y: ((e.clientY - rect.top - box.height / 2) / rect.height) * 100 });
