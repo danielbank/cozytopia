@@ -295,7 +295,9 @@ function useProgram(prompts: { full: string; patch: string }) {
       }
       const g = delivery.store.getState().generation?.id ?? generation;
       // A Room link's room is someone else's: "Continue your room" stays the student's own.
-      liveRoom.current = opts.save ? { title: roomTitle(final) ?? prompt.slice(0, 120), prompt, program: final, generation: g } : null;
+      // Saved with the paint edits: a Still painted while the room was still streaming has its id
+      // already, and nothing writes it back again.
+      liveRoom.current = opts.save ? { title: roomTitle(final) ?? prompt.slice(0, 120), prompt, program: withPaintEdits(final), generation: g } : null;
       if (liveRoom.current) saveRoom({ ...liveRoom.current, ...delivery.ledgerInGeneration(), vibe: vibeStore.getState().hand });
       return outcome;
     } catch (e) {
@@ -311,7 +313,7 @@ function useProgram(prompts: { full: string; patch: string }) {
           setText(applied);
           setPatch({ base, text: completePrefix(program), streaming: false });
           const g = delivery.store.getState().generation?.id ?? generation;
-          liveRoom.current = opts.save ? { title: roomTitle(applied) ?? prompt.slice(0, 120), prompt, program: applied, generation: g } : null;
+          liveRoom.current = opts.save ? { title: roomTitle(applied) ?? prompt.slice(0, 120), prompt, program: withPaintEdits(applied), generation: g } : null;
           if (liveRoom.current) saveRoom({ ...liveRoom.current, ...delivery.ledgerInGeneration(), vibe: vibeStore.getState().hand });
           return { kind: "patch", names: patchNames(base, completePrefix(program)) };
         }
