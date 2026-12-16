@@ -30,8 +30,11 @@ import type { StillRecord } from "@/scenes/store";
 import { primeRecord } from "@/room/painting";
 import type { Opened } from "@/share/snapshot";
 import { registerRoomTools } from "./tools";
-import { claimRoom, isSuperseded, setRoomSource, startPublishing, whenSuperseded, boardBox } from "./live";
-import { arrange } from "../boardControl";
+import { claimRoom, fitBoardToFrame, isSuperseded, setRoomSource, startPublishing, whenSuperseded } from "./live";
+import { fillScreen } from "@/room/framing";
+
+// No chrome in a chat app's frame to hide a zoomed-out room's band under: the Still always fills it.
+fillScreen();
 
 /** What `open_room` puts in `structuredContent`. */
 export interface EmbeddedRoom {
@@ -99,26 +102,10 @@ function land(r: EmbeddedRoom): string {
   startVibeBridge();
   vibeStore.getState().replaceHand(o.vibe);
   setRoomSource({ scene: r.isScene && r.opened.room.kind === "scene" ? r.opened.room.id : null, program: r.program, title: r.title });
-  if (r.tidy) tidyWhenLanded();
+  fitBoardToFrame(r.tidy === true);
   startPublishing(app);
   return r.isScene ? sceneProgramOver(r.program, boardStore.getState().stickies) : r.program;
 }
-
-/** Tidy once the stickies have stopped arriving (a System lands one by one) and the Board is laid over the Still. */
-function tidyWhenLanded() {
-  let last = boardStore.getState().stickies;
-  let quiet = 0;
-  const tick = setInterval(() => {
-    const now = boardStore.getState().stickies;
-    quiet = now === last ? quiet + 1 : 0;
-    last = now;
-    if (quiet < 4 || !document.querySelector("[data-board-box]")) return;
-    clearInterval(tick);
-    boardStore.setState({ stickies: arrange(now, boardBox()).stickies });
-  }, 150);
-}
-
-let clockSet = false;
 
 /**
  * One band at a time: every Room the host shows (inline, the side panel, an
@@ -154,12 +141,7 @@ function TapToPlay() {
         setState("starting");
         try {
           // A host's CSP has no blob: (Claude's doesn't), so Tone's Worker clock never ticks: tick on timeouts.
-          const Tone = await import("tone");
-          if (!clockSet) {
-            Tone.setContext(new Tone.Context({ clockSource: "timeout", latencyHint: "playback" }));
-            clockSet = true;
-          }
-          const e = await startAudio();
+          const e = await startAudio({ clock: "timeout" });
           if (!e.getState().playing) await e.start();
           else if (e.getState().paused) e.resume();
           announcePlaying();
@@ -191,9 +173,8 @@ const frameHeight = () => window.innerHeight;
 const noFrameYet = () => Infinity;
 
 /**
- * The Board laid over the picture itself. In a frame taller than the room (the
- * side pane), the canvas zooms the Still out and fills the rest with a blurred
- * band; the stickies belong on the room, not in the band.
+ * The Board laid over the picture itself, clipped to the frame: the Still
+ * covers the frame (fillScreen), so its edges can run past it.
  */
 function OverTheStill({ children }: { children: ReactNode }) {
   const rect = useStillRect();

@@ -28,6 +28,11 @@ export function stillRect(): StillRect | null {
   return shown;
 }
 
+/** Hear when the Still's frame moves. */
+export function onStillRect(l: () => void): () => void {
+  return subscribe(l);
+}
+
 function subscribe(l: () => void): () => void {
   listeners.add(l);
   return () => listeners.delete(l);
