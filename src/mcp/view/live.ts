@@ -1,0 +1,190 @@
+/**
+ * PROTOTYPE (mcp-app branch): the open room as the host's AI reads it.
+ *
+ * - `liveState()`: the room as it shows now (lamps, settings, the Board with
+ *   its geometry) and a fresh Snapshot and link, including what the user
+ *   changed in the widget.
+ * - The widget publishes it as model context after every change, so the AI
+ *   can read the live room even where the host doesn't offer app tools.
+ * - Supersession: when the AI opens the room again, the newest copy wins and
+ *   older copies stand down (greyed, silent, no context, no tools).
+ */
+
+import type { App } from "@modelcontextprotocol/ext-apps";
+import { currentSettings, vibeStore } from "@/room/vibe";
+import { useRoomStore } from "@/room/store";
+import { boardStore } from "@/room/board/store";
+import { localDate } from "@/room/board/countdown";
+import { roughDayStore } from "@/room/board/roughDay";
+import { getEngine } from "@/room/audio";
+import { linkFor, writeSnapshot, type Snapshot } from "@/share/snapshot";
+import { roomState, type Marks } from "../roomControl";
+import { boardView, offBoard, overlaps, type BoardBox } from "../boardControl";
+
+// --- The room this frame opened ---------------------------------------------------
+
+let source: { scene: string | null; program: string; title: string } | null = null;
+
+export function setRoomSource(s: { scene: string | null; program: string; title: string }): void {
+  source = s;
+}
+
+export const roomOpen = () => source !== null;
+
+export function marks(): Marks {
+  const scene = useRoomStore.getState().scene;
+  return {
+    lamps: Object.fromEntries(Object.entries(scene?.marks ?? {}).map(([id, m]) => [id, { bulb: m.bulb }])),
+    cups: Object.keys(scene?.props ?? {}),
+  };
+}
+
+/** The Board's box on screen (laid over the Still) and how big stickies are drawn in it. */
+export function boardBox(): BoardBox {
+  const el = document.querySelector<HTMLElement>("[data-board-box]");
+  const w = el?.clientWidth || window.innerWidth, h = el?.clientHeight || window.innerHeight;
+  // The drawn scale, read off a sticky on screen: stored sizes are full-size px.
+  let scale = 1;
+  for (const s of boardStore.getState().stickies) {
+    const node = document.querySelector<HTMLElement>(`[data-sticky-id="${CSS.escape(s.id)}"]`);
+    if (node && s.w > 0 && node.offsetWidth > 0) {
+      scale = Math.round((node.offsetWidth / s.w) * 100) / 100;
+      break;
+    }
+  }
+  return { w: Math.round(w), h: Math.round(h), scale };
+}
+
+/** The room as it shows now: settings, and each lamp as the canvas draws it. */
+export function shownRoom() {
+  const state = roomState(currentSettings(), marks());
+  const drawn = useRoomStore.getState().lamps;
+  const e = getEngine()?.getState();
+  return {
+    title: source?.title ?? "Your room",
+    ...state,
+    // What the picture draws, not only what was asked: a lamp is lit only if the canvas lights it.
+    lamps: state.lamps.map((l) => ({ ...l, on: (drawn[l.id]?.level ?? 0) > 0.01, level: Math.round((drawn[l.id]?.level ?? 0) * 100) / 100 })),
+    music: { ...state.music, playing: !!e?.playing && !e.paused, ...(e?.playing ? {} : { note: "The band hasn't started: the user taps the room to start it." }) },
+  };
+}
+
+export function liveSnapshot(): Snapshot {
+  const now = new Date();
+  return writeSnapshot({
+    scene: source?.scene ?? null,
+    program: source?.program ?? "",
+    hand: vibeStore.getState().hand,
+    stickies: boardStore.getState().stickies,
+    roughDay: roughDayStore.getState().day,
+    today: localDate(now),
+    now: now.getTime(),
+  });
+}
+
+/** The Board as the AI sees it: each study sticky's place, plus what overlaps or falls off as drawn here. */
+export function shownBoard() {
+  const list = boardStore.getState().stickies;
+  const box = boardBox();
+  return {
+    units: "x, y: % of the board from its top-left corner. w, h: px at full size (drawn at w × scale here). z: stacking order, 1 at the back.",
+    size: box,
+    stickies: boardView(list),
+    overlapping: overlaps(list, box),
+    offBoard: offBoard(list, box),
+  };
+}
+
+const siteBase = () => new URL(".", document.baseURI).href;
+
+export async function liveState() {
+  const snapshot = liveSnapshot();
+  return { room: shownRoom(), board: shownBoard(), snapshot, link: await linkFor(siteBase(), snapshot) };
+}
+
+// --- Supersession -------------------------------------------------------------------
+
+/** The key `open_room` stamped on this copy: later calls win. */
+interface Key {
+  openedAt: number;
+  seq: number;
+  frame: string;
+}
+
+const FRAME = Math.random().toString(36).slice(2);
+let mine: Key | null = null;
+let superseded = false;
+const onSuperseded = new Set<() => void>();
+const rooms = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("cozytopia-rooms");
+
+const newer = (a: Key, b: Key) => (a.openedAt !== b.openedAt ? a.openedAt > b.openedAt : a.seq !== b.seq ? a.seq > b.seq : a.frame > b.frame);
+
+export const isSuperseded = () => superseded;
+
+export function whenSuperseded(fn: () => void): () => void {
+  onSuperseded.add(fn);
+  return () => onSuperseded.delete(fn);
+}
+
+function hear(other: Key) {
+  if (!mine || superseded || other.frame === mine.frame || !newer(other, mine)) return;
+  superseded = true;
+  for (const fn of onSuperseded) fn();
+}
+
+/** Join the election once this copy's key is known (from its tool result). */
+export function claimRoom(openedAt: number | undefined, seq: number | undefined): void {
+  if (!Number.isFinite(openedAt)) return;
+  mine = { openedAt: openedAt!, seq: Number.isFinite(seq) ? seq! : 0, frame: FRAME };
+  rooms?.addEventListener("message", (m: MessageEvent<{ type: string; key: Key }>) => {
+    if (!m.data?.key) return;
+    hear(m.data.key);
+    // An older copy says hello: tell it we're here, so it stands down.
+    if (m.data.type === "hello" && mine && newer(mine, m.data.key)) rooms.postMessage({ type: "here", key: mine });
+  });
+  rooms?.postMessage({ type: "hello", key: mine });
+}
+
+// --- Model context --------------------------------------------------------------------
+
+function contextText(s: Awaited<ReturnType<typeof liveState>>): string {
+  const lamps = s.room.lamps.map((l) => `"${l.id}" ${l.on ? `on ${l.level} (${l.bulb})` : "off"}`).join(", ") || "none";
+  const cups = s.room.cups.map((c) => `"${c.id}" ${c.steaming ? "steaming" : "still"}`).join(", ") || "none";
+  const b = s.board;
+  const stickies = b.stickies.map((t) => `- "${t.id}" ${t.label}: "${t.headline}" x ${t.x} y ${t.y} w ${t.w} h ${t.h} rotation ${t.rotation} z ${t.z}`).join("\n");
+  return [
+    `The Cozytopia room "${s.room.title}" is open in this chat, as the user sees it now (their ticks, moves and settings included).`,
+    `Lamps: ${lamps}. Cups: ${cups}. Hour ${s.room.hour}, rain ${s.room.rain}, snow ${s.room.snow}, cloud ${s.room.cloud}. Band: ${s.room.music.playing ? "playing" : "not started"}, ${s.room.music.standard} at ${s.room.music.bpm} bpm.`,
+    `Board, drawn ${b.size.w}×${b.size.h} px at scale ${b.size.scale}. ${b.units}`,
+    stickies || "(no stickies)",
+    b.overlapping.length ? `Overlapping as drawn: ${b.overlapping.map(([x, y]) => `"${x}"+"${y}"`).join(", ")}.` : "Nothing overlaps as drawn.",
+    `To change this room without its widget's tools, call open_room with this Snapshot, changed (add "tidy": true to lay the stickies out). The new copy replaces this one:`,
+    JSON.stringify(s.snapshot),
+    `Link to give the user for this room as it is now: ${s.link}`,
+  ].join("\n");
+}
+
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+/** Publish the live room as model context now, and after every change (settled for a moment). */
+export function startPublishing(app: App): void {
+  const publish = async () => {
+    timer = null;
+    if (superseded || !source) return;
+    try {
+      const s = await liveState();
+      await app.updateModelContext({ content: [{ type: "text", text: contextText(s) }] });
+    } catch (e) {
+      console.warn("[cozy-mcp] model context not updated", e);
+    }
+  };
+  const soon = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(publish, 1200);
+  };
+  boardStore.subscribe((b, prev) => b.stickies !== prev.stickies && soon());
+  vibeStore.subscribe((v, prev) => (v.hand !== prev.hand || v.program !== prev.program) && soon());
+  // The board's size and scale change with the frame (inline ↔ side pane), and with them what overlaps.
+  window.addEventListener("resize", soon);
+  soon();
+}

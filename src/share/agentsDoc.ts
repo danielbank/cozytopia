@@ -135,13 +135,25 @@ A JSON object. Unknown fields are ignored.
   - \`{ "program": "<OpenUI Lang>" }\`: a room exactly as Cozytopia wrote it. Pass it back as it came: its picture, lamps and band all hang on it, and a painted room keeps its picture this way.
 
   Any of them may carry \`"vibe": { … }\`: settings laid over the room (time of day, lamps, weather, tempo). **To change a room, change \`vibe\`**, not the program: see "Changing a room" below.
-- \`board\`: the stickies exactly as the page stored them. Opening it **replaces** the student's Board, and they can undo. Edit a sticky's \`text\` (markdown) if you like; keep every other field as it is, and don't invent new stickies here. To build a new plan, use \`system\`.
+- \`board\`: the stickies as the page stored them. Opening it **replaces** the student's Board, and they can undo. You may change a sticky's \`text\` (markdown) and its place (\`x\`, \`y\`, \`rotation\`, and its position in the list); keep its other fields as they came. To build a new plan, use \`system\`. See "The board's layout" below.
 - \`system\`: a plan as \`System([...])\` text (below). Cozytopia turns it into stickies, as if the student had just planned with it. If both \`board\` and \`system\` are present, \`board\` wins.
 - \`level\`: how much the plan carries for the student. One of ${PLAN_LEVELS.map((l) => `\`"${l}"\` ("${LEVEL_SAY[l]}")`).join(", ")}. Default \`"Shared"\`. Only used with \`system\`.
 - \`roughDay\`: today's date if the student switched on "Rough day?" (lighter versions of the plan). It only counts on that date.
 - \`liked\`: the student's Liked Songs from the Radio. Copy them back exactly as they came; never write or edit one.
 
 A Snapshot with only \`room\` is a **Room link**: it changes the room and leaves the Board alone. Students send these to friends.
+
+### The board's layout
+
+Each entry in \`board\` is one sticky. Its place on the wall:
+
+- \`x\`, \`y\`: the sticky's top-left corner, in % of the board's width and height from the board's top-left. So a layout fits any screen.
+- \`w\`, \`h\`: its size in px at full size, as on a laptop. A narrow screen draws stickies smaller, so stickies that sit apart on a laptop can overlap in a phone or a chat's side panel.
+- \`rotation\`: its tilt in degrees, 0 straight.
+- Order: later entries are stacked on top of earlier ones.
+- The entry with \`"kind": "vibe"\` is the request slip's own record (the room's settings), not a sticky: it isn't drawn on the wall or counted. Keep it as it came.
+
+To organize a board, let Cozytopia do the geometry: it knows the real size. In a chat app, use the connector's \`arrange_board\`, or \`open_room\` with \`"tidy": true\` (see "In a chat app"). In a link, put the stickies in the order you want them laid out and change \`x\` and \`y\`.
 
 ## Writing a minimal Snapshot
 
@@ -221,12 +233,14 @@ A \`Lamp\`'s \`level\` is its brightness: 0 is off and it defaults to 0.8. A lam
 
 ## In a chat app: Cozytopia's connector
 
-In a chat app with Cozytopia's MCP connector (Claude, for one), the room opens inside the chat as a widget:
+In a chat app with Cozytopia's MCP connector (Claude, for one), \`open_room({ snapshot })\` opens the room inside the chat as a widget. To change a room that's open, take whichever route the chat offers:
 
-- \`open_room({ snapshot })\` opens a room from a Snapshot. Each call opens another copy with its own music, so use it once per room.
-- The open widget has its own tools, for changing that room in place (the music keeps playing and the stickies stay):
-  - \`update_room\` changes lamps, cups, the time of day, the weather or the band. "Lamp off" is \`{ "lamps": [{ "id": "lamp", "on": false }] }\`; \`"on": true\` brings it back at its earlier brightness. It answers with the room as it now shows, what changed, and what was refused and why; pass its \`notes\` on to the student.
-  - \`get_room\` reads the room as it shows now, including what the student changed in it: every lamp and cup id, the settings, the stickies, and a Snapshot to keep.
+- **The widget's own tools**, where the chat app lists them for the open widget. They change that room in place (the music keeps playing) and answer with the result:
+  - \`update_room\`: lamps, cups, time of day, weather, band. "Lamp off" is \`{ "lamps": [{ "id": "lamp", "on": false }] }\`; \`"on": true\` brings it back at its earlier brightness. Pass its \`notes\` on to the student.
+  - \`arrange_board\`: organizes the stickies in tidy rows at the widget's real size. You choose only the \`order\` (ids side by side to group them).
+  - \`move_stickies\`: moves, tilts or restacks stickies by id.
+  - \`get_room\`: the room as the student sees it now, with every sticky's id and place, a Snapshot and a link.
+- **A fresh \`open_room\`**, everywhere else. The widget keeps the live room in its model context: lamps, settings, every sticky's place, the student's ticks and moves, and a Snapshot and link. Change that Snapshot and call \`open_room\` with it. Add \`"tidy": true\` to organize the stickies. The new copy replaces the old one, which greys out.
 
 ## Quick scenes
 

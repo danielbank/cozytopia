@@ -29,7 +29,9 @@ import type { RoomEntry } from "@/room/rooms";
 import type { StillRecord } from "@/scenes/store";
 import { primeRecord } from "@/room/painting";
 import type { Opened } from "@/share/snapshot";
-import { registerRoomTools, setRoomSource } from "./tools";
+import { registerRoomTools } from "./tools";
+import { claimRoom, isSuperseded, setRoomSource, startPublishing, whenSuperseded, boardBox } from "./live";
+import { arrange } from "../boardControl";
 
 /** What `open_room` puts in `structuredContent`. */
 export interface EmbeddedRoom {
@@ -44,11 +46,16 @@ export interface EmbeddedRoom {
   rooms: RoomEntry[];
   /** Painted Stills the program names, looked up on the server. */
   stills: Record<string, StillRecord>;
+  /** Lay the stickies out tidily once they're on the wall (the AI asked, without app tools). */
+  tidy?: boolean;
+  /** When open_room was called, and its order: the newest copy of the room wins. */
+  openedAt?: number;
+  seq?: number;
 }
 type Result = EmbeddedRoom | { ok: false; reason: string };
 
 const app = new App({ name: "Cozytopia Room", version: "0.0.1" }, { tools: { listChanged: true } }, { autoResize: true });
-// The room's own tools for the host's AI (get_room, update_room): registered before the handshake.
+// The room's own tools for the host's AI (get_room, update_room, arrange_board, move_stickies): registered before the handshake.
 registerRoomTools(app);
 
 function useToolResult(): Result | null {
@@ -64,6 +71,7 @@ function useToolResult(): Result | null {
   useEffect(() => {
     app.ontoolresult = (p) => {
       const sc = p.structuredContent as Result | undefined;
+      if (sc?.ok) claimRoom(sc.openedAt, sc.seq);
       setResult(sc ?? { ok: false, reason: p.isError ? "error" : "no content" });
     };
     app.onteardown = async () => {
@@ -91,7 +99,23 @@ function land(r: EmbeddedRoom): string {
   startVibeBridge();
   vibeStore.getState().replaceHand(o.vibe);
   setRoomSource({ scene: r.isScene && r.opened.room.kind === "scene" ? r.opened.room.id : null, program: r.program, title: r.title });
+  if (r.tidy) tidyWhenLanded();
+  startPublishing(app);
   return r.isScene ? sceneProgramOver(r.program, boardStore.getState().stickies) : r.program;
+}
+
+/** Tidy once the stickies have stopped arriving (a System lands one by one) and the Board is laid over the Still. */
+function tidyWhenLanded() {
+  let last = boardStore.getState().stickies;
+  let quiet = 0;
+  const tick = setInterval(() => {
+    const now = boardStore.getState().stickies;
+    quiet = now === last ? quiet + 1 : 0;
+    last = now;
+    if (quiet < 4 || !document.querySelector("[data-board-box]")) return;
+    clearInterval(tick);
+    boardStore.setState({ stickies: arrange(now, boardBox()).stickies });
+  }, 150);
 }
 
 let clockSet = false;
@@ -165,17 +189,33 @@ function TapToPlay() {
 function OverTheStill({ children }: { children: ReactNode }) {
   const rect = useStillRect();
   if (!rect) return <div className="absolute inset-0">{children}</div>;
+  // data-board-box: the Board's own box, which the AI's sticky places are measured in.
   const left = Math.max(0, rect.x), top = Math.max(0, rect.y);
   const right = Math.min(window.innerWidth, rect.x + rect.w), bottom = Math.min(window.innerHeight, rect.y + rect.h);
   return (
-    <div className="absolute" style={{ left, top, width: right - left, height: bottom - top }}>
+    <div data-board-box className="absolute" style={{ left, top, width: right - left, height: bottom - top }}>
       {children}
     </div>
   );
 }
 
+/** An older copy of the room, once the AI opened a newer one: silent, greyed, pointing down the chat. */
+function useSuperseded(): boolean {
+  const [gone, setGone] = useState(isSuperseded);
+  useEffect(
+    () =>
+      whenSuperseded(() => {
+        getEngine()?.pause();
+        setGone(true);
+      }),
+    [],
+  );
+  return gone;
+}
+
 function Room({ r }: { r: EmbeddedRoom }) {
   const [program] = useState(() => land(r));
+  const superseded = useSuperseded();
   return (
     <main className="cozy-room cozy-embed relative w-full overflow-clip bg-[#120e0b] text-amber-50">
       <style>{STICKY_CSS + PAPER_MENU_CSS + PINNED_CSS}</style>
@@ -183,7 +223,13 @@ function Room({ r }: { r: EmbeddedRoom }) {
       <OverTheStill>
         <Board />
       </OverTheStill>
-      <TapToPlay />
+      {superseded ? (
+        <div className="cozy-superseded" role="status">
+          This room moved to a newer copy further down the chat.
+        </div>
+      ) : (
+        <TapToPlay />
+      )}
     </main>
   );
 }
