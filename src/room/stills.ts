@@ -216,7 +216,8 @@ function cutDry(g: CanvasRenderingContext2D, dry: [number, number][][] | undefin
 /** An image for the Room canvas: one from another origin (the Still store) loads with CORS, so the canvas stays readable. */
 export function roomImage(url: string): HTMLImageElement {
   const img = new Image();
-  if (/^https?:/.test(url) && !url.startsWith(location.origin)) img.crossOrigin = "anonymous";
+  // Resolved against the document's base: in an MCP host's frame, even `/rooms/...` is another origin.
+  if (new URL(url, document.baseURI).origin !== location.origin) img.crossOrigin = "anonymous";
   img.src = url;
   return img;
 }

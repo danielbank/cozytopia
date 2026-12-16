@@ -1,0 +1,24 @@
+/* PROTOTYPE (mcp-app branch): the Embedded Room's styles, compiled with Tailwind by scripts/build-mcp-view.mjs. */
+@import "../../app/globals.css";
+@source "../../room";
+@source "../../share";
+@source "../../planning";
+@source "./";
+
+html, body { margin: 0; background: #120e0b; }
+.cozy-embed { aspect-ratio: 16 / 10; min-height: 360px; max-height: 720px; }
+.cozy-tap {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50;
+  font: 600 14px/1 system-ui, sans-serif; padding: 10px 16px; border-radius: 999px; border: 0;
+  background: #fbf7ec; color: #2a2f45; box-shadow: 0 4px 14px rgb(0 0 0 / .35); cursor: pointer;
+}
+.cozy-quiet { font: 14px system-ui, sans-serif; color: #5c5446; background: #fbf7ec; padding: 14px 16px; border-radius: 10px; }
+/* Left out of the Embedded Room: the slip, Fine-tune and the Radio. */
+.request-slip, [data-radio], [data-radio-chips] { display: none !important; }
+/* In the host's side pane the room fills the frame instead of keeping its card shape. */
+[data-display="fullscreen"] .cozy-embed { aspect-ratio: auto; height: 100dvh; max-height: none; min-height: 0; }
+/* An older copy, after the AI reopened the room: greyed and inert, pointing down the chat. */
+.cozy-superseded {
+  position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px;
+  background: rgb(18 14 11 / .72); backdrop-filter: grayscale(1); color: #fbf7ec; font: 600 15px/1.4 system-ui, sans-serif;
+}
