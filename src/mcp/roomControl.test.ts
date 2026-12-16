@@ -40,6 +40,13 @@ describe("update_room", () => {
     expect(p.rejected[0]).toContain('"lamp", "sconce"');
   });
 
+  it("refuses lamp ids that only name built-in object properties", () => {
+    const p = planUpdate({ lamps: [{ id: "constructor", on: false }, { id: "toString", level: 0.5 }] }, start);
+    expect(p.changed).toEqual([]);
+    expect(p.rejected).toHaveLength(2);
+    expect(p.hand).toEqual({});
+  });
+
   it("says when nothing needed changing", () => {
     const off = planUpdate({ lamps: [{ id: "lamp", on: false }] }, start);
     const again = planUpdate({ lamps: [{ id: "lamp", on: false }] }, { ...start, hand: off.hand, remembered: off.remembered });

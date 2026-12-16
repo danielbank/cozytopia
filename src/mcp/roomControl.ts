@@ -101,7 +101,7 @@ export function planUpdate(input: UpdateInput, o: { program: VibeSettings; hand:
   const now = () => effectiveSettings(o.program, hand);
 
   for (const req of input.lamps ?? []) {
-    const mark = o.marks.lamps[req.id];
+    const mark = Object.hasOwn(o.marks.lamps, req.id) ? o.marks.lamps[req.id] : undefined;
     if (!mark) {
       rejected.push(`lamp "${req.id}": this room has no lamp by that name. Its lamps: ${list(Object.keys(o.marks.lamps))}`);
       continue;
@@ -161,7 +161,7 @@ export function planUpdate(input: UpdateInput, o: { program: VibeSettings; hand:
   for (const [b, level] of Object.entries(rest.beds ?? {})) (round(before.beds[b as BedName]) === round(level!) ? unchanged : changed).push(`${b} bed at ${round(level!)}`);
 
   const notes: string[] = [];
-  const darkened = (input.lamps ?? []).some((r) => o.marks.lamps[r.id] && (after.lamps[r.id]?.level ?? 0) <= ON);
+  const darkened = (input.lamps ?? []).some((r) => Object.hasOwn(o.marks.lamps, r.id) && (after.lamps[r.id]?.level ?? 0) <= ON);
   if (darkened) {
     notes.push(
       darknessAt(after.hour) < 0.5
