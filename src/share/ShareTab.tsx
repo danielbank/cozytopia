@@ -15,6 +15,7 @@ import { useId, useRef, useState } from "react";
 import { paperStyle } from "@/room/paper";
 import { FoldButton, PINNED_INK as ink, PINNED_NOTE, PINNED_QUIET as quiet, PINNED_TAB, useFoldAway } from "@/room/PinnedNote";
 import { currentSnapshot, roomLinkNow } from "./current";
+import { usePaintStore } from "@/room/painting";
 import { aiMessage, friendMessage } from "./message";
 import { linkFor } from "./snapshot";
 
@@ -73,6 +74,8 @@ export function ShareTab({ title }: { title: string }) {
   const tab = useRef<HTMLButtonElement>(null);
   const note = useRef<HTMLElement>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
+  // A room being painted shares once its id is in the program, so a friend gets the same picture.
+  const painting = usePaintStore((s) => s.veil !== null);
 
   const close = (focusTab: boolean) => {
     setOpen(false);
@@ -136,14 +139,14 @@ export function ShareTab({ title }: { title: string }) {
             <span aria-hidden>🤖 </span>Keep this room with your AI
           </p>
           <p className="mt-1 text-[12px] leading-snug text-stone-800">It can track your plan and set the room up again.</p>
-          <button ref={copyButton} className={`${ink} mt-3`} onClick={copyForAi}>
-            Copy for your AI
+          <button ref={copyButton} className={`${ink} mt-3 disabled:opacity-60`} onClick={copyForAi} disabled={painting}>
+            {painting ? "Still painting…" : "Copy for your AI"}
           </button>
           {ai.state === "failed" ? <CopyByHand text={ai.text} what="the message" /> : null}
         </>
       )}
-      <button className={`${quiet} mt-2 block`} onClick={copyForFriend} aria-live="polite">
-        {friend.state === "done" ? "Room link copied" : "or send the room to a friend"}
+      <button className={`${quiet} mt-2 block disabled:opacity-60`} onClick={copyForFriend} disabled={painting} aria-live="polite">
+        {friend.state === "done" ? "Room link copied" : painting ? "Still painting…" : "or send the room to a friend"}
       </button>
       {friend.state === "failed" ? <CopyByHand text={friend.text} what="the link" /> : null}
     </section>

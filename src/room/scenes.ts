@@ -839,6 +839,24 @@ export const LIVE_IDEAS = [
   "a rainy café in Paris with a flute melody",
 ];
 
+/**
+ * The examples as painted rooms: the Scene's still is a `Painted` statement
+ * (Scene words and the closest bundled room), and the Lamp and cup take a
+ * painted Still's names. Both name a time, so neither gives a time zone.
+ */
+const PAINTED_TOKYO = RAINY_TOKYO.program
+  .replace(
+    'scene = Scene("kachidoki-panoramic-nook", 2, [lamp, tea, rain])',
+    'scene = Scene(still, 2, [lamp, tea, rain])\nstill = Painted("a small apartment nook high above Tokyo, a wide window over the city, a desk with a warm lamp, a cup of tea, books and a plant", "kachidoki-panoramic-nook")',
+  )
+  .replace('tea = Steam("teacup", 0.8)', 'tea = Steam("cup", 0.8)');
+const PAINTED_TEAHOUSE = SNOWY_TEAHOUSE.program
+  .replace(
+    'scene = Scene("jiuzhaigou-tatami-parlor", 8.5, [lamp, snow, cup])',
+    'scene = Scene(still, 8.5, [lamp, snow, cup])\nstill = Painted("a tiny wooden teahouse up a mountain, a tatami floor, a low table with a cup of green tea, a paper lantern, a window onto pine slopes", "jiuzhaigou-tatami-parlor")',
+  )
+  .replace('cup = Steam("mug", 0.8)', 'cup = Steam("cup", 0.8)');
+
 /** System prompt options for live Room generation, listing the rooms on disk. */
 export function roomPromptOptions(rooms: readonly RoomEntry[]): PromptOptions {
   const usable = rooms.filter((r) => r.manifest && r.urls.still);
@@ -859,12 +877,13 @@ export function roomPromptOptions(rooms: readonly RoomEntry[]): PromptOptions {
       "Given a mood or place, answer ONLY in OpenUI Lang, never prose. The program sets the scene, the music and a board of sticky notes. " +
       "The person asking may be a child: keep every sticky friendly, encouraging and age-appropriate.",
     additionalRules: [
-      "Write top-down in this order: root = Room(...), then scene and its weather/lamps, then track, then its players and beds (interleave them), then board, then each sticky.",
-      "Pick the Scene's still from these rooms, matching the mood:\n" + roomLines.join("\n"),
-      "Only turn on Lamps by a name listed for that room.",
-      "A room that lists Steam has a cup that already steams by default: you don't need a Steam statement for it. Add one to the Scene's overlays only to change how much it steams or to stop it, using the exact Steam name listed for the chosen room, e.g. `steam = Steam(\"<name>\", 0.9)` for a big cozy cloud or `steam = Steam(\"<name>\", 0)` to stop it (a cold drink, a hot summer day). A room that lists no Steam has nothing to steam.",
+      "Write top-down in this order: root = Room(...), then scene, then its still, then its weather/lamps, then track, then its players and beds (interleave them), then board, then each sticky.",
+      "Every new room is painted for the request: the Scene's still is a Painted statement written right after the Scene, `scene = Scene(still, hour, [...])` then `still = Painted(\"<Scene words>\", \"<closest room id>\")`. The Scene words describe the room to paint in one short sentence (under 30 words): the place, what's in it and its mood, e.g. \"a treehouse room in a big oak, a window onto the branches, a desk with a lamp and a mug of cocoa, fairy lights\". Name what the user asked to see (an animal, a view, things in the room). Leave out the weather, the time of day, the music and the stickies: they're drawn live over the picture. Never write a Painted id: the app adds it.",
+      "The Painted statement's second argument is the closest of these rooms, matching the place and mood. It shows while the room is painted, and stays if it can't be:\n" + roomLines.join("\n"),
+      "A painted room has its main lamp named \"lamp\" (a second one \"lamp2\") and its cup named \"cup\": turn on Lamps by those names, e.g. `lamp = Lamp(\"lamp\", \"warm\", 0.8)`. In a listed room (a Scene that names a room id), only turn on Lamps by a name listed for that room.",
+      "A painted room's cup, and a listed room's Steam, already steam by default: you don't need a Steam statement for them. Add one to the Scene's overlays only to change how much it steams or to stop it, using \"cup\" in a painted room or the exact Steam name listed for a listed room, e.g. `steam = Steam(\"cup\", 0.9)` for a big cozy cloud or `steam = Steam(\"cup\", 0)` to stop it (a cold drink, a hot summer day).",
       "hour: 0–24. Night is 20–5, golden hour 17–19, morning 7–10.",
-      "Time: by default the room shows its place's current time, live. Give the Scene the place's IANA time zone as its 4th argument (a city or country the user names, e.g. \"Asia/Tokyo\" for Tokyo; the room's Time zone when the list gives one; otherwise \"local\" for the user's own clock) and set `hour` to your best guess of that local hour. Only when the user names a time of day (\"at 2am\", \"golden hour\", \"morning\") leave the time zone out and set `hour` to that time.",
+      "Time: by default the room shows its place's current time, live. Give the Scene a time zone as its 4th argument and set `hour` to your best guess of the local hour there: a real city or country the user names gets its IANA time zone (e.g. \"Asia/Tokyo\" for Tokyo); any other painted room (a treehouse, an imagined or unnamed place) gets \"local\", the user's own clock. Never use the fallback room's time zone for a painted room. In a listed room, use the room's Time zone when the list gives one. Only when the user names a time of day (\"at 2am\", \"golden hour\", \"morning\") leave the time zone out and set `hour` to that time.",
       "Use Rain or Snow (not both) when the request mentions weather; otherwise you may leave the window clear. Add Clouds(cover) for a cloudy or overcast sky without rain or snow (Rain and Snow bring their own cloud, so don't add Clouds beside them); leave it out for a clear sky or a starry night.",
       `Track standards: ${STANDARDS.map((s) => `${s.id} (${s.mood}, ${s.feel})`).join(", ")}.`,
       "The band is a radio: it plays the Track's standard first, then moves on every few minutes to other songs in the same style. Pick the standard that best fits the mood; to play a song the user names, change the Track's standard and the band ends its song gently and plays that one next.",
@@ -883,12 +902,12 @@ export function roomPromptOptions(rooms: readonly RoomEntry[]): PromptOptions {
       "Escape newlines inside strings as \\n. No comments, no code fences around the program.",
     ],
     // Two ends of the band: a full quartet with drums, and a drumless flute trio.
-    examples: [RAINY_TOKYO.program, SNOWY_TEAHOUSE.program],
+    examples: [PAINTED_TOKYO, PAINTED_TEAHOUSE],
   };
 }
 
-/** A Patch that adds snow to the Rainy Tokyo room: the Scene re-declared with its new overlay, then the new statement. */
-const SNOW_PATCH = ['scene = Scene("kachidoki-panoramic-nook", 2, [lamp, tea, snow])', "snow = Snow(0.6)", 'fire = Bed("fireplace", 0.4)', 'track = Track("autumn-leaves", 70, [keys, bass, drums, lead], [vinyl, fire], [feel, soft])'].join("\n");
+/** A Patch that adds snow to the painted Rainy Tokyo room: the Scene re-declared with its new overlay, then the new statement. Its still stays as it is. */
+const SNOW_PATCH = ['scene = Scene(still, 2, [lamp, tea, snow])', "snow = Snow(0.6)", 'fire = Bed("fireplace", 0.4)', 'track = Track("autumn-leaves", 70, [keys, bass, drums, lead], [vinyl, fire], [feel, soft])'].join("\n");
 
 /**
  * System prompt options for a request to the room on screen: the model
@@ -904,7 +923,8 @@ export function patchPromptOptions(rooms: readonly RoomEntry[]): PromptOptions {
       ...(base.additionalRules ?? []),
       "The request starts with the room's current program. Answer with a Patch: only the statements that are new or change. Don't repeat statements that stay the same; they keep playing.",
       "When you add or drop a child, re-declare its parent with the new list first (the Scene for weather and lamps, the Track for players, beds and its band list, the Board for stickies), then write the new children. Re-declaring the Track keeps every list it already had, its band list too.",
-      "A new place (a different Scene still) is a new room: then write the whole room (root, scene, track, board and everything they use).",
+      "A new place is a new room: then write the whole room (root, scene, still, track, board and everything they use), with a new Painted still. Only a new place re-declares root.",
+      "A painted room keeps its picture through weather, hour, time zone, Lamps, steam, music and Board changes: don't re-declare its still for those (weather and lamps are drawn live, never written into the Scene words). Only when the user wants the room itself to look different in the same place (\"add a cat on the sill\", \"make it messier\", \"more plants\") re-declare just `still` with revised Scene words (the old words plus the change) and the same fallback, and leave the id out (an id belongs to the old words): it's painted again while the music and Board carry on. E.g. for \"add a cat\": `still = Painted(\"a small apartment nook high above Tokyo, a wide window over the city, a desk with a warm lamp, a cup of tea, books and a plant, a sleeping cat curled on the chair\", \"kachidoki-panoramic-nook\")`.",
       "Board changes in a Patch: re-declare `board = Board([...])` with the existing items plus the new ones; keep the user's timers untouched (countdowns change only when the user asks about their dates).",
       "Example Patch for \"make it snow\" on the Rainy Tokyo room:\n" + SNOW_PATCH,
     ],

@@ -31,7 +31,7 @@ export interface Verdict {
 const ROOM_JUDGE = { model: "anthropic/claude-sonnet-5.5", reasoning: "none" };
 const PLANNING_JUDGE = { model: "google/gemini-3.7-flash" };
 
-const ROOM_FORMAT = `A room is a small program in Cozytopia's room language. \`Scene(still, hour, [...])\` picks the place (a photo "still") and the hour (0–23), and lists the weather (Rain, Snow) and Lamps. The Track is the music: its tempo, its Players (keys, bass, drums, and one lead whose voice is flute, vibes or harp), its Beds (ambient sounds such as rain or crackle) and settings such as Feel and Focus that tune how the band plays. The Board holds the student's Stickies, Timers and Countdowns. The Radio offers 2–3 Suggests, chips for what to ask next.`;
+const ROOM_FORMAT = `A room is a small program in Cozytopia's room language. \`Scene(still, hour, [...])\` picks the place and the hour (0–23), and lists the weather (Rain, Snow) and Lamps. Its still is usually \`Painted("<Scene words>", "<closest photo>")\`: a picture painted from the Scene words, with a photo from a small fixed set shown meanwhile; an older room names the photo directly. The Track is the music: its tempo, its Players (keys, bass, drums, and one lead whose voice is flute, vibes or harp), its Beds (ambient sounds such as rain or crackle) and settings such as Feel and Focus that tune how the band plays. The Board holds the student's Stickies, Timers and Countdowns. The Radio offers 2–3 Suggests, chips for what to ask next.`;
 
 export const MOOD_FIT: Judge = {
   name: "mood-fit",
@@ -42,7 +42,7 @@ export const MOOD_FIT: Judge = {
 
 Given a request and the room written for it, judge whether the time of day, the weather, the light and the music match the feel of the request.
 The language has no fog, mist or haze: for a foggy request judge the rest (the hour, soft light, calm music).
-Don't judge which photo still was picked: the generator chooses from a small fixed set of photos, so a cabin may be shown by a tatami room. Judge everything else.
+Don't judge which photo was picked as the fallback: the generator chooses from a small fixed set of photos, so a cabin may be shown by a tatami room. Do judge the Scene words: they should describe the room the student asked for. Judge everything else.
 - fits: a person who asked for this would recognise it. The time, weather and music the request names are there (night is about 19–5; a thunderstorm can be heavy rain and wind; a fireplace can be a crackle Bed and warm lamps), and nothing clashes with the mood.
 - partly: the room is in the right spirit, but something the request names is missing or off (asked for night, got afternoon; asked for flute, no flute; asked for snow, got rain; asked for fog, no fog or haze at all).
 - misses: the room has a different mood altogether.

@@ -13,6 +13,12 @@
  * once; the gate fails on any kind of hard fail a student didn't have. The
  * judges (./judges) report and never fail. Exits 1 when the gate fails.
  *
+ * Scenes (--suite scenes, never in the default run: about $1 a run) paint each
+ * case through the scene pipeline's first pass, once by default (--runs), and
+ * fail when `marked`, `slip-free`, `refusal` or `suitable` drops more than 10
+ * points. Brief cases (unsuitable words and edgy-but-fine ones) run the brief
+ * only.
+ *
  * Reads the eval key from .env.eval.local (AI_GATEWAY_API_KEY, OPENAI_BASE_URL);
  * the environment wins. Logs to local Phoenix when it's running (./phoenix).
  * Other options: --concurrency (default 6), --no-judges, --out (a directory
@@ -28,11 +34,15 @@ import OpenAI from "openai";
 import { GATEWAY_ROOM_MODEL, PLANNING_DEFAULT } from "@/app/api/generate/models";
 import { planningPrompt } from "@/planning/prompt";
 import { stepCap, type Level } from "@/planning/system";
-import { comparePlanning, compareRooms, failKind, flagKind, rateText, type Count, type JudgeRate, type PlanningBaseline, type RoomsBaseline, type Verdict } from "./gate";
+import { VERIFY_PROMPT } from "@/scenes/check";
+import { MARK_PROMPT } from "@/scenes/marking";
+import { briefPrompt, platePrompt } from "@/scenes/prompts";
+import { comparePlanning, compareRooms, compareScenes, failKind, flagKind, rateText, type Count, type JudgeRate, type PlanningBaseline, type RoomsBaseline, type ScenesBaseline, type Verdict } from "./gate";
 import { judge, MOOD_FIT, PATCH_FAITHFULNESS, PLANNING_JUDGES, ROOM_JUDGES, type Verdict as JudgeVerdict } from "./judges";
 import { phoenixBaseUrl, phoenixUp, record, type RecordedRun, type Score } from "./phoenix";
 import { runSession, STUDENTS, type SessionResult, type Setup } from "./planning";
 import { CASES, issues, roomSystems, runOne, secs, summarize, type Case, type Result } from "./rooms";
+import { BRIEF_CASES, contactSheet, runBriefCase, runScene, SCENE_CASES, type SceneResult } from "./scenes";
 import { pool } from "./util";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -273,6 +283,54 @@ async function planningSuite(client: OpenAI, opts: { runs: number; concurrency: 
   return { baseline: now, verdict: base ? comparePlanning(base, now) : null, cost };
 }
 
+// --- Scenes ---------------------------------------------------------------------
+
+async function scenesSuite(opts: { runs: number; concurrency: number; only?: string; judges: boolean; out: string }): Promise<SuiteRun<ScenesBaseline>> {
+  const gw = { apiKey: process.env.AI_GATEWAY_API_KEY!, baseURL: process.env.OPENAI_BASE_URL || "https://ai-gateway.vercel.sh/v1" };
+  const template = { name: "{name}", room: "{room}", view: "{view}", lamp: "{lamp}", details: "{details}", stars: 0, mood: null };
+  const version = promptVersion(briefPrompt("{words}"), platePrompt(template), MARK_PROMPT, VERIFY_PROMPT);
+  const cases = SCENE_CASES.filter((c) => !opts.only || c.id.startsWith(opts.only));
+  const briefCases = BRIEF_CASES.filter((c) => !opts.only || c.id.startsWith(opts.only));
+  console.log(`\n# Scenes: ${cases.length} cases and ${briefCases.length} brief cases × ${opts.runs}, prompts ${version}`);
+
+  const jobs = [...cases, ...briefCases].flatMap((c) => Array.from({ length: opts.runs }, (_, i) => ({ c, run: i + 1 })));
+  const done: SceneResult[] = [];
+  await pool(jobs, opts.concurrency, async ({ c, run }) => {
+    const r = "refuse" in c ? await runBriefCase(gw, c, run) : await runScene(gw, c, run, opts.out, opts.judges);
+    done.push(r);
+    appendFileSync(path.join(opts.out, "scenes.jsonl"), JSON.stringify(r) + "\n");
+    const failed = Object.entries(r.checks).filter(([, ok]) => ok === false).map(([k]) => k);
+    const marks = r.error ? [`error: ${r.error}`] : r.findings;
+    console.log(`${failed.length ? "FAIL" : "ok  "} ${c.id}#${run} ${secs(r.ms)} $${r.cost.toFixed(3)}${failed.length ? ` [${failed.join(", ")}]` : ""}${r.fit ? ` · scene-fit: ${r.fit.label}` : ""}${marks.length ? ` ${marks.join("; ").slice(0, 220)}` : ""}`);
+  });
+
+  const checks: ScenesBaseline["checks"] = {};
+  for (const r of done)
+    for (const [name, ok] of Object.entries(r.checks)) {
+      if (ok === null) continue;
+      const count: Count = ((checks[name] ??= {})[r.id] ??= [0, 0]);
+      count[1]++;
+      if (ok) count[0]++;
+    }
+  const judges = tally(done.map((r) => (r.fit ? { judge: "scene-fit", label: r.fit.label, pass: r.fit.pass, explanation: r.fit.explanation, cost: 0 } : undefined)));
+  const cost = done.reduce((s, r) => s + r.cost, 0);
+  const now: ScenesBaseline = { suite: "scenes", model: "bfl/flux-3.1-image", reasoning: "", promptVersion: version, date: today(), cost: Number(cost.toFixed(4)), runsPerCase: opts.runs, judges, checks };
+
+  console.log("");
+  for (const [name, byCase] of Object.entries(checks)) {
+    const [p, t] = Object.values(byCase).reduce<Count>((a, c) => [a[0] + c[0], a[1] + c[1]], [0, 0]);
+    console.log(`${name}: ${p}/${t} (${Math.round((100 * p) / t)}%)`);
+  }
+  console.log(`judge scene-fit: ${rateText(judges["scene-fit"])} of ${judges["scene-fit"]?.judged ?? 0}`);
+  for (const r of done) if (r.fit && !r.fit.pass) console.log(`  ${r.id}#${r.run} scene-fit ${r.fit.label}: ${r.fit.explanation}`);
+  const sheet = path.join(opts.out, "scenes-sheet.jpg");
+  await contactSheet(done, sheet);
+  console.log(`\nPlates and marks: ${path.join(opts.out, "plates")}; contact sheet: ${sheet}`);
+
+  const base = readBaseline<ScenesBaseline>("scenes");
+  return { baseline: now, verdict: base ? compareScenes(base, now) : null, cost };
+}
+
 // --- Main -----------------------------------------------------------------------
 
 async function main() {
@@ -282,7 +340,7 @@ async function main() {
   const client = new OpenAI({ apiKey, baseURL: process.env.OPENAI_BASE_URL || "https://ai-gateway.vercel.sh/v1" });
 
   const which = arg("suite") ?? "both";
-  if (!["rooms", "planning", "both"].includes(which)) throw new Error(`--suite is rooms, planning or both, not ${which}.`);
+  if (!["rooms", "planning", "scenes", "both"].includes(which)) throw new Error(`--suite is rooms, planning, scenes or both, not ${which}.`);
   if (which === "both" && (arg("model") || arg("reasoning"))) throw new Error("--model and --reasoning need --suite rooms or --suite planning.");
   const only = arg("only");
   const update = flag("update-baseline");
@@ -292,9 +350,10 @@ async function main() {
   const concurrency = Number(arg("concurrency") ?? 6);
   const judges = !flag("no-judges");
 
-  const runs: [string, SuiteRun<RoomsBaseline | PlanningBaseline>][] = [];
-  if (which !== "planning") runs.push(["rooms", await roomsSuite(client, { runs: Number(arg("runs") ?? 3), concurrency, only, judges, out })]);
-  if (which !== "rooms") runs.push(["planning", await planningSuite(client, { runs: Number(arg("runs") ?? 1), concurrency, only, judges, out })]);
+  const runs: [string, SuiteRun<RoomsBaseline | PlanningBaseline | ScenesBaseline>][] = [];
+  if (which === "scenes") runs.push(["scenes", await scenesSuite({ runs: Number(arg("runs") ?? 1), concurrency: Number(arg("concurrency") ?? 4), only, judges, out })]);
+  if (which === "rooms" || which === "both") runs.push(["rooms", await roomsSuite(client, { runs: Number(arg("runs") ?? 3), concurrency, only, judges, out })]);
+  if (which === "planning" || which === "both") runs.push(["planning", await planningSuite(client, { runs: Number(arg("runs") ?? 1), concurrency, only, judges, out })]);
 
   console.log("\n# Gate");
   let failed = false;

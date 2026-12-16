@@ -8,6 +8,9 @@
     "Scene": {
       "$ref": "#/$defs/Scene"
     },
+    "Painted": {
+      "$ref": "#/$defs/Painted"
+    },
     "Rain": {
       "$ref": "#/$defs/Rain"
     },
@@ -81,6 +84,7 @@
   "required": [
     "Room",
     "Scene",
+    "Painted",
     "Rain",
     "Snow",
     "Clouds",
@@ -165,7 +169,21 @@
       "type": "object",
       "properties": {
         "still": {
-          "type": "string"
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Painted"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "hour": {
           "type": "number",
@@ -211,7 +229,27 @@
         "overlays"
       ],
       "additionalProperties": false,
-      "description": "The room's look: a bundled Still (no weather in it), the hour of day (0–24, drives the light), its weather and lamps, and optionally the place's time zone for a live clock. Weather is only ever drawn through the Still's window glass."
+      "description": "The room's look: a Still (no weather in it: a Painted one, or a bundled room), the hour of day (0–24, drives the light), its weather and lamps, and optionally the place's time zone for a live clock. Weather is only ever drawn through the Still's window glass."
+    },
+    "Painted": {
+      "type": "object",
+      "properties": {
+        "words": {
+          "type": "string"
+        },
+        "fallback": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "words",
+        "fallback"
+      ],
+      "additionalProperties": false,
+      "description": "A room painted for this request from Scene words, with the closest listed room as its fallback. The Scene's still refers to it."
     },
     "Rain": {
       "type": "object",

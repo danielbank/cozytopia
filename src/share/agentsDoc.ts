@@ -90,8 +90,8 @@ A JSON object. Unknown fields are ignored.
 - \`v\` (required): the version, now \`${SNAPSHOT_VERSION}\`.
 - \`room\`: the place and its music. One of:
   - \`{ "scene": "<id>" }\`: a quick scene from the list below. The simplest and safest choice.
-  - \`{ "prompt": "<words>" }\`: a room described in words (up to 2000 characters), built live by Cozytopia's own model. If live building is busy, the default scene opens instead.
-  - \`{ "program": "<OpenUI Lang>" }\`: a room exactly as Cozytopia wrote it. Copy it back unchanged; don't write one by hand.
+  - \`{ "prompt": "<words>" }\`: a room described in words (up to 2000 characters), built live by Cozytopia's own model. The room gets its own painted picture, which can take up to half a minute; a nearby picture shows meanwhile. If live building is busy, the default scene opens instead.
+  - \`{ "program": "<OpenUI Lang>" }\`: a room exactly as Cozytopia wrote it. Copy it back unchanged; don't write one by hand. A painted room's picture is kept while it's being opened: copy the program back unchanged and the same picture returns.
 
   Any of them may carry \`"vibe": { … }\`, the student's own settings (time of day, rain, tempo…). Keep it as it is.
 - \`board\`: the stickies exactly as the page stored them. Opening it **replaces** the student's Board, and they can undo. Edit a sticky's \`text\` (markdown) if you like; keep every other field as it is, and don't invent new stickies here. To build a new plan, use \`system\`.

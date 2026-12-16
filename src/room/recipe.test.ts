@@ -95,6 +95,12 @@ describe("readProgram and groupStatements", () => {
     expect(g.pending).toEqual([]);
   });
 
+  it("puts a painted room's Still under Scene", () => {
+    const g = groupStatements(readProgram('root = Room("A", scene)\nscene = Scene(still, 2, [])\nstill = Painted("a treehouse in the rain", "jiuzhaigou-tatami-parlor")', false));
+    expect(g.groups[0]!.statements.map((s) => s.name)).toEqual(["scene", "still"]);
+    expect(g.pending).toEqual([]);
+  });
+
   it("leaves out empty groups and holds a statement whose component isn't written yet", () => {
     const g = groupStatements(readProgram('root = Room("A", scene)\nscene = Scene("x", 2, [])\ntra', true));
     expect(g.groups.map((x) => x.label)).toEqual(["Scene"]);

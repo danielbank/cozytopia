@@ -15,7 +15,7 @@ import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import { SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 
-export type Purpose = "room" | "planning" | "setlist";
+export type Purpose = "room" | "planning" | "setlist" | "paint";
 
 /** What a call is, known before it starts. */
 export interface CallInfo {

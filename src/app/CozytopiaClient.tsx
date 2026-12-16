@@ -13,7 +13,7 @@
 import { Dock } from "@/room/Dock";
 import { KeepAwake } from "@/room/KeepAwake";
 import { PINNED_CSS } from "@/room/PinnedNote";
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react";
 import { Renderer } from "@openuidev/react-lang";
 import { getEngine, noteAudioCause, startAudio } from "@/room/audio";
 import type { AudioCause } from "@/room/volume";
@@ -39,10 +39,13 @@ import { setLiveStream } from "@/room/moments";
 import { boardStore } from "@/room/board/store";
 import { loadRoom, saveRoom, type SavedRoom } from "@/room/session";
 import { STICKY_CSS } from "@/room/Sticky";
-import { preloadStill, registerRooms } from "@/room/stills";
+import { registerRooms } from "@/room/stills";
+import { newRequest, preloadRoom, usePaintStore } from "@/room/painting";
+import { paintedContext, paintedIn, replaceStill, sceneReady, sceneTimezone, withStillIds } from "@/room/painted";
+import { PaintVeil } from "@/room/PaintVeil";
 import { useRoomStore } from "@/room/store";
 import { stillMaskPlacement, useStillRect, type StillRect } from "@/room/stillRect";
-import { completePrefix, isNewRoom, mergePatch, patchNames, roomTitle, stillOf, type PatchStream } from "@/room/patch";
+import { completePrefix, isNewRoom, mergePatch, patchNames, roomTitle, type PatchStream } from "@/room/patch";
 import { failureMessage } from "@/room/resting";
 import { Recipe, RecipeToggle } from "@/room/RecipeDrawer";
 import { focusRecipe, useRecipeOpen } from "@/room/recipeOpen";
@@ -74,8 +77,16 @@ const now = () => Date.now();
 /** How a live request ended: a Patch to the room on screen, a new room, or nothing reached the room. */
 export type RequestOutcome = { kind: "patch"; names: string[] } | { kind: "new-room" } | { kind: "failed"; error?: string };
 
+/** A program as it's shown and saved: painted Stills' ids written in, and a failed look change's Still put back. */
+function withPaintEdits(program: string): string {
+  const { ids, restore } = usePaintStore.getState();
+  const out = withStillIds(program, ids);
+  return restore ? replaceStill(out, restore.words, restore.to) : out;
+}
+
 function useProgram(prompts: { full: string; patch: string }) {
-  const [text, setText] = useState("");
+  const [text, setRawText] = useState("");
+  const setText = useCallback((t: string) => setRawText(withPaintEdits(t)), []);
   const [streaming, setStreaming] = useState(false);
   /** A live request is on its way, but the current room is still showing. */
   const [pending, setPending] = useState(false);
@@ -113,6 +124,7 @@ function useProgram(prompts: { full: string; patch: string }) {
     // The program's settings start over; hand settings are the caller's call.
     vibeStore.getState().resetProgram();
     useRoomStore.getState().reset();
+    usePaintStore.setState({ toast: null });
     syncVibe();
     setRoomKey((k) => k + 1);
   };
@@ -143,8 +155,7 @@ function useProgram(prompts: { full: string; patch: string }) {
     // The new generation starts once the old program is off screen and the
     // new room's still is ready, so the code never runs ahead of the room.
     const mine = run.current;
-    const still = stillOf(program);
-    const ready = still ? preloadStill(still) : Promise.resolve();
+    const ready = preloadRoom(program);
     timer.current = setTimeout(() => {
       void ready.then(() => {
         if (run.current !== mine) return;
@@ -157,11 +168,15 @@ function useProgram(prompts: { full: string; patch: string }) {
   /** Re-open a saved live room: rendered whole, its stickies already delivered. */
   const resume = (room: SavedRoom) => {
     clear();
-    timer.current = setTimeout(() => {
+    const mine = run.current;
+    // A painted room opens on its own picture when the store answers quickly.
+    const ready = Promise.all([preloadRoom(room.program), new Promise((r) => setTimeout(r, 50))]);
+    void ready.then(() => {
+      if (run.current !== mine) return;
       delivery.startGeneration({ id: room.generation, temporary: false }, room.delivered, room);
       setStreaming(false);
       setText(room.program);
-    }, 50);
+    });
   };
 
   /**
@@ -180,6 +195,7 @@ function useProgram(prompts: { full: string; patch: string }) {
   const generate = async (prompt: string, request: string, base: string | null, opts: { stickies: boolean; save: boolean }, onNewRoom: () => void): Promise<RequestOutcome> => {
     halt();
     setError(null);
+    newRequest();
     let mode: "patch" | "new" = base ? "patch" : "new";
     if (mode === "patch") {
       delivery.continueGeneration();
@@ -248,10 +264,9 @@ function useProgram(prompts: { full: string; patch: string }) {
         }
         if (mode === "patch") setText(mergePatch(base!, program, true));
         else {
-          // Swap rooms once the new Scene statement is complete.
-          if (!swapped && /^scene\s*=.*\n/m.test(program)) {
-            const still = stillOf(program);
-            if (still) void preloadStill(still);
+          // Swap rooms once the new Scene statement (and a painted room's Still) is complete.
+          if (!swapped && sceneReady(program)) {
+            void preloadRoom(program);
             swapIn();
           }
           if (swapped) setText(program);
@@ -302,6 +317,24 @@ function useProgram(prompts: { full: string; patch: string }) {
       setStreaming(false);
     }
   };
+
+  // A painted Still's id (or a failed look change's Still put back) reaches the program on screen and the saved room.
+  useEffect(
+    () =>
+      usePaintStore.subscribe((st, prev) => {
+        if (st.ids === prev.ids && st.restore === prev.restore) return;
+        setRawText((t) => withPaintEdits(t));
+        const r = liveRoom.current;
+        if (!r) return;
+        const program = withPaintEdits(r.program);
+        if (program === r.program) return;
+        liveRoom.current = { ...r, program };
+        const saved = loadRoom();
+        // Only the room it belongs to: "Continue your room" may be another one by now.
+        if (saved && saved.generation === r.generation) saveRoom({ ...saved, program });
+      }),
+    [],
+  );
 
   // Keep the saved room's delivery ledger current as its stickies land.
   useEffect(
@@ -514,6 +547,7 @@ function RoomView({ program, opening, currentScene, sceneChanged, planning, onHo
         </div>
       )}
 
+      <PaintVeil />
       {showMask ? <MaskPeek /> : null}
       {/* Under the Board: a click on a lamp or a cup flips it; a sticky over one wins. */}
       <RoomTouch />
@@ -707,10 +741,14 @@ function useRoomOnScreen(program: Program) {
     // before the room changes.
     const v = vibeStore.getState();
     const cups = Object.keys(useRoomStore.getState().scene?.props ?? {});
-    const settings = vibeContext(currentSettings(), v.hand, cups);
-    const request = link ? `${prompt}\n\n${settings}` : `${prompt}\n\n${boardContext()}\n\n${settings}`;
     // With a finished room on screen, the request patches it.
     const base = !link && program.text && !program.streaming ? program.text : null;
+    // A painted room's Still, as the Room model sees a bundled one in its list: its words, Lamps and cup.
+    const painted = base ? paintedIn(base) : null;
+    const scene = useRoomStore.getState().scene;
+    const stillLine = painted && scene ? `\n${paintedContext(painted, { lamps: scene.marks, props: scene.props }, sceneTimezone(base!))}` : "";
+    const settings = vibeContext(currentSettings(), v.hand, cups) + stillLine;
+    const request = link ? `${prompt}\n\n${settings}` : `${prompt}\n\n${boardContext()}\n\n${settings}`;
     // Remember this room, so the change can be undone.
     const left = remember();
     const before = useRequest.getState().saved;

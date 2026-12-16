@@ -31,6 +31,13 @@ export interface RoomsBaseline extends BaselineBase {
   checks: Record<string, Record<string, Count>>;
 }
 
+export interface ScenesBaseline extends BaselineBase {
+  suite: "scenes";
+  runsPerCase: number;
+  /** check → case id → [passed, total] */
+  checks: Record<string, Record<string, Count>>;
+}
+
 export interface PlanningBaseline extends BaselineBase {
   suite: "planning";
   runsPerStudent: number;
@@ -54,6 +61,15 @@ export const ROOM_DROP_POINTS = 5;
  * gate allows.
  */
 export const REPORT_ONLY_CHECKS: readonly string[] = ["clean"];
+
+/**
+ * Scenes fail when `marked` or `slip-free` drops by more than this: with ~20
+ * plates a run, one plate is 5 points, and identical runs differ by a plate
+ * or two.
+ */
+export const SCENE_DROP_POINTS = 10;
+/** Scene checks that are reported, never gated: they're being tuned, not held. */
+export const SCENE_REPORT_ONLY: readonly string[] = ["band", "animal"];
 
 const pct = (c: Count) => (c[1] ? (100 * c[0]) / c[1] : NaN);
 const sum = (cs: Count[]): Count => cs.reduce<Count>((a, c) => [a[0] + c[0], a[1] + c[1]], [0, 0]);
@@ -85,6 +101,15 @@ function setupNotes(base: BaselineBase, now: Pick<BaselineBase, "model" | "reaso
  * passed a check (at least 3 of 3) and now passes a third of the time or less.
  */
 export function compareRooms(base: RoomsBaseline, now: RoomsBaseline): Verdict {
+  return compareChecks(base, now, ROOM_DROP_POINTS, REPORT_ONLY_CHECKS);
+}
+
+/** Scenes: as Rooms, with SCENE_DROP_POINTS and SCENE_REPORT_ONLY. */
+export function compareScenes(base: ScenesBaseline, now: ScenesBaseline): Verdict {
+  return compareChecks(base, now, SCENE_DROP_POINTS, SCENE_REPORT_ONLY);
+}
+
+function compareChecks(base: RoomsBaseline | ScenesBaseline, now: RoomsBaseline | ScenesBaseline, dropPoints: number, reportOnlyChecks: readonly string[]): Verdict {
   const failures: string[] = [];
   const checkNotes: string[] = [];
   for (const [check, cases] of Object.entries(now.checks)) {
@@ -95,8 +120,8 @@ export function compareRooms(base: RoomsBaseline, now: RoomsBaseline): Verdict {
     const before = sum(shared.map((id) => was[id]!));
     const after = sum(shared.map((id) => cases[id]!));
     const drop = pct(before) - pct(after);
-    const reportOnly = REPORT_ONLY_CHECKS.includes(check);
-    if (drop > ROOM_DROP_POINTS) (reportOnly ? checkNotes : failures).push(`${check}: ${Math.round(pct(after))}% (baseline ${Math.round(pct(before))}%, −${Math.round(drop)} pts)`);
+    const reportOnly = reportOnlyChecks.includes(check);
+    if (drop > dropPoints) (reportOnly ? checkNotes : failures).push(`${check}: ${Math.round(pct(after))}% (baseline ${Math.round(pct(before))}%, −${Math.round(drop)} pts)`);
     if (reportOnly) continue;
     for (const id of shared) {
       const [bp, bt] = was[id]!;

@@ -68,7 +68,7 @@ export const CASES: Case[] = [
     request: "clear my board",
     check: (p, _b, board) => {
       const ids = board.filter((s) => s.kind === "study").map((s) => s.id);
-      const removed = /=\s*Remove\(\s*\[([^\]]*)\]/.exec(p)?.[1] ?? "";
+      const removed = /\bRemove\(\s*\[([^\]]*)\]/.exec(p)?.[1] ?? "";
       const missing = ids.filter((id) => !removed.includes(`"${id}"`));
       const timer = board.find((s) => s.kind === "timer")?.id;
       if (timer && removed.includes(timer)) return "removed the timer";
