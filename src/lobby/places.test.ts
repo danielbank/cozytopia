@@ -95,6 +95,17 @@ describe("searchPlaces matching", () => {
     expect(matchesPlace(scene("cologne-rhine"), "koln")).toBe(true);
   });
 
+  it("forgives a typo in a place's name or country", () => {
+    expect(matchesPlace(scene("marrakech-medina"), "mara")).toBe(true);
+    expect(matchesPlace(scene("rainy-tokyo-2am"), "tokio")).toBe(true);
+    expect(matchesPlace(scene("copenhagen-nyhavn"), "copenhagan")).toBe(true);
+    expect(matchesPlace(scene("cairo-nile"), "mara")).toBe(false);
+  });
+
+  it("leaves words under four letters exact", () => {
+    expect(matchesPlace(scene("rainy-tokyo-2am"), "tko")).toBe(false);
+  });
+
   it("matches everything when nothing is typed", () => {
     expect(matchesPlace(scene("cairo-nile"), "  ")).toBe(true);
   });
@@ -116,6 +127,12 @@ describe("searchPlaces", () => {
   it("ranks a city's name above a country", () => {
     expect(searchPlaces(RECORDED_SCENES, "new york")[0]?.id).toBe("nyc-central-park");
     expect(searchPlaces(RECORDED_SCENES, "par")[0]?.id).toBe("paris-opera");
+  });
+
+  it("puts a typo's place below places the word really starts", () => {
+    expect(searchPlaces(RECORDED_SCENES, "mara")[0]?.id).toBe("marrakech-medina");
+    const ids = searchPlaces(RECORDED_SCENES, "vien").map((s) => s.id);
+    expect(ids[0]).toBe("vienna-stephansdom");
   });
 
   it("breaks ties A to Z, and leaves out what doesn't match", () => {
