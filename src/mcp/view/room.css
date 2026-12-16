@@ -5,20 +5,54 @@
 @source "../../planning";
 @source "./";
 
-html, body { margin: 0; background: #120e0b; }
-.cozy-embed { aspect-ratio: 16 / 10; min-height: 360px; max-height: 720px; }
-.cozy-tap {
-  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50;
-  font: 600 14px/1 system-ui, sans-serif; padding: 10px 16px; border-radius: 999px; border: 0;
-  background: #fbf7ec; color: #2a2f45; box-shadow: 0 4px 14px rgb(0 0 0 / .35); cursor: pointer;
+/* The frame's own colours: the room at night behind the Still, and the paper and ink of its few controls. */
+:root {
+  --cozy-night: #120e0b;
+  --cozy-paper: #fbf7ec;
+  --cozy-ink: #2a2f45;
+  --cozy-muted: #5c5446;
 }
-.cozy-quiet { font: 14px system-ui, sans-serif; color: #5c5446; background: #fbf7ec; padding: 14px 16px; border-radius: 10px; }
-/* Left out of the Embedded Room: the slip, Fine-tune and the Radio. */
-.request-slip, [data-radio], [data-radio-chips] { display: none !important; }
+
+html, body { margin: 0; background: var(--cozy-night); }
+.cozy-embed { aspect-ratio: 16 / 10; min-height: 360px; max-height: 720px; }
+
+/* The frame's controls: paper on the room, with a paper ring for the keyboard. */
+.cozy-tap, .cozy-size { position: absolute; z-index: 50; border: 0; cursor: pointer; }
+.cozy-tap:focus-visible, .cozy-size:focus-visible { outline: 2px solid var(--cozy-paper); outline-offset: 3px; }
+
+.cozy-tap {
+  left: 50%; bottom: 16px; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; max-width: calc(100% - 32px);
+  font: 600 14px/1 system-ui, sans-serif; padding: 10px 16px; border-radius: 999px;
+  background: var(--cozy-paper); color: var(--cozy-ink); box-shadow: 0 4px 14px rgb(0 0 0 / .35);
+}
+.cozy-tap:disabled { cursor: progress; }
+
+/* Top-right, kept clear by a tidy layout (data-keep-clear); small enough that a row of stickies fits beside it. */
+.cozy-size {
+  top: 6px; right: 6px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px;
+  background: rgb(18 14 11 / .55); color: var(--cozy-paper); box-shadow: 0 2px 8px rgb(0 0 0 / .3);
+  transition: background-color .15s ease-out;
+}
+.cozy-size:hover { background: rgb(18 14 11 / .78); }
+@media (pointer: coarse) {
+  .cozy-tap { min-height: 44px; }
+  .cozy-size { width: 44px; height: 44px; top: 4px; right: 4px; }
+}
+
+.cozy-quiet { font: 14px/1.45 system-ui, sans-serif; color: var(--cozy-ink); background: var(--cozy-paper); padding: 14px 16px; border-radius: 10px; }
+.cozy-quiet p { margin: 0; }
+.cozy-quiet p + p { margin-top: 4px; }
+.cozy-quiet-more { color: var(--cozy-muted); overflow-wrap: anywhere; }
+
+/* Left out of the Embedded Room: the slip, the Radio's chips, and what needs the site (liking, Liked Songs, copying). */
+.request-slip, [data-radio-chips], [data-site-only] { display: none !important; }
 /* In the host's side pane the room fills the frame instead of keeping its card shape. */
 [data-display="fullscreen"] .cozy-embed { aspect-ratio: auto; height: 100dvh; max-height: none; min-height: 0; }
 /* An older copy, after the AI reopened the room: greyed and inert, pointing down the chat. */
 .cozy-superseded {
   position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px;
-  background: rgb(18 14 11 / .72); backdrop-filter: grayscale(1); color: #fbf7ec; font: 600 15px/1.4 system-ui, sans-serif;
+  background: rgb(18 14 11 / .72); backdrop-filter: grayscale(1); color: var(--cozy-paper); font: 600 15px/1.4 system-ui, sans-serif;
 }
+/* Replaced or out of view: Stickers and other CSS motion hold still too, like the canvas. */
+.cozy-held, .cozy-held * { animation-play-state: paused !important; }

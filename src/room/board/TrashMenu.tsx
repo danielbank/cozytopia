@@ -235,7 +235,7 @@ function UndoBar({ title, onUndo }: { title: string; onUndo: () => void }) {
   return (
     <div className="trash-undo">
       <span className="trash-what">Deleted “{title}” for good</span>
-      <button className="trash-act is-main" onClick={onUndo}>
+      <button data-undo className="trash-act is-main" onClick={onUndo}>
         Undo
       </button>
     </div>

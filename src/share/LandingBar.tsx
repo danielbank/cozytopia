@@ -157,6 +157,7 @@ function WhatChanged({ title, how, silent, onStartMusic, onClose }: { title: str
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <button
+            data-undo
             className={`${button} bg-white/10 text-amber-50 ring-1 ring-amber-50/40 hover:bg-white/20`}
             onClick={() => {
               undoLanding();
@@ -239,7 +240,7 @@ export function LandingBar({ title, onStartMusic }: { title: string; onStartMusi
           ) : null}
           {plan ? (
             <>
-              <button className={`${TOAST_ACTION} whitespace-nowrap`} onClick={undoLanding}>
+              <button data-undo className={`${TOAST_ACTION} whitespace-nowrap`} onClick={undoLanding}>
                 Undo
               </button>
               <button className={`${TOAST_ACTION} whitespace-nowrap`} onClick={() => setWhy(true)}>

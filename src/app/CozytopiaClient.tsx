@@ -30,6 +30,7 @@ import { flushFeedback, sendRequest, setRequestSender, setUndoRoomHandler, useRe
 import { SPAN_HEADER } from "@/room/feedback";
 import { setPageHandlers } from "@/share/inPageApi";
 import { RadioPanel } from "@/room/RadioPanel";
+import { useUndoShortcut } from "@/room/undoShortcut";
 import { requestFromAction, useRadio } from "@/room/radio";
 import { currentSettings, startVibeBridge, syncVibe, vibeStore } from "@/room/vibe";
 import { setRoomWords, setlist, setlistAwaitRoom, setlistLeftRoom, setlistNewRoom, setlistPatched, startSetlistBridge } from "@/room/setlistBridge";
@@ -673,6 +674,7 @@ function useRoomOnScreen(program: Program) {
   }, []);
 
   const { setCurrentRoom, remember, leaveRoom, takeBack } = useRoomHistory();
+  useUndoShortcut();
 
   /** A room's place: the quick scene it is (null for a live room), as yet unchanged, and nothing being set up. */
   const showScene = (scene: string | null, settingUp: string | null = null) => {

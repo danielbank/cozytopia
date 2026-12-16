@@ -57,6 +57,9 @@ const touchDevice = () => typeof window !== "undefined" && window.matchMedia("(p
  * `clock: "timeout"` for a page whose CSP has no blob: (a chat app's frame),
  * where Tone's Worker clock never ticks and only the Beds would play.
  */
+/** The context the last start made in its tap, closed by closeAudio even if that start failed. */
+let lastRaw: AudioContext | null = null;
+
 export function startAudio({ clock = "worker" }: { clock?: ClockSource } = {}): Promise<TrackEngine> {
   if (engine) return Promise.resolve(engine);
   if (starting) return starting;
@@ -65,6 +68,7 @@ export function startAudio({ clock = "worker" }: { clock?: ClockSource } = {}): 
   if (touch || clock !== "worker") {
     try {
       raw = new AudioContext({ latencyHint: "playback" });
+      lastRaw = raw;
       void raw.resume();
     } catch {
       // No AudioContext options here: fall through to Tone's own context.
@@ -106,6 +110,28 @@ export function setSongSource(source: SongSource | null): void {
 
 export function getEngine(): TrackEngine | null {
   return engine;
+}
+
+/**
+ * For good (an Embedded Room replaced by a newer copy): stop the band and
+ * close the audio context, so nothing keeps running silently. Nothing here
+ * if the band never started.
+ */
+export async function closeAudio(): Promise<void> {
+  const e = engine ?? (await starting?.catch(() => null)) ?? null;
+  if (!e) {
+    // A start that failed can still have made its context in the tap.
+    await lastRaw?.close().catch(() => {});
+    lastRaw = null;
+    return;
+  }
+  e.stop();
+  engine = null;
+  starting = null;
+  const Tone = await import("tone");
+  await (Tone.getContext().rawContext as AudioContext).close?.().catch(() => {});
+  if (lastRaw?.state !== "closed") await lastRaw?.close().catch(() => {});
+  lastRaw = null;
 }
 
 // Dev-only: lets a browser console (or a test harness) inspect the engine.
