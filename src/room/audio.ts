@@ -45,39 +45,45 @@ export function patchVibe(patch: Partial<Vibe>): void {
 const touchDevice = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
 /**
- * Call from a click handler. Safe to call more than once.
+ * Call from a click handler. Safe to call more than once, and again after a
+ * failed start.
  *
- * A touch device's audio context is made and resumed right here, inside the
- * tap, before the music code downloads (Android doesn't always count a later
- * start as part of the tap), and with a bigger buffer so a phone's audio
- * thread keeps up. Desktop keeps Tone's own context.
+ * When the page needs its own audio context (a touch device, or a clock other
+ * than Tone's Worker), it is made and resumed right here, inside the tap,
+ * before the music code downloads: browsers (Android, Safari) don't always
+ * count a later start as part of the tap. A touch device's gets a bigger
+ * buffer so a phone's audio thread keeps up. Otherwise Tone's own context.
  *
  * `clock: "timeout"` for a page whose CSP has no blob: (a chat app's frame),
  * where Tone's Worker clock never ticks and only the Beds would play.
  */
 export function startAudio({ clock = "worker" }: { clock?: ClockSource } = {}): Promise<TrackEngine> {
   if (engine) return Promise.resolve(engine);
-  if (!starting && touchDevice()) {
+  if (starting) return starting;
+  const touch = touchDevice();
+  let raw: AudioContext | null = null;
+  if (touch || clock !== "worker") {
     try {
-      const raw = new AudioContext({ latencyHint: "playback" });
+      raw = new AudioContext({ latencyHint: "playback" });
       void raw.resume();
-      starting = (async () => {
-        const Tone = await import("tone");
-        Tone.setContext(new Tone.Context({ context: raw, clockSource: clock, lookAhead: 0.25 }));
-        return create(true);
-      })();
     } catch {
       // No AudioContext options here: fall through to Tone's own context.
     }
   }
-  starting ??= (async () => {
-    if (clock !== "worker") {
+  const p = (async () => {
+    if (raw || clock !== "worker") {
       const Tone = await import("tone");
-      Tone.setContext(new Tone.Context({ clockSource: clock, latencyHint: "playback" }));
+      // Replaces (and closes) the context Tone made when it loaded.
+      Tone.setContext(new Tone.Context({ ...(raw ? { context: raw } : { latencyHint: "playback" as const }), clockSource: clock, ...(touch && raw ? { lookAhead: 0.25 } : {}) }), true);
     }
-    return create(false);
+    return create(touch && raw !== null);
   })();
-  return starting;
+  starting = p;
+  // A failed start doesn't stick: the next tap tries again.
+  p.catch(() => {
+    if (starting === p) starting = null;
+  });
+  return p;
 }
 
 /** Build the engine on whichever audio context Tone has now, and start it. */

@@ -119,18 +119,12 @@ function glassStrip(columns: ArrayLike<number>, spans: readonly Span[]): Span | 
  */
 export function frameStill(W: number, H: number, iw: number, ih: number, keep: readonly Span[] = [], focusX = 0.5, clear?: Band): Frame {
   const cover = Math.max(W / iw, H / ih);
-  if (fill) {
-    // No chrome to tuck a band under: always cover, leaning to keep what fits in view.
-    const w = iw * cover, h = ih * cover, shown = W / w;
-    const { min, max, lean } = place(keep, shown);
-    const left = Math.min(max, Math.max(min, lean ?? focusX - shown / 2));
-    return { x: 0 - left * w, y: (H - h) / 2, w, h };
-  }
-  const narrow = W / (iw * cover) < NARROW;
+  const narrow = !fill && W / (iw * cover) < NARROW;
   // The most a room may shrink is to MIN_HEIGHT, and never so far its sides
   // show. Upright, it always shrinks that far, to show more of the room;
-  // otherwise only as far as the spans that can fit at all need.
-  const smallest = Math.min(cover, Math.max((MIN_HEIGHT * H) / ih, W / iw));
+  // otherwise only as far as the spans that can fit at all need. With no
+  // chrome to tuck a band under (fillScreen), it never shrinks.
+  const smallest = fill ? cover : Math.min(cover, Math.max((MIN_HEIGHT * H) / ih, W / iw));
   const fits = place(keep, W / (iw * smallest)).kept;
   let sc = narrow ? smallest : cover;
   if (!narrow && fits.length) {

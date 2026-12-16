@@ -30,8 +30,7 @@ import type { StillRecord } from "@/scenes/store";
 import { primeRecord } from "@/room/painting";
 import type { Opened } from "@/share/snapshot";
 import { registerRoomTools } from "./tools";
-import { claimRoom, isSuperseded, setRoomSource, startPublishing, whenSuperseded, boardBox } from "./live";
-import { arrange, offBoard, overlaps } from "../boardControl";
+import { claimRoom, fitBoardToFrame, isSuperseded, setRoomSource, startPublishing, whenSuperseded } from "./live";
 import { fillScreen } from "@/room/framing";
 
 // No chrome in a chat app's frame to hide a zoomed-out room's band under: the Still always fills it.
@@ -103,28 +102,9 @@ function land(r: EmbeddedRoom): string {
   startVibeBridge();
   vibeStore.getState().replaceHand(o.vibe);
   setRoomSource({ scene: r.isScene && r.opened.room.kind === "scene" ? r.opened.room.id : null, program: r.program, title: r.title });
-  tidyWhenLanded(r.tidy === true);
+  fitBoardToFrame(r.tidy === true);
   startPublishing(app);
   return r.isScene ? sceneProgramOver(r.program, boardStore.getState().stickies) : r.program;
-}
-
-/**
- * Tidy once the stickies have stopped arriving (a System lands one by one) and
- * the Board is laid over the Still: always when the AI asked, otherwise only
- * when a layout saved on a wider screen overlaps or falls off this frame.
- */
-function tidyWhenLanded(asked: boolean) {
-  let last = boardStore.getState().stickies;
-  let quiet = 0;
-  const tick = setInterval(() => {
-    const now = boardStore.getState().stickies;
-    quiet = now === last ? quiet + 1 : 0;
-    last = now;
-    if (quiet < 4 || !document.querySelector("[data-board-box]")) return;
-    clearInterval(tick);
-    const box = boardBox();
-    if (asked || overlaps(now, box).length || offBoard(now, box).length) boardStore.setState({ stickies: arrange(now, box).stickies });
-  }, 150);
 }
 
 /**
@@ -193,9 +173,8 @@ const frameHeight = () => window.innerHeight;
 const noFrameYet = () => Infinity;
 
 /**
- * The Board laid over the picture itself. In a frame taller than the room (the
- * side pane), the canvas zooms the Still out and fills the rest with a blurred
- * band; the stickies belong on the room, not in the band.
+ * The Board laid over the picture itself, clipped to the frame: the Still
+ * covers the frame (fillScreen), so its edges can run past it.
  */
 function OverTheStill({ children }: { children: ReactNode }) {
   const rect = useStillRect();

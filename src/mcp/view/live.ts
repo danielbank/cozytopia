@@ -19,7 +19,9 @@ import { roughDayStore } from "@/room/board/roughDay";
 import { getEngine } from "@/room/audio";
 import { linkFor, writeSnapshot, type Snapshot } from "@/share/snapshot";
 import { roomState, type Marks } from "../roomControl";
-import { boardView, offBoard, overlaps, type BoardBox } from "../boardControl";
+import { arrange, boardView, offBoard, overlaps, type BoardBox } from "../boardControl";
+import { onStillRect } from "@/room/stillRect";
+import type { BoardSticky } from "@/room/board/model";
 
 // --- The room this frame opened ---------------------------------------------------
 
@@ -75,7 +77,7 @@ export function liveSnapshot(): Snapshot {
     scene: source?.scene ?? null,
     program: source?.program ?? "",
     hand: vibeStore.getState().hand,
-    stickies: boardStore.getState().stickies,
+    stickies: savedStickies(),
     roughDay: roughDayStore.getState().day,
     today: localDate(now),
     now: now.getTime(),
@@ -87,6 +89,7 @@ export function shownBoard() {
   const list = boardStore.getState().stickies;
   const box = boardBox();
   return {
+    fittedToFrame: fitted !== null && list === fitted,
     units: "x, y: % of the board from its top-left corner. w, h: px at full size (drawn at w × scale here). z: stacking order, 1 at the back.",
     size: box,
     stickies: boardView(list),
@@ -100,6 +103,60 @@ const siteBase = () => new URL(".", document.baseURI).href;
 export async function liveState() {
   const snapshot = liveSnapshot();
   return { room: shownRoom(), board: shownBoard(), snapshot, link: await linkFor(siteBase(), snapshot) };
+}
+
+// --- Fitting the Board to the frame -----------------------------------------------
+
+/** The Board as it landed, and the layout drawn in its place to fit this frame (null while it fits as saved). */
+let landed: BoardSticky[] | null = null;
+let fitted: BoardSticky[] | null = null;
+let fittedFor = "";
+
+/** The layout a Snapshot keeps: as saved, until the Board is changed here. */
+function savedStickies(): BoardSticky[] {
+  const now = boardStore.getState().stickies;
+  return fitted !== null && now === fitted && landed ? [...landed] : now;
+}
+
+const fits = (list: readonly BoardSticky[], box: BoardBox) => !overlaps(list, box).length && !offBoard(list, box).length;
+
+/**
+ * Once the stickies stop arriving (a System lands one by one) and the Board is
+ * laid over the Still: tidy for real when the AI asked; otherwise, while
+ * nobody has changed the Board, draw a tidy layout in place of a saved one
+ * that overlaps or falls off this frame, without saving it, and check again
+ * whenever the frame changes (inline ↔ side pane).
+ */
+export function fitBoardToFrame(asked: boolean): void {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const check = () => {
+    timer = null;
+    if (!document.querySelector("[data-board-box]")) return;
+    const now = boardStore.getState().stickies;
+    const box = boardBox();
+    if (asked) {
+      asked = false;
+      boardStore.setState({ stickies: arrange(now, box).stickies });
+      return;
+    }
+    landed ??= now;
+    // Changed here (a tick, a move, the AI's tools): that layout is the Board now.
+    if (now !== landed && now !== fitted) return;
+    const key = `${box.w}x${box.h}@${box.scale}`;
+    if (now === fitted && key === fittedFor) return;
+    fittedFor = key;
+    fitted = fits(landed, box) ? null : arrange(landed, box).stickies;
+    const show = fitted ?? landed;
+    if (show !== now) boardStore.setState({ stickies: show });
+  };
+  const soon = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(check, 600);
+  };
+  boardStore.subscribe((b, prev) => b.stickies !== prev.stickies && soon());
+  onStillRect(soon);
+  window.addEventListener("resize", soon);
+  soon();
 }
 
 // --- Supersession -------------------------------------------------------------------
@@ -156,6 +213,7 @@ function contextText(s: Awaited<ReturnType<typeof liveState>>): string {
     `The Cozytopia room "${s.room.title}" is open in this chat, as the user sees it now (their ticks, moves and settings included).`,
     `Lamps: ${lamps}. Cups: ${cups}. Hour ${s.room.hour}, rain ${s.room.rain}, snow ${s.room.snow}, cloud ${s.room.cloud}. Band: ${s.room.music.playing ? "playing" : "not started"}, ${s.room.music.standard} at ${s.room.music.bpm} bpm.`,
     `Board, drawn ${b.size.w}×${b.size.h} px at scale ${b.size.scale}. ${b.units}`,
+    ...(b.fittedToFrame ? ["The stickies are laid out to fit this frame for now; the Snapshot keeps the saved layout until the Board is changed."] : []),
     stickies || "(no stickies)",
     b.overlapping.length ? `Overlapping as drawn: ${b.overlapping.map(([x, y]) => `"${x}"+"${y}"`).join(", ")}.` : "Nothing overlaps as drawn.",
     `To change this room without its widget's tools, call open_room with this Snapshot, changed (add "tidy": true to lay the stickies out). The new copy replaces this one:`,
