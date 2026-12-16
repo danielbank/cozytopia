@@ -13,7 +13,7 @@
  * Nothing animates here: arrival animation is reserved for model writing.
  */
 
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type CSSProperties, type RefObject, type WheelEvent as ReactWheelEvent } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type CSSProperties, type RefObject, type WheelEvent as ReactWheelEvent } from "react";
 import { createPortal } from "react-dom";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -22,7 +22,7 @@ import { blurStaysInSticky } from "./textareaEdit";
 import { useStore } from "zustand";
 import { STICKY_CSS } from "../Sticky";
 import { PAPER, PAPER_COLORS, paperStyle } from "../paper";
-import { LEVEL_SAY, RESET_ROUGH, roughDayLead, soonOf, MAX_CHARS, MAX_SIZE, MAX_STICKIES, MAX_STORED, MIN_SIZE, DEFAULT_W, DEFAULT_H, clamp, normalizeAngle, snapAngle, stickyLabel, tickedCount, type BoardSticky, type PlanLevel } from "./model";
+import { LEVEL_SAY, RESET_ROUGH, roughDayLead, soonOf, MAX_CHARS, MAX_SIZE, MAX_STICKIES, MAX_STORED, MIN_SIZE, DEFAULT_W, DEFAULT_H, clamp, nextTilt, normalizeAngle, snapAngle, stickyLabel, tickedCount, type BoardSticky, type PlanLevel } from "./model";
 import { usePlanAgainHandler } from "./planAgain";
 import { RequestSlip, SLIP_CSS } from "./RequestSlip";
 import { countdownSummary, makeCountdown } from "./countdown";
@@ -67,7 +67,7 @@ export function BoardMarkdown({ text, onToggle }: { text: string; onToggle: (lin
               onDoubleClick={(e) => e.stopPropagation()}
               aria-label={done ? "Mark not done" : "Mark done"}
             />
-            <span className={done ? "line-through opacity-60" : ""}>{children}</span>
+            <span className={done ? "line-through opacity-80" : ""}>{children}</span>
           </li>
         );
       },
@@ -215,7 +215,17 @@ function PlanFooter({ s, rough }: { s: BoardSticky; rough: boolean }) {
             <button type="button" onClick={() => st.setPlan(s.id, { tucked: true })} aria-label="Tuck the why line away">
               ×
             </button>
-            <span>{plan.why}</span>
+            {/* Double-click with a mouse; Enter or Space from the keyboard (a keyboard click has no detail). */}
+            <button
+              type="button"
+              className="plan-why-text"
+              aria-label={`Why this helps: ${plan.why}. Reword`}
+              onClick={(e) => {
+                if (e.detail === 0) setEditing(true);
+              }}
+            >
+              {plan.why}
+            </button>
           </p>
         )
       ) : null}
@@ -423,7 +433,88 @@ const HANDLE_ICONS = {
   edit: "M10.5 3.5l2 2-7 7H3.5v-2zM9 5l2 2",
   done: "m3.5 8.5 3 3 6-7",
   rotate: "M12.5 8a4.5 4.5 0 1 1-1.4-3.3M12.5 2.5v3h-3",
+  move: "M8 2v12M2 8h12M8 2 6.2 3.8M8 2l1.8 1.8M8 14l-1.8-1.8M8 14l1.8-1.8M2 8l1.8-1.8M2 8l1.8 1.8M14 8l-1.8-1.8M14 8l-1.8 1.8",
 } as const;
+
+/**
+ * Touch, without dragging: Move (tap it, then tap where the sticky goes) and
+ * Tilt (each tap steps through TILTS). Shown on the Selected sticky only; a
+ * mouse and the keyboard have their own ways (drag, the handles, arrow keys).
+ */
+function TapHandles({ s, nudge }: { s: BoardSticky; nudge: (patch: Partial<BoardSticky>) => void }) {
+  const [moving, setMoving] = useState(false);
+  const noun = s.kind === "timer" ? "timer" : s.kind === "countdown" ? "countdown" : "sticky";
+  const button = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!moving) return;
+    const sticky = button.current?.closest<HTMLElement>(".board-sticky");
+    const board = sticky?.parentElement;
+    if (!sticky || !board) return;
+    // The next tap on the room places the sticky there. A tap on a control, another sticky or this one just stops moving.
+    const place = (e: PointerEvent) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (t && button.current?.contains(t)) return; // the Move button's own click turns it off
+      // The room's own spots (a lamp, the teacup) are part of the picture: the sticky goes there, the lamp stays as it is.
+      const control = t?.closest("button, a, input, textarea, select, dialog, [role=button], .board-sticky, [data-keep-clear]");
+      if (!t || (control && !control.closest(".room-touch"))) {
+        setMoving(false);
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation(); // ours, not the room's: no lamp flips, and the sticky stays Selected
+      const swallow = (c: Event) => {
+        c.preventDefault();
+        c.stopPropagation();
+      };
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener("click", swallow, true), 500);
+      const rect = board.getBoundingClientRect();
+      const box = sticky.getBoundingClientRect();
+      nudge({ x: ((e.clientX - rect.left - box.width / 2) / rect.width) * 100, y: ((e.clientY - rect.top - box.height / 2) / rect.height) * 100 });
+      setMoving(false);
+    };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setMoving(false);
+    window.addEventListener("pointerdown", place, true);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointerdown", place, true);
+      window.removeEventListener("keydown", key);
+    };
+  }, [moving, nudge]);
+
+  const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        aria-label={moving ? `Stop moving the ${noun}` : `Move ${noun}: tap here, then tap where it goes`}
+        aria-pressed={moving}
+        onPointerDown={stop}
+        onClick={() => setMoving((m) => !m)}
+        className={`${HANDLE} sticky-handle-tap sticky-handle-move`}
+        style={moving ? { background: "#fcd34d", color: "#1c1917" } : undefined}
+      >
+        <HandleIcon d={HANDLE_ICONS.move} />
+      </button>
+      {moving ? (
+        <span role="status" className="sticky-move-hint">
+          Tap where it goes
+        </span>
+      ) : null}
+      <button
+        type="button"
+        aria-label={`Tilt ${noun}, now ${Math.round(normalizeAngle(s.rotation))} degrees`}
+        onPointerDown={stop}
+        onClick={() => nudge({ rotation: nextTilt(s.rotation) })}
+        className={`${HANDLE} sticky-handle-tap sticky-handle-tilt`}
+      >
+        <HandleIcon d={HANDLE_ICONS.rotate} />
+      </button>
+    </>
+  );
+}
 const HandleIcon = ({ d }: { d: string }) => (
   <svg aria-hidden width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d={d} />
@@ -582,7 +673,7 @@ function StickyEditor({ s, onDone, maxW }: { s: BoardSticky; onDone: () => void;
         }}
         onPointerDown={(e) => e.stopPropagation()}
         placeholder={timer ? "A label, e.g. Focus block" : "Write in markdown…\n## A heading\n- [ ] a checkbox"}
-        className="min-h-0 w-full flex-1 resize-none bg-transparent font-mono text-[12px] leading-snug outline-none placeholder:opacity-40"
+        className="min-h-0 w-full flex-1 resize-none bg-transparent font-mono text-[12px] leading-snug outline-none placeholder:italic placeholder:opacity-80"
         style={{ color: paper.ink }}
       />
       <PaperPicker s={s} />
@@ -590,7 +681,7 @@ function StickyEditor({ s, onDone, maxW }: { s: BoardSticky; onDone: () => void;
   );
 }
 
-function StickyView({
+function StickyViewImpl({
   s,
   editing,
   selected,
@@ -615,7 +706,7 @@ function StickyView({
   fit: boolean;
   readout: { snapped: boolean } | null;
   onGesture: (g: Gesture, e: ReactPointerEvent) => void;
-  onWheel: (e: ReactWheelEvent) => void;
+  onWheel: (s: BoardSticky, e: ReactWheelEvent) => void;
 }) {
   const st = boardStore.getState();
   const ref = useRef<HTMLDivElement>(null);
@@ -703,21 +794,25 @@ function StickyView({
         }
       }}
       onPointerLeave={(e) => delete e.currentTarget.dataset.edge}
-      onWheel={onWheel}
+      onWheel={(e) => onWheel(s, e)}
     >
       {readout ? <RotateReadout snapped={readout.snapped} rotation={s.rotation} /> : null}
 
       {/* A little reach outside the sides and bottom, so a small sticky's edges are easy to grab. */}
       <span aria-hidden className="sticky-reach" />
       <StickyHandles s={s} editing={editing} nudge={nudge} onRotate={startRotate} onGesture={onGesture} />
+      {editing || s.kind === "vibe" ? null : <TapHandles s={s} nudge={nudge} />}
 
       {/* Drawn smaller on a phone: the paper is laid out at its stored size, then scaled into the sticky's box. */}
-      <div className={z === 1 ? "contents" : "origin-top-left"} style={z === 1 ? undefined : { width: w / zoom, height: h / zoom, transform: `scale(${z})` }}>
+      <div className={z === 1 ? "contents" : "origin-top-left"} style={z === 1 ? undefined : ({ width: w / zoom, height: h / zoom, transform: `scale(${z})`, "--z": z } as CSSProperties)}>
         <StickyPaper s={s} editing={editing} lifted={lifted} contentRef={contentRef} onDone={stopEditing} maxW={phoneEdit ? 0 : Math.min(TABLE_MAX_W, maxSize)} />
       </div>
     </div>
   );
 }
+
+/** Memoized: dragging one sticky re-renders that sticky, not every note's markdown. */
+const StickyView = memo(StickyViewImpl);
 
 /** The paper: its kind in the corner, then the words, or the editor while you write. */
 function StickyPaper({ s, editing, lifted, contentRef, onDone, maxW }: { s: BoardSticky; editing: boolean; lifted: boolean; contentRef: RefObject<HTMLDivElement | null>; onDone: () => void; maxW: number }) {
@@ -990,12 +1085,15 @@ export const Board = memo(function Board() {
     const start = boardStore.getState().stickies.find((x) => x.id === g.id);
     let rawX = start?.x ?? 0;
     let rawY = start?.y ?? 0;
-    /** The other straight stickies, as drawn, for the Guides. */
+    // The Board doesn't move during a gesture: measure it once, not on every pointer move.
+    const boardRect = boardRef.current?.getBoundingClientRect();
+    /** The other straight stickies, as drawn, for the Guides (they hold still while this one moves). */
+    let others: Box[] | null = null;
     const targets = (rect: DOMRect): Box[] =>
-      boardStore
+      (others ??= boardStore
         .getState()
         .stickies.filter((o) => o.id !== g.id && o.kind !== "vibe" && isStraight(o.rotation))
-        .map((o) => drawnBox(o, rect, boardScale, maxSize));
+        .map((o) => drawnBox(o, rect, boardScale, maxSize)));
     // Only the fingers in this gesture count. A second finger, anywhere, turns a touch drag into a pinch.
     const fingers = new Map<number, Pt>([[e.pointerId, { x: e.clientX, y: e.clientY }]]);
     let pinch: PinchStart | null = null;
@@ -1016,14 +1114,14 @@ export const Board = memo(function Board() {
       fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       travel = Math.max(travel, Math.hypot(ev.clientX - x0, ev.clientY - y0));
       if (pinch) {
-        const rect = boardRef.current?.getBoundingClientRect();
+        const rect = boardRect;
         if (!rect) return;
         const [a, b] = [...fingers.values()];
         const { snapped, ...frame } = pinchFrame(pinch, a, b, rect, boardScale, maxSize);
         st.update(g.id, frame);
         showReadout(g.id, snapped, false);
       } else if (g.kind === "drag") {
-        const rect = boardRef.current?.getBoundingClientRect();
+        const rect = boardRect;
         const s = boardStore.getState().stickies.find((x) => x.id === g.id);
         if (!rect || !s) return;
         rawX += ((ev.clientX - lastX) / rect.width) * 100;
@@ -1042,7 +1140,7 @@ export const Board = memo(function Board() {
         }
       } else if (g.kind === "resize") {
         // Along the sticky's own (tilted) axes, the far side staying put.
-        const rect = boardRef.current?.getBoundingClientRect();
+        const rect = boardRect;
         if (!rect) return;
         const next = edgeResize(g, ev.clientX - g.px, ev.clientY - g.py, rect, boardScale, maxSize);
         if (isStraight(g.angle) && !ev.altKey) {
@@ -1101,6 +1199,14 @@ export const Board = memo(function Board() {
     showReadout(s.id, snapped, true);
   };
 
+  // Stable handlers, so a drag re-renders only the sticky that moves (StickyView is memoized).
+  const handlers = useRef({ begin, wheelRotate });
+  useLayoutEffect(() => {
+    handlers.current = { begin, wheelRotate };
+  });
+  const onGesture = useCallback((g: Gesture, e: ReactPointerEvent) => handlers.current.begin(g, e), []);
+  const onWheel = useCallback((s: BoardSticky, e: ReactWheelEvent) => handlers.current.wheelRotate(s, e), []);
+
   return (
     <div ref={boardRef} className="pointer-events-none absolute inset-0 z-40">
       <style>{STICKY_CSS + BOARD_CSS + SLIP_CSS + TIMER_CSS + COUNTDOWN_CSS}</style>
@@ -1115,8 +1221,8 @@ export const Board = memo(function Board() {
           lifted={active === s.id}
           fit={fitting.includes(s.id)}
           readout={readout?.id === s.id ? readout : null}
-          onGesture={begin}
-          onWheel={(e) => wheelRotate(s, e)}
+          onGesture={onGesture}
+          onWheel={onWheel}
         />
       ))}
       {guides.map((gd, i) => (
@@ -1162,7 +1268,13 @@ const BOARD_CSS = `
   .sticky-handle:not(.sticky-handle-fine)::after { content: ""; position: absolute; inset: -6px; border-radius: 999px; }
   .sticky-handle[aria-label^="Delete"] { left: -16px; }
   .sticky-handle-edit { right: -16px; }
+  /* Move and Tilt, for a finger without dragging: the bottom corners. */
+  .sticky-handle.sticky-handle-tap { display: flex; top: auto; bottom: -16px; }
+  .sticky-handle-move { left: -16px; }
+  .sticky-handle-tilt { right: -16px; }
 }
+.sticky-handle-tap { display: none; }
+.sticky-move-hint { position: absolute; left: 50%; bottom: -44px; transform: translateX(-50%); z-index: 10; white-space: nowrap; padding: 3px 10px; border-radius: 999px; background: rgba(28,25,23,.9); color: #fffbeb; font: 600 12px/1.4 ui-sans-serif, system-ui, sans-serif; pointer-events: none; }
 .board-sticky.is-selected .sticky-kind { opacity: 0; }
 /* The reach: on the Selected sticky (touch) or under a mouse, the edges extend just past the paper. */
 .sticky-reach { position: absolute; left: -14px; right: -14px; bottom: -14px; top: 30%; z-index: -1; display: none; }
@@ -1181,6 +1293,10 @@ const BOARD_CSS = `
 .sticky-md th, .sticky-md td { height: 1.7em; min-width: 2em; text-align: left; }
 .sticky-md li.board-task { list-style: none; margin-left: -1.1em; display: flex; gap: .45em; align-items: flex-start; }
 .sticky-md li.board-task input { margin: .2em 0 0; accent-color: currentColor; cursor: pointer; }
+/* A finger needs 24px: drawn that size however far the Board shrinks the note, up to about twice the text (a full-size note in edit gets the whole 24px). */
+@media (pointer: coarse) {
+  .sticky-md li.board-task input { flex-shrink: 0; width: min(calc(24px / var(--z, 1)), 1.9em); height: min(calc(24px / var(--z, 1)), 1.9em); margin-top: -.15em; }
+}
 .board-fresh {
   display: inline-flex; align-items: center; gap: 4px; margin-top: .6em; padding: 2px 8px; border-radius: 999px;
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: transparent; color: inherit;
@@ -1197,9 +1313,11 @@ const BOARD_CSS = `
 .plan-lowday ul { margin: .25em 0 .1em; font-size: 13px; font-weight: 400; }
 .plan-soon { margin: .2em 0 0; font-size: 12px; font-weight: 400; }
 .plan-why { display: flex; gap: 4px; align-items: flex-start; font: italic 12px/1.35 ui-sans-serif, system-ui, sans-serif; opacity: .85; }
-.plan-why button { opacity: 0; padding: 0 3px; font-style: normal; line-height: 1; border-radius: 3px; }
+.plan-why button:not(.plan-why-text) { opacity: 0; padding: 0 3px; font-style: normal; line-height: 1; border-radius: 3px; }
 .plan-why:hover button, .plan-why button:focus-visible { opacity: 1; }
-@media (hover: none) { .plan-why button { opacity: .8; } }
+@media (hover: none) { .plan-why button:not(.plan-why-text) { opacity: .8; } }
+.plan-why-text { font: inherit; color: inherit; text-align: start; border-radius: 3px; cursor: inherit; }
+.plan-why-text:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 .plan-why-tab { font: italic 12px/1.3 ui-sans-serif, system-ui, sans-serif; opacity: .75; padding: 0 4px; border-radius: 3px; }
 .plan-why-tab:hover, .plan-why-tab:focus-visible { opacity: .9; }
 .plan-why-edit { width: 100%; font: italic 11px/1.35 ui-sans-serif, system-ui, sans-serif; background: rgba(255,255,255,.5); border-radius: 4px; padding: 2px 4px; color: inherit; }

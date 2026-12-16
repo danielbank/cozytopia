@@ -289,40 +289,40 @@ export const BACK_CSS = `
 /* Done stays in view however far down the settings scroll: the row sticks, on the card's own paper. */
 .back-top {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  position: sticky; top: 0; z-index: 2; background: #fbf7ec;
+  position: sticky; top: 0; z-index: 2; background: var(--color-paper);
   /* The paper reaches a few px above the row too, so nothing scrolling peeks over it. */
-  box-shadow: 0 -8px 0 #fbf7ec, 0 6px 6px -6px rgba(42,47,69,.18);
+  box-shadow: 0 -8px 0 var(--color-paper), 0 6px 6px -6px rgba(42,47,69,.18);
 }
 .back-top .slip-head { margin: 0; }
 .back-done {
   min-height: 44px; min-width: 44px; margin-right: -8px; padding: 0 8px; border: 0; border-radius: 4px;
-  color: #2b4a8b; background: transparent; font-size: 13px; font-weight: 600; cursor: pointer;
+  color: var(--color-ink-blue); background: transparent; font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .back-done:hover { background: rgba(43,74,139,.08); }
-.back-done:focus-visible, .back-toggle:focus-visible, .back-action:focus-visible, .back-link:focus-visible, .back-select:focus-visible { outline: 2px solid #2b4a8b; outline-offset: 2px; }
-.back-intro { margin: 4px 0 2px; font-size: 12px; line-height: 1.4; color: #5c5446; }
-.back-h { margin: 14px 0 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: #2a2f45; }
+.back-done:focus-visible, .back-toggle:focus-visible, .back-action:focus-visible, .back-link:focus-visible, .back-select:focus-visible { outline: 2px solid var(--color-ink-blue); outline-offset: 2px; }
+.back-intro { margin: 4px 0 2px; font-size: 12px; line-height: 1.4; color: var(--color-ink-muted); }
+.back-h { margin: 14px 0 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-ink); }
 .back-row { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; }
 .back-label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #3b3428; }
 .back-label-text { font-size: 13px; color: #3b3428; }
-.back-value { font-variant-numeric: tabular-nums; color: #5c5446; }
-.back-range { width: 100%; accent-color: #2b4a8b; height: 24px; }
-.back-select { width: 100%; min-height: 32px; border: 1px solid rgba(43,74,139,.4); border-radius: 4px; background: #fffdf6; color: #2a2f45; font-size: 13px; padding: 2px 6px; }
+.back-value { font-variant-numeric: tabular-nums; color: var(--color-ink-muted); }
+.back-range { width: 100%; accent-color: var(--color-ink-blue); height: 24px; }
+.back-select { width: 100%; min-height: 32px; border: 1px solid rgba(43,74,139,.4); border-radius: 4px; background: #fffdf6; color: var(--color-ink); font-size: 13px; padding: 2px 6px; }
 .back-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
 .back-toggle {
   min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(43,74,139,.45);
-  background: transparent; color: #2b4a8b; font-size: 13px; cursor: pointer; text-transform: capitalize;
+  background: transparent; color: var(--color-ink-blue); font-size: 13px; cursor: pointer; text-transform: capitalize;
 }
-.back-toggle[aria-pressed="true"] { background: #2b4a8b; color: #fbf7ec; border-color: #2b4a8b; }
+.back-toggle[aria-pressed="true"] { background: var(--color-ink-blue); color: var(--color-paper); border-color: var(--color-ink-blue); }
 .back-toggle.back-plain { text-transform: none; }
 .back-lamp { margin: 8px 0; }
 .back-action {
   min-height: 36px; padding: 0 12px; border-radius: 6px; border: 1px solid rgba(43,74,139,.45);
-  background: #fffdf6; color: #2b4a8b; font-size: 13px; font-weight: 600; cursor: pointer; text-align: left;
+  background: #fffdf6; color: var(--color-ink-blue); font-size: 13px; font-weight: 600; cursor: pointer; text-align: left;
 }
 .back-action:hover:enabled, .back-toggle:hover { background: rgba(43,74,139,.08); }
 .back-toggle[aria-pressed="true"]:hover { background: #24407a; }
 .back-action:disabled { opacity: .55; cursor: default; }
 .back-undo { display: block; width: 100%; margin-top: 8px; }
-.back-link { margin-top: 8px; padding: 4px 0; background: none; border: 0; color: #2b4a8b; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.back-link { margin-top: 8px; padding: 4px 0; background: none; border: 0; color: var(--color-ink-blue); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 `;

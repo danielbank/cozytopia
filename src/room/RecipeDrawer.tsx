@@ -923,10 +923,10 @@ const RECIPE_CSS = `
 
 /* The stickies' paper, in the request slip's cream. */
 .recipe-tape, .recipe-drawer {
-  background-color: #fbf7ec;
+  background-color: var(--color-paper);
   background-image: radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px);
   background-size: 4px 4px;
-  color: #2a2f45;
+  color: var(--color-ink);
   box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 6px 14px -6px rgba(0,0,0,.25);
 }
 
@@ -941,7 +941,7 @@ const RECIPE_CSS = `
   transition: width 420ms ${EASE};
 }
 .recipe-tape.is-writing { width: var(--tape-w); }
-.recipe-tape:focus-visible { outline: 2px solid #2b4a8b; outline-offset: 3px; }
+.recipe-tape:focus-visible { outline: 2px solid var(--color-ink-blue); outline-offset: 3px; }
 .recipe-tape:hover .recipe-tape-label { text-decoration: underline; text-underline-offset: 3px; }
 .recipe-tape-num { flex: none; font: 600 11px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; color: #736b80; min-width: 2ch; text-align: right; }
 .recipe-tape-line {
@@ -955,7 +955,7 @@ const RECIPE_CSS = `
 @keyframes recipe-feed { from { transform: translateX(-14px); opacity: .25; } to { transform: none; opacity: 1; } }
 .recipe-tape-label {
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-  font-size: 12px; font-weight: 600; line-height: 28px; color: #2b4a8b;
+  font-size: 12px; font-weight: 600; line-height: 28px; color: var(--color-ink-blue);
 }
 
 /* --- The drawer --- */
@@ -985,16 +985,17 @@ const RECIPE_CSS = `
 }
 .recipe-head { flex: none; padding: 20px 14px 8px 16px; border-bottom: 1px solid rgba(0,0,0,.08); }
 .recipe-head-row { display: flex; align-items: center; gap: 8px; }
-.recipe-title { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.3; color: #2a2f45; }
+.recipe-title { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--color-ink); }
 .recipe-badge { font: 11px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #6b6478; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 2px; transition: text-decoration-color 150ms; }
 .recipe-badge:hover, .recipe-badge:focus-visible { text-decoration-color: currentColor; outline: none; }
+.recipe-badge:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
 .recipe-close {
   margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; margin-right: -6px;
-  border: 0; border-radius: 4px; background: none; color: #5c5446; cursor: pointer;
+  border: 0; border-radius: 4px; background: none; color: var(--color-ink-muted); cursor: pointer;
 }
-.recipe-close:hover { background: rgba(43,74,139,.08); color: #2b4a8b; }
-.recipe-close:focus-visible { outline: 2px solid #2b4a8b; outline-offset: 1px; }
-.recipe-sub { margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: #5c5446; }
+.recipe-close:hover { background: rgba(43,74,139,.08); color: var(--color-ink-blue); }
+.recipe-close:focus-visible { outline: 2px solid var(--color-ink-blue); outline-offset: 1px; }
+.recipe-sub { margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--color-ink-muted); }
 
 .recipe-scroll {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
@@ -1002,10 +1003,10 @@ const RECIPE_CSS = `
   font: 12.5px/20px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   scrollbar-color: rgba(107,95,74,.45) transparent; scrollbar-width: thin;
 }
-.recipe-scroll:focus-visible { outline: 2px solid #2b4a8b; outline-offset: -2px; }
+.recipe-scroll:focus-visible { outline: 2px solid var(--color-ink-blue); outline-offset: -2px; }
 .recipe-scroll ::selection { background: rgba(43,74,139,.2); }
-.recipe-group { margin: 0; padding: 14px 0 2px 36px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 600; line-height: 18px; color: #5c5446; }
-.recipe-empty { margin: 0; padding: 14px 8px 0 36px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 18px; color: #5c5446; }
+.recipe-group { margin: 0; padding: 14px 0 2px 36px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px; font-weight: 600; line-height: 18px; color: var(--color-ink-muted); }
+.recipe-empty { margin: 0; padding: 14px 8px 0 36px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 18px; color: var(--color-ink-muted); }
 .recipe-changes { padding-bottom: 12px; border-bottom: 1px solid rgba(0,0,0,.1); }
 
 .recipe-row {
@@ -1026,7 +1027,7 @@ const RECIPE_CSS = `
 }
 .recipe-tape .recipe-mark { margin-left: 0; flex: none; }
 .mark-added { color: #2f6b3a; background: rgba(47,107,58,.1); }
-.mark-changed { color: #2b4a8b; background: rgba(43,74,139,.1); }
+.mark-changed { color: var(--color-ink-blue); background: rgba(43,74,139,.1); }
 
 /* Ink by what a line builds. */
 .tk { white-space: nowrap; }
@@ -1035,8 +1036,8 @@ const RECIPE_CSS = `
 .tk-name { color: #6b6478; }
 .tk-op, .tk-punct, .tk-text { color: #736b80; }
 .tk-comp { font-weight: 700; }
-.fam-room { color: #2a2f45; }
-.fam-scene { color: #2b4a8b; }
+.fam-room { color: var(--color-ink); }
+.fam-scene { color: var(--color-ink-blue); }
 .fam-band { color: #7a2e5a; }
 .fam-board { color: #2f5a34; }
 .fam-radio { color: #9a4a14; }
@@ -1049,20 +1050,20 @@ const RECIPE_CSS = `
   text-decoration: underline dotted rgba(125,90,54,.6); text-underline-offset: 3px;
 }
 .tk-fold:hover { text-decoration-style: solid; }
-.tk-fold:focus-visible { outline: 2px solid #2b4a8b; outline-offset: 1px; border-radius: 2px; }
+.tk-fold:focus-visible { outline: 2px solid var(--color-ink-blue); outline-offset: 1px; border-radius: 2px; }
 .tk-fold.is-open { white-space: normal; overflow-wrap: anywhere; display: inline; }
 .tk-swatch { display: inline-block; width: 10px; height: 10px; margin-right: 3px; border: 1px solid; border-radius: 2px; vertical-align: -1px; text-indent: 0; }
 
-.recipe-caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: -2px; background: #2b4a8b; animation: recipe-caret 1s steps(1) infinite; }
+.recipe-caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: -2px; background: var(--color-ink-blue); animation: recipe-caret 1s steps(1) infinite; }
 @keyframes recipe-caret { 50% { opacity: 0; } }
 
 .recipe-live {
   position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
   display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px;
-  border: 1px solid #2b4a8b; border-radius: 999px; background: #fbf7ec; color: #2b4a8b; cursor: pointer;
+  border: 1px solid var(--color-ink-blue); border-radius: 999px; background: var(--color-paper); color: var(--color-ink-blue); cursor: pointer;
   font: 600 12px/1 ui-sans-serif, system-ui, sans-serif; box-shadow: 0 4px 10px -4px rgba(0,0,0,.35);
 }
-.recipe-live:focus-visible { outline: 2px solid #2b4a8b; outline-offset: 2px; }
+.recipe-live:focus-visible { outline: 2px solid var(--color-ink-blue); outline-offset: 2px; }
 
 /* --- What a line made --- */
 .recipe-fx { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }

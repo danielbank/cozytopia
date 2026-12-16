@@ -26,7 +26,7 @@ import { boardStore, useBoard } from "./store";
 import { isResting } from "../resting";
 import { PHONE, useMediaQuery } from "../media";
 
-const INK = "#2b4a8b";
+const INK = "var(--color-ink-blue)";
 /** Line height of the request, and how many lines the writing area shows. */
 const LINE = 18;
 const MIN_LINES = 2;
@@ -34,7 +34,7 @@ const MAX_LINES = 6;
 const ERROR_INK = "#a3352a";
 
 /** The slip's paper: the stickies' construction, in a cream the model never posts. */
-const SLIP_PAPER = { bg: "#fbf7ec", ink: "#2a2f45", edge: "#efe6cf" } as const;
+const SLIP_PAPER = { bg: "var(--color-paper)", ink: "var(--color-ink)", edge: "#efe6cf" } as const;
 
 const slipPaper: CSSProperties = {
   color: SLIP_PAPER.ink,
@@ -482,7 +482,7 @@ export const SLIP_CSS = BACK_CSS + `
 .slip-turn.is-turning { animation: slip-turn 280ms cubic-bezier(0.16, 1, 0.3, 1) backwards; transform-origin: 50% 100%; }
 @keyframes slip-turn { from { transform: rotateY(-75deg); opacity: .2; } to { transform: rotateY(0); opacity: 1; } }
 .slip-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 2px; }
-.slip-head { margin: 0; font-size: 12px; font-weight: 600; color: #5c5446; }
+.slip-head { margin: 0; font-size: 12px; font-weight: 600; color: var(--color-ink-muted); }
 .slip-flip {
   min-height: 32px; padding: 0 2px; background: none; border: 0; cursor: pointer;
   font-size: 12px; font-weight: 600; color: ${INK}; text-decoration: underline; text-underline-offset: 3px;
@@ -522,12 +522,12 @@ export const SLIP_CSS = BACK_CSS + `
   font-size: 13px; line-height: ${LINE}px; color: ${SLIP_PAPER.ink};
   max-height: ${MAX_LINES * LINE}px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere;
 }
-.slip-text:focus-visible { box-shadow: 0 0 0 2px ${INK}55; border-radius: 2px; }
+.slip-text:focus-visible { box-shadow: 0 0 0 2px ${INK}; border-radius: 2px; }
 .slip-text::placeholder, .slip-placeholder { color: #6f6a7f; }
 .slip-text::selection, .slip-text *::selection { background: rgba(43,74,139,.2); color: #1d2a4f; }
 .slip-muted { color: #6b6478; }
 .slip-foot { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 4px; }
-.slip-note { flex: 1; margin: 0; font-size: 12px; line-height: 1.35; color: #5c5446; font-variant-numeric: tabular-nums; }
+.slip-note { flex: 1; margin: 0; font-size: 12px; line-height: 1.35; color: var(--color-ink-muted); font-variant-numeric: tabular-nums; }
 .slip-send {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none;
   min-width: 44px; min-height: 44px; margin-right: -8px; padding: 0 8px;

@@ -725,8 +725,12 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
     const w = wctx;
     w.globalCompositeOperation = "source-over";
     w.clearRect(0, 0, W, H);
-    const activeDrops = assets.maskCanvas ? Math.floor(MAX_DROPS * cur.rain) : 0;
+    // As many drops per square pixel on a phone as on a desktop, not as many drops.
+    const density = Math.min(1, (W * H) / (1440 * 900));
+    const activeDrops = assets.maskCanvas ? Math.floor(MAX_DROPS * cur.rain * density) : 0;
     const slant = cur.wind * 0.35;
+    // Reduced motion: the rain and snow hold still, a texture on the glass rather than a fall.
+    const step = reduced ? 0 : dt;
     // Rain lowers contrast outside: a soft grey veil that grows with intensity.
     // At night the veil is a dark blue-grey, so it doesn't wash out the dark.
     if (assets.maskCanvas && cur.rain > 0.01) {
@@ -737,8 +741,8 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
     w.lineCap = "round";
     for (let i = 0; i < MAX_DROPS; i++) {
       const d = drops[i]!;
-      d.y += d.speed * dt;
-      d.x += d.speed * slant * dt;
+      d.y += d.speed * step;
+      d.x += d.speed * slant * step;
       if (d.y > H) {
         d.y = -d.len - Math.random() * 100;
         d.x = Math.random() * (W + 200) - 100;
@@ -757,13 +761,13 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
       w.strokeStyle = "rgb(225,235,255)";
       w.stroke();
     }
-    const activeFlakes = assets.maskCanvas ? Math.floor(MAX_FLAKES * cur.snow) : 0;
+    const activeFlakes = assets.maskCanvas ? Math.floor(MAX_FLAKES * cur.snow * density) : 0;
     w.fillStyle = "#fff";
     for (let i = 0; i < MAX_FLAKES; i++) {
       const f = flakes[i]!;
-      f.phase += dt;
-      f.y += f.speed * dt;
-      f.x += (Math.sin(f.phase) * 14 + cur.wind * 40) * dt;
+      f.phase += step;
+      f.y += f.speed * step;
+      f.x += (Math.sin(f.phase) * 14 + cur.wind * 40) * step;
       if (f.y > H + 5) {
         f.y = -5;
         f.x = Math.random() * W;
@@ -802,6 +806,15 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
 
   let last = performance.now();
   let raf = 0;
+  let vignette: CanvasGradient | null = null;
+  let vignetteSize = "";
+  /**
+   * With nothing falling past the glass the room changes slowly (light easing,
+   * steam, a lamp's flicker), so it draws at about 30 fps instead of every
+   * display frame: the same picture for roughly half the GPU and battery.
+   */
+  let lastDraw = 0;
+  const CALM_FRAME_MS = 32;
   /**
    * One bad value (a lamp half-written mid-stream, an image still decoding)
    * must never stop the room: a frame that throws is skipped, reported once,
@@ -810,6 +823,12 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
    */
   let reported = false;
   const frame = (now: number) => {
+    const calm = reduced || (cur.rain < 0.01 && cur.snow < 0.01);
+    if (calm && now - lastDraw < CALM_FRAME_MS) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
+    lastDraw = now;
     try {
       drawFrame(now);
     } catch (e) {
@@ -1187,7 +1206,8 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
       ctx.globalCompositeOperation = "overlay";
       ctx.globalAlpha = cur.grain * 0.35;
       ctx.save();
-      ctx.translate(-Math.random() * 256, -Math.random() * 256);
+      // The grain shimmers by moving each frame; with reduced motion it stays put.
+      if (!reduced) ctx.translate(-Math.random() * 256, -Math.random() * 256);
       ctx.fillStyle = grainPattern;
       ctx.fillRect(0, 0, W + 256, H + 256);
       ctx.restore();
@@ -1195,9 +1215,13 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
 
     // vignette
     ctx.globalCompositeOperation = "source-over";
-    const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
-    v.addColorStop(0, "rgba(0,0,0,0)");
-    v.addColorStop(1, "rgba(0,0,0,.85)");
+    if (vignetteSize !== `${W}x${H}` || !vignette) {
+      vignetteSize = `${W}x${H}`;
+      vignette = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+      vignette.addColorStop(0, "rgba(0,0,0,0)");
+      vignette.addColorStop(1, "rgba(0,0,0,.85)");
+    }
+    const v = vignette;
     ctx.globalAlpha = cur.vignette * (1 - 0.5 * daylightAt(cur.hour));
     ctx.fillStyle = v;
     ctx.fillRect(0, 0, W, H);

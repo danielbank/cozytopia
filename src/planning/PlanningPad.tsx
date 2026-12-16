@@ -892,7 +892,7 @@ function TurnBody({ pad, sheetKey }: { pad: PlanningSession; sheetKey: string })
       </div>
     );
   }
-  if (!n) return <p className="animate-pulse text-sm opacity-80">Thinking of the next question…</p>;
+  if (!n) return <p role="status" className="text-sm opacity-80 motion-safe:animate-pulse">Thinking of the next question…</p>;
   const tapMode = st.session?.mode === "tap";
   return (
     <div className={streaming ? "pointer-events-none opacity-60" : undefined} aria-busy={streaming}>

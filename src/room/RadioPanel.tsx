@@ -273,15 +273,19 @@ function useBarHeight(root: RefObject<HTMLDivElement | null>, on: boolean, rowOp
   }, [root, on]);
 }
 
-/** Shortcuts while the band plays and nothing is being typed: Space pauses or plays, N moves to the next song, C shows the changes. */
+/** Shortcuts while the band plays, when nothing else has focus or the radio does: Space pauses or plays, N moves to the next song, C shows the changes. */
 function useBandShortcuts(playing: boolean, root: RefObject<HTMLDivElement | null>, toggle: Toggle, queue: (q: Queued) => void) {
   // N's "next song" shows as queued; it reads the band as it is when the key is pressed.
   const queueNext = useEffectEvent(() => queue("next"));
   useEffect(() => {
     if (!playing) return;
     const key = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
-      const onButton = (e.target as HTMLElement | null)?.closest?.("button, a, [role=button]");
+      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
+      // Only when nothing else has focus, or the radio itself does: a focused sticky, menu or slider keeps its own keys.
+      const target = e.target as HTMLElement | null;
+      const inRadio = !!target && !!root.current?.contains(target);
+      if (target && target !== document.body && target !== document.documentElement && !inRadio) return;
+      const onButton = target?.closest?.("button, a, [role=button]");
       const engine = getEngine();
       if (!engine) return;
       if (e.key === " " && !onButton) {
@@ -334,7 +338,7 @@ function Strip({
     <div
       data-band
       style={{ width, paddingBottom: phone ? "env(safe-area-inset-bottom, 0px)" : undefined }}
-      className={`flex flex-col-reverse overflow-hidden ${phone ? "rounded-t-xl" : "rounded-xl"} bg-stone-900/85 text-xs text-amber-100/90 shadow-lg backdrop-blur`}
+      className={`flex flex-col-reverse overflow-hidden ${phone ? "rounded-t-xl" : "rounded-xl"} bg-stone-900/85 text-xs text-amber-100/90 shadow-lg backdrop-blur phone:bg-stone-900/95 phone:backdrop-blur-none`}
     >
       <div className="flex items-stretch">
         <TransportKeys band={band} queue={queue} />

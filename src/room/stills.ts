@@ -130,6 +130,7 @@ export function sceneOf(a: StillAsset): SceneState {
   return { still: a.still, mask: a.mask, view: a.view ?? null, marks: a.lamps, props: a.props ?? {}, dropMask: a.dropMask ?? null, skyMask: a.skyMask ?? null, paintedSky: a.paintedSky, stars: a.stars };
 }
 
+const WARM_ROOMS = 3;
 const warm = new Map<string, { ready: Promise<void>; images: HTMLImageElement[] }>();
 
 /**
@@ -143,12 +144,15 @@ export function preloadStill(id: string, timeoutMs = 1500): Promise<void> {
   const urls = [a.still, a.view].filter((u): u is string => !!u);
   const key = urls.join("|");
   let entry = warm.get(key);
+  if (entry) warm.delete(key); // re-added below, as the most recent
   if (!entry) {
     // The images are kept, so the decoded room stays in memory for the canvas.
     const images = urls.map((url) => Object.assign(new Image(), { src: url }));
     entry = { ready: Promise.all(images.map((img) => img.decode().catch(() => undefined))).then(() => undefined), images };
-    warm.set(key, entry);
   }
+  warm.set(key, entry);
+  // Keep the last few rooms decoded (going back is instant), not every room ever visited (about 4 MB each).
+  while (warm.size > WARM_ROOMS) warm.delete(warm.keys().next().value!);
   return Promise.race([entry.ready, new Promise<void>((r) => setTimeout(r, timeoutMs))]);
 }
 
