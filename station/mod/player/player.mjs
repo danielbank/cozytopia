@@ -32169,7 +32169,7 @@ function swapsFor(bars, i) {
   }
   return out2;
 }
-function reharmonize(bars, amount, rng, extend = 1, keep = () => false) {
+function reharmonize(bars, amount, rng, extend = 1, keep2 = () => false) {
   const a = Math.min(1, Math.max(0, amount));
   const flat = (i) => {
     const bar = bars[(i % bars.length + bars.length) % bars.length];
@@ -32178,7 +32178,7 @@ function reharmonize(bars, amount, rng, extend = 1, keep = () => false) {
   return bars.map((bar, i) => {
     const nextFirst = flat(i + 1);
     const prevBar = bars[(i - 1 + bars.length) % bars.length];
-    if (bar.length === 1 && !keep(i)) {
+    if (bar.length === 1 && !keep2(i)) {
       const chord = bar[0];
       if (resolves(chord, nextFirst)) {
         const r = rng();
@@ -32195,9 +32195,9 @@ function colourReharm(colour2) {
   const c = Math.min(1, Math.max(0, colour2));
   return { amount: Math.min(1, c * 1.1), extend: Math.min(1, c * 2.5) };
 }
-function reharmVamp(bars, colour2, rng, keep) {
+function reharmVamp(bars, colour2, rng, keep2) {
   const { amount, extend } = colourReharm(colour2);
-  return reharmonize(bars, amount, rng, extend, keep);
+  return reharmonize(bars, amount, rng, extend, keep2);
 }
 function recolourFrom(played, fresh, from) {
   return played.map((bar, i) => i < from ? bar : fresh[i] ?? bar);
@@ -32228,13 +32228,13 @@ function distinctOptions(options, chosen) {
   const sound = (o) => o.bar.map((c) => `${c.degree}${c.quality}`).join(" ");
   const order = [...options].sort((a, b) => Number(b.kind === chosen) - Number(a.kind === chosen) || Number(b.kind === "pick") - Number(a.kind === "pick"));
   const seen = /* @__PURE__ */ new Set();
-  const keep = /* @__PURE__ */ new Set();
+  const keep2 = /* @__PURE__ */ new Set();
   for (const o of order) {
     if (seen.has(sound(o))) continue;
     seen.add(sound(o));
-    keep.add(o.kind);
+    keep2.add(o.kind);
   }
-  return options.filter((o) => keep.has(o.kind));
+  return options.filter((o) => keep2.has(o.kind));
 }
 function fitPins(written, picks, pins) {
   const out2 = {};
@@ -32663,39 +32663,39 @@ function createBass(sound) {
 }
 function createDrumKit(destination) {
   const nodes = [];
-  const keep = (n) => (nodes.push(n), n);
-  const glue = keep(new Compressor({ threshold: -18, ratio: 2.5, attack: 0.01, release: 0.12 })).connect(destination);
-  const dust = keep(new Filter({ type: "lowpass", frequency: 9e3, rolloff: -12 })).connect(glue);
-  const kickWarm = keep(new Filter({ type: "lowpass", frequency: 4200, rolloff: -24 })).connect(dust);
-  const kickDrive = keep(new Distortion({ distortion: 0.18, wet: 0.6 })).connect(kickWarm);
-  const kick = keep(
+  const keep2 = (n) => (nodes.push(n), n);
+  const glue = keep2(new Compressor({ threshold: -18, ratio: 2.5, attack: 0.01, release: 0.12 })).connect(destination);
+  const dust = keep2(new Filter({ type: "lowpass", frequency: 9e3, rolloff: -12 })).connect(glue);
+  const kickWarm = keep2(new Filter({ type: "lowpass", frequency: 4200, rolloff: -24 })).connect(dust);
+  const kickDrive = keep2(new Distortion({ distortion: 0.18, wet: 0.6 })).connect(kickWarm);
+  const kick = keep2(
     new MembraneSynth({ pitchDecay: 0.045, octaves: 4.5, oscillator: { type: "sine" }, envelope: { attack: 1e-3, decay: 0.42, sustain: 0, release: 0.1 }, volume: 0 })
   ).connect(kickDrive);
-  const clickHp = keep(new Filter({ type: "highpass", frequency: 2500 })).connect(dust);
-  const click = keep(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 5e-4, decay: 8e-3, sustain: 0, release: 5e-3 }, volume: -16 })).connect(clickHp);
-  const snareBody = keep(
+  const clickHp = keep2(new Filter({ type: "highpass", frequency: 2500 })).connect(dust);
+  const click = keep2(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 5e-4, decay: 8e-3, sustain: 0, release: 5e-3 }, volume: -16 })).connect(clickHp);
+  const snareBody = keep2(
     new MembraneSynth({ pitchDecay: 0.02, octaves: 1.6, oscillator: { type: "triangle" }, envelope: { attack: 1e-3, decay: 0.13, sustain: 0, release: 0.05 }, volume: -7 })
   ).connect(dust);
-  const snareHp = keep(new Filter({ type: "highpass", frequency: 1300 })).connect(dust);
-  const snareRattle = keep(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 1e-3, decay: 0.19, sustain: 0, release: 0.06 }, volume: -5 })).connect(snareHp);
-  const rim = keep(
+  const snareHp = keep2(new Filter({ type: "highpass", frequency: 1300 })).connect(dust);
+  const snareRattle = keep2(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 1e-3, decay: 0.19, sustain: 0, release: 0.06 }, volume: -5 })).connect(snareHp);
+  const rim = keep2(
     new MembraneSynth({ pitchDecay: 6e-3, octaves: 1.5, envelope: { attack: 1e-3, decay: 0.05, sustain: 0, release: 0.02 }, volume: -10 })
   ).connect(dust);
-  const hatHp = keep(new Filter({ type: "highpass", frequency: 7200 })).connect(dust);
-  const hat = keep(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 1e-3, decay: 0.045, sustain: 0, release: 0.02 }, volume: -12 })).connect(hatHp);
-  const openHat = keep(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 2e-3, decay: 0.34, sustain: 0, release: 0.1 }, volume: -17 })).connect(hatHp);
-  const rideHp = keep(new Filter({ type: "highpass", frequency: 5200 })).connect(dust);
-  const ride = keep(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 1e-3, decay: 0.22, sustain: 0, release: 0.1 }, volume: -19 })).connect(rideHp);
-  const softKickLp = keep(new Filter(220, "lowpass")).connect(dust);
-  const softKick = keep(
+  const hatHp = keep2(new Filter({ type: "highpass", frequency: 7200 })).connect(dust);
+  const hat = keep2(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 1e-3, decay: 0.045, sustain: 0, release: 0.02 }, volume: -12 })).connect(hatHp);
+  const openHat = keep2(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 2e-3, decay: 0.34, sustain: 0, release: 0.1 }, volume: -17 })).connect(hatHp);
+  const rideHp = keep2(new Filter({ type: "highpass", frequency: 5200 })).connect(dust);
+  const ride = keep2(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 1e-3, decay: 0.22, sustain: 0, release: 0.1 }, volume: -19 })).connect(rideHp);
+  const softKickLp = keep2(new Filter(220, "lowpass")).connect(dust);
+  const softKick = keep2(
     new MembraneSynth({ pitchDecay: 0.03, octaves: 4.5, envelope: { attack: 2e-3, decay: 0.32, sustain: 0, release: 0.1 }, volume: -2 })
   ).connect(softKickLp);
-  const slapBp = keep(new Filter({ type: "bandpass", frequency: 2200, Q: 0.7 })).connect(dust);
-  const slap = keep(new NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 3e-3, decay: 0.18, sustain: 0, release: 0.05 }, volume: -3 })).connect(slapBp);
-  const strokeBp = keep(new Filter({ type: "bandpass", frequency: 3200, Q: 0.6 })).connect(dust);
-  const stroke = keep(new NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.012, decay: 0.12, sustain: 0, release: 0.05 }, volume: -11 })).connect(strokeBp);
-  const swishBp = keep(new Filter({ type: "bandpass", frequency: 3800, Q: 0.5 })).connect(dust);
-  const swish = keep(new NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.09, decay: 0.28, sustain: 0, release: 0.08 }, volume: -14 })).connect(swishBp);
+  const slapBp = keep2(new Filter({ type: "bandpass", frequency: 2200, Q: 0.7 })).connect(dust);
+  const slap = keep2(new NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 3e-3, decay: 0.18, sustain: 0, release: 0.05 }, volume: -3 })).connect(slapBp);
+  const strokeBp = keep2(new Filter({ type: "bandpass", frequency: 3200, Q: 0.6 })).connect(dust);
+  const stroke = keep2(new NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.012, decay: 0.12, sustain: 0, release: 0.05 }, volume: -11 })).connect(strokeBp);
+  const swishBp = keep2(new Filter({ type: "bandpass", frequency: 3800, Q: 0.5 })).connect(dust);
+  const swish = keep2(new NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.09, decay: 0.28, sustain: 0, release: 0.08 }, volume: -14 })).connect(swishBp);
   const fire = {
     kick: monoGuard((t, v) => {
       kick.triggerAttackRelease("A1", 0.3, t, v);
@@ -34564,7 +34564,7 @@ var init_engine = __esm({
 
 // station/player/player.mjs
 import "node-web-audio-api/polyfill.js";
-import { mkdir, readFile, readdir, rm, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -34750,8 +34750,9 @@ var settable = (vibe) => Object.fromEntries(Object.keys(SETTINGS).map((k) => [k,
 // station/player/player.mjs
 var SOURCE = process.env.COZY_SAMPLES ?? "https://cozytopia.app";
 var VERSION = process.env.STATION_VERSION ?? "dev";
-var CACHE_ROOT = join(homedir(), "Library/Caches/cozytopia/samples");
-var CACHE = join(CACHE_ROOT, VERSION);
+var CACHE_ROOT = join(homedir(), "Library/Caches/cozytopia/station-samples");
+var OLD_CACHE = join(homedir(), "Library/Caches/cozytopia/samples");
+var CHECK_MS = 24 * 60 * 60 * 1e3;
 var isUrl = /^https?:\/\//.test(SOURCE);
 var LOG = process.env.STATION_LOG;
 var log2 = (...a) => {
@@ -34772,6 +34773,7 @@ if (isUrl && !sourceHost) {
   log2(`COZY_SAMPLES is not a valid URL: ${JSON.stringify(SOURCE)}`);
   process.exit(1);
 }
+var CACHE = isUrl ? join(CACHE_ROOT, sourceHost.replace(/[^\w.-]/g, "_")) : null;
 var realFetch = globalThis.fetch;
 var fetched = { disk: 0, cache: 0, network: 0 };
 globalThis.fetch = async (url, init) => {
@@ -34785,17 +34787,56 @@ globalThis.fetch = async (url, init) => {
   try {
     const body2 = await readFile(cached);
     fetched.cache++;
+    toCheck.push(path);
     return new Response(body2);
   } catch {
   }
   const res = await realFetch(SOURCE + path, init);
   if (!res.ok) return res;
   const body = Buffer.from(await res.arrayBuffer());
-  await mkdir(dirname(cached), { recursive: true });
-  await writeFile(cached, body);
+  await keep(path, body, res.headers).catch((e) => log2("couldn't cache", path, e.message));
   fetched.network++;
   return new Response(body);
 };
+var metaOf = (cached) => `${cached}.meta.json`;
+async function keep(path, body, headers) {
+  const cached = join(CACHE, path);
+  await mkdir(dirname(cached), { recursive: true });
+  const meta = { etag: headers.get("etag"), lastModified: headers.get("last-modified"), checked: Date.now() };
+  const tmp = `${cached}.${process.pid}.tmp`;
+  await writeFile(tmp, body);
+  await rename(tmp, cached);
+  await writeFile(`${tmp}m`, JSON.stringify(meta));
+  await rename(`${tmp}m`, metaOf(cached));
+}
+var toCheck = [];
+async function checkCached() {
+  let changed = 0;
+  for (const path of toCheck.splice(0)) {
+    if (quitting) return;
+    const cached = join(CACHE, path);
+    let meta = {};
+    try {
+      meta = JSON.parse(await readFile(metaOf(cached), "utf8"));
+    } catch {
+    }
+    if (Date.now() - (meta.checked ?? 0) < CHECK_MS) continue;
+    try {
+      const headers = {};
+      if (meta.etag) headers["if-none-match"] = meta.etag;
+      if (meta.lastModified) headers["if-modified-since"] = meta.lastModified;
+      const res = await realFetch(SOURCE + path, { headers, signal: AbortSignal.timeout(15e3) });
+      if (res.status === 304) {
+        await writeFile(metaOf(cached), JSON.stringify({ ...meta, checked: Date.now() }));
+      } else if (res.ok) {
+        await keep(path, Buffer.from(await res.arrayBuffer()), res.headers);
+        changed++;
+      }
+    } catch {
+    }
+  }
+  if (changed) log2(changed, "cached samples changed on the site; the next start plays them");
+}
 globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 16);
 globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
 globalThis.isSecureContext = true;
@@ -35056,15 +35097,15 @@ if (SOCKET) {
   if (CRASH) await unlink(CRASH).catch(() => {
   });
   log2("listening on", SOCKET, "version", VERSION);
-  if (isUrl && /^\d+\.\d+\.\d+$/.test(VERSION)) {
-    const stale = (await readdir(CACHE_ROOT).catch(() => [])).filter((name) => name !== VERSION);
-    await Promise.all(stale.map((name) => rm(join(CACHE_ROOT, name), { recursive: true, force: true }).catch(() => {
-    })));
-  }
+  await rm(OLD_CACHE, { recursive: true, force: true }).catch(() => {
+  });
   let lastTick = Date.now();
   setInterval(() => {
     const t = Date.now();
-    if (t - lastTick > 3e3) lastCheckIn = t;
+    if (t - lastTick > 3e3) {
+      lastCheckIn = t;
+      for (const id of sessions.keys()) sessions.set(id, t);
+    }
     lastTick = t;
     for (const [id, at] of sessions) if (t - at > IDLE_MS) sessions.delete(id);
     let ino = null;
@@ -35095,6 +35136,7 @@ tAudio0 = performance.now() - ctx.currentTime * 1e3;
 log2(`playing in ${Math.round(performance.now() - tStart)} ms from ${isUrl ? SOURCE + " (cache " + CACHE + ")" : resolve(SOURCE)}`);
 log2(engine.describe());
 out({ type: "ready", ms: Math.round(performance.now() - tStart), samples: fetched });
+if (isUrl) void checkCached();
 setInterval(stats, 6e4).unref?.();
 function parse(line) {
   line = line.trim();
@@ -35171,7 +35213,7 @@ function run(c, session) {
     case "bye":
       if (session) sessions.delete(session);
       log2("session", String(session ?? "?").slice(0, 8), "left,", sessions.size, "still here");
-      if (SOCKET && sessions.size === 0) setTimeout(quit, 50);
+      if (SOCKET && sessions.size === 0) setTimeout(() => sessions.size === 0 && quit(), 50);
       return { sessions: sessions.size };
     case "stats":
       return stats();

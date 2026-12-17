@@ -38,7 +38,7 @@ The first start downloads the band's samples (a few MB) from cozytopia.app and k
 | `/cozy jam` | Play along from the keyboard |
 | `/cozy stop` | Stop the music |
 
-The band keeps playing while any session is open and stops about 10 seconds after the last one closes. The Vibe is remembered between starts.
+The band keeps playing while any session is open and stops when the last one exits (about 10 seconds later if that session crashed instead). The Vibe is remembered between starts.
 
 ## Sound credits
 

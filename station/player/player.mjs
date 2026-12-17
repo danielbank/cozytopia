@@ -14,8 +14,8 @@
 // STATION_SOCKET=<path>: the machine's one Station. Take commands as HTTP
 // POSTs over that Unix socket (the body is one command line, as on stdin) and
 // answer GET /state (long-polled) with the band's state. Every request is a
-// session checking in (when it names one in x-cozy-session); about 10 s
-// after the last one, quit. If another live
+// session checking in (when it names one in x-cozy-session); quit when the
+// last one says `bye`, or about 10 s after the last check-in. If another live
 // player already holds the socket, quit at once. That's how every Claude Code
 // session's mod in station/mod shares one band. STATION_VERSION is reported
 // in /state, so a newer mod can replace an older player. launch.mjs starts
@@ -23,7 +23,7 @@
 
 // --- Shims, before Tone is imported -------------------------------------
 import "node-web-audio-api/polyfill.js";
-import { mkdir, readFile, readdir, rm, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -32,10 +32,13 @@ import { DEFAULT_NAME, NAMED_VIBES, SETTINGS, changes, checkPatch, settable } fr
 
 const SOURCE = process.env.COZY_SAMPLES ?? "https://cozytopia.app";
 const VERSION = process.env.STATION_VERSION ?? "dev";
-// Samples are cached per plugin version: a new version fetches them again
-// once, and the Station clears the older versions' folders.
-const CACHE_ROOT = join(homedir(), "Library/Caches/cozytopia/samples");
-const CACHE = join(CACHE_ROOT, VERSION);
+// Samples are cached per source host, and each cached one is checked against
+// the site (by its ETag) about once a day, after the band is playing: a sample
+// changed on the site arrives on a later start, whatever the plugin version.
+const CACHE_ROOT = join(homedir(), "Library/Caches/cozytopia/station-samples");
+// Where earlier players kept them (per host, then per version): cleared once.
+const OLD_CACHE = join(homedir(), "Library/Caches/cozytopia/samples");
+const CHECK_MS = 24 * 60 * 60 * 1000;
 const isUrl = /^https?:\/\//.test(SOURCE);
 // STATION_LOG=<path>: also append every log line to that file, timestamped.
 const LOG = process.env.STATION_LOG;
@@ -58,6 +61,7 @@ if (isUrl && !sourceHost) {
   log(`COZY_SAMPLES is not a valid URL: ${JSON.stringify(SOURCE)}`);
   process.exit(1);
 }
+const CACHE = isUrl ? join(CACHE_ROOT, sourceHost.replace(/[^\w.-]/g, "_")) : null;
 
 const realFetch = globalThis.fetch;
 const fetched = { disk: 0, cache: 0, network: 0 };
@@ -74,16 +78,54 @@ globalThis.fetch = async (url, init) => {
   try {
     const body = await readFile(cached);
     fetched.cache++;
+    toCheck.push(path);
     return new Response(body);
   } catch {}
   const res = await realFetch(SOURCE + path, init);
   if (!res.ok) return res;
   const body = Buffer.from(await res.arrayBuffer());
-  await mkdir(dirname(cached), { recursive: true });
-  await writeFile(cached, body);
+  await keep(path, body, res.headers).catch((e) => log("couldn't cache", path, e.message));
   fetched.network++;
   return new Response(body);
 };
+// A sample and what the site said of it. Each is written beside its place and
+// renamed in, so a player quitting mid-write never leaves half a file cached.
+const metaOf = (cached) => `${cached}.meta.json`;
+async function keep(path, body, headers) {
+  const cached = join(CACHE, path);
+  await mkdir(dirname(cached), { recursive: true });
+  const meta = { etag: headers.get("etag"), lastModified: headers.get("last-modified"), checked: Date.now() };
+  const tmp = `${cached}.${process.pid}.tmp`;
+  await writeFile(tmp, body);
+  await rename(tmp, cached);
+  await writeFile(`${tmp}m`, JSON.stringify(meta));
+  await rename(`${tmp}m`, metaOf(cached));
+}
+// Samples served from the cache, checked against the site once the band plays.
+const toCheck = [];
+async function checkCached() {
+  let changed = 0;
+  for (const path of toCheck.splice(0)) {
+    if (quitting) return;
+    const cached = join(CACHE, path);
+    let meta = {};
+    try { meta = JSON.parse(await readFile(metaOf(cached), "utf8")); } catch {}
+    if (Date.now() - (meta.checked ?? 0) < CHECK_MS) continue;
+    try {
+      const headers = {};
+      if (meta.etag) headers["if-none-match"] = meta.etag;
+      if (meta.lastModified) headers["if-modified-since"] = meta.lastModified;
+      const res = await realFetch(SOURCE + path, { headers, signal: AbortSignal.timeout(15_000) });
+      if (res.status === 304) {
+        await writeFile(metaOf(cached), JSON.stringify({ ...meta, checked: Date.now() }));
+      } else if (res.ok) {
+        await keep(path, Buffer.from(await res.arrayBuffer()), res.headers);
+        changed++;
+      }
+    } catch {}
+  }
+  if (changed) log(changed, "cached samples changed on the site; the next start plays them");
+}
 // Tone.Draw schedules each bar's state emit on requestAnimationFrame.
 globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 16);
 globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
@@ -369,19 +411,19 @@ if (SOCKET) {
   socketIno = statSync(SOCKET).ino;
   if (CRASH) await unlink(CRASH).catch(() => {});
   log("listening on", SOCKET, "version", VERSION);
-  // The machine's one Station clears the sample caches of other released
-  // versions (and of the prototype, cached by host). A dev player leaves them.
-  // Each is its own folder and a failed delete is skipped, so they go together.
-  if (isUrl && /^\d+\.\d+\.\d+$/.test(VERSION)) {
-    const stale = (await readdir(CACHE_ROOT).catch(() => [])).filter((name) => name !== VERSION);
-    await Promise.all(stale.map((name) => rm(join(CACHE_ROOT, name), { recursive: true, force: true }).catch(() => {})));
-  }
+  // The machine's one Station clears the earlier players' sample cache, whose
+  // files may predate the site's fixes.
+  await rm(OLD_CACHE, { recursive: true, force: true }).catch(() => {});
   let lastTick = Date.now();
   setInterval(() => {
     // Back from sleep (the ticks stopped): give the sessions a fresh window
-    // to check in, rather than quitting on the first tick.
+    // to check in, rather than quitting on the first tick or forgetting them
+    // (a `bye` meanwhile must still see the others).
     const t = Date.now();
-    if (t - lastTick > 3000) lastCheckIn = t;
+    if (t - lastTick > 3000) {
+      lastCheckIn = t;
+      for (const id of sessions.keys()) sessions.set(id, t);
+    }
     lastTick = t;
     for (const [id, at] of sessions) if (t - at > IDLE_MS) sessions.delete(id);
     // Two players that claimed a dead socket at once: the one whose socket
@@ -411,6 +453,7 @@ tAudio0 = performance.now() - ctx.currentTime * 1000;
 log(`playing in ${Math.round(performance.now() - tStart)} ms from ${isUrl ? SOURCE + " (cache " + CACHE + ")" : resolve(SOURCE)}`);
 log(engine.describe());
 out({ type: "ready", ms: Math.round(performance.now() - tStart), samples: fetched });
+if (isUrl) void checkCached();
 setInterval(stats, 60_000).unref?.();
 
 // --- Commands on stdin ----------------------------------------------------
@@ -488,7 +531,8 @@ function run(c, session) {
       // rather than when the check-ins run out.
       if (session) sessions.delete(session);
       log("session", String(session ?? "?").slice(0, 8), "left,", sessions.size, "still here");
-      if (SOCKET && sessions.size === 0) setTimeout(quit, 50);
+      // After the reply goes out, and only if no session checked in meanwhile.
+      if (SOCKET && sessions.size === 0) setTimeout(() => sessions.size === 0 && quit(), 50);
       return { sessions: sessions.size };
     case "stats": return stats();
     case "describe": return log(engine.describe());

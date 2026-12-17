@@ -23,6 +23,9 @@ const now = atom({ plugin: 'cozytopia', key: 'now' } as const, null)
 const status = atom({ plugin: 'cozytopia', key: 'status' } as const, { kind: 'off' })
 const jamKeep = atom({ plugin: 'cozytopia', key: 'jamKeep' } as const, { voice: 'rhodes', level: 0.75 } as CozyJamKeep)
 const jamPlay = atom({ plugin: 'cozytopia', key: 'jamPlay' } as const, null as CozyJamPlay | null)
+// This process's own mark, kept across reloads: two terminals resumed on the
+// same session are two sessions to the player.
+const instance = atom({ plugin: 'cozytopia', key: 'instance' } as const, '')
 const JAM_PANE = 'jam'
 
 type $ = EngineInterface
@@ -104,7 +107,12 @@ async function setup($: $) {
   const tmp = ((await $.env.get('TMPDIR')) ?? '/tmp/').replace(/\/?$/, '/')
   socket = `${tmp}cozy-station.sock`
   crashNote = `${tmp}cozy-station.crash`
-  sessionId = await $.session.id()
+  let mark = await read($, instance)
+  if (!mark) {
+    mark = Math.random().toString(36).slice(2, 10)
+    await update($, instance, () => mark)
+  }
+  sessionId = `${await $.session.id()}.${mark}`
   try {
     myVersion = String(JSON.parse(await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`)).version ?? myVersion)
   } catch {}
@@ -141,16 +149,20 @@ async function launch($: $): Promise<string> {
     await update($, status, (): CozyStatus => ({ kind: 'error', message }))
     return `Station: ${message}`
   }
-  const noNode = await nodeProblem($)
-  if (noNode) {
-    await update($, status, (): CozyStatus => ({ kind: 'error', message: noNode }))
-    return `Station: ${noNode}`
-  }
+  // Take this start's number and say so before the Node check, which can be
+  // slow behind a version manager: a stop or a second /cozy meanwhile sees it.
   const myGen = ++gen
   launchedAt = Date.now()
   followed = true
   crashShown = false
   await update($, status, (): CozyStatus => ({ kind: 'starting', since: launchedAt }))
+  const noNode = await nodeProblem($)
+  if (gen !== myGen) return 'Station off.'
+  if (noNode) {
+    launchedAt = 0
+    await update($, status, (): CozyStatus => ({ kind: 'error', message: noNode }))
+    return `Station: ${noNode}`
+  }
   if (p.dev && !(await $.fs.exists(p.engine))) {
     const built = await $.process.run(['node', p.build], { cwd: p.cwd, timeoutMs: 120_000 })
     if (built.exitCode !== 0) {
@@ -695,11 +707,18 @@ export const register: Register = on => {
   on('session.end', async ($, e, next) => {
     // The band plays on for the other sessions; this one stops checking in.
     // Only a Jam held here is given up.
-    if (jamOpen) await jamEnd($)
     // Leaving Claude Code (an exit, Ctrl+C, a signal): say so, and the player
     // stops at once if this was the last session, rather than ~10 s later.
     // A /clear or a resume goes on in this process, so it keeps its place.
-    if (e.reason !== 'clear' && e.reason !== 'resume') await send($, 'bye')
+    // A player that's up but not answering mustn't hold the exit: give it at
+    // most a second, or half what's left of the end's time, and move on. The
+    // check-ins stop either way, so it still goes when they run out.
+    const leaving = (async () => {
+      if (jamOpen) await jamEnd($)
+      if (e.reason !== 'clear' && e.reason !== 'resume') await send($, 'bye')
+    })().catch(() => {})
+    const wait = Math.max(0, Math.min(1000, next.budget.remainingMs / 2))
+    await Promise.race([leaving, $.clock.sleep(wait, { signal: next.signal }).catch(() => {})])
     return next(e)
   })
 

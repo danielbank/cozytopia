@@ -50,6 +50,8 @@ declare module 'claude-code' {
       jamKeep: CozyJamKeep
       // PROTOTYPE (Jam): null while no Jam is open.
       jamPlay: CozyJamPlay | null
+      // This process's mark, appended to the session id it checks in with.
+      instance: string
     }
   }
 }
