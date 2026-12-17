@@ -58,10 +58,10 @@ let lastStats: Record<string, unknown> | null = null
 const stderr: string[] = []
 
 async function paths($: $) {
-  // The repo holding the mod, or, when the mod is loaded through a link
-  // from elsewhere, the session's working directory.
-  let repo = `${$.plugin.root}/../..`
-  if (!(await $.fs.exists(`${repo}/station/player/player.mjs`))) repo = await $.session.cwd()
+  // Only the repo holding the mod, never the session's working directory:
+  // that could be any repo, and its station/player would run as node.
+  const repo = `${$.plugin.root}/../..`
+  if (!(await $.fs.exists(`${repo}/station/player/player.mjs`))) return null
   return {
     repo,
     player: `${repo}/station/player/player.mjs`,
@@ -84,6 +84,11 @@ async function start($: $): Promise<string> {
 async function startPlayer($: $, my: number): Promise<string> {
   const overtaken = () => my !== gen
   const p = await paths($)
+  if (!p) {
+    const message = `can't find station/player beside the mod at ${$.plugin.root}`
+    await update($, status, (): CozyStatus => ({ kind: 'error', message }))
+    return `Station: ${message}`
+  }
   await update($, wanted, () => true)
   await update($, status, (): CozyStatus => ({ kind: 'starting', since: Date.now() }))
   if (!(await $.fs.exists(p.engine))) {
