@@ -21,23 +21,21 @@ export type JamProps = {
   voice: string
   level: number
   lit: string
+  /** The keys, from the hooks module: [letter, semitones above the tonic]. */
+  white: [string, number][]
+  /** [letter, semitones, index of the white key to its left]. */
+  black: [string, number, number][]
 }
 
 type Sent = { seq: number; key: string; shift?: true }
 type State = { seq: number; outbox: Sent[] }
 
-// Semitones above the tonic, as on a piano: white keys on the home row.
-const WHITE: [string, number][] = [
-  ['a', 0], ['s', 2], ['d', 4], ['f', 5], ['g', 7], ['h', 9], ['j', 11], ['k', 12], ['l', 14], [';', 16], ["'", 17],
-]
-// Black keys sit between white keys: [letter, semitones, index of the white key to their left].
-const BLACK: [string, number, number][] = [
-  ['q', -1, -1], ['w', 1, 0], ['e', 3, 1], ['t', 6, 3], ['y', 8, 4], ['u', 10, 5], ['o', 13, 7], ['p', 15, 8],
-]
 const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B']
 const PENTA_MAJOR = [0, 2, 4, 7, 9]
 const PENTA_MINOR = [0, 3, 5, 7, 10]
 const CELL = 4
+// The white row starts one cell and a column in, leaving room for the black key left of `a`.
+const INDENT = CELL + 1
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12
 
@@ -75,12 +73,13 @@ const Jam: ClientModule<JamProps, State> = (props, surface) => {
       <Text {...look(semis, letter)}>{label}</Text>
     </Box>
   )
-  // Black keys: a 2-column gap puts each between its two white keys.
+  // Black keys: each starts half a cell past the white key to its left, so it
+  // sits between that key and the next.
   const blackRow = (labelOf: (letter: string, semis: number) => string, tag: string) => {
     const cells = []
     let col = 0
-    for (const [letter, semis, left] of BLACK) {
-      const at = (left + 1) * CELL - 1
+    for (const [letter, semis, left] of props.black as [string, number, number][]) {
+      const at = INDENT + left * CELL + CELL / 2
       if (at > col) cells.push(<Box key={`${tag}g${letter}`} width={at - col}><Text> </Text></Box>)
       cells.push(cell(letter, semis, labelOf(letter, semis), `${tag}${letter}`))
       col = at + CELL
@@ -89,8 +88,8 @@ const Jam: ClientModule<JamProps, State> = (props, surface) => {
   }
   const whiteRow = (labelOf: (letter: string, semis: number) => string, tag: string) => (
     <Box flexDirection="row">
-      <Box width={CELL + 1}><Text> </Text></Box>
-      {WHITE.map(([letter, semis]) => cell(letter, semis, labelOf(letter, semis), `${tag}${letter}`))}
+      <Box width={INDENT}><Text> </Text></Box>
+      {props.white.map(([letter, semis]: [string, number]) => cell(letter, semis, labelOf(letter, semis), `${tag}${letter}`))}
     </Box>
   )
   const name = (_: string, semis: number) => NAMES[pc(semis)]!

@@ -1,3 +1,5 @@
+import { VIBE_NAMES } from "../mod/hooks/vibe-names.mjs";
+
 // The Station's named Vibes, the settings a Vibe written from words may
 // change, and checking such a patch before the engine takes it.
 
@@ -49,7 +51,12 @@ export const NAMED_VIBES = {
     colour: 0.5, warmth: 0.4,
   },
 };
-export const DEFAULT_NAME = "rainy";
+export const DEFAULT_NAME = VIBE_NAMES[0][0];
+{
+  const named = Object.keys(NAMED_VIBES).join(",");
+  const listed = VIBE_NAMES.map(([n]) => n).join(",");
+  if (named !== listed) throw new Error(`vibes.mjs names ${named}, but the mod's vibe-names.mjs lists ${listed}`);
+}
 
 const num = (min, max, what, int = false) => ({ kind: "number", min, max, int, what });
 const oneOf = (values, what) => ({ kind: "enum", values, what });

@@ -107,7 +107,7 @@ if (process.env.STATION_TRACE) {
 // STATION_LATENCY=interactive|balanced|playback (PROTOTYPE, Jam): the output buffer.
 const ctx = new AudioContext({ latencyHint: process.env.STATION_LATENCY ?? "playback", ...(process.env.STATION_SILENT ? { sinkId: { type: "none" } } : {}) });
 Tone.setContext(ctx);
-const { createTrackEngine, DEFAULT_VIBE, STANDARDS } = await import("./dist/engine.mjs");
+const { createTrackEngine, DEFAULT_VIBE, JAM_VOICES, STANDARDS, mergeVibe } = await import("./dist/engine.mjs");
 
 // --- The Vibe: a named one, plus any changes made with words ---------------
 // Remembered beside the sample cache, so the next run starts where this left off.
@@ -119,13 +119,6 @@ try {
   initial = checkPatch(saved.vibe, STANDARDS);
   label = { name: String(saved.label?.name ?? "custom"), words: (saved.label?.words ?? []).map(String) };
 } catch {}
-const merge = (base, patch) => ({
-  ...base,
-  ...patch,
-  parts: { ...base.parts, ...patch.parts },
-  mix: { ...base.mix, ...patch.mix },
-  beds: { ...base.beds, ...patch.beds },
-});
 const engine = createTrackEngine(initial);
 const saveVibe = () =>
   mkdir(dirname(VIBE_FILE), { recursive: true })
@@ -316,7 +309,7 @@ function run(c) {
       const named = NAMED_VIBES[c.name];
       if (!named) throw new Error(`no Vibe is named ${c.name}; the names are ${Object.keys(NAMED_VIBES).join(", ")}`);
       const now = engine.getVibe();
-      return applyVibe({ ...merge(DEFAULT_VIBE, named), stay: now.stay, motif: now.motif }, { name: c.name, words: [] });
+      return applyVibe({ ...mergeVibe(DEFAULT_VIBE, named), stay: now.stay, motif: now.motif }, { name: c.name, words: [] });
     }
     case "vibe-get": return;
     case "vibe-info":
@@ -331,7 +324,7 @@ function run(c) {
       if (c.patch) engine.jamSet(c.patch);
       if (c.on) Object.assign(jamLag, { n: 0, sum: 0, max: 0, recent: [] });
       else log("jam over:", JSON.stringify(jamStats()));
-      return { jam: engine.jamSet({}), jamming: !!c.on };
+      return { jam: engine.jamSet({}), jamming: !!c.on, voices: JAM_VOICES };
     case "jam-set": return { jam: engine.jamSet(c.patch ?? {}) };
     case "notes": {
       const midi = (Array.isArray(c.midi) ? c.midi : []).filter((m) => Number.isFinite(m) && m >= 24 && m <= 108);

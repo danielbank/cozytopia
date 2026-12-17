@@ -4,8 +4,8 @@
  * Every press is a struck note that decays by itself (a terminal sends no key
  * releases). With the pedal up a note is damped when a later one starts (a
  * chord pressed together, within 40 ms, rings together) or after about a beat;
- * with the pedal down it rings its whole decay. Lifting the pedal damps
- * everything ringing. The wobble is a tremolo on the Rhodes and the vibes, a
+ * with the pedal down it rings its whole decay, until struck again. Lifting
+ * the pedal damps everything ringing. The wobble is a tremolo on the Rhodes and the vibes, a
  * gentle vibrato on the piano and the harp.
  *
  * Notes play at the audio clock's now, not Tone's look-ahead, so a press
@@ -136,7 +136,7 @@ export function createJam(): Jam {
   voiceFor(settings.voice);
   applyWobble();
 
-  // Notes ringing with the pedal up, and when each started, to damp them.
+  // Notes ringing, when each started, and the timer that damps it.
   const ringing = new Map<string, { voice: Struck; at: number; timer: ReturnType<typeof setTimeout> }>();
   const damp = (note: string, at: number) => {
     const r = ringing.get(note);
@@ -162,13 +162,12 @@ export function createJam(): Jam {
         } catch {
           continue;
         }
-        if (settings.pedal) {
-          // Rings through its decay; released late so a sampler voice frees itself.
-          voice.release(note, now + 8);
-        } else {
-          const timer = setTimeout(() => damp(note, Tone.immediate()), Math.max(0.35, beat * 1.2) * 1000);
-          ringing.set(note, { voice, at: now, timer });
-        }
+        // Pedal down: rings through its decay, released late so a sampler voice
+        // frees itself. Either way the timer is the strike's own, so striking
+        // the note again (damp, above) cancels it.
+        const ms = settings.pedal ? 8000 : Math.max(0.35, beat * 1.2) * 1000;
+        const timer = setTimeout(() => damp(note, Tone.immediate()), ms);
+        ringing.set(note, { voice, at: now, timer });
       }
     },
     set(patch) {

@@ -40,7 +40,7 @@ import { BEAT_VOICES, kitFor, type BeatVoice, type KitChoice } from "./beat";
 import { DEFAULT_BOUNCE, DEFAULT_SWING_STYLE, eighthSwing, grooveBass, grooveDrums, grooveFor, grooveKeys, grooveSwing, stepSeconds, type StepEvent, type SwingStyle } from "./groove";
 import { DEFAULT_BASS, DEFAULT_KEYS, DEFAULT_LEAD } from "./instruments";
 import { createBass, createDrumKit, createKeys, createLead, type BassSound, type KeysTone, type KitName, type LeadVoice, type Voice } from "./voices";
-import { createJam, type JamSettings } from "./jam";
+import { createJam, type Jam, type JamSettings } from "./jam";
 
 export type { BassSound, KeysTone, LeadVoice } from "./voices";
 export type { SwingStyle } from "./groove";
@@ -269,7 +269,7 @@ const LINEUPS = ["solo", "solo", "duet", "trio", "quartet"] as const;
 const jitter = (rng: () => number, ms: number) => ((rng() * 2 - 1) * ms) / 1000;
 const midiToNote = (m: number) => Tone.Frequency(m, "midi").toNote();
 
-function mergeVibe(base: Vibe, patch: Partial<Vibe>): Vibe {
+export function mergeVibe(base: Vibe, patch: Partial<Vibe>): Vibe {
   return {
     ...base,
     ...patch,
@@ -408,8 +408,15 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   let lead: Voice = createLead(vibe.leadVoice, lite);
   lead.output.connect(leadClear);
   // PROTOTYPE (Jam): the listener's Instrument sits in the Lead's seat, through its chain.
-  const jamVoice = createJam();
-  jamVoice.output.connect(leadClear);
+  // Built on the first Jam: its samples and wobble stay out of every other listener's engine.
+  let jamVoice: Jam | null = null;
+  const jamFor = (): Jam => {
+    if (!jamVoice) {
+      jamVoice = createJam();
+      jamVoice.output.connect(leadClear);
+    }
+    return jamVoice;
+  };
   let jamming = false;
   /** The Lead stays out from a Jam's start to the first Section after it ends. */
   let leadHeld = false;
@@ -1073,18 +1080,21 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     jam(on) {
       if (on === jamming) return;
       jamming = on;
-      if (on) leadHeld = true;
-      else jamVoice.hush();
+      if (on) {
+        leadHeld = true;
+        jamFor();
+      } else jamVoice?.hush();
       emit({ jamming });
     },
     jamPlay(midi) {
-      jamVoice.play(midi, 60 / transport.bpm.value);
+      jamFor().play(midi, 60 / transport.bpm.value);
     },
     jamSet(patch) {
-      jamVoice.set(patch);
-      return jamVoice.settings();
+      const j = jamFor();
+      j.set(patch);
+      return j.settings();
     },
-    jamReady: () => jamVoice.ready(),
+    jamReady: () => jamVoice?.ready() ?? false,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -1132,7 +1142,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       BED_NAMES.forEach((n) => beds[n].dispose());
       keys.dispose();
       lead.dispose();
-      jamVoice.dispose();
+      jamVoice?.dispose();
       bass.dispose();
       drums.dispose();
       [

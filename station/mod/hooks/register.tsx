@@ -18,6 +18,7 @@ import type {
 } from 'claude-code'
 
 import type { CozyJamKeep, CozyJamPlay, CozyNow, CozyStatus } from '../types'
+import { VIBE_NAMES } from './vibe-names.mjs'
 
 const now = atom({ plugin: 'cozy-station', key: 'now' } as const, null)
 const status = atom({ plugin: 'cozy-station', key: 'status' } as const, { kind: 'off' })
@@ -40,16 +41,6 @@ const SUBCOMMANDS: [string, string][] = [
   ['stop', 'stop the music'],
 ]
 
-// The player's named Vibes (station/player/vibes.mjs, which checks them).
-const VIBE_NAMES: [string, string][] = [
-  ['rainy', 'minor quartet, piano and vibes, rain (the default)'],
-  ['late-night', 'slow minor trio on Rhodes, brushes, crackle'],
-  ['deep-focus', 'slow modal trio on a pad, little happens'],
-  ['bossa', 'bossa on Rhodes and flute, a breeze'],
-  ['sunny', 'bright major swing, Rhodes and flute'],
-  ['fireside', 'major ballads, piano and vibes, a fire'],
-]
-
 const USAGE =
   '/cozy starts or stops the Station. ' +
   SUBCOMMANDS.map(([name, what]) => `/cozy ${name}: ${what}`).join(' · ')
@@ -58,7 +49,11 @@ const USAGE =
 // the child, and session.start starts it again if it was wanted.
 let child: HookStream<ProcessSpawnChunk, ProcessSpawnResult> | null = null
 let socket = ''
-let stopping = false
+// Each start and each stop takes a new number. A start that was overtaken
+// while it awaited (a stop, or another start) goes no further, and a player
+// whose number is no longer current leaves the status to the newer one.
+let gen = 0
+let starting = false
 let lastStats: Record<string, unknown> | null = null
 const stderr: string[] = []
 
@@ -77,11 +72,23 @@ async function paths($: $) {
 
 async function start($: $): Promise<string> {
   if (child) return 'The Station is already playing.'
+  if (starting) return 'The Station is tuning in…'
+  starting = true
+  try {
+    return await startPlayer($, ++gen)
+  } finally {
+    starting = false
+  }
+}
+
+async function startPlayer($: $, my: number): Promise<string> {
+  const overtaken = () => my !== gen
   const p = await paths($)
   await update($, wanted, () => true)
   await update($, status, (): CozyStatus => ({ kind: 'starting', since: Date.now() }))
   if (!(await $.fs.exists(p.engine))) {
     const built = await $.process.run(['node', p.build], { cwd: p.repo, timeoutMs: 120_000 })
+    if (overtaken()) return 'Station off.'
     if (built.exitCode !== 0) {
       const message = `couldn't build the engine: ${built.stderr.trim().split('\n').pop()}`
       await update($, status, (): CozyStatus => ({ kind: 'error', message }))
@@ -90,24 +97,24 @@ async function start($: $): Promise<string> {
   }
   const tmp = (await $.env.get('TMPDIR')) ?? '/tmp/'
   const id = (await $.session.id()).slice(0, 8)
-  socket = `${tmp.replace(/\/?$/, '/')}cozy-${id}.sock`
-  stopping = false
-  stderr.length = 0
   // Samples from the repo's own public/ when the mod runs from the repo: the
   // live site still serves .m4a files with the index at the end, which Node
   // can't decode (Dec 16: every sampled voice was silent from there).
   const local = (await $.fs.exists(`${p.repo}/public/instruments/piano/A2.m4a`)) ? { COZY_SAMPLES: `${p.repo}/public` } : ({} as Record<string, string>)
+  if (overtaken()) return 'Station off.'
+  socket = `${tmp.replace(/\/?$/, '/')}cozy-${id}.sock`
+  stderr.length = 0
   const stream = $.process.spawn({
     argv: ['node', p.player],
     cwd: p.repo,
     env: { STATION_SOCKET: socket, STATION_LOG: `${tmp.replace(/\/?$/, '/')}cozy-station.log`, ...local },
   })
   child = stream
-  void pump($, stream)
+  void pump($, stream, my)
   return '♪ Station on. Tuning in…'
 }
 
-async function pump($: $, stream: HookStream<ProcessSpawnChunk, ProcessSpawnResult>) {
+async function pump($: $, stream: HookStream<ProcessSpawnChunk, ProcessSpawnResult>, my: number) {
   let buffer = ''
   let ended: ProcessSpawnResult | null = null
   try {
@@ -135,11 +142,9 @@ async function pump($: $, stream: HookStream<ProcessSpawnChunk, ProcessSpawnResu
     stderr.push(String((err as Error)?.message ?? err))
   }
   if (child === stream) child = null
+  // Stopped on purpose (stop() has set the status), or a newer player owns it.
+  if (my !== gen) return
   await update($, now, () => null)
-  if (stopping) {
-    await update($, status, (): CozyStatus => ({ kind: 'off' }))
-    return
-  }
   const why = ended ? (ended.signal ?? `exit ${ended.code}`) : 'lost'
   const last = stderr.filter(l => !l.includes('listening on')).slice(-1)[0] ?? ''
   const message = `the player stopped (${why})${last ? `: ${last}` : ''}`
@@ -195,12 +200,13 @@ async function send($: $, line: string): Promise<Record<string, any> | null> {
 }
 
 async function stop($: $): Promise<string> {
+  // A start still awaiting sees the new number and goes no further.
+  const wasStarting = starting
+  gen++
   await update($, wanted, () => false)
-  if (!child) {
-    await update($, status, (): CozyStatus => ({ kind: 'off' }))
-    return 'The Station is off.'
-  }
-  stopping = true
+  await update($, status, (): CozyStatus => ({ kind: 'off' }))
+  await update($, now, () => null)
+  if (!child) return wasStarting ? 'Station off.' : 'The Station is off.'
   const stream = child
   await send($, 'quit')
   // Give it a moment to close the AudioContext, then make sure.
@@ -213,7 +219,7 @@ async function stop($: $): Promise<string> {
 async function run($: $, args: string): Promise<string> {
   const [sub = '', ...rest] = args.trim().split(/\s+/)
   const arg = rest.join(' ')
-  if (sub === '') return child ? stop($) : start($)
+  if (sub === '') return child || starting ? stop($) : start($)
   if (sub === 'start' || sub === 'play' && !child) return start($)
   if (sub === 'stop') return stop($)
   if (sub === 'help') return USAGE
@@ -285,20 +291,32 @@ async function jam($: $): Promise<string> {
   jamLast = { key: '', at: 0 }
   await update($, jamPlay, (): CozyJamPlay => ({ octave: 0, pedal: false, wobble: false, voice: keep.voice, level: keep.level, lit: '' }))
   const r = await send($, JSON.stringify({ cmd: 'jam', on: true, patch: { voice: keep.voice, level: keep.level, pedal: false, wobble: false } }))
-  if (!r?.ok) return `Station: ${r?.error ?? 'no answer from the player'}`
+  if (!r?.ok) {
+    await update($, jamPlay, () => null)
+    return `Station: ${r?.error ?? 'no answer from the player'}`
+  }
+  if (Array.isArray(r.voices) && r.voices.length) jamVoices = r.voices.map(String)
   const opened = await $.ui.open({ id: JAM_PANE, title: 'Jam', focus: true, closeOnEscape: true, rows: 12 })
-  if (!opened.isPlaced) return `Couldn't open the Jam: ${opened.reason}`
+  if (!opened.isPlaced) {
+    // No pane, so no ui.close to end the Jam: end it here.
+    await jamEnd($)
+    return `Couldn't open the Jam: ${opened.reason}`
+  }
   jamOpen = true
   return '♪ Jam on: type at the prompt to play (a is the tonic). The Lead lays out and the band stays on this Song. Escape leaves.'
 }
 
 async function jamEnd($: $) {
   jamOpen = false
-  await update($, jamPlay, () => null)
-  if (!child) return
-  // Turning the Jam off leaves its tally alone (only turning it on resets it),
-  // so the two asks can go out together.
-  const [, st] = await Promise.all([send($, JSON.stringify({ cmd: 'jam', on: false })), send($, 'jam-stats')])
+  // After any keys still in line, so none lands once the Jam is over.
+  const st = await inJamLine(async () => {
+    await update($, jamPlay, () => null)
+    if (!child) return null
+    // Turning the Jam off leaves its tally alone (only turning it on resets it),
+    // so the two asks can go out together.
+    const [, st] = await Promise.all([send($, JSON.stringify({ cmd: 'jam', on: false })), send($, 'jam-stats')])
+    return st
+  })
   const t = st?.jamStats
   if (t?.notes) $.ui.toast(`Jam over: ${t.notes} notes, a press reached the player in ${t.arriveMedianMs} ms (median), ${t.arriveMaxMs} ms at worst.`)
 }
@@ -316,27 +334,50 @@ async function onJamPost($: $, data: unknown) {
 }
 
 // Semitones above the tonic, as on a piano: white keys on the home row,
-// black keys on the row above. `a` is the Song's tonic.
-const JAM_OFFSET = new Map<string, number>([
+// black keys on the row above, each between the white key to its left
+// (an index into JAM_WHITE) and the next. `a` is the Song's tonic. The
+// keyboard picture gets these as props, so it draws the keys that sound.
+const JAM_WHITE: [string, number][] = [
   ['a', 0], ['s', 2], ['d', 4], ['f', 5], ['g', 7], ['h', 9], ['j', 11], ['k', 12], ['l', 14], [';', 16], ["'", 17],
-  ['q', -1], ['w', 1], ['e', 3], ['t', 6], ['y', 8], ['u', 10], ['o', 13], ['p', 15],
-])
+]
+const JAM_BLACK: [string, number, number][] = [
+  ['q', -1, -1], ['w', 1, 0], ['e', 3, 1], ['t', 6, 3], ['y', 8, 4], ['u', 10, 5], ['o', 13, 7], ['p', 15, 8],
+]
+const JAM_OFFSET = new Map<string, number>([...JAM_WHITE, ...JAM_BLACK.map(([k, semis]) => [k, semis] as [string, number])])
 const JAM_SHIFTED: Record<string, string> = { ':': ';', '"': "'" }
-const JAM_VOICES = ['rhodes', 'piano', 'vibes', 'harp']
+// The player names its voices when the Jam starts (src/music/jam.ts).
+let jamVoices = ['rhodes', 'piano', 'vibes', 'harp']
+// The player drops notes outside the piano's range (station/player/player.mjs).
+const MIDI_LOW = 24
+const MIDI_HIGH = 108
 let jamOpen = false
 let jamLast = { key: '', at: 0 }
+
+// Keys are played one at a time, in the order they came, each send awaited:
+// a press reads and writes the latched state whole, and the player gets the
+// pedal before the note after it.
+let jamLine: Promise<unknown> = Promise.resolve()
+function inJamLine<T>(job: () => Promise<T>): Promise<T> {
+  const done = jamLine.then(job)
+  jamLine = done.catch(() => {})
+  return done
+}
 
 // One key of the Jam, from the prompt or the clicked surface. A terminal
 // sends presses only, never releases, so every effect is latched: n/m step
 // the octave, space the pedal, x the wobble, z the sound, , and . the volume.
 // Shift+note plays that note an octave up. False: not a Jam key.
-async function jamKey($: $, raw: string, shiftHeld: boolean): Promise<boolean> {
+function jamKey($: $, raw: string, shiftHeld: boolean): Promise<boolean> {
+  const t = Date.now()
+  return inJamLine(() => playJamKey($, raw, shiftHeld, t))
+}
+
+async function playJamKey($: $, raw: string, shiftHeld: boolean, t: number): Promise<boolean> {
   const [s, n] = await Promise.all([read($, jamPlay), read($, now)])
   if (!s || !n) return false
   const key = raw === 'space' ? ' ' : raw
   const lower = JAM_SHIFTED[key] ?? key.toLowerCase()
   const shifted = shiftHeld || key !== lower
-  const t = Date.now()
   const set = (patch: Partial<CozyJamPlay>) => update($, jamPlay, p => (p ? { ...p, ...patch } : p))
 
   const semis = JAM_OFFSET.get(lower)
@@ -346,13 +387,16 @@ async function jamKey($: $, raw: string, shiftHeld: boolean): Promise<boolean> {
     jamLast = { key: lower, at: t }
     if (repeat) return true
     const base = 60 - ((12 - n.keyPc) % 12)
-    const midi = base + semis + 12 * s.octave + (shifted ? 12 : 0)
-    void send($, JSON.stringify({ cmd: 'notes', midi: [midi], sent: t }))
+    let midi = base + semis + 12 * s.octave + (shifted ? 12 : 0)
+    // Past the piano's ends, the same note an octave in: what lights sounds.
+    while (midi > MIDI_HIGH) midi -= 12
+    while (midi < MIDI_LOW) midi += 12
+    await send($, JSON.stringify({ cmd: 'notes', midi: [midi], sent: t }))
     await set({ lit: lower })
     return true
   }
   const jamSet = async (patch: Partial<CozyJamPlay>) => {
-    void send($, JSON.stringify({ cmd: 'jam-set', patch }))
+    await send($, JSON.stringify({ cmd: 'jam-set', patch }))
     await set(patch)
     if (patch.voice !== undefined || patch.level !== undefined) {
       await update($, jamKeep, k => ({ voice: patch.voice ?? k.voice, level: patch.level ?? k.level }))
@@ -363,7 +407,7 @@ async function jamKey($: $, raw: string, shiftHeld: boolean): Promise<boolean> {
     case 'm': await set({ octave: Math.min(2, s.octave + 1) }); return true
     case ' ': await jamSet({ pedal: !s.pedal }); return true
     case 'x': await jamSet({ wobble: !s.wobble }); return true
-    case 'z': await jamSet({ voice: JAM_VOICES[(JAM_VOICES.indexOf(s.voice) + 1) % JAM_VOICES.length]! }); return true
+    case 'z': await jamSet({ voice: jamVoices[(jamVoices.indexOf(s.voice) + 1) % jamVoices.length]! }); return true
     case ',':
     case '.': {
       const level = Math.round(Math.max(0, Math.min(1, s.level + (lower === '.' ? 0.1 : -0.1))) * 10) / 10
@@ -523,10 +567,10 @@ export const register: Register = on => {
   })
 
   on('session.end', async ($, e, next) => {
-    if (child) {
-      stopping = true
-      await send($, 'quit')
-    }
+    gen++
+    if (child) await send($, 'quit')
+    await update($, status, (): CozyStatus => ({ kind: 'off' }))
+    await update($, now, () => null)
     return next(e)
   })
 
@@ -562,6 +606,8 @@ export const register: Register = on => {
             chord: n.chord,
             keyName: n.key,
             jamming: n.jamming,
+            white: JAM_WHITE,
+            black: JAM_BLACK,
             ...play,
           }}
         />
