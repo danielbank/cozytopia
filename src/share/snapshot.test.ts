@@ -308,3 +308,49 @@ describe("Liked Songs in a Snapshot", () => {
     expect(mergeLiked([l], [l, { ...l, id: "x:1" }]).map((x) => x.id)).toEqual([l.id, "x:1"]);
   });
 });
+
+describe("a Room link's stickies", () => {
+  const ROOM = "scene:" + SCENE.id;
+  const stamped = (): BoardSticky[] => [
+    { ...makeVibe("rainy tokyo"), room: ROOM },
+    makeSticky({ id: "greet", text: "Merry Christmas, John!", room: ROOM }),
+    makeSticky({ id: "elsewhere", text: "from another room", room: "g-other" }),
+    makeSticky({ id: "loose", text: "written in the lobby" }),
+    makeSticky({ id: "plan", text: "## Today", plan: { part: "today" }, room: ROOM }),
+    makeSticky({ id: "sample", text: "scene sample", temporary: true, room: ROOM }),
+    makeSticky({ id: "t", kind: "timer", timer: startTimer(makeTimer(25), NOW - 60_000), room: ROOM }),
+  ];
+
+  it("carry the stickies of the Room on screen, as edited, without their stamp", () => {
+    const snap = writeRoomLink({ scene: SCENE.id, program: "", hand: {}, stickies: stamped(), roomKey: ROOM, now: NOW });
+    expect(snap.stickies!.map((s) => s.id)).toEqual(["greet", "t"]);
+    expect(snap.stickies![0]).not.toHaveProperty("room");
+    expect(snap.stickies![1]!.timer).toMatchObject({ endsAt: null, leftMs: 24 * 60_000 });
+  });
+
+  it("are left out when no Room is on screen, or none of its stickies are there", () => {
+    expect(writeRoomLink({ scene: SCENE.id, program: "", hand: {}, stickies: stamped(), roomKey: null })).toEqual({ v: 1, room: { scene: SCENE.id } });
+    expect(writeRoomLink({ scene: SCENE.id, program: "", hand: {}, stickies: stamped(), roomKey: "g-empty" })).toEqual({ v: 1, room: { scene: SCENE.id } });
+  });
+
+  it("open as stickies to add, while the Board is left alone", async () => {
+    const r = await roundTrip(writeRoomLink({ scene: SCENE.id, program: "", hand: {}, stickies: stamped(), roomKey: ROOM, now: NOW }));
+    expect(r.ok && r.opened).toMatchObject({ roomOnly: true, planDropped: false, room: { kind: "scene", id: SCENE.id } });
+    expect(r.ok && r.opened.board).toBeUndefined();
+    expect(r.ok && r.opened.stickies!.map((s) => [s.id, s.text])).toEqual([["greet", "Merry Christmas, John!"], ["t", ""]]);
+  });
+
+  it("drop a Vibe, a System's, an unreadable or repeated sticky, and any stamp", () => {
+    const raw = { v: 1, room: { scene: SCENE.id }, stickies: [makeVibe(), makeSticky({ id: "p", plan: { part: "today" } }), "junk", { id: "" }, { ...makeSticky({ id: "x", text: "one" }), room: "g-1" }, makeSticky({ id: "x", text: "two" })] };
+    const r = readSnapshot(raw, OPTS);
+    expect(r.ok && r.opened.stickies).toEqual([expect.objectContaining({ id: "x", text: "one" })]);
+    expect(r.ok && r.opened.stickies![0]).not.toHaveProperty("room");
+    expect(readSnapshot({ ...raw, stickies: "lots" }, OPTS)).toMatchObject({ ok: true, opened: { roomOnly: true, planDropped: false } });
+  });
+
+  it("are ignored next to a board, which replaces the Board as before", () => {
+    const r = readSnapshot({ v: 1, room: { scene: SCENE.id }, board: board(), stickies: [makeSticky({ id: "greet" })] }, OPTS);
+    expect(r.ok && r.opened.stickies).toBeUndefined();
+    expect(r.ok && r.opened.board).toBeDefined();
+  });
+});

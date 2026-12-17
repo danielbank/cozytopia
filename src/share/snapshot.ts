@@ -2,14 +2,16 @@
  * The Snapshot: a Room and its Board in a form the student's own AI can keep
  * and hand back, and the setup link that carries one.
  *
- *   { v: 1, room, board? | system? (+ level?), roughDay?, liked? }
+ *   { v: 1, room, board? | system? (+ level?) | stickies?, roughDay?, liked? }
  *
  * `room` is one of `{scene}` (a quick scene id), `{prompt}` (Live generation)
  * or `{program}` (OpenUI Lang), each with optional `vibe` hand settings.
  * `board` is the stickies as stored; `system` is OpenUI `System([...])` text of
  * Primitives, written by an agent. If both come, `board` wins. `liked` is this
- * browser's Liked Songs (older Snapshots have none). A Snapshot with only
- * `room` is a Room link, and never carries Liked Songs (any it has are ignored).
+ * browser's Liked Songs (older Snapshots have none). A Snapshot with a `room`
+ * and no `board` or `system` is a Room link: its `stickies` (the Room's own,
+ * as stored) join the Board and never replace it. It never carries Liked
+ * Songs (any it has are ignored).
  *
  * The page writes `#s=<deflate-raw, base64url>`; the reader also takes
  * `#snapshot=<percent-encoded JSON>` for agents that can't run code.
@@ -23,7 +25,7 @@ import { createParser, type LibraryJSONSchema } from "@openuidev/lang-core";
 // The room language from its JSON schema (kept current by a test), not the client library, so a server route can read Snapshots too.
 import roomSchema from "@/room/roomSchema.json";
 import { isRecord } from "@/isRecord";
-import { MAX_BYTES, PLAN_LEVELS, byteLength, parseBoard, type BoardSticky, type PlanLevel } from "@/room/board/model";
+import { MAX_BYTES, MAX_STICKIES, PLAN_LEVELS, byteLength, parseBoard, sanitizeSticky, type BoardSticky, type PlanLevel } from "@/room/board/model";
 import { pauseTimer, resetTimer, timerPhase } from "@/room/board/timer";
 import { isEmptyHand, sanitizeHand, type HandSettings } from "@/room/vibeSettings";
 import { readTurn, unfence, type Part } from "@/planning/turn";
@@ -50,6 +52,8 @@ export interface Snapshot {
   roughDay?: string;
   /** Liked Songs, each enough to play it again exactly. */
   liked?: ReturnType<typeof likedForSnapshot>[];
+  /** A Room link's stickies: they join the friend's Board, never replacing it. */
+  stickies?: BoardSticky[];
 }
 
 // --- Writing -----------------------------------------------------------------------
@@ -113,10 +117,28 @@ export function writeSnapshot(input: WriteInput): Snapshot {
   };
 }
 
-/** A Room link's Snapshot: the room only, never the Board. */
-export function writeRoomLink(input: Pick<WriteInput, "scene" | "program" | "hand">): Snapshot {
+/**
+ * The stickies a Room link carries: those stamped with the Room on screen, as
+ * edited. Never the Vibe sticky, a System's, or a temporary one (a scene's
+ * own, untouched, comes with the scene anyway). They travel without the stamp.
+ */
+export function roomStickies(list: readonly BoardSticky[], room: string | null, now: number): BoardSticky[] {
+  if (!room) return [];
+  const mine = list.filter((s) => s.room === room && s.kind !== "vibe" && !s.plan && !s.temporary);
+  return stopTimers(mine, now).map((s) => {
+    const out = { ...s };
+    delete out.room;
+    return out;
+  });
+}
+
+/** A Room link's Snapshot: the room and its own stickies, never the rest of the Board. */
+export function writeRoomLink(
+  input: Pick<WriteInput, "scene" | "program" | "hand"> & { stickies?: readonly BoardSticky[]; roomKey?: string | null; now?: number },
+): Snapshot {
   const room = roomOf(input);
-  return { v: SNAPSHOT_VERSION, ...(room ? { room } : {}) };
+  const stickies = roomStickies(input.stickies ?? [], input.roomKey ?? null, input.now ?? Date.now());
+  return { v: SNAPSHOT_VERSION, ...(room ? { room } : {}), ...(stickies.length ? { stickies } : {}) };
 }
 
 // --- Encoding ----------------------------------------------------------------------
@@ -233,6 +255,8 @@ export interface Opened {
   newer: boolean;
   /** Only a room came: the Board is left alone (a Room link). */
   roomOnly: boolean;
+  /** A Room link's own stickies: they join the Board (readable ones only). */
+  stickies?: BoardSticky[];
   /** A board or System came but couldn't be read, so the Board is left alone. */
   planDropped: boolean;
   /** Liked Songs it carried (readable ones only); they join this browser's. */
@@ -325,6 +349,24 @@ function readBoard(raw: unknown): BoardSticky[] | null {
   return raw.length > 0 && board.length - added <= 0 ? null : board;
 }
 
+/**
+ * A Room link's stickies, each through the sanitizer; anything unreadable, a
+ * Vibe sticky, a System's or a repeated id is dropped. Never more than a Board holds.
+ */
+function readRoomStickies(raw: unknown, now: number): BoardSticky[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: BoardSticky[] = [];
+  for (const x of raw.slice(0, MAX_STICKIES)) {
+    const s = sanitizeSticky(x);
+    if (!s || s.kind === "vibe" || s.plan || seen.has(s.id)) continue;
+    seen.add(s.id);
+    delete s.room;
+    out.push(s);
+  }
+  return stopTimers(out, now);
+}
+
 /** Validate a decoded Snapshot. Nothing in it is trusted until it comes out of here. */
 export function readSnapshot(raw: unknown, o: ReadOptions): ReadResult {
   if (!isRecord(raw)) return { ok: false, reason: "not a Snapshot" };
@@ -352,7 +394,10 @@ export function readSnapshot(raw: unknown, o: ReadOptions): ReadResult {
       opened.roomOnly = false;
     }
   }
-  if (!opened.roomOnly) {
+  if (opened.roomOnly) {
+    const stickies = readRoomStickies(snap.stickies, o.now);
+    if (stickies.length) opened.stickies = stickies;
+  } else {
     opened.planDropped = false;
     opened.roughDay = snap.roughDay === true || snap.roughDay === o.today;
     // Liked Songs come with a whole Snapshot only: a Room link never adds to them.

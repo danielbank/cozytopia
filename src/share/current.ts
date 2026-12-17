@@ -37,9 +37,10 @@ export function currentSnapshot(now = new Date()): Snapshot {
   });
 }
 
-/** The room on screen only (a Room link), never the Board. */
+/** The room on screen and its own stickies (a Room link), never the rest of the Board. */
 function currentRoomLink(): Snapshot {
-  return writeRoomLink({ ...room(), hand: vibeStore.getState().hand });
+  const board = boardStore.getState();
+  return writeRoomLink({ ...room(), hand: vibeStore.getState().hand, stickies: board.stickies, roomKey: board.room });
 }
 
 /** This page's address, without any fragment. */

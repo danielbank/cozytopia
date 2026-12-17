@@ -877,7 +877,8 @@ function useLinkLanding(program: Program, room: RoomOnScreen, planning: boolean,
   /**
    * Open a Snapshot from a link: straight into the room, no Welcome pad and no
    * sound until the bar's ▶ is tapped. A `board` replaces the Board, a `system`
-   * lands like a Planning session, a Room link changes only the Room.
+   * lands like a Planning session, a Room link changes the Room and adds its
+   * own stickies (never taking any away).
    * `byApi`: the student's AI opened it through `window.cozytopia`. The bar says
    * so, and a room that's already on screen is left playing (only the Board and
    * settings change), so a small edit doesn't restart the music.
@@ -908,6 +909,8 @@ function useLinkLanding(program: Program, room: RoomOnScreen, planning: boolean,
       byApi &&
       room.entered &&
       ((r.kind === "scene" && room.currentScene === r.id && !room.sceneChanged) || (r.kind === "program" && program.text !== "" && r.program === program.text));
+    // A Room link's own stickies join the Board in its Room: at once if it's on screen, else once it starts.
+    if (o.stickies) boardStore.getState().arrive(o.stickies, { wait: !onScreen });
     if (onScreen) {
       withVibe();
     } else if (r.kind === "scene") {

@@ -379,3 +379,58 @@ describe("placementPenalty", () => {
     expect(avoid({ x: 60, y: 10, w: 20, h: 10 })).toBe(0); // well away
   });
 });
+
+describe("the Room on screen", () => {
+  it("is a quick scene by its id and any other room by its generation, kept through a Patch", () => {
+    const { board, d } = setup();
+    d.startGeneration({ id: "rec", temporary: true, scene: "paris-opera" });
+    expect(board.getState().room).toBe("scene:paris-opera");
+    d.startGeneration({ id: "g1", temporary: false });
+    expect(board.getState().room).toBe("g1");
+    d.continueGeneration();
+    expect(board.getState().room).toBe("g1");
+    d.endGeneration();
+    expect(board.getState().room).toBeNull();
+  });
+
+  it("stamps what lands in it and what's written there, not what was there before", () => {
+    const { board, d } = setup([makeVibe(), makeSticky({ id: "old", text: "before" })]);
+    d.startGeneration({ id: "g1", temporary: false });
+    const delivered = d.deliverSticky("plan", { text: "from the room" })!;
+    const timer = d.deliverTimer("focus", { minutes: 25 })!;
+    const written = board.getState().add({ text: "Merry Christmas" });
+    const room = (id: string) => board.getState().stickies.find((s) => s.id === id)?.room;
+    expect([room(delivered), room(timer), written.ok && room(written.id), room("old")]).toEqual(["g1", "g1", "g1", undefined]);
+    d.endGeneration();
+    const lobby = board.getState().add({ text: "no room" });
+    expect(lobby.ok && room(lobby.id)).toBeUndefined();
+  });
+
+  it("is where a Room link's stickies land, once it starts and after the sweep", () => {
+    const { board, d } = setup([makeVibe(), makeSticky({ id: "temp", temporary: true })]);
+    board.getState().arrive([makeSticky({ id: "greet", text: "hi John" })], { wait: true });
+    expect(study(board).map((s) => s.id)).toEqual(["temp"]);
+    d.startGeneration({ id: "rec", temporary: true, scene: "paris-opera" });
+    expect(study(board)).toEqual([expect.objectContaining({ id: "greet", room: "scene:paris-opera" })]);
+    expect(study(board)[0]!.temporary).toBeUndefined();
+    expect(board.getState().arriving).toEqual([]);
+  });
+
+  it("keeps a scene sticky the link carried as edited, instead of the scene's sample", () => {
+    const { board, d } = setup();
+    board.getState().arrive([makeSticky({ id: "scene:paris-opera:french", text: "## French words\n- joyeux Noël" })], { wait: true });
+    d.startGeneration({ id: "rec", temporary: true, scene: "paris-opera" });
+    expect(d.deliverSticky("french", { text: "## French words" })).toBeNull();
+    expect(study(board).map((s) => s.text)).toEqual(["## French words\n- joyeux Noël"]);
+  });
+
+  it("never loses a sticky to an arriving one: the same id stays as it is, and a full Board says so", () => {
+    const mine = Array.from({ length: MAX_STICKIES - 2 }, (_, i) => makeSticky({ id: `m${i}`, text: "mine" }));
+    const { board } = setup([makeVibe(), ...mine]);
+    board.getState().arrive([makeSticky({ id: "m0", text: "theirs" }), makeSticky({ id: "a" }), makeSticky({ id: "b" })]);
+    expect(board.getState().stickies.find((s) => s.id === "m0")!.text).toBe("mine");
+    expect(board.getState().stickies.map((s) => s.id)).toContain("a");
+    expect(board.getState().stickies).toHaveLength(MAX_STICKIES);
+    expect(board.getState().notice?.msg).toMatch(/1 sticky from the link couldn't land/);
+  });
+});

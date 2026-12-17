@@ -25,6 +25,18 @@ export interface BoardState {
   notice: Notice | null;
   /** Stickies whose height should grow to fit their text on next layout (not saved). */
   fitting: string[];
+  /** The Room on screen (see `roomKeyOf` in delivery): new stickies are stamped with it. Not saved. */
+  room: string | null;
+  /** A Room link's stickies, waiting for its Room to start (not saved). */
+  arriving: BoardSticky[];
+  /** A Room started (or was left): stickies waiting for it land now. */
+  setRoom: (room: string | null) => void;
+  /**
+   * A Room link's stickies join the Board, stamped with the Room on screen;
+   * with `wait`, once the next Room starts. Never replaces any: a sticky
+   * already here (the same id) stays as it is.
+   */
+  arrive: (list: readonly BoardSticky[], opts?: { wait?: boolean }) => void;
   /** Replace everything (load from storage, another tab). Local temporary stickies stay. */
   hydrate: (list: BoardSticky[]) => void;
   /** Add a sticky (or, with `kind: "timer"`, a timer) on top. Rejected when the Board is full. */
@@ -95,6 +107,37 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
     editing: null,
     notice: null,
     fitting: [],
+    room: null,
+    arriving: [],
+
+    setRoom: (room) => {
+      set({ room });
+      const waiting = get().arriving;
+      if (room && waiting.length) {
+        set({ arriving: [] });
+        get().arrive(waiting);
+      }
+    },
+
+    arrive: (list, { wait = false } = {}) => {
+      if (wait) return set({ arriving: [...list] });
+      const room = get().room;
+      const ids = new Set(get().stickies.map((s) => s.id));
+      const fresh = list.filter((s) => s.kind !== "vibe" && !ids.has(s.id));
+      const space = Math.max(0, MAX_STICKIES - get().stickies.length);
+      const landing = fresh.slice(0, space).map((s) => {
+        const t = tidy({ ...s });
+        delete t.temporary;
+        if (room) t.room = room;
+        else delete t.room;
+        return t;
+      });
+      if (landing.length) set((st) => ({ stickies: [...st.stickies, ...landing] }));
+      if (fresh.length > landing.length) {
+        const n = fresh.length - landing.length;
+        get().notify(`The board is full (${MAX_STICKIES} stickies), so ${n === 1 ? "1 sticky" : `${n} stickies`} from the link couldn't land.`);
+      }
+    },
 
     hydrate: (list) =>
       set((st) => {
@@ -109,8 +152,10 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
         return { ok: false, reason: "full" };
       }
       const kind = patch.kind === "timer" || patch.kind === "countdown" ? patch.kind : "study";
+      const room = get().room;
       const s = tidy(
         makeSticky({
+          ...(room ? { room } : {}),
           ...patch,
           kind,
           ...(kind === "timer" ? { timer: patch.timer ?? makeTimer() } : {}),

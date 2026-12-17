@@ -97,7 +97,15 @@ export interface BoardSticky {
   countdown?: CountdownState;
   /** Part of a System the Planning session built. */
   plan?: PlanMeta;
+  /**
+   * The Room it arrived with or was written in (see `roomKeyOf` in delivery):
+   * a Room link carries the Stickies of the Room on screen.
+   */
+  room?: string;
 }
+
+/** The longest Room stamp kept. */
+const MAX_ROOM_KEY = 80;
 
 export const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const num = (v: unknown, lo: number, hi: number, fallback: number) =>
@@ -239,6 +247,7 @@ export function sanitizeSticky(raw: unknown): BoardSticky | null {
     ...(kind === "timer" ? { timer: sanitizeTimer(r.timer) } : {}),
     ...(kind === "countdown" ? { countdown: sanitizeCountdown(r.countdown) } : {}),
     ...planOf(r.plan),
+    ...(typeof r.room === "string" && r.room && r.room.length <= MAX_ROOM_KEY ? { room: r.room } : {}),
   };
 }
 

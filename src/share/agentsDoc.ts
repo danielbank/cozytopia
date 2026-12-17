@@ -141,7 +141,7 @@ A JSON object. Unknown fields are ignored.
 - \`roughDay\`: today's date if the student switched on "Rough day?" (lighter versions of the plan). It only counts on that date.
 - \`liked\`: the student's Liked Songs from the Radio. Copy them back exactly as they came; never write or edit one.
 
-A Snapshot with only \`room\` is a **Room link**: it changes the room and leaves the Board alone. Students send these to friends.
+A Snapshot with a \`room\` and no \`board\` or \`system\` is a **Room link**: it changes the room and leaves the Board alone. Students send these to friends. It may carry \`stickies\` (each shaped like a \`board\` sticky, a greeting for instance): they're **added** to the friend's Board, never replacing anything. A Vibe or System sticky in it is ignored.
 
 ### The board's layout
 

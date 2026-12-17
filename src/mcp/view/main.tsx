@@ -113,13 +113,14 @@ function useToolResult(): Result | null {
   return result;
 }
 
-/** Put the Snapshot's Board (or System) on the wall, in memory only. */
+/** Put the Snapshot's Board (or System, or a Room link's stickies) on the wall, in memory only. */
 function land(r: EmbeddedRoom): string {
   registerRooms(r.rooms);
   for (const [id, rec] of Object.entries(r.stills ?? {})) primeRecord(id, rec);
   const o = r.opened;
   if (o.board) landBoard(o.board, o.roughDay);
   else if (o.system) landPlan(planFor(o.system.plan, o.system.level, o.roughDay), o.roughDay);
+  else if (o.stickies) boardStore.getState().arrive(o.stickies);
   startVibeBridge();
   vibeStore.getState().replaceHand(o.vibe);
   setRoomSource({ scene: r.isScene && r.opened.room.kind === "scene" ? r.opened.room.id : null, program: r.program, title: r.title });
