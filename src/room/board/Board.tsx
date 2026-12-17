@@ -37,9 +37,8 @@ import { edgeAt, edgeResize, type Edge, type EdgeStart } from "./edges";
 import { snapMove, snapResize, type Box, type Guide } from "./guides";
 import { bringBack, putAway, putAwayStore } from "./putAway";
 import { PHONE } from "../media";
-import { TOAST, TOAST_ACTION, TOAST_BOTTOM } from "../toast";
+import { TOAST, TOAST_ACTION, TOAST_BOTTOM, UNDO_MS } from "../toast";
 
-const UNDO_MS = 5000;
 const NOTICE_MS = 3000;
 
 // --- Markdown with live checkboxes ----------------------------------------

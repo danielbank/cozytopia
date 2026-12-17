@@ -8,6 +8,7 @@
  * sheet to the room's centre before it plays). Pure.
  */
 
+import { isRecord } from "@/isRecord";
 import { swingRatio } from "./expression";
 import { MAX_BOUNCE, isSwingStyle } from "./groove";
 import { sanitizeMotif } from "./motif";
@@ -60,7 +61,6 @@ export function roomPool(anchor: Standard, bpm: number): string[] {
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
-const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
 /** A title as shown: one line, no markup, at most MAX_TITLE characters. */
 export function cleanTitle(raw: unknown): string | undefined {

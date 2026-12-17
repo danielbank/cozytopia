@@ -4,7 +4,7 @@
  * that file exports only components, and Fast Refresh can keep the pad's state.
  */
 
-export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+import { REDUCED_MOTION_QUERY } from "./media";
 
 /**
  * Peel (or stick back) to the pad's sticky at `index`, then put focus on its

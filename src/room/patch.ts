@@ -8,7 +8,7 @@
 
 import { mergeStatements, split, tokenize } from "@openuidev/lang-core";
 import { localHour } from "./clock";
-import { dropMovedId, paintedIn } from "./painted";
+import { dropMovedId, paintedIn, splitArgs } from "./painted";
 
 /** The Patch up to the last statement a later one has closed. */
 export function completePrefix(patch: string): string {
@@ -82,34 +82,6 @@ export function holdPatchedHour(base: string, patch: string, now: Date = new Dat
       return line.replace(m[2]!, args.slice(0, 3).join(", "));
     })
     .join("\n");
-}
-
-/** Top-level arguments of a call, split on commas outside strings and brackets. */
-export function splitArgs(s: string): string[] {
-  const out: string[] = [];
-  let depth = 0, inStr = false, cur = "";
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i]!;
-    if (inStr) {
-      cur += c;
-      if (c === "\\") cur += s[++i] ?? "";
-      else if (c === '"') inStr = false;
-    } else if (c === '"') {
-      inStr = true;
-      cur += c;
-    } else if (c === "[" || c === "(") {
-      depth++;
-      cur += c;
-    } else if (c === "]" || c === ")") {
-      depth--;
-      cur += c;
-    } else if (c === "," && depth === 0) {
-      out.push(cur.trim());
-      cur = "";
-    } else cur += c;
-  }
-  if (cur.trim()) out.push(cur.trim());
-  return out;
 }
 
 /** `name = Component(args)` statements, one per line, by name. */

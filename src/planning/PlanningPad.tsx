@@ -15,8 +15,8 @@
  * is dropped once the plan is built.
  */
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { PHONE } from "@/room/media";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { PHONE, REDUCED_MOTION_QUERY, useReducedMotion } from "@/room/media";
 import { Paper, STICKY_CSS } from "@/room/Sticky";
 import { PAPER, paperStyle, tiltFor, type PaperColor } from "@/room/paper";
 import { boardStore } from "@/room/board/store";
@@ -28,7 +28,6 @@ import { putAwayOf } from "./putAway";
 import { buildSystem, LEVELS, plainWords, type Level, type Planned, type Zone } from "./system";
 import { breakdownOf, readTurn, todayOf, type Next, type Part } from "./turn";
 import { clipPath, flapPart, foldAt, keptPart } from "@/room/peel";
-import { REDUCED_MOTION_QUERY } from "@/room/peelTo";
 import { RECORDED_SCENES } from "@/room/scenes";
 import { useModal } from "@/room/modal";
 import { isResting } from "@/room/resting";
@@ -46,13 +45,6 @@ export interface BuiltPlan {
 }
 
 // --- Shared bits ---------------------------------------------------------------
-
-const subscribeReduced = (cb: () => void) => {
-  const m = window.matchMedia(REDUCED_MOTION_QUERY);
-  m.addEventListener("change", cb);
-  return () => m.removeEventListener("change", cb);
-};
-const useReducedMotion = () => useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED_MOTION_QUERY).matches, () => false);
 
 function usePadSize() {
   const [size, setSize] = useState({ w: 380, h: 440 });

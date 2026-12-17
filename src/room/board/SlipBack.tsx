@@ -12,6 +12,7 @@ import { KIT_CHOICES } from "@/music/beat";
 import { MAX_BOUNCE, SWING_STYLES, grooveFor } from "@/music/groove";
 import { STANDARDS } from "@/music/standards";
 import { getEngine } from "../audio";
+import { fmtHour } from "../localWeather";
 import { useBand } from "../RadioPanel";
 import { useRoomStore } from "../store";
 import { useVibe, vibeStore } from "../vibe";
@@ -24,11 +25,6 @@ import { boardStore } from "./store";
 const PART_LABEL = { keys: "Keys", bass: "Bass", drums: "Drums", lead: "Lead" } as const;
 const BED_LABEL = { rain: "Rain", crackle: "Vinyl crackle", fireplace: "Fireplace", wind: "Wind" } as const;
 
-const fmtHour = (v: number) => {
-  const h = Math.floor(v) % 24;
-  const m = String(Math.min(59, Math.round((v % 1) * 60))).padStart(2, "0");
-  return `${h % 12 === 0 ? 12 : h % 12}:${m} ${h < 12 ? "am" : "pm"}`;
-};
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 /** A 0–1 dial read as words at its ends and middle. */
 const words = (low: string, mid: string, high: string) => (v: number) => (v < 0.2 ? low : v > 0.8 ? high : mid);

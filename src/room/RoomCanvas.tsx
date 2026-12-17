@@ -31,6 +31,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import { REDUCED_MOTION_QUERY } from "./media";
 import { drawingHeld, onDrawingChange } from "./drawing";
 import { darknessAt, roomDarkAt, steamLook, viewGradeAt, type Rgb } from "./ambience";
 import { glassColumns, glassMapFrom, setGlass, type GlassMap } from "./glass";
@@ -579,7 +580,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
   });
 
   // Reduced motion: steam is a still haze, beads stay put, nothing pulses.
-  const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const motionQuery = window.matchMedia?.(REDUCED_MOTION_QUERY);
   let reduced = motionQuery?.matches ?? false;
   const onMotion = (e: MediaQueryListEvent) => (reduced = e.matches);
   motionQuery?.addEventListener?.("change", onMotion);

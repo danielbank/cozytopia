@@ -22,6 +22,7 @@
 import { createParser, type LibraryJSONSchema } from "@openuidev/lang-core";
 // The room language from its JSON schema (kept current by a test), not the client library, so a server route can read Snapshots too.
 import roomSchema from "@/room/roomSchema.json";
+import { isRecord } from "@/isRecord";
 import { MAX_BYTES, PLAN_LEVELS, byteLength, parseBoard, type BoardSticky, type PlanLevel } from "@/room/board/model";
 import { pauseTimer, resetTimer, timerPhase } from "@/room/board/timer";
 import { isEmptyHand, sanitizeHand, type HandSettings } from "@/room/vibeSettings";
@@ -273,7 +274,6 @@ export function readSystem(text: string): Part[] {
   }
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
 /**
  * Older versions are upgraded forward here, one step at a time, before

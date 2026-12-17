@@ -32,7 +32,7 @@ export interface PaintedStill {
 const PAINTED_LINE = /^(\s*)([A-Za-z_]\w*)(\s*=\s*)Painted\((.*)\)\s*$/;
 
 /** Top-level arguments of a call, split on commas outside strings and brackets. */
-function splitArgs(s: string): string[] {
+export function splitArgs(s: string): string[] {
   const out: string[] = [];
   let depth = 0,
     inStr = false,
