@@ -61,6 +61,8 @@ export const STICKY_CSS = `
 .sticky-md pre { background: rgba(0,0,0,.08); border-radius: 4px; padding: .4em .5em; overflow-x: auto; font-size: 11px; }
 .sticky-md table { border-collapse: collapse; font-size: 11px; }
 .sticky-md th, .sticky-md td { border: 1px solid rgba(0,0,0,.18); padding: .15em .4em; }
+.sticky-md .katex { font-size: 1.1em; }
+.sticky-md .katex-display { margin: .3em 0; overflow: hidden; padding: .1em 0; }
 @keyframes sticky-slap { 0% { opacity: 0; transform: scale(1.12) translateY(-12px) } 60% { opacity: 1; transform: scale(.98) } 100% { transform: scale(1) } }
 .sticky-arrive { animation: sticky-slap 380ms cubic-bezier(.25,1,.5,1) both; }
 @keyframes sticky-fade { from { opacity: 0 } to { opacity: 1 } }

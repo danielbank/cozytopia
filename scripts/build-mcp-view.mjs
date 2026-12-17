@@ -22,8 +22,19 @@ const noZodLocales = {
   },
 };
 
+/**
+ * The Embedded Room leaves math in Stickies out (see src/room/board/math.ts):
+ * COZY_EMBED switches it off, and this keeps KaTeX (~94 KB gzipped) out of the bundle.
+ */
+const noMath = {
+  name: "no-math",
+  setup(b) {
+    b.onResolve({ filter: /^(remark-math|rehype-katex|katex)(\/.*)?$/ }, (a) => ({ path: a.path, namespace: "empty" }));
+  },
+};
+
 const js = await build({
-  plugins: [noZodLocales],
+  plugins: [noZodLocales, noMath],
   entryPoints: [path.join(viewDir, "main.tsx")],
   bundle: true,
   write: false,
@@ -32,7 +43,7 @@ const js = await build({
   target: "es2022",
   minify: true,
   jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: { "process.env.NODE_ENV": '"production"', "process.env.COZY_EMBED": '"1"' },
   tsconfig: path.join(root, "tsconfig.json"),
   logLevel: "warning",
 });

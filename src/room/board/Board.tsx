@@ -19,6 +19,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { FormattingBar, LinkPopover, useNoteEditing } from "./NoteEditing";
 import { blurStaysInSticky } from "./textareaEdit";
+import { useFitMath, useMath } from "./math";
 import { useStore } from "zustand";
 import { STICKY_CSS } from "../Sticky";
 import { PAPER, PAPER_COLORS, paperStyle } from "../paper";
@@ -84,10 +85,14 @@ export function BoardMarkdown({ text, onToggle }: { text: string; onToggle: (lin
       },
     };
   }, [text]);
+  const math = useMath(text);
+  const box = useRef<HTMLDivElement>(null);
+  useFitMath(box, !!math, text);
   return (
-    <div className="sticky-md text-[13px] leading-snug">
+    <div ref={box} className="sticky-md text-[13px] leading-snug">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={math ? [remarkGfm, ...math.remark] : [remarkGfm]}
+        rehypePlugins={math?.rehype}
         components={components}
       >
         {text}

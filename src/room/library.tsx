@@ -548,6 +548,8 @@ const Sticky = defineComponent({
   name: "Sticky",
   description:
     "A paper sticky note the model posts to the Board, in markdown (task lists, tables, code are fine). " +
+    "Write math and chemistry as LaTeX between double dollars, e.g. `$$\\int_0^1 x^2\\,dx = \\tfrac13$$` or `$$\\ce{2H2 + O2 -> 2H2O}$$`. " +
+    "Inline math uses double dollars too (`where $$a$$ is the first term`): a single `$` is plain text, so `$x$` shows the dollar signs. " +
     "The Board places it; once posted, the user owns it. To rewrite a sticky already on the board, pass its id as `replaces`.",
   props: stickyProps,
   component: StickyDeliveryView,
