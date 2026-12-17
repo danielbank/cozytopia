@@ -7,18 +7,30 @@
 // {"cmd":"vibe","patch":{...}}) or plain words (next, pause, play, toggle,
 // vol 40, stay, stats, quit). stdout: one JSON line per bar ({"type":"state"})
 // and per minute ({"type":"stats"}). Logs go to stderr.
+//
+// STATION_SOCKET=<path>: also take commands as HTTP POSTs over that Unix
+// socket (the body is one command line, as on stdin), keep playing when stdin
+// closes, and quit when the parent process goes away. That's how the Claude
+// Code mod in station/mod steers it, since a mod's child gets no stdin.
 
 // --- Shims, before Tone is imported -------------------------------------
 import "node-web-audio-api/polyfill.js";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
+import { appendFileSync, statSync } from "node:fs";
 
 const SOURCE = process.env.COZY_SAMPLES ?? "https://cozytopia.arthurmeimei.com";
 const CACHE = join(homedir(), "Library/Caches/cozytopia/samples");
 const isUrl = /^https?:\/\//.test(SOURCE);
-const log = (...a) => console.error("[station]", ...a);
+// STATION_LOG=<path>: also append every log line to that file, timestamped.
+const LOG = process.env.STATION_LOG;
+const log = (...a) => {
+  console.error("[station]", ...a);
+  if (LOG) appendFileSync(LOG, `${new Date().toISOString()} pid ${process.pid} ${a.join(" ")}\n`);
+};
+log("starting", process.env.STATION_SILENT ? "(silent)" : "(speakers)");
 // A mistyped COZY_SAMPLES (e.g. "https://") would otherwise throw inside every
 // sample fetch and leave the Track silent: stop here and say why.
 const readHost = (url) => {
@@ -161,11 +173,53 @@ function stats() {
   out(o);
 }
 
+const SOCKET = process.env.STATION_SOCKET;
+let quitting = false;
+let socketIno = null;
+// Open the socket before the band starts, so a command sent while it's
+// tuning in still lands.
+if (SOCKET) {
+  const { createServer } = await import("node:http");
+  await unlink(SOCKET).catch(() => {});
+  createServer((req, res) => {
+    let body = "";
+    req.on("data", (d) => (body += d));
+    req.on("end", () => {
+      let error = null;
+      try {
+        const c = parse(body);
+        if (c) run(c);
+      } catch (e) {
+        error = e.message;
+      }
+      const s = engine.getState();
+      res.writeHead(error ? 400 : 200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: !error, error, paused: s.paused, volume: s.volume, stay: s.stay, title: s.title, vibe: engine.getVibe() }));
+    });
+  })
+    .on("error", (e) => log("socket error:", e.message))
+    .listen(SOCKET, () => {
+    socketIno = statSync(SOCKET).ino;
+    log("listening on", SOCKET);
+  });
+  // A mod's child is killed when its module unloads, but not if Claude Code
+  // itself dies: then we're reparented, so stop rather than play on forever.
+  const parent = process.ppid;
+  setInterval(() => {
+    if (process.ppid !== parent) quit();
+  }, 2000).unref?.();
+}
+process.on("SIGINT", () => (log("SIGINT"), quit()));
+process.on("SIGTERM", () => (log("SIGTERM"), quit()));
+process.on("exit", (code) => LOG && appendFileSync(LOG, `${new Date().toISOString()} pid ${process.pid} exit ${code}\n`));
+
+out({ type: "loading" });
 const tStart = performance.now();
 await engine.start();
 const tAudio0 = performance.now() - ctx.currentTime * 1000;
 log(`playing in ${Math.round(performance.now() - tStart)} ms from ${isUrl ? SOURCE + " (cache " + CACHE + ")" : resolve(SOURCE)}`);
 log(engine.describe());
+out({ type: "ready", ms: Math.round(performance.now() - tStart), samples: fetched });
 setInterval(stats, 60_000).unref?.();
 
 // --- Commands on stdin ----------------------------------------------------
@@ -187,6 +241,7 @@ function run(c) {
     case "stay": return engine.setVibe({ stay: c.value === undefined ? !engine.getVibe().stay : !!c.value });
     case "vol": return engine.setVolume(Math.max(0, Math.min(100, c.value)) / 100);
     case "vibe": return engine.setVibe(c.patch ?? {});
+    case "vibe-get": return;
     case "stats": return stats();
     case "describe": return log(engine.describe());
     case "quit": return quit();
@@ -195,7 +250,17 @@ function run(c) {
 }
 
 async function quit() {
+  if (quitting) return;
+  quitting = true;
   stats();
+  log("quitting");
+  // Only remove the socket if it's still ours: a player started after us
+  // (a reload of the mod) may already be listening at the same path.
+  if (SOCKET && socketIno !== null) {
+    try {
+      if (statSync(SOCKET).ino === socketIno) await unlink(SOCKET);
+    } catch {}
+  }
   engine.dispose();
   await ctx.close().catch(() => {});
   process.exit(0);
@@ -210,7 +275,6 @@ createInterface({ input: process.stdin }).on("line", (line) => {
   }
 });
 process.stdin.on("end", () => {
-  if (!process.stdin.isTTY && process.env.STATION_KEEP_ALIVE !== "1") quit();
+  if (!process.stdin.isTTY && !SOCKET && process.env.STATION_KEEP_ALIVE !== "1") quit();
 });
-process.on("SIGINT", quit);
-process.on("SIGTERM", quit);
+
