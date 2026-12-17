@@ -30,10 +30,20 @@ const SUBCOMMANDS: [string, string][] = [
   ['pause', 'pause or resume'],
   ['vol', 'volume, 0–100'],
   ['stay', 'keep playing this Song (toggle)'],
-  ['vibe', 'set the Vibe: a JSON patch for now'],
+  ['vibe', 'a named Vibe (rainy, late-night, …) or your own words'],
   ['status', 'what is playing now'],
   ['stats', 'CPU, memory and drift of the player'],
   ['stop', 'stop the music'],
+]
+
+// The player's named Vibes (station/player/vibes.mjs, which checks them).
+const VIBE_NAMES: [string, string][] = [
+  ['rainy', 'minor quartet, piano and vibes, rain (the default)'],
+  ['late-night', 'slow minor trio on Rhodes, brushes, crackle'],
+  ['deep-focus', 'slow modal trio on a pad, little happens'],
+  ['bossa', 'bossa on Rhodes and flute, a breeze'],
+  ['sunny', 'bright major swing, Rhodes and flute'],
+  ['fireside', 'major ballads, piano and vibes, a fire'],
 ]
 
 const USAGE =
@@ -224,23 +234,7 @@ async function run($: $, args: string): Promise<string> {
     }
     line = `vol ${Math.max(0, Math.min(100, n))}`
   }
-  if (sub === 'vibe' && !arg) {
-    const r = await send($, 'vibe-get')
-    const v = r?.vibe
-    const shown = v
-      ? ['mood', 'bpm', 'colour', 'warmth', 'density', 'intensity', 'swing', 'bounce', 'leadVoice', 'keysTone']
-          .map(k => `${k} ${typeof v[k] === 'number' ? +v[k].toFixed(2) : v[k]}`)
-          .join(' · ')
-      : 'unknown'
-    return `Vibe: ${shown}. Set with a JSON patch, e.g. /cozy vibe {"colour":1} for jazzier changes (more tritone subs).`
-  }
-  if (sub === 'vibe') {
-    try {
-      line = JSON.stringify({ cmd: 'vibe', patch: JSON.parse(arg || '{}') })
-    } catch {
-      return 'For now /cozy vibe takes a JSON patch, e.g. /cozy vibe {"lead":"vibes"}. Presets are coming.'
-    }
-  }
+  if (sub === 'vibe') return vibe($, arg)
   const r = await send($, line)
   if (!r) return 'The Station is still tuning in. Try again in a moment.'
   if (!r.ok) return `Station: ${r.error}`
@@ -250,9 +244,125 @@ async function run($: $, args: string): Promise<string> {
     case 'play': return '▶ Playing.'
     case 'vol': return `Volume ${Math.round(r.volume * 100)}.`
     case 'stay': return r.stay ? 'Staying on this Song.' : 'Moving on after this Song.'
-    case 'vibe': return 'Vibe set.'
   }
   return 'OK.'
+}
+
+// --- /cozy vibe ------------------------------------------------------------
+
+const vibeLabel = (label: { name: string; words: string[] } | undefined) =>
+  label ? [label.name, ...label.words].join(' + ') : 'unknown'
+
+const fmt = (v: unknown) => (typeof v === 'number' ? String(+v.toFixed(2)) : v === null ? 'none' : String(v))
+
+/** One line naming what changed, in the glossary's words. */
+function describeChanges(changes: { key: string; from: unknown; to: unknown }[], titles: Record<string, string>): string {
+  const NAMES: Record<string, string> = {
+    standard: 'Standard', bpm: 'tempo', colour: 'Colour', density: 'Busy-ness', focus: 'Focus', warmth: 'warmth',
+    keysTone: 'keys', leadVoice: 'Lead', bassSound: 'bass', laidBack: 'laid-back', leadTalk: 'Lead talk',
+    leadRoam: 'Lead roam', room: 'room', kit: 'kit',
+  }
+  return changes
+    .map(({ key, from, to }) => {
+      const [k, part] = key.split('.')
+      if (k === 'parts') return `${part} ${to ? 'in' : 'out'}`
+      const name = part ? `${part}${k === 'mix' ? ' level' : ''}` : (NAMES[k ?? ''] ?? k)
+      if (k === 'standard') return `Standard → ${titles[String(to)] ?? to} (next)`
+      return `${name} ${fmt(from)} → ${fmt(to)}`
+    })
+    .join(', ')
+}
+
+const VIBE_SYSTEM = `You steer a Station: a small lo-fi jazz band (keys, bass, drums and a Lead) playing jazz Standards, with ambience beds, while someone works.
+The listener says in their own words how they want the music to change. Turn that into changes to the band's settings.
+
+Answer with one JSON object and nothing else:
+{"summary": "<2-5 lower-case words naming the change>", "patch": {<only the settings that change>}}
+
+- Change what the words ask for, plus whatever goes with it musically; leave everything else as it is.
+- Make the musical leap: "more tritone substitutions" or "jazzier chords" raise colour; "simpler chords" lowers it; "calmer" or "less going on" raises focus and lowers intensity; "more energy" does the opposite; "darker" lowers warmth; "no drums" sets parts.drums false; "add a fire" raises beds.fireplace.
+- Be decisive: a request for "more" of something moves its setting clearly (about a third of its range or more), not a token amount.
+- Keep numbers inside each setting's range. Name a Standard by its id. For parts, mix and beds give an object with only the keys that change.
+- If the words aren't about the music, answer {"summary": "", "patch": {}, "note": "<one short sentence>"}.`
+
+function vibePrompt(info: Record<string, any>, words: string): string {
+  const range = (spec: any): string =>
+    spec.kind === 'number' ? `${spec.min}–${spec.max}${spec.int ? ', whole' : ''}`
+    : spec.kind === 'enum' ? spec.values.join(' | ')
+    : spec.kind === 'boolean' ? 'true | false'
+    : spec.kind === 'key' ? '0–11 or null'
+    : spec.kind === 'standard' ? 'a Standard id from the list below'
+    : ''
+  const lines = Object.entries(info.settings as Record<string, any>).map(([k, spec]) =>
+    spec.kind === 'group'
+      ? `- ${k} {${spec.keys.join(', ')}} (each ${range(spec.item)}): ${spec.item.what}. Now: ${JSON.stringify(info.current[k])}`
+      : `- ${k} (${range(spec)}): ${spec.what}. Now: ${JSON.stringify(info.current[k])}`,
+  )
+  const standards = (info.standards as any[]).map(t => `- ${t.id}: ${t.title} (${t.mood}, ${t.feel})`)
+  return `Settings:\n${lines.join('\n')}\n\nStandards:\n${standards.join('\n')}\n\nThe listener says: ${words}`
+}
+
+function parseReply(text: string): { summary?: string; patch?: Record<string, unknown>; note?: string } | null {
+  const a = text.indexOf('{')
+  const b = text.lastIndexOf('}')
+  if (a < 0 || b <= a) return null
+  try {
+    return JSON.parse(text.slice(a, b + 1))
+  } catch {
+    return null
+  }
+}
+
+async function vibe($: $, arg: string): Promise<string> {
+  const names = VIBE_NAMES.map(([n]) => n)
+  if (!arg) {
+    const r = await send($, 'vibe-get')
+    if (!r) return 'The Station is still tuning in. Try again in a moment.'
+    return `Vibe: ${vibeLabel(r.label)}. Names: ${names.join(', ')}. Or say what you want: /cozy vibe more tritone substitutions`
+  }
+  const name = arg.trim().toLowerCase().replace(/\s+/g, '-')
+  if (names.includes(name)) {
+    const r = await send($, JSON.stringify({ cmd: 'vibe-name', name }))
+    if (!r) return 'The Station is still tuning in. Try again in a moment.'
+    if (!r.ok) return `Station: ${r.error}`
+    const what = VIBE_NAMES.find(([n]) => n === name)![1]
+    return `♪ Vibe: ${name} (${what}). The new Standard plays next; the rest is heard within a bar or two.`
+  }
+  const info = await send($, 'vibe-info')
+  if (!info?.settings) return 'The Station is still tuning in. Try again in a moment.'
+  const titles: Record<string, string> = Object.fromEntries((info.standards as any[]).map(t => [t.id, t.title]))
+
+  // A JSON patch, by hand (undocumented).
+  if (arg.trim().startsWith('{')) {
+    let patch: unknown
+    try {
+      patch = JSON.parse(arg)
+    } catch {
+      return "That JSON doesn't parse."
+    }
+    const r = await send($, JSON.stringify({ cmd: 'vibe', patch }))
+    if (!r?.ok) return `Station: ${r?.error ?? 'no answer'}`
+    return r.changes.length ? `♪ ${describeChanges(r.changes, titles)}.` : 'Nothing changed.'
+  }
+
+  // Anything else: the listener's own words, read by Haiku.
+  const reply = await $.model.complete({
+    model: 'haiku',
+    system: VIBE_SYSTEM,
+    prompt: vibePrompt(info, arg),
+    maxTokens: 800,
+    timeoutMs: 30_000,
+  })
+  if (!reply.isAnswered) return `Couldn't read that (${reply.reason}). Nothing changed. Names: ${names.join(', ')}.`
+  const answer = parseReply(reply.text)
+  if (!answer) return `Couldn't read that: the model didn't answer with settings. Nothing changed.`
+  if (!answer.patch || !Object.keys(answer.patch).length) return `${answer.note ?? 'Nothing to change.'} Names: ${names.join(', ')}.`
+  const words = (answer.summary || arg).trim()
+  const r = await send($, JSON.stringify({ cmd: 'vibe', patch: answer.patch, words }))
+  if (!r) return 'The Station stopped answering. Nothing changed.'
+  if (!r.ok) return `Couldn't apply that (${r.error}). Nothing changed.`
+  if (!r.changes.length) return `Already there (${words}).`
+  return `♪ ${words}: ${describeChanges(r.changes, titles)}.`
 }
 
 function nowParts(n: CozyNow): string[] {
@@ -297,6 +407,10 @@ export const register: Register = on => {
 
   on('prompt.autocomplete', async ($, e, next) => {
     const below = await next(e)
+    if (e.text.startsWith('/cozy vibe ') && e.start === 11) {
+      const names = VIBE_NAMES.filter(([name]) => name.startsWith(e.token)).map(([name, what]) => ({ text: name, description: what }))
+      return { suggestions: [...below.suggestions, ...names] }
+    }
     if (!e.text.startsWith('/cozy ') || e.start !== 6) return below
     const mine = SUBCOMMANDS.filter(([name]) => name.startsWith(e.token)).map(([name, what]) => ({
       text: name,

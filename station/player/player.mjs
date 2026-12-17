@@ -5,7 +5,10 @@
 //
 // stdin: one command per line, JSON ({"cmd":"next"}, {"cmd":"vol","value":40},
 // {"cmd":"vibe","patch":{...}}) or plain words (next, pause, play, toggle,
-// vol 40, stay, stats, quit). stdout: one JSON line per bar ({"type":"state"})
+// vol 40, stay, stats, quit). {"cmd":"vibe-name","name":"bossa"} puts on a
+// named Vibe; {"cmd":"vibe","patch":{...},"words":"…"} changes the playing one
+// (checked against vibes.mjs); vibe-get and vibe-info answer what's set and
+// what can be. The Vibe is remembered between runs. stdout: one JSON line per bar ({"type":"state"})
 // and per minute ({"type":"stats"}). Logs go to stderr.
 //
 // STATION_SOCKET=<path>: also take commands as HTTP POSTs over that Unix
@@ -20,6 +23,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { appendFileSync, statSync } from "node:fs";
+import { DEFAULT_NAME, NAMED_VIBES, SETTINGS, changes, checkPatch, settable } from "./vibes.mjs";
 
 const SOURCE = process.env.COZY_SAMPLES ?? "https://cozytopia.arthurmeimei.com";
 const CACHE = join(homedir(), "Library/Caches/cozytopia/samples");
@@ -102,8 +106,38 @@ if (process.env.STATION_TRACE) {
 }
 const ctx = new AudioContext({ latencyHint: "playback", ...(process.env.STATION_SILENT ? { sinkId: { type: "none" } } : {}) });
 Tone.setContext(ctx);
-const { createTrackEngine } = await import("./dist/engine.mjs");
-const engine = createTrackEngine();
+const { createTrackEngine, DEFAULT_VIBE, STANDARDS } = await import("./dist/engine.mjs");
+
+// --- The Vibe: a named one, plus any changes made with words ---------------
+// Remembered beside the sample cache, so the next run starts where this left off.
+const VIBE_FILE = join(homedir(), "Library/Caches/cozytopia/station-vibe.json");
+let label = { name: DEFAULT_NAME, words: [] };
+let initial = NAMED_VIBES[DEFAULT_NAME];
+try {
+  const saved = JSON.parse(await readFile(VIBE_FILE, "utf8"));
+  initial = checkPatch(saved.vibe, STANDARDS);
+  label = { name: String(saved.label?.name ?? "custom"), words: (saved.label?.words ?? []).map(String) };
+} catch {}
+const merge = (base, patch) => ({
+  ...base,
+  ...patch,
+  parts: { ...base.parts, ...patch.parts },
+  mix: { ...base.mix, ...patch.mix },
+  beds: { ...base.beds, ...patch.beds },
+});
+const engine = createTrackEngine(initial);
+const saveVibe = () =>
+  mkdir(dirname(VIBE_FILE), { recursive: true })
+    .then(() => writeFile(VIBE_FILE, JSON.stringify({ label, vibe: settable(engine.getVibe()) }, null, 2)))
+    .catch((e) => log("couldn't save the Vibe:", e.message));
+/** Apply a Vibe change and answer what it changed. */
+function applyVibe(next, newLabel) {
+  const before = engine.getVibe();
+  engine.setVibe(next);
+  label = newLabel;
+  saveVibe();
+  return { changes: changes(before, engine.getVibe()), label };
+}
 
 const out = (o) => process.stdout.write(JSON.stringify(o) + "\n");
 let lastKey = "";
@@ -186,15 +220,20 @@ if (SOCKET) {
     req.on("data", (d) => (body += d));
     req.on("end", () => {
       let error = null;
+      let reply = null;
       try {
         const c = parse(body);
-        if (c) run(c);
+        if (c) reply = run(c);
       } catch (e) {
         error = e.message;
       }
       const s = engine.getState();
       res.writeHead(error ? 400 : 200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ ok: !error, error, paused: s.paused, volume: s.volume, stay: s.stay, title: s.title, vibe: engine.getVibe() }));
+      res.end(JSON.stringify({
+        ok: !error, error, paused: s.paused, volume: s.volume, stay: s.stay, title: s.title,
+        vibe: engine.getVibe(), label,
+        ...(reply && typeof reply === "object" && !(reply instanceof Promise) ? reply : {}),
+      }));
     });
   })
     .on("error", (e) => log("socket error:", e.message))
@@ -240,8 +279,25 @@ function run(c) {
     case "next": return engine.next();
     case "stay": return engine.setVibe({ stay: c.value === undefined ? !engine.getVibe().stay : !!c.value });
     case "vol": return engine.setVolume(Math.max(0, Math.min(100, c.value)) / 100);
-    case "vibe": return engine.setVibe(c.patch ?? {});
+    case "vibe": {
+      const patch = checkPatch(c.patch ?? {}, STANDARDS);
+      const words = typeof c.words === "string" && c.words.trim() ? c.words.trim() : "by hand";
+      return applyVibe(patch, { name: label.name, words: [...label.words, words].slice(-5) });
+    }
+    case "vibe-name": {
+      const named = NAMED_VIBES[c.name];
+      if (!named) throw new Error(`no Vibe is named ${c.name}; the names are ${Object.keys(NAMED_VIBES).join(", ")}`);
+      const now = engine.getVibe();
+      return applyVibe({ ...merge(DEFAULT_VIBE, named), stay: now.stay, motif: now.motif }, { name: c.name, words: [] });
+    }
     case "vibe-get": return;
+    case "vibe-info":
+      return {
+        settings: SETTINGS,
+        names: Object.keys(NAMED_VIBES),
+        standards: STANDARDS.map((t) => ({ id: t.id, title: t.title, mood: t.mood, feel: t.feel })),
+        current: settable(engine.getVibe()),
+      };
     case "stats": return stats();
     case "describe": return log(engine.describe());
     case "quit": return quit();

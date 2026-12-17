@@ -120,7 +120,7 @@ export interface Vibe {
   kit: KitChoice;
 }
 
-const DEFAULT_VIBE: Vibe = {
+export const DEFAULT_VIBE: Vibe = {
   standard: "autumn-leaves",
   mood: "minor",
   key: null,
