@@ -1,0 +1,216 @@
+// PROTOTYPE (Station player): plays the Track through the speakers from Node.
+//
+//   npm run station:player            # samples from the live site, cached
+//   COZY_SAMPLES=public npm run station:player   # samples from a local folder
+//
+// stdin: one command per line, JSON ({"cmd":"next"}, {"cmd":"vol","value":40},
+// {"cmd":"vibe","patch":{...}}) or plain words (next, pause, play, toggle,
+// vol 40, stay, stats, quit). stdout: one JSON line per bar ({"type":"state"})
+// and per minute ({"type":"stats"}). Logs go to stderr.
+
+// --- Shims, before Tone is imported -------------------------------------
+import "node-web-audio-api/polyfill.js";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { createInterface } from "node:readline";
+
+const SOURCE = process.env.COZY_SAMPLES ?? "https://cozytopia.arthurmeimei.com";
+const CACHE = join(homedir(), "Library/Caches/cozytopia/samples");
+const isUrl = /^https?:\/\//.test(SOURCE);
+const log = (...a) => console.error("[station]", ...a);
+// A mistyped COZY_SAMPLES (e.g. "https://") would otherwise throw inside every
+// sample fetch and leave the Track silent: stop here and say why.
+const readHost = (url) => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return null;
+  }
+};
+const sourceHost = isUrl ? readHost(SOURCE) : null;
+if (isUrl && !sourceHost) {
+  log(`COZY_SAMPLES is not a valid URL: ${JSON.stringify(SOURCE)}`);
+  process.exit(1);
+}
+
+const realFetch = globalThis.fetch;
+const fetched = { disk: 0, cache: 0, network: 0 };
+// The engine asks for /instruments/… and /ambience/…: read them from a
+// local folder, or from the site through a disk cache.
+globalThis.fetch = async (url, init) => {
+  const path = String(url);
+  if (!path.startsWith("/")) return realFetch(url, init);
+  if (!isUrl) {
+    fetched.disk++;
+    return new Response(await readFile(join(resolve(SOURCE), path)));
+  }
+  const cached = join(CACHE, sourceHost, path);
+  try {
+    const body = await readFile(cached);
+    fetched.cache++;
+    return new Response(body);
+  } catch {}
+  const res = await realFetch(SOURCE + path, init);
+  if (!res.ok) return res;
+  const body = Buffer.from(await res.arrayBuffer());
+  await mkdir(dirname(cached), { recursive: true });
+  await writeFile(cached, body);
+  fetched.network++;
+  return new Response(body);
+};
+// Tone.Draw schedules each bar's state emit on requestAnimationFrame.
+globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 16);
+globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+// BitCrusher's AudioWorklet wants a secure context and a `self`.
+// The polyfill's `window` is its own object, and standardized-audio-context
+// reads `window.isSecureContext`.
+globalThis.isSecureContext = true;
+globalThis.window.isSecureContext = true;
+globalThis.self = globalThis;
+
+const rejections = new Map();
+process.on("unhandledRejection", (err) => {
+  const msg = String(err?.message ?? err).slice(0, 120);
+  rejections.set(msg, (rejections.get(msg) ?? 0) + 1);
+  if (rejections.get(msg) === 1) log("unhandled rejection:", msg);
+});
+
+// --- The engine -------------------------------------------------------------
+const Tone = await import("tone");
+if (process.env.STATION_TRACE) {
+  // Log every mono-synth note: when it's asked for vs. the audio clock.
+  const orig = Tone.Synth.prototype.triggerAttackRelease;
+  Tone.Synth.prototype.triggerAttackRelease = function (note, dur, time, vel) {
+    const now = this.context.currentTime;
+    const d = this.toSeconds(dur);
+    console.error(`[trace] ${String(note).padEnd(4)} dur ${d.toFixed(2)} at ${(+time).toFixed(3)} now ${now.toFixed(3)} lead ${((+time) - now).toFixed(3)}`);
+    return orig.call(this, note, dur, time, vel);
+  };
+}
+const ctx = new AudioContext({ latencyHint: "playback", ...(process.env.STATION_SILENT ? { sinkId: { type: "none" } } : {}) });
+Tone.setContext(ctx);
+const { createTrackEngine } = await import("./dist/engine.mjs");
+const engine = createTrackEngine();
+
+const out = (o) => process.stdout.write(JSON.stringify(o) + "\n");
+let lastKey = "";
+engine.subscribe((s) => {
+  const key = `${s.seed}:${s.songBar}:${s.paused}:${s.volume}:${s.stay}`;
+  if (key === lastKey) return;
+  lastKey = key;
+  out({
+    type: "state",
+    playing: s.playing,
+    paused: s.paused,
+    title: s.title,
+    standard: s.standard.title,
+    key: s.keyName,
+    bpm: s.bpm,
+    section: s.sections[s.section]?.label ?? null,
+    bar: s.songBar,
+    bars: s.songBars,
+    chord: s.chord,
+    lineup: s.lineup,
+    lead: s.leadVoice,
+    phase: s.phase,
+    upNext: s.upNext?.title ?? null,
+    stay: s.stay,
+    volume: s.volume,
+  });
+});
+
+// Render load, where the context reports it.
+const load = { avg: 0, peak: 0, underruns: 0, updates: 0 };
+try {
+  ctx.renderCapacity.addEventListener("update", (e) => {
+    load.avg = e.averageLoad;
+    load.peak = Math.max(load.peak, e.peakLoad);
+    load.underruns += e.underrunRatio > 0 ? 1 : 0;
+    load.updates++;
+  });
+  ctx.renderCapacity.start({ updateInterval: 1 });
+} catch (e) {
+  log("no renderCapacity:", e.message);
+}
+
+const t0 = performance.now();
+let cpu0 = process.cpuUsage();
+let tCpu = performance.now();
+function stats() {
+  const now = performance.now();
+  const cpu = process.cpuUsage(cpu0);
+  const pct = ((cpu.user + cpu.system) / 1000 / (now - tCpu)) * 100;
+  cpu0 = process.cpuUsage();
+  tCpu = now;
+  const m = process.memoryUsage();
+  const o = {
+    type: "stats",
+    minutes: +((now - t0) / 60000).toFixed(1),
+    cpu: +pct.toFixed(1),
+    rssMB: Math.round(m.rss / 1e6),
+    heapMB: Math.round(m.heapUsed / 1e6),
+    externalMB: Math.round(m.external / 1e6),
+    // Drift: how far the audio clock has wandered from the wall clock.
+    driftMs: Math.round(ctx.currentTime * 1000 - (now - tAudio0)),
+    load: { avg: +load.avg.toFixed(3), peak: +load.peak.toFixed(3), underrunSeconds: load.underruns },
+    samples: fetched,
+    rejections: Object.fromEntries(rejections),
+  };
+  load.peak = 0;
+  out(o);
+}
+
+const tStart = performance.now();
+await engine.start();
+const tAudio0 = performance.now() - ctx.currentTime * 1000;
+log(`playing in ${Math.round(performance.now() - tStart)} ms from ${isUrl ? SOURCE + " (cache " + CACHE + ")" : resolve(SOURCE)}`);
+log(engine.describe());
+setInterval(stats, 60_000).unref?.();
+
+// --- Commands on stdin ----------------------------------------------------
+function parse(line) {
+  line = line.trim();
+  if (!line) return null;
+  if (line.startsWith("{")) return JSON.parse(line);
+  const [cmd, value] = line.split(/\s+/);
+  return { cmd, value: value === undefined ? undefined : Number(value) };
+}
+
+function run(c) {
+  const paused = engine.getState().paused;
+  switch (c.cmd) {
+    case "toggle": return paused ? engine.resume() : engine.pause();
+    case "play": return engine.resume();
+    case "pause": return engine.pause();
+    case "next": return engine.next();
+    case "stay": return engine.setVibe({ stay: c.value === undefined ? !engine.getVibe().stay : !!c.value });
+    case "vol": return engine.setVolume(Math.max(0, Math.min(100, c.value)) / 100);
+    case "vibe": return engine.setVibe(c.patch ?? {});
+    case "stats": return stats();
+    case "describe": return log(engine.describe());
+    case "quit": return quit();
+    default: log("unknown command:", c.cmd);
+  }
+}
+
+async function quit() {
+  stats();
+  engine.dispose();
+  await ctx.close().catch(() => {});
+  process.exit(0);
+}
+
+createInterface({ input: process.stdin }).on("line", (line) => {
+  try {
+    const c = parse(line);
+    if (c) run(c);
+  } catch (e) {
+    log("bad command:", e.message);
+  }
+});
+process.stdin.on("end", () => {
+  if (!process.stdin.isTTY && process.env.STATION_KEEP_ALIVE !== "1") quit();
+});
+process.on("SIGINT", quit);
+process.on("SIGTERM", quit);
