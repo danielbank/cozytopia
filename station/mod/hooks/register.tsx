@@ -4,7 +4,7 @@
 //   claude --plugin-dir station/mod
 //
 // One Station per machine, shared by every session. The music runs in one
-// detached Node process (station/player/player.mjs --detach) on a fixed Unix
+// detached Node process (started by station/player/launch.mjs) on a fixed Unix
 // socket, not tied to the session that started it. Every session long-polls
 // its state for the row (which also checks in: the player quits ~10 s after
 // the last session stops) and steers it with HTTP POSTs. A reload of this
@@ -49,9 +49,18 @@ let myVersion = '0.0.0'
 // player's socket is up.
 let launchedAt = 0
 const LAUNCH_GRACE_MS = 20_000
-// What the poll last heard: the player's state number, version and pid.
-let seen: { seq: number; version: string; pid: number } | null = null
+// The player's state number the poll last heard.
+let seenSeq = -1
 let replacing = false
+// Bumped by every stop: a start still awaiting the build or the launcher
+// sees it changed and stops what it started.
+let gen = 0
+// Whether this session has started or followed a player. Until then, no
+// crash note shows here: it's about a Station this session never heard.
+let followed = false
+// Whether the error row is a crash read from the note (cleared when the note
+// goes), rather than a start that failed here (kept until the next /cozy).
+let crashShown = false
 
 async function paths($: $) {
   // Only the repo holding the mod, never the session's working directory:
@@ -60,7 +69,7 @@ async function paths($: $) {
   if (!(await $.fs.exists(`${repo}/station/player/player.mjs`))) return null
   return {
     repo,
-    player: `${repo}/station/player/player.mjs`,
+    launcher: `${repo}/station/player/launch.mjs`,
     build: `${repo}/station/player/build.mjs`,
     engine: `${repo}/station/player/dist/engine.mjs`,
   }
@@ -107,7 +116,10 @@ async function launch($: $): Promise<string> {
     await update($, status, (): CozyStatus => ({ kind: 'error', message }))
     return `Station: ${message}`
   }
+  const myGen = ++gen
   launchedAt = Date.now()
+  followed = true
+  crashShown = false
   await update($, status, (): CozyStatus => ({ kind: 'starting', since: launchedAt }))
   if (!(await $.fs.exists(p.engine))) {
     const built = await $.process.run(['node', p.build], { cwd: p.repo, timeoutMs: 120_000 })
@@ -118,24 +130,34 @@ async function launch($: $): Promise<string> {
       return `Station: ${message}`
     }
   }
+  if (gen !== myGen) return 'Station off.'
   // Samples from the repo's own public/ when the mod runs from the repo: the
   // live site still serves .m4a files with the index at the end, which Node
   // can't decode (Dec 16: every sampled voice was silent from there).
   const local = (await $.fs.exists(`${p.repo}/public/instruments/piano/A2.m4a`)) ? { COZY_SAMPLES: `${p.repo}/public` } : ({} as Record<string, string>)
   const tmp = socket.slice(0, socket.lastIndexOf('/') + 1)
-  // The player detaches into its own process and this returns at once. If
-  // another session's player got the socket first, this one quits.
-  const ran = await $.process.run(['node', p.player, '--detach'], {
+  // The launcher detaches the player into its own process and returns once
+  // it's listening, or says why it died first. If another session's player
+  // got the socket first, this one quits and that one plays.
+  const ran = await $.process.run(['node', p.launcher], {
     cwd: p.repo,
     env: { STATION_SOCKET: socket, STATION_VERSION: myVersion, STATION_LOG: `${tmp}cozy-station.log`, ...local },
     timeoutMs: 15_000,
   }).catch((err: unknown) => ({ exitCode: 1, stderr: String((err as Error)?.message ?? err) }))
   if (ran.exitCode !== 0) {
     launchedAt = 0
+    if (gen !== myGen) return 'Station off.'
     const message = `couldn't start the player: ${ran.stderr.trim().split('\n').pop()}`
     await update($, status, (): CozyStatus => ({ kind: 'error', message }))
     return `Station: ${message}`
   }
+  // A stop came while the launcher waited, and found nothing listening yet:
+  // the player is listening now, so stop it.
+  if (gen !== myGen) {
+    await send($, 'quit')
+    return 'Station off.'
+  }
+  pollAgainAt = 0
   void poll($)
   return '♪ Station on. Tuning in…'
 }
@@ -150,7 +172,7 @@ async function poll($: $) {
   if (polling || !socket) return
   polling = true
   try {
-    const since = seen?.seq ?? -1
+    const since = seenSeq
     const res = await $.http.fetch(`http://station/state?since=${since}&wait=3000`, {
       socketPath: socket,
       headers: { 'x-cozy-session': sessionId },
@@ -164,8 +186,10 @@ async function poll($: $) {
 }
 
 async function onState($: $, r: { seq: number; version: string; pid: number; ready: boolean; now: Record<string, any> | null; jamOwner: string | null }) {
-  seen = { seq: r.seq, version: r.version, pid: r.pid }
+  seenSeq = r.seq
   launchedAt = 0
+  followed = true
+  crashShown = false
   // A player from an older plugin: replace it rather than steer it.
   if (older(r.version, myVersion) && !replacing) {
     replacing = true
@@ -199,26 +223,36 @@ async function onState($: $, r: { seq: number; version: string; pid: number; rea
   await update($, now, () => next)
   const s = await read($, status)
   if (s.kind !== 'on') await update($, status, (): CozyStatus => ({ kind: 'on', readyMs: s.kind === 'starting' ? Date.now() - s.since : null }))
-  // One Jam at a time: another session took the seat.
-  if (jamOpen && r.jamOwner !== sessionId) {
+  // One Jam at a time: another session took the seat, or a new player
+  // (a restart) has no Jam. A state from before this Jam began (an older
+  // number from the same player) says nothing about it.
+  if (!jamOpen || !jamAt) return
+  const restarted = r.pid !== jamAt.pid
+  if (restarted || (r.seq >= jamAt.seq && r.jamOwner !== sessionId)) {
     jamMoved = true
     jamOpen = false
     await update($, jamPlay, () => null)
     await $.ui.close({ id: JAM_PANE })
-    $.ui.toast('The Jam moved to another session.')
+    $.ui.toast(restarted ? 'The Station restarted, so the Jam is over.' : 'The Jam moved to another session.')
   }
 }
 
 /** No answer on the socket: off (no socket), crashed (a socket that refuses), or still starting. */
 async function onSilence($: $) {
-  seen = null
-  // Wait a little longer before asking again when nothing is there.
-  pollAgainAt = Date.now() + 1500
+  seenSeq = -1
+  // Wait a little longer before asking again when nothing is there, and
+  // longer still in a session that hasn't used the Station.
+  pollAgainAt = Date.now() + (followed ? 1500 : 5000)
   if (launchedAt && Date.now() - launchedAt < LAUNCH_GRACE_MS) return
   launchedAt = 0
+  if (!followed) return
   const [hasSocket, hasNote] = await Promise.all([$.fs.exists(socket), $.fs.exists(crashNote)])
   if (!hasSocket && !hasNote) {
-    if ((await read($, status)).kind !== 'off') {
+    const s = await read($, status)
+    // A start that failed here keeps its row until the next /cozy.
+    if (s.kind === 'error' && !crashShown) return
+    crashShown = false
+    if (s.kind !== 'off') {
       await update($, status, (): CozyStatus => ({ kind: 'off' }))
       await update($, now, () => null)
     }
@@ -228,6 +262,7 @@ async function onSilence($: $) {
   const message = `the player stopped${note ? `: ${note}` : ''}`
   const s = await read($, status)
   if (s.kind === 'error' && s.message === message) return
+  crashShown = true
   await update($, now, () => null)
   await update($, status, (): CozyStatus => ({ kind: 'error', message }))
 }
@@ -256,7 +291,9 @@ async function send($: $, line: string): Promise<Record<string, any> | null> {
 
 async function stop($: $): Promise<string> {
   const s = await read($, status)
+  gen++
   launchedAt = 0
+  crashShown = false
   await update($, status, (): CozyStatus => ({ kind: 'off' }))
   await update($, now, () => null)
   const r = await send($, 'quit')
@@ -284,9 +321,12 @@ async function run($: $, args: string): Promise<string> {
   if (sub === 'stats') {
     const t = (await send($, 'stats')) as any
     if (!t) return 'No stats yet.'
+    if (!t.ok) return `Station: ${t.error}`
+    if (t.type !== 'stats') return 'No stats yet.'
     const src = t.samples ?? {}
+    const drift = t.driftMs === null ? 'no drift yet (tuning in)' : `drift ${t.driftMs} ms`
     return (
-      `Station: ${t.minutes} min · CPU ${t.cpu}% of a core · ${t.rssMB} MB · drift ${t.driftMs} ms · ` +
+      `Station: ${t.minutes} min · CPU ${t.cpu}% of a core · ${t.rssMB} MB · ${drift} · ` +
       `render load ${t.load?.avg} (peak ${t.load?.peak}) · ${t.load?.underrunSeconds} underrun s · ` +
       `samples ${src.network ?? 0} downloaded, ${src.cache ?? 0} cached, ${src.disk ?? 0} local`
     )
@@ -344,6 +384,7 @@ async function jam($: $): Promise<string> {
     await update($, jamPlay, () => null)
     return `Station: ${r?.error ?? 'no answer from the player'}`
   }
+  jamAt = { pid: r.pid, seq: r.seq }
   if (Array.isArray(r.voices) && r.voices.length) jamVoices = r.voices.map(String)
   const opened = await $.ui.open({ id: JAM_PANE, title: 'Jam', focus: true, closeOnEscape: true, rows: 12 })
   if (!opened.isPlaced) {
@@ -402,6 +443,8 @@ const MIDI_LOW = 24
 const MIDI_HIGH = 108
 let jamOpen = false
 let jamMoved = false
+// The player and state number the Jam began at: later states are about it.
+let jamAt: { pid: number; seq: number } | null = null
 let jamLast = { key: '', at: 0 }
 
 // Keys are played one at a time, in the order they came, each send awaited:

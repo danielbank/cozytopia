@@ -18,17 +18,8 @@
 // after the last one, quit. If another live
 // player already holds the socket, quit at once. That's how every Claude Code
 // session's mod in station/mod shares one band. STATION_VERSION is reported
-// in /state, so a newer mod can replace an older player.
-//
-// --detach: start that player in its own session (setsid) with no pipes and
-// return at once, so it outlives the Claude Code session that started it.
-
-if (process.argv.includes("--detach")) {
-  const { spawn } = await import("node:child_process");
-  const args = process.argv.slice(1).filter((a) => a !== "--detach");
-  spawn(process.execPath, args, { detached: true, stdio: "ignore", env: process.env }).unref();
-  process.exit(0);
-}
+// in /state, so a newer mod can replace an older player. launch.mjs starts
+// one detached, so it outlives the Claude Code session that started it.
 
 // --- Shims, before Tone is imported -------------------------------------
 import "node-web-audio-api/polyfill.js";
@@ -36,10 +27,10 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { appendFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, statSync, writeFileSync } from "node:fs";
 import { DEFAULT_NAME, NAMED_VIBES, SETTINGS, changes, checkPatch, settable } from "./vibes.mjs";
 
-const SOURCE = process.env.COZY_SAMPLES ?? "https://cozytopia.arthurmeimei.com";
+const SOURCE = process.env.COZY_SAMPLES ?? "https://cozytopia.app";
 const CACHE = join(homedir(), "Library/Caches/cozytopia/samples");
 const isUrl = /^https?:\/\//.test(SOURCE);
 // STATION_LOG=<path>: also append every log line to that file, timestamped.
@@ -218,6 +209,8 @@ try {
 }
 
 const t0 = performance.now();
+// Where the audio clock started on the wall clock: set once the band plays.
+let tAudio0 = null;
 let cpu0 = process.cpuUsage();
 let tCpu = performance.now();
 function stats() {
@@ -235,7 +228,7 @@ function stats() {
     heapMB: Math.round(m.heapUsed / 1e6),
     externalMB: Math.round(m.external / 1e6),
     // Drift: how far the audio clock has wandered from the wall clock.
-    driftMs: Math.round(ctx.currentTime * 1000 - (now - tAudio0)),
+    driftMs: tAudio0 === null ? null : Math.round(ctx.currentTime * 1000 - (now - tAudio0)),
     load: { avg: +load.avg.toFixed(3), peak: +load.peak.toFixed(3), underrunSeconds: load.underruns },
     samples: fetched,
     rejections: Object.fromEntries(rejections),
@@ -278,13 +271,14 @@ const checkIn = (req) => {
   }
 };
 const stateReply = () => ({
-  seq: shared.seq, version: VERSION, pid: process.pid, ready, now: shared.now, jamOwner,
-  sessions: [...sessions.values()].filter((t) => Date.now() - t < IDLE_MS).length,
+  seq: shared.seq, version: VERSION, pid: process.pid, ready, now: shared.now, jamOwner, sessions: sessions.size,
 });
 
 // A fatal error: leave a note for the rows, and leave the socket in place so
 // they can tell a crash (refused) from a stop (gone).
 function fatal(err) {
+  // Quitting mid-start (a stop while tuning in) can break the start: not a crash.
+  if (quitting) process.exit(0);
   const msg = String(err?.stack ?? err?.message ?? err).split("\n")[0].slice(0, 200);
   log("fatal:", msg);
   if (CRASH) try { writeFileSync(CRASH, msg); } catch {}
@@ -331,7 +325,7 @@ if (SOCKET) {
       res.writeHead(error ? 400 : 200, { "content-type": "application/json" });
       res.end(JSON.stringify({
         ok: !error, error, paused: s.paused, volume: s.volume, stay: s.stay, title: s.title,
-        vibe: engine.getVibe(), label, version: VERSION, jamOwner,
+        vibe: engine.getVibe(), label, version: VERSION, seq: shared.seq, pid: process.pid,
         ...(reply && typeof reply === "object" && !(reply instanceof Promise) ? reply : {}),
       }));
     });
@@ -356,13 +350,30 @@ if (SOCKET) {
       process.exit(0);
     }
     await unlink(SOCKET).catch(() => {});
-    await listen().catch(fatal);
+    try {
+      await listen();
+    } catch (e) {
+      // Another player cleared the dead socket and claimed it first: it's
+      // the Station. Not a crash, so no note.
+      if (e.code === "EADDRINUSE" && (await alive())) {
+        log("another player claimed", SOCKET, "first");
+        process.exit(0);
+      }
+      fatal(e);
+    }
   }
   server.on("error", (e) => log("socket error:", e.message));
   socketIno = statSync(SOCKET).ino;
   if (CRASH) await unlink(CRASH).catch(() => {});
   log("listening on", SOCKET, "version", VERSION);
+  let lastTick = Date.now();
   setInterval(() => {
+    // Back from sleep (the ticks stopped): give the sessions a fresh window
+    // to check in, rather than quitting on the first tick.
+    const t = Date.now();
+    if (t - lastTick > 3000) lastCheckIn = t;
+    lastTick = t;
+    for (const [id, at] of sessions) if (t - at > IDLE_MS) sessions.delete(id);
     // Two players that claimed a dead socket at once: the one whose socket
     // was replaced goes, leaving the socket to the other.
     let ino = null;
@@ -386,7 +397,7 @@ out({ type: "loading" });
 const tStart = performance.now();
 await engine.start().catch(fatal);
 ready = true;
-const tAudio0 = performance.now() - ctx.currentTime * 1000;
+tAudio0 = performance.now() - ctx.currentTime * 1000;
 log(`playing in ${Math.round(performance.now() - tStart)} ms from ${isUrl ? SOURCE + " (cache " + CACHE + ")" : resolve(SOURCE)}`);
 log(engine.describe());
 out({ type: "ready", ms: Math.round(performance.now() - tStart), samples: fetched });
@@ -434,6 +445,9 @@ function run(c, session) {
       // counts only from the session holding it.
       if (!c.on && session && jamOwner && session !== jamOwner) return { jamming: true };
       jamOwner = c.on ? (session ?? null) : null;
+      // A new state number, so every long poll hears who holds the Jam now
+      // and a reply from before this can be told apart.
+      publish(shared.now);
       engine.jam(!!c.on);
       if (c.patch) engine.jamSet(c.patch);
       if (c.on) Object.assign(jamLag, { n: 0, sum: 0, max: 0, recent: [] });
@@ -469,7 +483,13 @@ function run(c, session) {
 async function quit() {
   if (quitting) return;
   quitting = true;
-  stats();
+  // Whatever goes wrong below, go.
+  setTimeout(() => process.exit(0), 1500).unref?.();
+  try {
+    stats();
+  } catch (e) {
+    log("no stats at quit:", e.message);
+  }
   log("quitting");
   // Only remove the socket if it's still ours: a player started after us
   // (a reload of the mod) may already be listening at the same path.
@@ -478,7 +498,11 @@ async function quit() {
       if (statSync(SOCKET).ino === socketIno) await unlink(SOCKET);
     } catch {}
   }
-  engine.dispose();
+  try {
+    engine.dispose();
+  } catch (e) {
+    log("dispose:", e.message);
+  }
   await ctx.close().catch(() => {});
   process.exit(0);
 }
