@@ -296,11 +296,11 @@ async function jamEnd($: $) {
   jamOpen = false
   await update($, jamPlay, () => null)
   if (!child) return
-  const r = await send($, JSON.stringify({ cmd: 'jam', on: false }))
-  const st = await send($, 'jam-stats')
+  // Turning the Jam off leaves its tally alone (only turning it on resets it),
+  // so the two asks can go out together.
+  const [, st] = await Promise.all([send($, JSON.stringify({ cmd: 'jam', on: false })), send($, 'jam-stats')])
   const t = st?.jamStats
   if (t?.notes) $.ui.toast(`Jam over: ${t.notes} notes, a press reached the player in ${t.arriveMedianMs} ms (median), ${t.arriveMaxMs} ms at worst.`)
-  void r
 }
 
 // The surface forwards the keys it gets after a click, numbered: a post
@@ -331,8 +331,7 @@ let jamLast = { key: '', at: 0 }
 // the octave, space the pedal, x the wobble, z the sound, , and . the volume.
 // Shift+note plays that note an octave up. False: not a Jam key.
 async function jamKey($: $, raw: string, shiftHeld: boolean): Promise<boolean> {
-  const s = await read($, jamPlay)
-  const n = await read($, now)
+  const [s, n] = await Promise.all([read($, jamPlay), read($, now)])
   if (!s || !n) return false
   const key = raw === 'space' ? ' ' : raw
   const lower = JAM_SHIFTED[key] ?? key.toLowerCase()
@@ -448,11 +447,12 @@ async function vibe($: $, arg: string): Promise<string> {
     return `Vibe: ${vibeLabel(r.label)}. Names: ${names.join(', ')}. Or say what you want: /cozy vibe more tritone substitutions`
   }
   const name = arg.trim().toLowerCase().replace(/\s+/g, '-')
-  if (names.includes(name)) {
+  const named = VIBE_NAMES.find(([n]) => n === name)
+  if (named) {
     const r = await send($, JSON.stringify({ cmd: 'vibe-name', name }))
     if (!r) return 'The Station is still tuning in. Try again in a moment.'
     if (!r.ok) return `Station: ${r.error}`
-    const what = VIBE_NAMES.find(([n]) => n === name)![1]
+    const what = named[1]
     return `♪ Vibe: ${name} (${what}). The new Standard plays next; the rest is heard within a bar or two.`
   }
   const info = await send($, 'vibe-info')
@@ -548,8 +548,7 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: JAM_PANE }, async ($, e) => {
     const { Box, Text, Client } = $.ui.resolve(e) as any
-    const n = await read($, now)
-    const play = await read($, jamPlay)
+    const [n, play] = await Promise.all([read($, now), read($, jamPlay)])
     if (!n || !play) return <Text dimColor>Tuning in…</Text>
     return (
       <Box flexDirection="column">
