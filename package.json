@@ -14,7 +14,8 @@
     "eval": "vite-node --config vitest.config.ts evals/run.ts --",
     "prompts": "vite-node --config vitest.config.ts scripts/prompt-hashes.ts",
     "prebuild": "npm run prompts && npm run build:mcp-view",
-    "build:mcp-view": "node scripts/build-mcp-view.mjs"
+    "build:mcp-view": "node scripts/build-mcp-view.mjs",
+    "station:player": "node station/player/build.mjs && node station/player/player.mjs"
   },
   "dependencies": {
     "@arizeai/ax-client": "1.33.0",
@@ -52,6 +53,7 @@
     "esbuild": "0.27.7",
     "eslint": "9.39.4",
     "eslint-config-next": "16.2.12",
+    "node-web-audio-api": "2.3.0",
     "react-doctor": "0.9.23",
     "tailwindcss": "4.3.1",
     "typescript": "5.9.3",

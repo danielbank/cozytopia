@@ -1,0 +1,6 @@
+{
+  "name": "cozy-station",
+  "version": "0.1.0",
+  "description": "PROTOTYPE: /cozy plays Cozytopia's Track through your speakers while Claude works.",
+  "types": "./types/index.d.ts"
+}

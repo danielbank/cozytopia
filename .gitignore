@@ -30,3 +30,6 @@ next-env.d.ts
 /public/rooms/_*/
 .env*
 src/mcp/generated/
+
+# Station player bundle
+/station/player/dist/

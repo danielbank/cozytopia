@@ -24,7 +24,7 @@
  */
 
 import * as Tone from "tone";
-import { KEY_NAMES, chordName, type Bar } from "./chords";
+import { KEY_NAMES, chordName, chordTones, type Bar } from "./chords";
 import { BED_NAMES, createBed, type Bed, type BedName, type BedStatus } from "./beds";
 import { planLeadSection, randomMotif, refitLead, sanitizeMotif, type LeadBar, type Motif } from "./motif";
 import { EXPRESSION_DEFAULTS, WOW, buildDepth, busLevelDb, calmness, drumFill, keysFillScale, sectionIntensity, turnaroundScale, laidBackMs, roomReturnDb, wobbleDepths } from "./expression";
@@ -40,6 +40,7 @@ import { BEAT_VOICES, kitFor, type BeatVoice, type KitChoice } from "./beat";
 import { DEFAULT_BOUNCE, DEFAULT_SWING_STYLE, eighthSwing, grooveBass, grooveDrums, grooveFor, grooveKeys, grooveSwing, stepSeconds, type StepEvent, type SwingStyle } from "./groove";
 import { DEFAULT_BASS, DEFAULT_KEYS, DEFAULT_LEAD } from "./instruments";
 import { createBass, createDrumKit, createKeys, createLead, type BassSound, type KeysTone, type KitName, type LeadVoice, type Voice } from "./voices";
+import { createJam, type Jam, type JamSettings } from "./jam";
 
 export type { BassSound, KeysTone, LeadVoice } from "./voices";
 export type { SwingStyle } from "./groove";
@@ -120,7 +121,7 @@ export interface Vibe {
   kit: KitChoice;
 }
 
-const DEFAULT_VIBE: Vibe = {
+export const DEFAULT_VIBE: Vibe = {
   standard: "autumn-leaves",
   mood: "minor",
   key: null,
@@ -206,6 +207,12 @@ export interface EngineState {
   chartBar: number;
   /** The tonic pitch class the band plays in, for naming chords. */
   keyPc: number;
+  /** PROTOTYPE (Jam): the playing Song is minor. */
+  minor: boolean;
+  /** PROTOTYPE (Jam): the pitch classes of the chord sounding now (it changes mid-bar in a two-chord bar). */
+  chordTones: number[];
+  /** PROTOTYPE (Jam): the listener is playing along. */
+  jamming: boolean;
 }
 
 export interface TrackEngine {
@@ -244,6 +251,17 @@ export interface TrackEngine {
   setVolume(v: number): void;
   /** One readable line for the Radio's clipboard copy. */
   describe(): string;
+  /**
+   * PROTOTYPE (Jam): the listener sits in. While on, the Lead lays out (and
+   * comes back at the next Section after), nobody plays the Hook, the keys
+   * comp around a busy line, and the Track stays on the Song.
+   */
+  jam(on: boolean): void;
+  /** PROTOTYPE (Jam): play the listener's notes (MIDI) now. */
+  jamPlay(midi: number[]): void;
+  jamSet(patch: Partial<JamSettings>): JamSettings;
+  /** PROTOTYPE (Jam): whether the listener's chosen voice has its samples. */
+  jamReady(): boolean;
   dispose(): void;
 }
 
@@ -251,7 +269,7 @@ const LINEUPS = ["solo", "solo", "duet", "trio", "quartet"] as const;
 const jitter = (rng: () => number, ms: number) => ((rng() * 2 - 1) * ms) / 1000;
 const midiToNote = (m: number) => Tone.Frequency(m, "midi").toNote();
 
-function mergeVibe(base: Vibe, patch: Partial<Vibe>): Vibe {
+export function mergeVibe(base: Vibe, patch: Partial<Vibe>): Vibe {
   return {
     ...base,
     ...patch,
@@ -389,6 +407,19 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   keys.output.connect(keysIn);
   let lead: Voice = createLead(vibe.leadVoice, lite);
   lead.output.connect(leadClear);
+  // PROTOTYPE (Jam): the listener's Instrument sits in the Lead's seat, through its chain.
+  // Built on the first Jam: its samples and wobble stay out of every other listener's engine.
+  let jamVoice: Jam | null = null;
+  const jamFor = (): Jam => {
+    if (!jamVoice) {
+      jamVoice = createJam();
+      jamVoice.output.connect(leadClear);
+    }
+    return jamVoice;
+  };
+  let jamming = false;
+  /** The Lead stays out from a Jam's start to the first Section after it ends. */
+  let leadHeld = false;
 
   // A phone's speaker can't play a bass note's fundamental (it hums), so there the bass
   // loses its sub, gains its octave overtone (the ear hears the note from it), and lifts
@@ -581,7 +612,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   };
   const liveParts = () => ENTRY_ORDER.filter((p) => playing.has(p));
 
-  function snapshot(isPlaying: boolean): Omit<EngineState, "chord" | "section" | "bar" | "bars" | "songBar" | "chartBar" | "phase" | "moment"> {
+  function snapshot(isPlaying: boolean): Omit<EngineState, "chord" | "section" | "bar" | "bars" | "songBar" | "chartBar" | "phase" | "moment" | "chordTones"> {
     const parts = liveParts();
     // The Song the listener hears names the state (the next may be scheduled already).
     const heard = heardPlan();
@@ -609,6 +640,8 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       chart,
       chartVamp: sectionVamp(songPlan, Math.max(0, sectionNow)),
       keyPc: playKey(),
+      minor: mood() === "minor",
+      jamming,
     };
   }
   let state: EngineState = {
@@ -621,6 +654,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     chartBar: -1,
     phase: "tune",
     moment: null,
+    chordTones: [],
   };
   const listeners = new Set<(s: EngineState) => void>();
   const emit = (patch: Partial<EngineState>) => {
@@ -652,6 +686,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     secLead = sectionLeadBars(songPlan, i, soloSpan);
     chart = sectionChart(songPlan, i, playKey());
     planLead();
+    leadHeld = jamming;
   };
   /**
    * A solo asked mid-Section: from bar `from` the Lead takes the solo's bars,
@@ -814,10 +849,10 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   const loopId = transport.scheduleRepeat((time) => {
     // Nobody playing: a new song starts at once, no ending needed.
     if (queued && playing.size === 0) startSong(pickNext(), time);
-    let plan = song.step(vibe.stay);
+    let plan = song.step(vibe.stay || jamming);
     if (plan.kind === "done") {
       startSong(upNext ?? pickNext(), time, plan.segue);
-      plan = song.step(vibe.stay);
+      plan = song.step(vibe.stay || jamming);
     }
     const bpm = transport.bpm.value;
 
@@ -847,11 +882,12 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     const bar = secBars[plan.bar]!;
     const nextBar = secBars[plan.bar + 1] ?? sectionBars(songPlan, sectionAfter(plan.section)).played[0]!;
     const key = playKey();
-    const leadOn = sounding("lead");
+    const leadOn = sounding("lead") && !leadHeld;
     // With no lead playing, the keys take the solo, and play the Hook an octave above their comp.
-    const keysSolo = plan.solo && !leadOn && sounding("keys");
-    const keysHook = !plan.solo && !leadOn && sounding("keys") && hookBar(section, plan.bar);
-    const leadBusy = (leadOn || keysSolo || keysHook) && (leadPlan?.leadBusy[plan.bar] ?? false);
+    // A Jam has no Hook and no solo but the listener's, and the keys comp around a busy line.
+    const keysSolo = plan.solo && !leadOn && !leadHeld && sounding("keys");
+    const keysHook = !plan.solo && !leadOn && !leadHeld && sounding("keys") && hookBar(section, plan.bar);
+    const leadBusy = jamming || ((leadOn || keysSolo || keysHook) && (leadPlan?.leadBusy[plan.bar] ?? false));
     // The intensity this bar: around the setting, shaped by the Section, lifted under a solo.
     const energy = Math.min(1, sectionIntensity(vibe.intensity, sectionLift(section, plan.bar), vibe.steady, buildDepth(vibe.focus)) + (plan.solo ? 0.15 : 0));
     bus.gain.rampTo(BUS_GAIN * Tone.dbToGain(busLevelDb(energy)), 0.6, time);
@@ -907,7 +943,10 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     const chord = bar.map((c) => chordName(c, key)).join(" · ");
     const moment = plan.solo ? ("solo" as const) : plan.keysOnly ? ("keys-only" as const) : null;
     const shown = { section: plan.section, bar: plan.bar + 1, bars: plan.bars, songBar: plan.songBar + 1, chartBar, phase: "tune" as const, moment };
-    Tone.getDraw().schedule(() => emit({ ...snapshot(true), ...shown, chord }), time);
+    const tones = bar.map((c) => chordTones(c, key));
+    Tone.getDraw().schedule(() => emit({ ...snapshot(true), ...shown, chord, chordTones: tones[0] ?? [] }), time);
+    // A two-chord bar changes on beat 3.
+    if (tones[1]) Tone.getDraw().schedule(() => emit({ chordTones: tones[1]! }), time + (2 * 60) / bpm);
   }, "1m", 0);
 
   return {
@@ -1038,6 +1077,24 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       song.moment(kind);
     },
     getState: () => state,
+    jam(on) {
+      if (on === jamming) return;
+      jamming = on;
+      if (on) {
+        leadHeld = true;
+        jamFor();
+      } else jamVoice?.hush();
+      emit({ jamming });
+    },
+    jamPlay(midi) {
+      jamFor().play(midi, 60 / transport.bpm.value);
+    },
+    jamSet(patch) {
+      const j = jamFor();
+      j.set(patch);
+      return j.settings();
+    },
+    jamReady: () => jamVoice?.ready() ?? false,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -1085,6 +1142,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       BED_NAMES.forEach((n) => beds[n].dispose());
       keys.dispose();
       lead.dispose();
+      jamVoice?.dispose();
       bass.dispose();
       drums.dispose();
       [

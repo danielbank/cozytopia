@@ -63,6 +63,9 @@ vi.mock("./voices", async (orig) => {
     createDrumKit: () => ({ play: () => {}, dispose: () => {} }),
   };
 });
+vi.mock("./jam", () => ({
+  createJam: () => ({ play: () => {}, set: () => {}, settings: () => ({}), ready: () => true, hush: () => {}, output: { connect: () => {} }, dispose: () => {} }),
+}));
 vi.mock("./beds", async (orig) => ({
   ...(await orig<object>()),
   createBed: () => ({ setLevel: () => {}, start: () => {}, stop: () => {}, status: () => "idle", onStatus: () => {}, dispose: () => {} }),

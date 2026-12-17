@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The Station mod is checked with its own tsconfig against Claude Code's generated mod types.
+    "station/mod/**",
   ]),
 ]);
 
