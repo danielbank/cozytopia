@@ -8,7 +8,7 @@ The model never answers in chat text. Every answer is an [OpenUI Lang](https://w
 
 Built for [Burn The Chat](https://www.burnthechat.com), the OpenUI buildathon, and submitted to its [Application track](https://www.burnthechat.com/#track-application).
 
-- **Live app:** <https://cozytopia.arthurmeimei.com>
+- **Live app:** <https://cozytopia.app>
 - **Demo video:** <https://youtu.be/EVsJCb1nWdA>
 
 ## Why it's built this way
