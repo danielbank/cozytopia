@@ -1,6 +1,11 @@
 {
-  "name": "cozy-station",
-  "version": "0.1.1",
-  "description": "PROTOTYPE: /cozy plays Cozytopia's Track through your speakers while Claude works.",
+  "name": "cozytopia",
+  "version": "1.0.0",
+  "description": "/cozy plays Cozytopia's lo-fi Track through your speakers while Claude works, with a now-playing row above the prompt. macOS, Node 22+.",
+  "author": { "name": "Daniel Bank", "url": "https://github.com/danielbank" },
+  "homepage": "https://cozytopia.app",
+  "repository": "https://github.com/danielbank/cozytopia",
+  "license": "MIT",
+  "keywords": ["music", "lo-fi", "focus", "ambient"],
   "types": "./types/index.d.ts"
 }

@@ -43,13 +43,15 @@ export type CozyStatus =
 
 declare module 'claude-code' {
   interface PluginState {
-    'cozy-station': {
+    cozytopia: {
       now: CozyNow | null
       status: CozyStatus
       // PROTOTYPE (Jam): the sound and volume the next Jam starts with.
       jamKeep: CozyJamKeep
       // PROTOTYPE (Jam): null while no Jam is open.
       jamPlay: CozyJamPlay | null
+      // This process's mark, appended to the session id it checks in with.
+      instance: string
     }
   }
 }

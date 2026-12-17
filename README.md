@@ -90,6 +90,16 @@ Open <http://localhost:3000>, put sound on, and pick a scene. The click is what 
 
 If `npm install` complains about peer dependencies (OpenUI's UI packages declare zustand 4; this app uses 5), `.npmrc` already sets `legacy-peer-deps=true`.
 
+## Play it in Claude Code
+
+The Station plays the same band through your speakers while Claude works, with a "now playing" row above the prompt. On macOS with Node 22 or newer:
+
+```
+/plugin install cozytopia --marketplace danielbank/cozytopia
+```
+
+Then `/cozy` starts or stops it. Its commands are in [`station/mod/README.md`](station/mod/README.md). From a checkout, `claude --plugin-dir station/mod` runs it from the player's source; `node station/release.mjs` builds the bundle a release ships.
+
 ## Where things live
 
 | Area | Path |

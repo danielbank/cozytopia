@@ -1,0 +1,16 @@
+{
+  "name": "cozytopia",
+  "owner": {
+    "name": "Daniel Bank",
+    "url": "https://github.com/danielbank"
+  },
+  "description": "Cozytopia's Station for Claude Code: lo-fi beats while Claude works.",
+  "plugins": [
+    {
+      "name": "cozytopia",
+      "source": "./station/mod",
+      "description": "/cozy plays Cozytopia's lo-fi Track through your speakers while Claude works. macOS, Node 22+.",
+      "homepage": "https://cozytopia.app"
+    }
+  ]
+}
