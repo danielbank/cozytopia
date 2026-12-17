@@ -53,23 +53,23 @@ export interface Verdict {
 }
 
 /** Rooms fail when a check drops by more than this many points. */
-export const ROOM_DROP_POINTS = 5;
+const ROOM_DROP_POINTS = 5;
 
 /**
  * Room checks that are reported, never gated: `clean` (the system prompt's
  * softer rules) swings about 7 points between identical runs, more than the
  * gate allows.
  */
-export const REPORT_ONLY_CHECKS: readonly string[] = ["clean"];
+const REPORT_ONLY_CHECKS: readonly string[] = ["clean"];
 
 /**
  * Scenes fail when `marked` or `slip-free` drops by more than this: with ~20
  * plates a run, one plate is 5 points, and identical runs differ by a plate
  * or two.
  */
-export const SCENE_DROP_POINTS = 10;
+const SCENE_DROP_POINTS = 10;
 /** Scene checks that are reported, never gated: they're being tuned, not held. */
-export const SCENE_REPORT_ONLY: readonly string[] = ["band", "animal"];
+const SCENE_REPORT_ONLY: readonly string[] = ["band", "animal"];
 
 const pct = (c: Count) => (c[1] ? (100 * c[0]) / c[1] : NaN);
 const sum = (cs: Count[]): Count => cs.reduce<Count>((a, c) => [a[0] + c[0], a[1] + c[1]], [0, 0]);

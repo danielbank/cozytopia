@@ -1,0 +1,45 @@
+# The checks every change must pass: lint, typecheck, tests, and Knip (unused
+# files, exports, types and dependencies, and imports of packages missing from
+# package.json; config in knip.jsonc). Each runs as its own job, in parallel,
+# so a failure names the check that broke.
+
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lint, typecheck, test, knip]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+
+      # None of the checks need install scripts (sharp's native build and the
+      # like): the native packages they load ship prebuilt.
+      - run: npm ci --ignore-scripts
+
+      # src/app/api/mcp/route.ts imports the Embedded Room page, which is
+      # generated and gitignored; `npm run build` makes it in prebuild.
+      - if: matrix.check == 'typecheck'
+        run: npm run build:mcp-view
+
+      - run: npm run ${{ matrix.check }}

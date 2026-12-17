@@ -77,7 +77,7 @@ const now = () => Date.now();
 // --- Streaming: recorded replay and live generation share one text buffer ---
 
 /** How a live request ended: a Patch to the room on screen, a new room, or nothing reached the room. */
-export type RequestOutcome = { kind: "patch"; names: string[] } | { kind: "new-room" } | { kind: "failed"; error?: string };
+type RequestOutcome = { kind: "patch"; names: string[] } | { kind: "new-room" } | { kind: "failed"; error?: string };
 
 /** A program as it's shown and saved: painted Stills' ids written in, and a failed look change's Still put back. */
 function withPaintEdits(program: string): string {

@@ -99,7 +99,7 @@ export function fixtureThrow(fixture: Fixture, x: number, y: number): Throw {
 }
 
 /** Spreads are kept between a narrow spot and a wide wash. A flame lights all round. */
-export const clampSpread = (s: number) => (s >= Math.PI ? Math.PI : Math.min(deg(77), Math.max(deg(20), s)));
+const clampSpread = (s: number) => (s >= Math.PI ? Math.PI : Math.min(deg(77), Math.max(deg(20), s)));
 
 /** A shade's own colour, from the designer's tint name or the words in the lamp's name. */
 export function tintOf(...names: (string | undefined)[]): Rgb | undefined {

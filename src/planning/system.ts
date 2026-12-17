@@ -109,7 +109,7 @@ const RESET_STEPS = [
 const LOOK_OVER_PUT_AWAY = "Look over what was put away: bring it back, or let it go";
 
 /** Where each kind of sticky goes: by when you reach for it. */
-export const ZONE: Record<PlanPart, Zone> = {
+const ZONE: Record<PlanPart, Zone> = {
   today: "doing",
   focus: "doing",
   "focus-note": "doing",
@@ -289,7 +289,7 @@ const clip = (s: string) => (s.length > COUNTDOWN_LABEL_MAX ? `${s.slice(0, COUN
  */
 const EVENT = /\b(party|birthday|trip|holiday|vacation|concert|show|match|game|wedding|visit|dinner|sleepover|festival|recital|tournament)s?\b/i;
 const WORK = /\b(report|essay|project|homework|worksheet|sheet|test|quiz|exam|assignment|presentation|revision|revise|study|reading|practice|form)\b/i;
-export const isEvent = (label: string) => EVENT.test(label) && !WORK.test(label);
+const isEvent = (label: string) => EVENT.test(label) && !WORK.test(label);
 
 /** A Deadline's Countdown events, in the level's version. */
 export function deadlineEvents(label: string, due: string, doDate: string, level: Level, today: string): CountdownEvent[] {

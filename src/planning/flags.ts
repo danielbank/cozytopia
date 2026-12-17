@@ -22,7 +22,7 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
  * "tomorrow"), a month they named (any day in it; not a semester-end chip),
  * or a date on their old Board. "Next week", "soon" or "before break" give none.
  */
-export function givenDates(bits: readonly string[], boardDays: readonly string[], today: string): { days: Set<string>; months: Set<string> } {
+function givenDates(bits: readonly string[], boardDays: readonly string[], today: string): { days: Set<string>; months: Set<string> } {
   const days = new Set<string>(boardDays.filter(Boolean));
   const months = new Set<string>();
   for (const bit of bits) {

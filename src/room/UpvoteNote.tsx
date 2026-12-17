@@ -27,7 +27,7 @@ export function useVotingClock(): number | null {
 }
 
 /** A small up arrow, drawn to sit on the tab's text line. */
-export function UpvoteArrow() {
+function UpvoteArrow() {
   return (
     <svg aria-hidden width="10" height="10" viewBox="0 0 10 10" className="mr-1 inline-block align-[-0.5px]" fill="currentColor">
       <path d="M5 1.2 9.2 8H.8z" />

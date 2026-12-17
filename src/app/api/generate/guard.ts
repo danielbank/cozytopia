@@ -9,8 +9,8 @@
  */
 
 /** Requests one visitor (one IP) may make in a window. Generous: a classroom can share one IP. */
-export const LIMIT = 60;
-export const WINDOW_MS = 10 * 60_000;
+const LIMIT = 60;
+const WINDOW_MS = 10 * 60_000;
 
 /** The largest system prompt the page sends is about 35k characters (the patch prompt); room to grow. */
 export const MAX_SYSTEM_PROMPT_CHARS = 60_000;

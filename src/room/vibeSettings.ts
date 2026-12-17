@@ -11,7 +11,7 @@
 
 import type { BedName } from "@/music/beds";
 import type { PartName } from "@/music/engine";
-import { BASS_SOUNDS, DEFAULT_BASS, DEFAULT_KEYS, DEFAULT_LEAD, KEYS_TONES, LEAD_VOICES, bassSoundOf, keysToneOf, leadVoiceOf, type BassSound, type KeysTone, type LeadVoice } from "@/music/instruments";
+import { BASS_SOUNDS, DEFAULT_BASS, DEFAULT_KEYS, DEFAULT_LEAD, KEYS_TONES, bassSoundOf, keysToneOf, leadVoiceOf, type BassSound, type KeysTone, type LeadVoice } from "@/music/instruments";
 import { KIT_CHOICES, type KitChoice } from "@/music/beat";
 import { DEFAULT_BOUNCE, DEFAULT_SWING_STYLE, MAX_BOUNCE, grooveFor, isSwingStyle, type SwingStyle } from "@/music/groove";
 import { EXPRESSION_DEFAULTS } from "@/music/expression";
@@ -19,7 +19,7 @@ import { BULBS, bulbOf, type Bulb } from "./throw";
 
 export const PART_NAMES: readonly PartName[] = ["keys", "bass", "drums", "lead"];
 export const BED_NAMES: readonly BedName[] = ["rain", "crackle", "fireplace", "wind"];
-export { BASS_SOUNDS, BULBS, KEYS_TONES, LEAD_VOICES };
+export { BASS_SOUNDS, BULBS, KEYS_TONES };
 
 interface LampSetting {
   bulb: Bulb;

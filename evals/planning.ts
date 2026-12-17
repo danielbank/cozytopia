@@ -28,7 +28,7 @@ import {
 } from "@/planning/session";
 import { buildSystem, stepCap } from "@/planning/system";
 import { readTurn, todayOf, type Next, type Part } from "@/planning/turn";
-import { givenDates as givenDatesOf, inventedFlags as flagsOf, toBits } from "@/planning/flags";
+import { inventedFlags as flagsOf, toBits } from "@/planning/flags";
 import { STUDENTS } from "./datasets/planning-students";
 import { median } from "./util";
 import { MAX_OUTPUT_TOKENS } from "@/app/api/generate/models";
@@ -54,15 +54,12 @@ function answerBits(s: SessionState): string[] {
 /** The dates on the student's old Board: its Countdowns' days. */
 const boardDays = (board: readonly BoardSticky[]) => board.flatMap((x) => (x.kind === "countdown" ? (x.countdown?.events ?? []).map((e) => e.date) : []));
 
-/** The dates a student actually gave (see src/planning/flags). */
-export const givenDates = (s: SessionState, board: readonly BoardSticky[], today: string) => givenDatesOf(answerBits(s), boardDays(board), today);
-
 /** Things in a plan the student never said: due dates and payoffs (see src/planning/flags). */
-export const inventedFlags = (plan: readonly Part[], s: SessionState, board: readonly BoardSticky[], today: string) => flagsOf(plan, answerBits(s), boardDays(board), today);
+const inventedFlags = (plan: readonly Part[], s: SessionState, board: readonly BoardSticky[], today: string) => flagsOf(plan, answerBits(s), boardDays(board), today);
 
 // --- One session ----------------------------------------------------------------
 
-export interface TurnLog {
+interface TurnLog {
   question: string;
   answer?: Answer;
   problems: string[];

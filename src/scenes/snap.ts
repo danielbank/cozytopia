@@ -20,7 +20,7 @@ let cvReady: Promise<{ cv: CV }> | undefined;
  * as CommonJS and kept boxed: the module object has a `then` of its own, so
  * `import()`, `await` or a promise resolving to it chokes.
  */
-export async function opencv(): Promise<CV> {
+async function opencv(): Promise<CV> {
   cvReady ??= new Promise((resolve, reject) => {
     const loaded: CV = createRequire(import.meta.url)("@techstark/opencv-js");
     if (loaded.Mat) resolve({ cv: loaded });

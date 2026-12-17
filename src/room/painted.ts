@@ -84,7 +84,7 @@ function readLine(line: string): PaintedStill | null {
 }
 
 /** The statement a line writes for a painted Still. */
-export function paintedStatement(p: Omit<PaintedStill, "name">, name = "still"): string {
+function paintedStatement(p: Omit<PaintedStill, "name">, name = "still"): string {
   const args = [p.words, p.fallback, ...(p.id ? [p.id] : [])].map((a) => JSON.stringify(a));
   return `${name} = Painted(${args.join(", ")})`;
 }
@@ -183,7 +183,7 @@ export function replaceStill(program: string, words: string, to: Omit<PaintedSti
 /** A painted Still's Lamps by name: "lamp", then "lamp2", "lamp3"… in the order they're marked. */
 export const lampName = (i: number) => (i === 0 ? "lamp" : `lamp${i + 1}`);
 /** A painted Still's cup, which steams by default. */
-export const CUP = "cup";
+const CUP = "cup";
 
 /** The Still the Room canvas draws from a Generated Still's record. */
 export function paintedAsset(record: StillRecord): StillAsset {

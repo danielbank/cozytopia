@@ -40,11 +40,11 @@ export interface RoomCentre {
 /** Song tempos stay in this band, whatever the room's centre. */
 export const SONG_TEMPO = [70, 92] as const;
 /** How far a Song's tempo may sit from the room's. */
-export const TEMPO_SPREAD = 8;
+const TEMPO_SPREAD = 8;
 /** How far a Song's Bounce may sit from the room's. */
-export const BOUNCE_SPREAD = 1;
+const BOUNCE_SPREAD = 1;
 /** How far a Song's swing may sit from the room's. */
-export const SWING_SPREAD = 0.02;
+const SWING_SPREAD = 0.02;
 /** About one Song in this many plays the other swing style. */
 const OTHER_STYLE_EVERY = 4;
 

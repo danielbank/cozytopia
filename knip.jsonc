@@ -1,0 +1,28 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    // Run by hand with node or vite-node (see each file's header).
+    "scripts/*.{ts,mjs}",
+    // The Station: build.mjs and player.mjs are package scripts, and the mod
+    // starts launch.mjs as a detached process.
+    "station/player/{build,launch,player}.mjs",
+    // Claude Code loads the mod from hooks.json and plugin.json, which knip doesn't read.
+    "station/mod/hooks/register.tsx",
+    "station/mod/hooks/jam-surface.tsx",
+    "station/mod/hooks/*.d.mts",
+    "station/mod/types/index.d.ts",
+  ],
+  "project": ["src/**", "evals/**", "scripts/**", "station/**"],
+  // Read as text by scripts/build-mcp-view.mjs, never imported.
+  "ignore": ["src/mcp/view/room.css"],
+  "ignoreDependencies": [
+    // Loaded with createRequire in src/scenes/snap.ts, which knip can't trace.
+    "@techstark/opencv-js",
+    // The mod's host module, provided by Claude Code at runtime.
+    "claude-code",
+  ],
+  // Written by `npm run build:mcp-view` before each build; gitignored.
+  "ignoreUnresolved": ["@/mcp/generated/roomHtml"],
+  // A system tool that scripts/instrument-samples.ts shells out to.
+  "ignoreBinaries": ["ffmpeg"],
+}

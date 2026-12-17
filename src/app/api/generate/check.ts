@@ -28,7 +28,7 @@ export type Verdict = "ok" | "care" | "unsafe" | "unkind";
 const VERDICTS: readonly Verdict[] = ["ok", "care", "unsafe", "unkind"];
 
 /** A check slower than this lets the request through. */
-export const CHECK_TIMEOUT_MS = 5000;
+const CHECK_TIMEOUT_MS = 5000;
 
 export const CHECK_PROMPT = `You check what people type into Cozytopia, a cozy study-room website for students aged 13 to 17. They ask for a room (a place, a mood, the weather, music), ask for help on their board (a checklist, a plan, words to learn), or answer a question about their homework and their day.
 

@@ -11,9 +11,9 @@ export const DEFAULT_KEYS: KeysTone = "piano";
 export const DEFAULT_BASS: BassSound = "synth";
 export const DEFAULT_LEAD: LeadVoice = "flute";
 
-export const isKeysTone = (v: unknown): v is KeysTone => (KEYS_TONES as readonly unknown[]).includes(v);
-export const isLeadVoice = (v: unknown): v is LeadVoice => (LEAD_VOICES as readonly unknown[]).includes(v);
-export const isBassSound = (v: unknown): v is BassSound => (BASS_SOUNDS as readonly unknown[]).includes(v);
+const isKeysTone = (v: unknown): v is KeysTone => (KEYS_TONES as readonly unknown[]).includes(v);
+const isLeadVoice = (v: unknown): v is LeadVoice => (LEAD_VOICES as readonly unknown[]).includes(v);
+const isBassSound = (v: unknown): v is BassSound => (BASS_SOUNDS as readonly unknown[]).includes(v);
 
 /**
  * Sounds the band no longer has, and the nearest one it does. Saved settings,

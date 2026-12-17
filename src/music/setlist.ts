@@ -18,11 +18,11 @@ import { getStandard, type Feel, type Mood, type Standard } from "./standards";
 /** One call writes this many sheets. */
 export const SHEETS_PER_CALL = 5;
 /** The longest title kept. */
-export const MAX_TITLE = 48;
+const MAX_TITLE = 48;
 /** The most Standards a request may offer the model (a rotation can hold more: the room's own comes first). */
 export const MAX_POOL = 16;
 /** The most words about the room a request may carry. */
-export const MAX_WORDS = 300;
+const MAX_WORDS = 300;
 
 /** Any tempo the model writes is read inside this, before the room's centre clamps it. */
 const TEMPO_BOUNDS = [50, 140] as const;

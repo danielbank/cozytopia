@@ -9,7 +9,7 @@ import { askJson, type Gateway } from "./gateway";
 
 export const MARK_MODEL = "anthropic/claude-sonnet-5.5";
 
-export type Pt = [number, number];
+type Pt = [number, number];
 export type Poly = Pt[];
 
 export interface Marking {
@@ -55,7 +55,7 @@ export function remarkPrompt(findings: { kind: string; detail?: string }[]): str
 }
 
 /** The plate at marking size, and a copy with the magenta grid the prompt describes. */
-export async function gridded(buf: Buffer): Promise<{ small: Buffer; grid: Buffer }> {
+async function gridded(buf: Buffer): Promise<{ small: Buffer; grid: Buffer }> {
   const W = MARK_W,
     H = MARK_H;
   let svg = `<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">`;
@@ -87,7 +87,7 @@ function fractions(o: unknown): unknown {
   return o;
 }
 
-export const complete = (a: Partial<Marking>) => (a.windows?.length ?? 0) > 0 && (a.lamps?.length ?? 0) > 0 && Array.isArray(a.cup);
+const complete = (a: Partial<Marking>) => (a.windows?.length ?? 0) > 0 && (a.lamps?.length ?? 0) > 0 && Array.isArray(a.cup);
 
 /** Mark a plate; asks twice when the first answer is missing a window, a lamp or the cup. `extra` is appended to the prompt (a re-mark's findings). */
 export async function mark(gw: Gateway, buf: Buffer, extra = ""): Promise<{ marking: Marking; ms: number; cost: number; tries: number }> {

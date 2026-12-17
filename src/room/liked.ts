@@ -46,7 +46,7 @@ export function likedFrom(r: SongRecord, likedAt: number): LikedSong | null {
 }
 
 /** One Liked Song read back from storage or a Snapshot, or null if it can't be played. */
-export function readLikedSong(raw: unknown): LikedSong | null {
+function readLikedSong(raw: unknown): LikedSong | null {
   if (!isRecord(raw)) return null;
   const sheet = readSheet(raw.sheet);
   const seed = raw.seed;

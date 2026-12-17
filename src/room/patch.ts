@@ -22,7 +22,7 @@ export function mergePatch(base: string, patch: string, streaming: boolean): str
 }
 
 /** The still a program's Scene names, once that argument is fully written. */
-export function stillOf(program: string): string | null {
+function stillOf(program: string): string | null {
   return /\bScene\(\s*"([^"\\]*)"\s*[,)]/.exec(program)?.[1] ?? null;
 }
 

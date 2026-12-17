@@ -23,7 +23,7 @@ const lineAt = (ls: Line[], pos: number) => ls.find((l) => pos >= l.start && pos
 
 // ---------- list items ----------
 
-export type Item = {
+type Item = {
   indent: number;
   kind: "bullet" | "check" | "number" | "quote";
   bullet: string; // - * +
@@ -36,7 +36,7 @@ export type Item = {
 
 const ITEM = /^( *)(?:([-*+]) \[([ xX])\] |([-*+]) |(\d{1,9})([.)]) |(>) ?)/;
 
-export function parseItem(line: string): Item | null {
+function parseItem(line: string): Item | null {
   const m = ITEM.exec(line);
   if (!m) return null;
   const indent = m[1].length;
@@ -258,7 +258,7 @@ function mapLines(d: Doc, f: (ls: string[]) => string[]): Doc {
   return d.a === d.b ? { text, a: l0.start + next.length, b: l0.start + next.length } : { text, a: l0.start, b: l0.start + next.length };
 }
 
-export const headingLevel = (line: string) => /^(#{1,6}) /.exec(line)?.[1].length ?? 0;
+const headingLevel = (line: string) => /^(#{1,6}) /.exec(line)?.[1].length ?? 0;
 export const currentHeading = (d: Doc) => headingLevel(lineAt(lines(d.text), d.a).text);
 
 /** H: plain → H1 → H2 → H3 → H4 → plain, on the selected lines. */

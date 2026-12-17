@@ -77,7 +77,7 @@ export function geometry(a: Marking): Finding[] {
 // --- The central band ---------------------------------------------------------------
 
 /** The middle of the plate that the brief keeps the cup and lamp in, so an upright phone can show both. */
-export const BAND: readonly [number, number] = [0.3, 0.7];
+const BAND: readonly [number, number] = [0.3, 0.7];
 
 /** Whether the cup and the lamp nearest it both sit in the central band. */
 export function inBand(a: Marking): boolean {
@@ -136,7 +136,7 @@ Answer only JSON:
 {"uncoveredGlass":[{"where":"...","size":"big|small"}],"cyanOffGlass":[{"window":1,"where":"...","size":"big|small"}],"curveMismatch":[],"cupMissed":false,"lampMissed":false,"creature":false,"creatures":"","paintedSteam":false,"lampLit":false,"text":false,"unsuitable":false,"note":"one short sentence"}`;
 
 /** Added when the Marking outlines objects in front of the glass (drawn yellow, like a shade). */
-export const FRONT_VERIFY = `
+const FRONT_VERIFY = `
 
 Translucent YELLOW without an orange dot also outlines an object standing in front of the glass; the app keeps it dry too, so cyan under any yellow is fine: don't report it. Judge lampMissed only by the yellow that has an orange dot.`;
 

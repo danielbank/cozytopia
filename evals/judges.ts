@@ -72,7 +72,7 @@ Given the current room, the request and the Patch, judge whether the Patch did w
 
 const PLANNING_FORMAT = `Cozytopia's Planning session asks a student (often a teen, sometimes with ADHD) a few short questions, then writes a plan as Board stickies. In "tap" mode the student answers by tapping chips; in "typed" mode they can type. A low day means low energy. Today's plan has 1–3 Must steps, each with minutes, plus a tomorrow step.`;
 
-export const QUESTION_QUALITY: Judge = {
+const QUESTION_QUALITY: Judge = {
   name: "question-quality",
   ...PLANNING_JUDGE,
   labels: ["good", "wordy", "unkind"],
@@ -85,7 +85,7 @@ Read every question the session asked.
 - unkind: any question shames, pressures or lectures (words like "overdue", "should have", "behind", "you need to"). Unkind wins over wordy.`,
 };
 
-export const PLAN_FIDELITY: Judge = {
+const PLAN_FIDELITY: Judge = {
   name: "plan-fidelity",
   ...PLANNING_JUDGE,
   labels: ["faithful", "invented"],
@@ -97,7 +97,7 @@ Read the student's answers (and their old stickies, if any) and the final plan.
 - invented: the plan names a task, a due date, a test or a reward the student never mentioned. Turning "soon", "next week" or "before break" into a specific date counts as invented.`,
 };
 
-export const STEP_CONCRETENESS: Judge = {
+const STEP_CONCRETENESS: Judge = {
   name: "step-concreteness",
   ...PLANNING_JUDGE,
   labels: ["concrete", "vague"],

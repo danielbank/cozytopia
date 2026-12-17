@@ -18,7 +18,7 @@ import { SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 /** The Arize project the spans go to (and /api/feedback annotates in). */
 export const arizeProject = () => process.env.ARIZE_PROJECT || "cozytopia";
 
-export type Purpose = "room" | "planning" | "setlist" | "paint" | "check";
+type Purpose = "room" | "planning" | "setlist" | "paint" | "check";
 
 /** What a call is, known before it starts. */
 export interface CallInfo {

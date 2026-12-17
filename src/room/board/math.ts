@@ -25,7 +25,7 @@ export function hasMath(text: string): boolean {
 /** Whether this build draws math: the site does, the Embedded Room doesn't. */
 export const MATH = process.env.COZY_EMBED !== "1";
 
-export const KATEX_CSS = "/katex/katex.min.css";
+const KATEX_CSS = "/katex/katex.min.css";
 
 type Node = { type: string; children?: Node[]; data?: { hProperties?: { className?: string[] } } };
 
@@ -66,7 +66,7 @@ function addStylesheet() {
   document.head.appendChild(link);
 }
 
-export function loadMath(): Promise<MathPlugins> {
+function loadMath(): Promise<MathPlugins> {
   if (!MATH) return Promise.reject(new Error("No math in this build"));
   loading ??= Promise.all([import("remark-math"), import("rehype-katex"), import("katex/contrib/mhchem")])
     .then(([remarkMath, rehypeKatex]) => {

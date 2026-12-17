@@ -16,7 +16,7 @@ import * as Tone from "tone";
 import { SAMPLE_NOTES } from "./sampleMaps";
 
 export const JAM_VOICES = ["rhodes", "piano", "vibes", "harp"] as const;
-export type JamVoice = (typeof JAM_VOICES)[number];
+type JamVoice = (typeof JAM_VOICES)[number];
 
 export interface JamSettings {
   voice: JamVoice;
@@ -26,7 +26,7 @@ export interface JamSettings {
   level: number;
 }
 
-export const JAM_DEFAULTS: JamSettings = { voice: "rhodes", wobble: false, pedal: false, level: 0.75 };
+const JAM_DEFAULTS: JamSettings = { voice: "rhodes", wobble: false, pedal: false, level: 0.75 };
 
 /** Something that can start and stop single notes. */
 interface Struck {
