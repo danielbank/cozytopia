@@ -213,11 +213,20 @@ function SceneView({ props, renderNode }: ComponentRenderProps<z.infer<typeof sc
     return <>{renderNode(present(props.overlays))}</>;
 }
 
-/** A Scene's Painted statement, once its words and fallback are written. */
-function paintedOf(still: unknown): PaintedSpec | null {
+/**
+ * A Scene's Painted statement, once its words and fallback are written.
+ *
+ * Not gated on the node's `partial`: the parser sets it on every node of a pass
+ * while any later line streams, and the Renderer keeps the Scene's first copy
+ * (its comparison skips `partial`), so a finished Painted could stay "partial"
+ * for good and the room never painted. The statement is whole by the time the
+ * Scene sees it: a new room swaps in only once its Still is complete
+ * (`sceneReady`), and a Patch merges only complete statements.
+ */
+export function paintedOf(still: unknown): PaintedSpec | null {
   if (!still || typeof still !== "object") return null;
-  const n = still as { typeName?: string; partial?: boolean; props?: Record<string, unknown> };
-  if (n.typeName !== "Painted" || n.partial || !n.props) return null;
+  const n = still as { typeName?: string; props?: Record<string, unknown> };
+  if (n.typeName !== "Painted" || !n.props) return null;
   const { words, fallback, id } = n.props;
   if (typeof words !== "string" || !words.trim() || typeof fallback !== "string") return null;
   return { words: words.trim(), fallback, id: isStillId(id) ? id : null };
