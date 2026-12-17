@@ -11,10 +11,24 @@
 // what can be. The Vibe is remembered between runs. stdout: one JSON line per bar ({"type":"state"})
 // and per minute ({"type":"stats"}). Logs go to stderr.
 //
-// STATION_SOCKET=<path>: also take commands as HTTP POSTs over that Unix
-// socket (the body is one command line, as on stdin), keep playing when stdin
-// closes, and quit when the parent process goes away. That's how the Claude
-// Code mod in station/mod steers it, since a mod's child gets no stdin.
+// STATION_SOCKET=<path>: the machine's one Station. Take commands as HTTP
+// POSTs over that Unix socket (the body is one command line, as on stdin) and
+// answer GET /state (long-polled) with the band's state. Every request is a
+// session checking in (when it names one in x-cozy-session); about 10 s
+// after the last one, quit. If another live
+// player already holds the socket, quit at once. That's how every Claude Code
+// session's mod in station/mod shares one band. STATION_VERSION is reported
+// in /state, so a newer mod can replace an older player.
+//
+// --detach: start that player in its own session (setsid) with no pipes and
+// return at once, so it outlives the Claude Code session that started it.
+
+if (process.argv.includes("--detach")) {
+  const { spawn } = await import("node:child_process");
+  const args = process.argv.slice(1).filter((a) => a !== "--detach");
+  spawn(process.execPath, args, { detached: true, stdio: "ignore", env: process.env }).unref();
+  process.exit(0);
+}
 
 // --- Shims, before Tone is imported -------------------------------------
 import "node-web-audio-api/polyfill.js";
@@ -22,7 +36,7 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { appendFileSync, statSync } from "node:fs";
+import { appendFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { DEFAULT_NAME, NAMED_VIBES, SETTINGS, changes, checkPatch, settable } from "./vibes.mjs";
 
 const SOURCE = process.env.COZY_SAMPLES ?? "https://cozytopia.arthurmeimei.com";
@@ -139,7 +153,7 @@ engine.subscribe((s) => {
   const key = `${s.seed}:${s.songBar}:${s.paused}:${s.volume}:${s.stay}:${s.jamming}:${s.chordTones.join(",")}`;
   if (key === lastKey) return;
   lastKey = key;
-  out({
+  const state = {
     type: "state",
     playing: s.playing,
     paused: s.paused,
@@ -161,7 +175,9 @@ engine.subscribe((s) => {
     minor: s.minor,
     chordTones: s.chordTones,
     jamming: s.jamming,
-  });
+  };
+  out(state);
+  if (SOCKET) publish(state);
 });
 
 let meterPeak = 0;
@@ -226,17 +242,80 @@ function stats() {
   };
   load.peak = 0;
   out(o);
+  return o;
 }
 
 const SOCKET = process.env.STATION_SOCKET;
+const VERSION = process.env.STATION_VERSION ?? "dev";
+// Beside the socket: why the last player died, for every session's row.
+const CRASH = SOCKET ? join(dirname(SOCKET), "cozy-station.crash") : null;
+// How long the player plays on after the last session checks in.
+const IDLE_MS = Number(process.env.STATION_IDLE_MS ?? 10_000);
 let quitting = false;
 let socketIno = null;
+let ready = false;
+// The band's state as the rows draw it, numbered so a long poll can wait for
+// a newer one.
+let shared = { seq: 0, now: null };
+const waiting = new Set();
+const publish = (now) => {
+  shared = { seq: shared.seq + 1, now };
+  for (const w of waiting) w();
+  waiting.clear();
+};
+// Who checked in last and when; who holds the Jam.
+let lastCheckIn = Date.now();
+const sessions = new Map();
+let jamOwner = null;
+// Only a request naming its session checks in: a look from outside
+// (curl, a test) doesn't keep the band playing.
+const checkIn = (req) => {
+  const id = req.headers["x-cozy-session"];
+  if (typeof id === "string" && id) {
+    lastCheckIn = Date.now();
+    if (!sessions.has(id)) log("session", id.slice(0, 8), "checked in");
+    sessions.set(id, lastCheckIn);
+  }
+};
+const stateReply = () => ({
+  seq: shared.seq, version: VERSION, pid: process.pid, ready, now: shared.now, jamOwner,
+  sessions: [...sessions.values()].filter((t) => Date.now() - t < IDLE_MS).length,
+});
+
+// A fatal error: leave a note for the rows, and leave the socket in place so
+// they can tell a crash (refused) from a stop (gone).
+function fatal(err) {
+  const msg = String(err?.stack ?? err?.message ?? err).split("\n")[0].slice(0, 200);
+  log("fatal:", msg);
+  if (CRASH) try { writeFileSync(CRASH, msg); } catch {}
+  process.exit(1);
+}
+process.on("uncaughtException", fatal);
+
 // Open the socket before the band starts, so a command sent while it's
 // tuning in still lands.
 if (SOCKET) {
   const { createServer } = await import("node:http");
-  await unlink(SOCKET).catch(() => {});
-  createServer((req, res) => {
+  const { connect } = await import("node:net");
+  const server = createServer((req, res) => {
+    checkIn(req);
+    const url = new URL(req.url ?? "/", "http://station");
+    if (req.method === "GET" && url.pathname === "/state") {
+      // Answer at once if the caller hasn't seen this state, else when it changes
+      // (or after `wait` ms, which keeps the check-ins coming).
+      const since = Number(url.searchParams.get("since") ?? -1);
+      const wait = Math.min(5000, Math.max(0, Number(url.searchParams.get("wait") ?? 0)));
+      const answer = () => {
+        if (res.writableEnded) return;
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(stateReply()));
+      };
+      if (since !== shared.seq || !wait) return answer();
+      waiting.add(answer);
+      const t = setTimeout(() => (waiting.delete(answer), answer()), wait);
+      res.on("close", () => (clearTimeout(t), waiting.delete(answer)));
+      return;
+    }
     let body = "";
     req.on("data", (d) => (body += d));
     req.on("end", () => {
@@ -244,7 +323,7 @@ if (SOCKET) {
       let reply = null;
       try {
         const c = parse(body);
-        if (c) reply = run(c);
+        if (c) reply = run(c, req.headers["x-cozy-session"]);
       } catch (e) {
         error = e.message;
       }
@@ -252,22 +331,52 @@ if (SOCKET) {
       res.writeHead(error ? 400 : 200, { "content-type": "application/json" });
       res.end(JSON.stringify({
         ok: !error, error, paused: s.paused, volume: s.volume, stay: s.stay, title: s.title,
-        vibe: engine.getVibe(), label,
+        vibe: engine.getVibe(), label, version: VERSION, jamOwner,
         ...(reply && typeof reply === "object" && !(reply instanceof Promise) ? reply : {}),
       }));
     });
-  })
-    .on("error", (e) => log("socket error:", e.message))
-    .listen(SOCKET, () => {
-    socketIno = statSync(SOCKET).ino;
-    log("listening on", SOCKET);
   });
-  // A mod's child is killed when its module unloads, but not if Claude Code
-  // itself dies: then we're reparented, so stop rather than play on forever.
-  const parent = process.ppid;
+  // Claim the socket. Taken by a live player: that one is the Station, so
+  // go. Taken by a dead one (it refuses): clear it and claim again.
+  const listen = () => new Promise((ok, fail) => {
+    server.once("error", fail);
+    server.listen(SOCKET, () => (server.off("error", fail), ok()));
+  });
+  const alive = () => new Promise((ok) => {
+    const c = connect(SOCKET);
+    c.once("connect", () => (c.destroy(), ok(true)));
+    c.once("error", () => ok(false));
+  });
+  try {
+    await listen();
+  } catch (e) {
+    if (e.code !== "EADDRINUSE") fatal(e);
+    if (await alive()) {
+      log("another player already holds", SOCKET);
+      process.exit(0);
+    }
+    await unlink(SOCKET).catch(() => {});
+    await listen().catch(fatal);
+  }
+  server.on("error", (e) => log("socket error:", e.message));
+  socketIno = statSync(SOCKET).ino;
+  if (CRASH) await unlink(CRASH).catch(() => {});
+  log("listening on", SOCKET, "version", VERSION);
   setInterval(() => {
-    if (process.ppid !== parent) quit();
-  }, 2000).unref?.();
+    // Two players that claimed a dead socket at once: the one whose socket
+    // was replaced goes, leaving the socket to the other.
+    let ino = null;
+    try { ino = statSync(SOCKET).ino; } catch {}
+    if (ino !== socketIno) {
+      log("the socket isn't ours any more");
+      socketIno = null;
+      return quit();
+    }
+    if (Date.now() - lastCheckIn > IDLE_MS) {
+      log(`no session has checked in for ${IDLE_MS / 1000} s`);
+      quit();
+    }
+  }, 1000).unref?.();
 }
 process.on("SIGINT", () => (log("SIGINT"), quit()));
 process.on("SIGTERM", () => (log("SIGTERM"), quit()));
@@ -275,7 +384,8 @@ process.on("exit", (code) => LOG && appendFileSync(LOG, `${new Date().toISOStrin
 
 out({ type: "loading" });
 const tStart = performance.now();
-await engine.start();
+await engine.start().catch(fatal);
+ready = true;
 const tAudio0 = performance.now() - ctx.currentTime * 1000;
 log(`playing in ${Math.round(performance.now() - tStart)} ms from ${isUrl ? SOURCE + " (cache " + CACHE + ")" : resolve(SOURCE)}`);
 log(engine.describe());
@@ -291,7 +401,7 @@ function parse(line) {
   return { cmd, value: value === undefined ? undefined : Number(value) };
 }
 
-function run(c) {
+function run(c, session) {
   const paused = engine.getState().paused;
   switch (c.cmd) {
     case "toggle": return paused ? engine.resume() : engine.pause();
@@ -320,6 +430,10 @@ function run(c) {
         current: settable(engine.getVibe()),
       };
     case "jam":
+      // One Jam at a time: the newest takes the seat, and turning it off
+      // counts only from the session holding it.
+      if (!c.on && session && jamOwner && session !== jamOwner) return { jamming: true };
+      jamOwner = c.on ? (session ?? null) : null;
       engine.jam(!!c.on);
       if (c.patch) engine.jamSet(c.patch);
       if (c.on) Object.assign(jamLag, { n: 0, sum: 0, max: 0, recent: [] });

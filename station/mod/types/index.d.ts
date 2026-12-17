@@ -32,8 +32,9 @@ export type CozyJamPlay = {
   lit: string
 }
 
-// off: nothing running. starting: the player is up, the band isn't yet.
-// on: playing. error: the player died or never started (message says why).
+// What every session's row shows of the machine's one player. off: none
+// running. starting: launched, or up with the band not yet playing. on:
+// playing. error: the player died or never started (message says why).
 export type CozyStatus =
   | { kind: 'off' }
   | { kind: 'starting'; since: number }
@@ -45,8 +46,6 @@ declare module 'claude-code' {
     'cozy-station': {
       now: CozyNow | null
       status: CozyStatus
-      // The person asked for music: a reload of the mod starts it again.
-      wanted: boolean
       // PROTOTYPE (Jam): the sound and volume the next Jam starts with.
       jamKeep: CozyJamKeep
       // PROTOTYPE (Jam): null while no Jam is open.
