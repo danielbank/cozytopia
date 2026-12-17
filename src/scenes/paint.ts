@@ -65,7 +65,7 @@ export async function markAndCheck(gw: Gateway, plate: Buffer, extra = ""): Prom
 }
 
 /** The rungs a paint climbed, in order, for its trace. */
-export type Step = "brief" | "paint" | "mark" | "remark" | "repaint";
+type Step = "brief" | "paint" | "mark" | "remark" | "repaint";
 
 interface Spent {
   steps: Step[];

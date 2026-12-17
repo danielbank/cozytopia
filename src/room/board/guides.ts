@@ -12,7 +12,7 @@ export type Box = { l: number; t: number; w: number; h: number };
 export type Guide = { axis: "v" | "h"; at: number; from: number; to: number };
 
 /** How close (screen px) two lines must be to snap. */
-export const SNAP_PX = 6;
+const SNAP_PX = 6;
 
 const xs = (b: Box) => [b.l, b.l + b.w / 2, b.l + b.w];
 const ys = (b: Box) => [b.t, b.t + b.h / 2, b.t + b.h];

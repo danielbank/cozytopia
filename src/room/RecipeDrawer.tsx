@@ -20,7 +20,7 @@
  * the room on screen; then the rows it replaced flash in the full program.
  */
 
-import { PHONE, useMediaQuery } from "./media";
+import { PHONE, REDUCED_MOTION_QUERY, useMediaQuery } from "./media";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { delivery, ledgerKey } from "@/room/board/delivery";
 import { PAPER } from "./paper";
@@ -654,7 +654,7 @@ function useFollowLive({ text, open, patching, writing }: { text: string; open: 
   const catchUp = () => {
     const el = scrollRef.current;
     if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = window.matchMedia(REDUCED_MOTION_QUERY).matches;
     el.scrollTo({ top: el.scrollHeight, behavior: reduce ? "auto" : "smooth" });
     following.current = true;
     setAway(false);

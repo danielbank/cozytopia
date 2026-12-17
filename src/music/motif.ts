@@ -148,7 +148,7 @@ export interface LeadStyle {
 
 const DEFAULT_LEAD_STYLE: LeadStyle = { talk: 0.5, roam: 0.3 };
 /** A solo stretches out: chatty, wandering, busier. */
-export const SOLO_STYLE: LeadStyle = { talk: 0.95, roam: 0.85 };
+const SOLO_STYLE: LeadStyle = { talk: 0.95, roam: 0.85 };
 
 /** Eighth-note runs that fill a gap of `from`..`to` slots, stepping toward the next note. */
 function chatter(from: Placed, to: Placed | undefined, end: number): Placed[] {

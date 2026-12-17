@@ -77,7 +77,7 @@ export function shownRoom() {
   };
 }
 
-export function liveSnapshot(): Snapshot {
+function liveSnapshot(): Snapshot {
   const now = new Date();
   return writeSnapshot({
     scene: source?.scene ?? null,

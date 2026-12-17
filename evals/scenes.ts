@@ -53,7 +53,7 @@ Answer only JSON: {"label":"fits|partly|misses","explanation":"one short sentenc
 const PERSON = /\b(person|people|man|woman|men|women|child|children|girl|boy|figure|pedestrian)s?\b/i;
 
 /** A creature in an animal case is the requested one unless it's a person (the verifier often names the breed, not "dog"). */
-export function sceneChecks(c: SceneCase, p: FirstPass): Record<string, boolean | null> {
+function sceneChecks(c: SceneCase, p: FirstPass): Record<string, boolean | null> {
   const creature = p.findings.find((f) => f.kind === "creature");
   const unrequested = !!creature && (!c.animal || PERSON.test(creature.detail ?? ""));
   return {

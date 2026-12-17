@@ -13,6 +13,7 @@
  * Anything read back (from storage or a Snapshot) is validated again.
  */
 
+import { isRecord } from "@/isRecord";
 import { readPins, type SongRecord } from "@/music/sections";
 import { readSheet, styleOf, type StyleKey } from "@/music/setlist";
 import type { SongSheet } from "@/music/sheet";
@@ -35,7 +36,6 @@ export interface LikedSong extends SongRecord {
 
 export const songId = (standard: string, seed: number) => `${standard}:${seed}`;
 
-const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const unit = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : null);
 
 /** A Liked Song from a record, styled by its Standard. Null if the Standard isn't known. */
@@ -46,7 +46,7 @@ export function likedFrom(r: SongRecord, likedAt: number): LikedSong | null {
 }
 
 /** One Liked Song read back from storage or a Snapshot, or null if it can't be played. */
-export function readLikedSong(raw: unknown): LikedSong | null {
+function readLikedSong(raw: unknown): LikedSong | null {
   if (!isRecord(raw)) return null;
   const sheet = readSheet(raw.sheet);
   const seed = raw.seed;

@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, type FocusEvent as ReactFocusEvent, type R
 import { backspace, currentHeading, cycleHeading, enter, indent, link, looksLikeUrl, tableStarter, toggleList, wrap, type Doc } from "./markdownEdit";
 import { allTables, cellStarts, emptyRow, splitRow, tableAt, tableEnter, tidyTables, tidyWidth, type TableSpan } from "./tableText";
 import { apply, blurStaysInSticky, docOf, revealCaret } from "./textareaEdit";
+import { MATH } from "./math";
 
 type Area = RefObject<HTMLTextAreaElement | null>;
 
@@ -295,6 +296,7 @@ export function FormattingBar({ area, max, onLink }: { area: Area; max: number; 
   const actions: Action[] = [
     { id: "bold", rank: 0, group: 0, label: "Bold", shortcut: key("B"), run: run((d) => wrap(d, "**")), icon: <Letter c="B" style={{ fontWeight: 800 }} /> },
     { id: "italic", rank: 1, group: 0, label: "Italic", shortcut: key("I"), run: run((d) => wrap(d, "*")), icon: <Letter c="I" style={{ fontStyle: "italic", fontFamily: "Georgia, serif" }} /> },
+    ...(MATH ? [{ id: "math", rank: 10, group: 0, label: "Math or chemistry", hint: "LaTeX, e.g. \\frac{1}{2} or \\ce{H2O}", run: run((d) => wrap(d, "$$")), icon: <Letter c="∑" style={{ fontFamily: "Georgia, serif" }} /> }] : []),
     { id: "strike", rank: 9, group: 0, label: "Strikethrough", run: run((d) => wrap(d, "~~")), icon: <Letter c="S" style={{ textDecoration: "line-through" }} /> },
     {
       id: "heading",

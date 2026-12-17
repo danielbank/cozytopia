@@ -24,7 +24,7 @@ import { COOKING, HUSHED, bassPitch, fifthAbove, fuller, lift, shell, voiceChord
  * `o` soft, `g` ghost, `O` open hat, `.` rest. A bar without a keys row
  * repeats the keys of the bar before; without a bass row the bass copies the kick.
  */
-export interface GrooveBar {
+interface GrooveBar {
   kick: string;
   snare: string;
   hat: string;
@@ -146,7 +146,7 @@ export function grooveSwing(groove: Groove, roomSwing: number): number {
 
 // --- Reading a Groove ---------------------------------------------------------------
 
-export const VEL: Readonly<Record<string, number>> = { X: 0.9, x: 0.6, o: 0.4, g: 0.28, O: 0.6 };
+const VEL: Readonly<Record<string, number>> = { X: 0.9, x: 0.6, o: 0.4, g: 0.28, O: 0.6 };
 
 interface RowHit {
   step: number;
@@ -155,7 +155,7 @@ interface RowHit {
 const hitsOf = (row: string): RowHit[] => [...row].flatMap((mark, step) => (mark === "." || step > 15 ? [] : [{ step, mark }]));
 
 /** The Groove's bar for the Song's bar `songBar` (0 = its first). */
-export const grooveBar = (g: Groove, songBar: number): GrooveBar => g.bars[mod(songBar, g.bars.length)]!;
+const grooveBar = (g: Groove, songBar: number): GrooveBar => g.bars[mod(songBar, g.bars.length)]!;
 
 /** The keys row for a bar: its own, else the last bar before it that has one. */
 export function keysRow(g: Groove, songBar: number): string {
@@ -171,9 +171,9 @@ export const bassRow = (g: Groove, songBar: number): string => {
 };
 
 /** The step a keys hit pushes from: on or after the & of 4 it plays the next bar's chord early. */
-export const PUSH_STEP = 14;
+const PUSH_STEP = 14;
 /** The step from which the bass lands on the next bar's root. */
-export const BASS_LEAD_IN_STEP = 13;
+const BASS_LEAD_IN_STEP = 13;
 
 /** The chord sounding at a step: the bar's chords share it evenly. */
 export function chordAt(bar: Bar, step: number): Chord {

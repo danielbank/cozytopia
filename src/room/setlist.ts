@@ -35,9 +35,9 @@ import { isResting } from "./resting";
 /** Ask for more when this many sheets are left. */
 export const REFILL_AT = 2;
 /** About this share of refills reuse cached sheets instead of calling. */
-export const REUSE_SHARE = 1 / 3;
+const REUSE_SHARE = 1 / 3;
 /** About one Song in this many is a Liked Song (when the room has any of its style). */
-export const LIKED_EVERY = 5;
+const LIKED_EVERY = 5;
 /** After Resting, and after a failed call, wait this long before calling again. */
 export const RESTING_PAUSE_MS = 5 * 60_000;
 export const FAILED_PAUSE_MS = 60_000;
@@ -310,5 +310,3 @@ export function createSetlist(deps: SetlistDeps) {
     queued: () => queue.map((s) => (room ? clampSheet(s, room.centre) : s)),
   };
 }
-
-export type Setlist = ReturnType<typeof createSetlist>;

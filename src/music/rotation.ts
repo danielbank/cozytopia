@@ -49,7 +49,7 @@ const moody = (anchor: Standard) => anchor.mood === "minor";
  * often as minor; in a moody one (should its pool need major Standards to
  * fill it), minor twice as often.
  */
-export const MOOD_WEIGHT = 2;
+const MOOD_WEIGHT = 2;
 export const moodWeight = (s: Standard, moodyRoom: boolean) => (s.mood === (moodyRoom ? "minor" : "major") ? MOOD_WEIGHT : 1);
 
 /** One of `xs`, chosen in proportion to `weight`, from one roll `r` (0–1). */

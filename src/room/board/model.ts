@@ -321,6 +321,10 @@ export interface Rect {
   h: number;
 }
 
+/** The area two rectangles share; 0 if they don't meet. */
+export const overlapArea = (a: Rect, b: Rect) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
 /**
  * A spot for a new sticky that overlaps the others (and anything `avoid`
  * scores, such as window glass) as little as possible, given the Board's size

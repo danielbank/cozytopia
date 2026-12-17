@@ -18,15 +18,15 @@ import { BlobNotFoundError, get, head, put, setTtl } from "@vercel/blob";
 import sharp from "sharp";
 import type { Marking } from "./marking";
 
-export const TTL_DAYS = 60;
+const TTL_DAYS = 60;
 /** When fewer days than this remain, an open pushes the TTL out. */
-export const MIN_LEFT_DAYS = 30;
+const MIN_LEFT_DAYS = 30;
 /** Blob's longest TTL; a Still past it is re-written to restart its clock. */
 export const MAX_TTL_DAYS = 730;
 const DAY = 86_400_000;
 
 /** A plate's pixel size: every Still is one 16:9 plate. */
-export const STILL_SIZE: [number, number] = [2560, 1440];
+const STILL_SIZE: [number, number] = [2560, 1440];
 
 /** A Still's id: 128 random bits as 22 URL-safe characters, derived from nothing. */
 export const newStillId = () => randomBytes(16).toString("base64url");
@@ -59,11 +59,11 @@ export interface Usage {
 }
 
 /** Hobby's Blob quotas, overridable for a bigger plan. */
-export const quotas = () => ({
+const quotas = () => ({
   ops: Number(process.env.BLOB_QUOTA_ADVANCED_OPS) || 2_000,
   bytes: Number(process.env.BLOB_QUOTA_BYTES) || 1_000_000_000,
 });
-export const GUARD_SHARE = 0.8;
+const GUARD_SHARE = 0.8;
 
 /** One Advanced Operation per write, plus one per started 60 days of TTL it sets. */
 export const writeOps = (ttlDays: number) => 1 + Math.ceil(ttlDays / 60);

@@ -42,11 +42,8 @@ import { DEFAULT_BASS, DEFAULT_KEYS, DEFAULT_LEAD } from "./instruments";
 import { createBass, createDrumKit, createKeys, createLead, type BassSound, type KeysTone, type KitName, type LeadVoice, type Voice } from "./voices";
 import { createJam, type Jam, type JamSettings } from "./jam";
 
-export type { BassSound, KeysTone, LeadVoice } from "./voices";
-export type { SwingStyle } from "./groove";
 export type { MomentKind } from "./song";
 export type PartName = "keys" | "bass" | "drums" | "lead";
-export type { SongRecord } from "./sections";
 
 /**
  * A Song handed to the band from outside (the Setlist): its sheet, and for a
@@ -152,7 +149,7 @@ export const DEFAULT_VIBE: Vibe = {
 };
 
 /** One Section of the playing Song's plan, for the Radio. */
-export interface SectionInfo {
+interface SectionInfo {
   name: SectionName;
   /** "Intro", "A", "B", "A′" or "Outro". */
   label: string;
@@ -1166,7 +1163,7 @@ export function volumeGain(v: number): number {
 const WARMTH_DEFAULT = 0.45;
 
 /** 0–1 warmth → the mix's low-pass cutoff, log-mapped: 2.5 kHz (dark) … 12 kHz at the default … 20 kHz (open). */
-export function warmthHz(w: number): number {
+function warmthHz(w: number): number {
   const c = Math.min(1, Math.max(0, Number.isFinite(w) ? w : WARMTH_DEFAULT));
   const logLerp = (a: number, b: number, t: number) => Math.exp(Math.log(a) + t * (Math.log(b) - Math.log(a)));
   return c <= WARMTH_DEFAULT ? logLerp(2500, 12000, c / WARMTH_DEFAULT) : logLerp(12000, 20000, (c - WARMTH_DEFAULT) / (1 - WARMTH_DEFAULT));

@@ -29,7 +29,7 @@ export interface Standard {
 }
 
 /** A short chord cell from the Standard's Changes that loops back into its first bar. */
-export interface Vamp {
+interface Vamp {
   /** Index of its first bar in the Standard's `bars`. */
   start: number;
   bars: readonly Bar[];

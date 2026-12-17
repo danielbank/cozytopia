@@ -13,11 +13,12 @@
  * peeled) is inert, so Tab only ever reaches the one you can see.
  */
 
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useReducedMotion } from "@/room/media";
 import { Paper, STICKY_CSS } from "@/room/Sticky";
 import { PAPER, tiltFor, type PaperColor } from "@/room/paper";
 import { clipPath, flapPart, foldAt, keptPart, peelAmount } from "@/room/peel";
-import { peelTo, REDUCED_MOTION_QUERY } from "@/room/peelTo";
+import { peelTo } from "@/room/peelTo";
 
 export interface PadSticky {
   id: string;
@@ -70,14 +71,6 @@ function useScrollPages() {
   }, []);
   return pages;
 }
-
-const subscribeReduced = (cb: () => void) => {
-  const m = window.matchMedia(REDUCED_MOTION_QUERY);
-  m.addEventListener("change", cb);
-  return () => m.removeEventListener("change", cb);
-};
-const useReducedMotion = () =>
-  useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED_MOTION_QUERY).matches, () => false);
 
 /** `above`: shown centred over the pad (the upvote button while voting is open); it stays put as the stickies peel. */
 export function WelcomePad({ stickies, still, above }: { stickies: PadSticky[]; still: string; above?: ReactNode }) {

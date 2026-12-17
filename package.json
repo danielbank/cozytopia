@@ -13,9 +13,11 @@
     "doctor": "react-doctor",
     "eval": "vite-node --config vitest.config.ts evals/run.ts --",
     "prompts": "vite-node --config vitest.config.ts scripts/prompt-hashes.ts",
-    "prebuild": "npm run prompts && npm run build:mcp-view",
+    "prebuild": "node scripts/copy-katex.mjs && npm run prompts && npm run build:mcp-view",
     "build:mcp-view": "node scripts/build-mcp-view.mjs",
-    "station:player": "node station/player/build.mjs && node station/player/player.mjs"
+    "predev": "node scripts/copy-katex.mjs",
+    "station:player": "node station/player/build.mjs && node station/player/player.mjs",
+    "knip": "knip"
   },
   "dependencies": {
     "@arizeai/ax-client": "1.33.0",
@@ -32,13 +34,16 @@
     "@techstark/opencv-js": "5.0.0-release.1",
     "@vercel/blob": "2.9.0",
     "botid": "1.5.14",
+    "katex": "0.16.47",
     "mcp-handler": "2.5.0",
     "next": "16.2.12",
     "openai": "6.42.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-markdown": "10.1.0",
+    "rehype-katex": "7.0.1",
     "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0",
     "sharp": "0.34.5",
     "tone": "15.1.22",
     "zod": "4.6.7",
@@ -53,10 +58,16 @@
     "esbuild": "0.27.7",
     "eslint": "9.39.4",
     "eslint-config-next": "16.2.12",
+    "knip": "6.56.2",
     "node-web-audio-api": "2.3.0",
+    "postcss": "8.5.15",
     "react-doctor": "0.9.23",
+    "remark-parse": "11.0.0",
+    "remark-rehype": "11.1.2",
     "tailwindcss": "4.3.1",
     "typescript": "5.9.3",
+    "unified": "11.0.5",
+    "vite-node": "3.2.4",
     "vitest": "3.2.6"
   }
 }

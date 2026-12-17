@@ -6,7 +6,7 @@
  * Pure: no fetching here.
  */
 
-import { splitArgs } from "./patch";
+import { splitArgs } from "./painted";
 
 /** The current conditions we use, trimmed from Open-Meteo's `current` block. */
 export interface Conditions {

@@ -24,7 +24,7 @@ import { useEffect } from "react";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { PAPER_COLORS, tiltFor, type PaperColor } from "../paper";
-import { DEFAULT_H, DEFAULT_W, MAX_STICKIES, freeSpot, newId, truncate, type Rect } from "./model";
+import { DEFAULT_H, DEFAULT_W, MAX_STICKIES, freeSpot, newId, overlapArea, truncate, type Rect } from "./model";
 import { cleanEvents, hasDatedEvent, localDate, makeCountdown, type CountdownEvent } from "./countdown";
 import { makeTimer } from "./timer";
 import { boardStore, type BoardState } from "./store";
@@ -146,9 +146,6 @@ export interface Viewport {
 const browserViewport = (): Viewport =>
   typeof window === "undefined" ? { w: 1440, h: 900 } : { w: window.innerWidth, h: window.innerHeight };
 
-const area = (a: Rect, b: Rect) =>
-  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-
 /** Page chrome to keep clear, in % of the viewport. A `hard` one is never covered if any other spot exists. */
 export type KeepClear = Rect & { hard?: boolean };
 
@@ -172,8 +169,8 @@ export const placementPenalty = (vp: Viewport, chrome: KeepClear[], spots: reado
     const g = getGlass();
     return (
       (g ? glassOverlap(g, r, vp.w, vp.h, stillRect()) : 0) +
-      marks.reduce((sum, m) => sum + SPOT * area(r, m), 0) +
-      chrome.reduce((sum, c) => sum + (c.hard ? HARD : 4) * area(r, c), 0)
+      marks.reduce((sum, m) => sum + SPOT * overlapArea(r, m), 0) +
+      chrome.reduce((sum, c) => sum + (c.hard ? HARD : 4) * overlapArea(r, c), 0)
     );
   };
 };

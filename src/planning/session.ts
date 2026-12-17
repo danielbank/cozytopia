@@ -36,9 +36,6 @@ export const LEVEL_MEANS: Record<Level, string> = {
   Owned: "When things are due; you pick the day to start",
 };
 
-/** The three level rows, short, for the answered stack. */
-export const LEVEL_SHORT = ["dates", "steps", "starting"] as const;
-
 /** yes = 2, sort of = 1, anything else 0; 0–2 Carried, 3–4 Shared, 5–6 Owned. */
 export function scoreLevel(answers: readonly (LevelAnswer | undefined)[]): Level {
   const n = answers.reduce((sum, a) => sum + (a === "yes" ? 2 : a === "sort of" ? 1 : 0), 0);
@@ -96,7 +93,7 @@ export interface SessionState {
   examples?: TypedExamples;
 }
 
-export interface TypedExamples {
+interface TypedExamples {
   /** For "What's due in the next few days?". */
   soon: string[];
   /** For "Anything big before the semester ends?". */
@@ -121,7 +118,7 @@ function pickFrom(pool: readonly string[], n: number, random: () => number): str
   return Array.from({ length: Math.min(n, left.length) }, () => left.splice(Math.floor(random() * left.length), 1)[0]!);
 }
 
-export function pickExamples(random: () => number = Math.random): TypedExamples {
+function pickExamples(random: () => number = Math.random): TypedExamples {
   return { soon: pickFrom(SOON_EXAMPLES, 3, random), big: pickFrom(BIG_EXAMPLES, 3, random) };
 }
 
@@ -197,7 +194,7 @@ export function shouldBuild(s: SessionState, next: Next | null): boolean {
 export const trimmedToday = (s: SessionState) => s.exchanges.some((e) => e.answer.kind === "check" && e.answer.choice === "too much");
 
 /** A dated thing already on the student's wall: its plain name and the day it's due. */
-export interface BoardDate {
+interface BoardDate {
   label: string;
   due: string;
 }
@@ -216,7 +213,7 @@ const plainName = (label: string) =>
  * (a start row's stored due, else the due its label names, else its own
  * date) and the "This week" lines on last plan's Today. Undated rows aren't here.
  */
-export function boardDates(board: readonly BoardSticky[], today: string): BoardDate[] {
+function boardDates(board: readonly BoardSticky[], today: string): BoardDate[] {
   const out: BoardDate[] = [];
   for (const x of board) {
     if (x.temporary) continue;
@@ -441,7 +438,8 @@ export function unsureDeadlines(plan: readonly Part[], s: SessionState | null, b
 }
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/** Month words as a student writes them, lowercased, for reading dates. */
+export const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const iso = (d: Date) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 
 /**

@@ -11,10 +11,10 @@ export interface Gateway {
 
 export const PLATE_MODEL = "bfl/flux-3.1-image";
 /** The gateway's price for one 2560×1440 fast plate; image calls report no usage. */
-export const PLATE_COST = 0.02;
+const PLATE_COST = 0.02;
 
 /** A gateway call that failed with an HTTP status (402 or 429: the key's budget or rate limit is spent). */
-export class GatewayError extends Error {
+class GatewayError extends Error {
   constructor(
     message: string,
     readonly status: number,

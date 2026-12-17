@@ -65,7 +65,7 @@ function settingsOf(program: string): VibeSettings {
 }
 
 /** The board a user would have after keeping a scene's stickies (so they're listed with ids). */
-export function boardOf(program: string, vibe: string): BoardSticky[] {
+function boardOf(program: string, vibe: string): BoardSticky[] {
   const list: BoardSticky[] = [makeVibe(vibe)];
   let n = 0;
   for (const line of program.split("\n")) {

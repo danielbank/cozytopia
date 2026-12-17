@@ -33,3 +33,6 @@ src/mcp/generated/
 
 # Station player bundle
 /station/player/dist/
+
+# KaTeX stylesheet and fonts, copied from node_modules by scripts/copy-katex.mjs
+/public/katex/

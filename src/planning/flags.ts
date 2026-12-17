@@ -4,7 +4,7 @@
  * and the route records their kinds on each finished plan's span.
  */
 
-import { parseWhen } from "./session";
+import { MONTHS, parseWhen } from "./session";
 import { todayOf, type Part } from "./turn";
 
 /** What the student said, as short lowercase bits ("bio test", "fri"). */
@@ -15,14 +15,12 @@ export function toBits(answers: readonly string[]): string[] {
     .filter(Boolean);
 }
 
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-
 /**
  * The dates a student actually gave: a day they named ("Tue", "Jan 15",
  * "tomorrow"), a month they named (any day in it; not a semester-end chip),
  * or a date on their old Board. "Next week", "soon" or "before break" give none.
  */
-export function givenDates(bits: readonly string[], boardDays: readonly string[], today: string): { days: Set<string>; months: Set<string> } {
+function givenDates(bits: readonly string[], boardDays: readonly string[], today: string): { days: Set<string>; months: Set<string> } {
   const days = new Set<string>(boardDays.filter(Boolean));
   const months = new Set<string>();
   for (const bit of bits) {

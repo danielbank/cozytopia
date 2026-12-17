@@ -124,9 +124,6 @@ export function primeRecord(id: string, record: StillRecord) {
   records.set(id, record);
 }
 
-/** A Still's record, when this page has already painted or opened it. */
-export const knownRecord = (id: string): StillRecord | undefined => records.get(id);
-
 /** This painted Still is written into the program now (its id is known for its words). */
 export function rememberId(words: string, id: string) {
   if (usePaintStore.getState().ids[words] === id) return;
@@ -197,7 +194,7 @@ const AGAIN = [
   { label: "Finding the windows", s: 6 },
   { label: "Checking", s: 3 },
 ];
-export const FIRST_GO_S = FIRST.reduce((a, b) => a + b.s, 0);
+const FIRST_GO_S = FIRST.reduce((a, b) => a + b.s, 0);
 
 /** The Veil's stage line `elapsed` seconds into a paint, and whether it's past the first go ("One more go"). */
 export function paintStage(elapsed: number): { stage: string; retry: boolean } {

@@ -153,7 +153,7 @@ export function hookVampBars(vampLength: number): Set<number> {
 }
 
 /** How the drums play in a Section's bar. */
-export type DrumTexture = "full" | "hat" | "kick" | "none";
+type DrumTexture = "full" | "hat" | "kick" | "none";
 
 export interface Texture {
   /** Players who sit this bar out. */

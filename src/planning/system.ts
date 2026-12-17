@@ -19,7 +19,7 @@ import type { PaperColor } from "@/room/paper";
 import { tiltFor } from "@/room/paper";
 import { addDays, cleanEvents, COUNTDOWN_LABEL_MAX, COUNTDOWN_MAX_EVENTS, dateText, daysUntil, isCalendarDate, makeCountdown, type CountdownEvent } from "@/room/board/countdown";
 import { makeTimer } from "@/room/board/timer";
-import { LEVEL_SAY, RESET_ROUGH, roughDayLead, soonOf, MAX_SIZE, MIN_SIZE, PLAN_LEVELS, clamp, newId, type BoardSticky, type PlanLevel, type PlanMeta, type PlanPart, type Rect } from "@/room/board/model";
+import { LEVEL_SAY, RESET_ROUGH, roughDayLead, soonOf, MAX_SIZE, MIN_SIZE, PLAN_LEVELS, clamp, newId, overlapArea, type BoardSticky, type PlanLevel, type PlanMeta, type PlanPart, type Rect } from "@/room/board/model";
 import type { Part, PlanStep } from "./turn";
 
 /** How much the System carries for the student. */
@@ -109,7 +109,7 @@ const RESET_STEPS = [
 const LOOK_OVER_PUT_AWAY = "Look over what was put away: bring it back, or let it go";
 
 /** Where each kind of sticky goes: by when you reach for it. */
-export const ZONE: Record<PlanPart, Zone> = {
+const ZONE: Record<PlanPart, Zone> = {
   today: "doing",
   focus: "doing",
   "focus-note": "doing",
@@ -289,7 +289,7 @@ const clip = (s: string) => (s.length > COUNTDOWN_LABEL_MAX ? `${s.slice(0, COUN
  */
 const EVENT = /\b(party|birthday|trip|holiday|vacation|concert|show|match|game|wedding|visit|dinner|sleepover|festival|recital|tournament)s?\b/i;
 const WORK = /\b(report|essay|project|homework|worksheet|sheet|test|quiz|exam|assignment|presentation|revision|revise|study|reading|practice|form)\b/i;
-export const isEvent = (label: string) => EVENT.test(label) && !WORK.test(label);
+const isEvent = (label: string) => EVENT.test(label) && !WORK.test(label);
 
 /** A Deadline's Countdown events, in the level's version. */
 export function deadlineEvents(label: string, due: string, doDate: string, level: Level, today: string): CountdownEvent[] {
@@ -545,8 +545,6 @@ const ZONE_X: Record<Zone, [number, number][]> = {
 /** Space kept between the System's stickies as they're placed, in px. */
 const GAP_PX = 10;
 
-const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-
 /**
  * Place the System's stickies by Zone: Doing centre-left, Coming up on the
  * right, Keeping at the edges. Each takes the spot in its Zone that overlaps
@@ -575,7 +573,7 @@ export function placeInZones(
         // Any overlap loses to a clear spot (crowded screens still get the least);
         // then the glass and chrome; then the Zone; then a gentle pull to the top.
         const hit = placed.reduce((sum, p) => {
-          const o = overlap(r, p);
+          const o = overlapArea(r, p);
           return sum + (o > 0 ? 500 + o * 4 : 0);
         }, 0);
         const score = hit + (opts.avoid?.(r) ?? 0) * 2 + away * 6 + y * 0.5;

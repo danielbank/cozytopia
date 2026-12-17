@@ -14,7 +14,8 @@ import { useStore } from "zustand";
 import { PAPER } from "../paper";
 import { useModal } from "../modal";
 import { TRASH_DAYS, ago, emptyTrash, forgetTrashed, pruneTrash, restoreTrashed, trashRows, trashStore, unforget, type Row, type Trashed } from "./trash";
-import { PHONE } from "../media";
+import { PHONE, REDUCED_MOTION_QUERY } from "../media";
+import { UNDO_MS } from "../toast";
 import { boardStore, useBoard } from "./store";
 import { clearMyStickies } from "./actions";
 
@@ -26,7 +27,7 @@ const TrashIcon = () => (
 
 /** A brief warm ring round a sticky that just came back, so the eye finds it. */
 function glow(ids: readonly string[]): void {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (matchMedia(REDUCED_MOTION_QUERY).matches) return;
   requestAnimationFrame(() =>
     ids.forEach((id) =>
       document.querySelector<HTMLElement>(`[data-sticky-id="${CSS.escape(id)}"]`)?.animate(
@@ -69,7 +70,6 @@ function Sheet({ sheetRef, id, at, onClose, children }: { sheetRef: RefObject<HT
   );
 }
 
-const UNDO_MS = 5000;
 const narrow = () => matchMedia(PHONE).matches;
 
 export function TrashMenu({ className }: { className: string }) {

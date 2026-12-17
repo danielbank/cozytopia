@@ -27,7 +27,7 @@ export interface Voice {
 const always = () => true;
 
 /** Monophonic Tone sources reject non-increasing start times; drop those hits. */
-export function monoGuard<A extends unknown[]>(fire: (time: number, ...rest: A) => void) {
+function monoGuard<A extends unknown[]>(fire: (time: number, ...rest: A) => void) {
   let last = -Infinity;
   return (time: number, ...rest: A) => {
     if (time <= last + 0.001) return;

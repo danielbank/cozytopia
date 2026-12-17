@@ -14,7 +14,7 @@ export const FEEDBACK_REASONS = [
   { id: "unkind-unsafe", label: "felt unkind or unsafe" },
 ] as const;
 
-export type FeedbackReason = (typeof FEEDBACK_REASONS)[number]["id"];
+type FeedbackReason = (typeof FEEDBACK_REASONS)[number]["id"];
 
 /** What the span's annotation says: a 👎 with no reason, a reason, or taken back. */
 export type FeedbackLabel = "down" | FeedbackReason | "taken-back";

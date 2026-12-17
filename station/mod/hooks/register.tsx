@@ -3,26 +3,21 @@
 //
 //   claude --plugin-dir station/mod
 //
-// The music runs in a Node child (station/player/player.mjs). A mod's child
-// gets no stdin, so commands go to it as HTTP POSTs over a Unix socket, and
-// its stdout (one JSON line per bar) feeds the row. A reload of this module
-// kills the player; session.start starts it again when it was wanted.
+// One Station per machine, shared by every session. The music runs in one
+// detached Node process (started by station/player/launch.mjs) on a fixed Unix
+// socket, not tied to the session that started it. Every session long-polls
+// its state for the row (which also checks in: the player quits ~10 s after
+// the last session stops) and steers it with HTTP POSTs. A reload of this
+// module leaves the band playing.
 
 import { atom, read, update } from 'claude-code'
-import type {
-  EngineInterface,
-  HookStream,
-  ProcessSpawnChunk,
-  ProcessSpawnResult,
-  Register,
-} from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
 import type { CozyJamKeep, CozyJamPlay, CozyNow, CozyStatus } from '../types'
 import { VIBE_NAMES } from './vibe-names.mjs'
 
 const now = atom({ plugin: 'cozy-station', key: 'now' } as const, null)
 const status = atom({ plugin: 'cozy-station', key: 'status' } as const, { kind: 'off' })
-const wanted = atom({ plugin: 'cozy-station', key: 'wanted' } as const, false)
 const jamKeep = atom({ plugin: 'cozy-station', key: 'jamKeep' } as const, { voice: 'rhodes', level: 0.75 } as CozyJamKeep)
 const jamPlay = atom({ plugin: 'cozy-station', key: 'jamPlay' } as const, null as CozyJamPlay | null)
 const JAM_PANE = 'jam'
@@ -45,17 +40,27 @@ const USAGE =
   '/cozy starts or stops the Station. ' +
   SUBCOMMANDS.map(([name, what]) => `/cozy ${name}: ${what}`).join(' · ')
 
-// The child and its socket live for this module's life: a reload kills
-// the child, and session.start starts it again if it was wanted.
-let child: HookStream<ProcessSpawnChunk, ProcessSpawnResult> | null = null
+// Where the machine's one player listens, and this session's name to it.
 let socket = ''
-// Each start and each stop takes a new number. A start that was overtaken
-// while it awaited (a stop, or another start) goes no further, and a player
-// whose number is no longer current leaves the status to the newer one.
+let crashNote = ''
+let sessionId = ''
+let myVersion = '0.0.0'
+// While a start is under way, the row says "tuning in" even before the
+// player's socket is up.
+let launchedAt = 0
+const LAUNCH_GRACE_MS = 20_000
+// The player's state number the poll last heard.
+let seenSeq = -1
+let replacing = false
+// Bumped by every stop: a start still awaiting the build or the launcher
+// sees it changed and stops what it started.
 let gen = 0
-let starting = false
-let lastStats: Record<string, unknown> | null = null
-const stderr: string[] = []
+// Whether this session has started or followed a player. Until then, no
+// crash note shows here: it's about a Station this session never heard.
+let followed = false
+// Whether the error row is a crash read from the note (cleared when the note
+// goes), rather than a start that failed here (kept until the next /cozy).
+let crashShown = false
 
 async function paths($: $) {
   // Only the repo holding the mod, never the session's working directory:
@@ -64,140 +69,220 @@ async function paths($: $) {
   if (!(await $.fs.exists(`${repo}/station/player/player.mjs`))) return null
   return {
     repo,
-    player: `${repo}/station/player/player.mjs`,
+    launcher: `${repo}/station/player/launch.mjs`,
     build: `${repo}/station/player/build.mjs`,
     engine: `${repo}/station/player/dist/engine.mjs`,
   }
 }
 
-async function start($: $): Promise<string> {
-  if (child) return 'The Station is already playing.'
-  if (starting) return 'The Station is tuning in…'
-  starting = true
+async function setup($: $) {
+  const tmp = ((await $.env.get('TMPDIR')) ?? '/tmp/').replace(/\/?$/, '/')
+  socket = `${tmp}cozy-station.sock`
+  crashNote = `${tmp}cozy-station.crash`
+  sessionId = await $.session.id()
   try {
-    return await startPlayer($, ++gen)
-  } finally {
-    starting = false
-  }
+    myVersion = String(JSON.parse(await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`)).version ?? myVersion)
+  } catch {}
 }
 
-async function startPlayer($: $, my: number): Promise<string> {
-  const overtaken = () => my !== gen
+/** Whether version a is older than b (x.y.z, numbers compared). */
+function older(a: string, b: string): boolean {
+  const pa = a.split('.').map(Number)
+  const pb = b.split('.').map(Number)
+  for (let i = 0; i < 3; i++) {
+    const x = pa[i] || 0
+    const y = pb[i] || 0
+    if (x !== y) return x < y
+  }
+  return false
+}
+
+const isOn = async ($: $) => {
+  const s = await read($, status)
+  return s.kind === 'on' || s.kind === 'starting'
+}
+
+async function start($: $): Promise<string> {
+  const s = await read($, status)
+  if (s.kind === 'on') return 'The Station is already playing.'
+  if (s.kind === 'starting') return 'The Station is tuning in…'
+  return launch($)
+}
+
+async function launch($: $): Promise<string> {
   const p = await paths($)
   if (!p) {
     const message = `can't find station/player beside the mod at ${$.plugin.root}`
     await update($, status, (): CozyStatus => ({ kind: 'error', message }))
     return `Station: ${message}`
   }
-  await update($, wanted, () => true)
-  await update($, status, (): CozyStatus => ({ kind: 'starting', since: Date.now() }))
+  const myGen = ++gen
+  launchedAt = Date.now()
+  followed = true
+  crashShown = false
+  await update($, status, (): CozyStatus => ({ kind: 'starting', since: launchedAt }))
   if (!(await $.fs.exists(p.engine))) {
     const built = await $.process.run(['node', p.build], { cwd: p.repo, timeoutMs: 120_000 })
-    if (overtaken()) return 'Station off.'
     if (built.exitCode !== 0) {
+      launchedAt = 0
       const message = `couldn't build the engine: ${built.stderr.trim().split('\n').pop()}`
       await update($, status, (): CozyStatus => ({ kind: 'error', message }))
       return `Station: ${message}`
     }
   }
-  const tmp = (await $.env.get('TMPDIR')) ?? '/tmp/'
-  const id = (await $.session.id()).slice(0, 8)
+  if (gen !== myGen) return 'Station off.'
   // Samples from the repo's own public/ when the mod runs from the repo: the
   // live site still serves .m4a files with the index at the end, which Node
   // can't decode (Dec 16: every sampled voice was silent from there).
   const local = (await $.fs.exists(`${p.repo}/public/instruments/piano/A2.m4a`)) ? { COZY_SAMPLES: `${p.repo}/public` } : ({} as Record<string, string>)
-  if (overtaken()) return 'Station off.'
-  socket = `${tmp.replace(/\/?$/, '/')}cozy-${id}.sock`
-  stderr.length = 0
-  const stream = $.process.spawn({
-    argv: ['node', p.player],
+  const tmp = socket.slice(0, socket.lastIndexOf('/') + 1)
+  // The launcher detaches the player into its own process and returns once
+  // it's listening, or says why it died first. If another session's player
+  // got the socket first, this one quits and that one plays.
+  const ran = await $.process.run(['node', p.launcher], {
     cwd: p.repo,
-    env: { STATION_SOCKET: socket, STATION_LOG: `${tmp.replace(/\/?$/, '/')}cozy-station.log`, ...local },
-  })
-  child = stream
-  void pump($, stream, my)
+    env: { STATION_SOCKET: socket, STATION_VERSION: myVersion, STATION_LOG: `${tmp}cozy-station.log`, ...local },
+    timeoutMs: 15_000,
+  }).catch((err: unknown) => ({ exitCode: 1, stderr: String((err as Error)?.message ?? err) }))
+  if (ran.exitCode !== 0) {
+    launchedAt = 0
+    if (gen !== myGen) return 'Station off.'
+    const message = `couldn't start the player: ${ran.stderr.trim().split('\n').pop()}`
+    await update($, status, (): CozyStatus => ({ kind: 'error', message }))
+    return `Station: ${message}`
+  }
+  // A stop came while the launcher waited, and found nothing listening yet:
+  // the player is listening now, so stop it.
+  if (gen !== myGen) {
+    await send($, 'quit')
+    return 'Station off.'
+  }
+  pollAgainAt = 0
+  void poll($)
   return '♪ Station on. Tuning in…'
 }
 
-async function pump($: $, stream: HookStream<ProcessSpawnChunk, ProcessSpawnResult>, my: number) {
-  let buffer = ''
-  let ended: ProcessSpawnResult | null = null
+// --- Every session follows the one player -----------------------------------
+
+let polling = false
+let pollAgainAt = 0
+
+/** One long poll: the player's state when it changes, or every few seconds. */
+async function poll($: $) {
+  if (polling || !socket) return
+  polling = true
   try {
-    while (true) {
-      const step = await stream.next()
-      if (step.done) {
-        ended = step.value
-        break
-      }
-      const { stream: pipe, text } = step.value
-      if (pipe === 'stderr') {
-        stderr.push(...text.split('\n').filter(Boolean))
-        stderr.splice(0, Math.max(0, stderr.length - 20))
-        continue
-      }
-      buffer += text
-      let nl: number
-      while ((nl = buffer.indexOf('\n')) >= 0) {
-        const line = buffer.slice(0, nl)
-        buffer = buffer.slice(nl + 1)
-        await onLine($, line)
-      }
-    }
-  } catch (err) {
-    stderr.push(String((err as Error)?.message ?? err))
+    const since = seenSeq
+    const res = await $.http.fetch(`http://station/state?since=${since}&wait=3000`, {
+      socketPath: socket,
+      headers: { 'x-cozy-session': sessionId },
+    })
+    await onState($, JSON.parse(res.text))
+  } catch {
+    await onSilence($)
+  } finally {
+    polling = false
   }
-  if (child === stream) child = null
-  // Stopped on purpose (stop() has set the status), or a newer player owns it.
-  if (my !== gen) return
-  await update($, now, () => null)
-  const why = ended ? (ended.signal ?? `exit ${ended.code}`) : 'lost'
-  const last = stderr.filter(l => !l.includes('listening on')).slice(-1)[0] ?? ''
-  const message = `the player stopped (${why})${last ? `: ${last}` : ''}`
-  await update($, status, (): CozyStatus => ({ kind: 'error', message }))
-  $.ui.toast(`Station: ${message}`)
 }
 
-async function onLine($: $, line: string) {
-  let msg: Record<string, any>
-  try {
-    msg = JSON.parse(line)
-  } catch {
+async function onState($: $, r: { seq: number; version: string; pid: number; ready: boolean; now: Record<string, any> | null; jamOwner: string | null }) {
+  seenSeq = r.seq
+  launchedAt = 0
+  followed = true
+  crashShown = false
+  // A player from an older plugin: replace it rather than steer it.
+  if (older(r.version, myVersion) && !replacing) {
+    replacing = true
+    void replace($).finally(() => (replacing = false))
     return
   }
-  if (msg.type === 'state') {
-    const next: CozyNow = {
-      title: msg.title,
-      standard: msg.standard,
-      key: msg.key,
-      bpm: msg.bpm,
-      chord: msg.chord,
-      section: msg.section,
-      bar: msg.bar,
-      bars: msg.bars,
-      paused: msg.paused,
-      stay: msg.stay,
-      volume: msg.volume,
-      lead: msg.lead,
-      keyPc: msg.keyPc ?? 0,
-      minor: !!msg.minor,
-      chordTones: Array.isArray(msg.chordTones) ? msg.chordTones : [],
-      jamming: !!msg.jamming,
-    }
-    await update($, now, () => next)
+  if (!r.ready || !r.now) {
     const s = await read($, status)
-    if (s.kind === 'starting') await update($, status, (): CozyStatus => ({ kind: 'on', readyMs: Date.now() - s.since }))
-  } else if (msg.type === 'ready') {
-    const s = await read($, status)
-    if (s.kind === 'starting') await update($, status, (): CozyStatus => ({ kind: 'on', readyMs: Date.now() - s.since }))
-  } else if (msg.type === 'stats') {
-    lastStats = msg
+    if (s.kind !== 'starting') await update($, status, (): CozyStatus => ({ kind: 'starting', since: Date.now() }))
+    return
   }
+  const msg = r.now
+  const next: CozyNow = {
+    title: msg.title,
+    standard: msg.standard,
+    key: msg.key,
+    bpm: msg.bpm,
+    chord: msg.chord,
+    section: msg.section,
+    bar: msg.bar,
+    bars: msg.bars,
+    paused: msg.paused,
+    stay: msg.stay,
+    volume: msg.volume,
+    lead: msg.lead,
+    keyPc: msg.keyPc ?? 0,
+    minor: !!msg.minor,
+    chordTones: Array.isArray(msg.chordTones) ? msg.chordTones : [],
+    jamming: !!msg.jamming,
+  }
+  await update($, now, () => next)
+  const s = await read($, status)
+  if (s.kind !== 'on') await update($, status, (): CozyStatus => ({ kind: 'on', readyMs: s.kind === 'starting' ? Date.now() - s.since : null }))
+  // One Jam at a time: another session took the seat, or a new player
+  // (a restart) has no Jam. A state from before this Jam began (an older
+  // number from the same player) says nothing about it.
+  if (!jamOpen || !jamAt) return
+  const restarted = r.pid !== jamAt.pid
+  if (restarted || (r.seq >= jamAt.seq && r.jamOwner !== sessionId)) {
+    jamMoved = true
+    jamOpen = false
+    await update($, jamPlay, () => null)
+    await $.ui.close({ id: JAM_PANE })
+    $.ui.toast(restarted ? 'The Station restarted, so the Jam is over.' : 'The Jam moved to another session.')
+  }
+}
+
+/** No answer on the socket: off (no socket), crashed (a socket that refuses), or still starting. */
+async function onSilence($: $) {
+  seenSeq = -1
+  // Wait a little longer before asking again when nothing is there, and
+  // longer still in a session that hasn't used the Station.
+  pollAgainAt = Date.now() + (followed ? 1500 : 5000)
+  if (launchedAt && Date.now() - launchedAt < LAUNCH_GRACE_MS) return
+  launchedAt = 0
+  if (!followed) return
+  const [hasSocket, hasNote] = await Promise.all([$.fs.exists(socket), $.fs.exists(crashNote)])
+  if (!hasSocket && !hasNote) {
+    const s = await read($, status)
+    // A start that failed here keeps its row until the next /cozy.
+    if (s.kind === 'error' && !crashShown) return
+    crashShown = false
+    if (s.kind !== 'off') {
+      await update($, status, (): CozyStatus => ({ kind: 'off' }))
+      await update($, now, () => null)
+    }
+    return
+  }
+  const note = hasNote ? (await $.fs.read(crashNote).catch(() => '')).trim() : ''
+  const message = `the player stopped${note ? `: ${note}` : ''}`
+  const s = await read($, status)
+  if (s.kind === 'error' && s.message === message) return
+  crashShown = true
+  await update($, now, () => null)
+  await update($, status, (): CozyStatus => ({ kind: 'error', message }))
+}
+
+/** Swap an older plugin's player for this one's: a short gap and a new Song. */
+async function replace($: $) {
+  await send($, 'quit')
+  for (let i = 0; i < 30 && (await $.fs.exists(socket)); i++) await $.clock.sleep(100)
+  await launch($)
 }
 
 async function send($: $, line: string): Promise<Record<string, any> | null> {
-  if (!child) return null
+  if (!socket) return null
   try {
-    const res = await $.http.fetch('http://station/', { method: 'POST', body: line, socketPath: socket })
+    const res = await $.http.fetch('http://station/', {
+      method: 'POST',
+      body: line,
+      socketPath: socket,
+      headers: { 'x-cozy-session': sessionId },
+    })
     return JSON.parse(res.text)
   } catch {
     return null
@@ -205,45 +290,43 @@ async function send($: $, line: string): Promise<Record<string, any> | null> {
 }
 
 async function stop($: $): Promise<string> {
-  // A start still awaiting sees the new number and goes no further.
-  const wasStarting = starting
+  const s = await read($, status)
   gen++
-  await update($, wanted, () => false)
+  launchedAt = 0
+  crashShown = false
   await update($, status, (): CozyStatus => ({ kind: 'off' }))
   await update($, now, () => null)
-  if (!child) return wasStarting ? 'Station off.' : 'The Station is off.'
-  const stream = child
-  await send($, 'quit')
-  // Give it a moment to close the AudioContext, then make sure.
-  $.clock.after(1500, () => {
-    if (child === stream) void stream.return(undefined as never)
-  })
-  return 'Station off.'
+  const r = await send($, 'quit')
+  // A crashed player left its socket and a note: clear both, so every row goes quiet.
+  if (!r) await $.process.run(['rm', '-f', socket, crashNote]).catch(() => {})
+  return s.kind === 'off' ? 'The Station is off.' : 'Station off.'
 }
 
 async function run($: $, args: string): Promise<string> {
   const [sub = '', ...rest] = args.trim().split(/\s+/)
   const arg = rest.join(' ')
-  if (sub === '') return child || starting ? stop($) : start($)
-  if (sub === 'start' || sub === 'play' && !child) return start($)
+  const on = await isOn($)
+  if (sub === '') return on ? stop($) : start($)
+  if (sub === 'start' || sub === 'play' && !on) return start($)
   if (sub === 'stop') return stop($)
   if (sub === 'help') return USAGE
   if (!SUBCOMMANDS.some(([name]) => name === sub) && sub !== 'play') return `Unknown: /cozy ${sub}. ${USAGE}`
   if (sub === 'jam') return jam($)
-  if (!child) return 'The Station is off. /cozy starts it.'
+  if (!on) return 'The Station is off. /cozy starts it.'
 
   if (sub === 'status') {
     const n = await read($, now)
     return n ? `♪ ${n.paused ? '❚❚' : '▶'} ${nowParts(n).join(' · ')}` : 'Tuning in…'
   }
   if (sub === 'stats') {
-    await send($, 'stats')
-    await $.clock.sleep(200)
-    const t = lastStats as any
+    const t = (await send($, 'stats')) as any
     if (!t) return 'No stats yet.'
+    if (!t.ok) return `Station: ${t.error}`
+    if (t.type !== 'stats') return 'No stats yet.'
     const src = t.samples ?? {}
+    const drift = t.driftMs === null ? 'no drift yet (tuning in)' : `drift ${t.driftMs} ms`
     return (
-      `Station: ${t.minutes} min · CPU ${t.cpu}% of a core · ${t.rssMB} MB · drift ${t.driftMs} ms · ` +
+      `Station: ${t.minutes} min · CPU ${t.cpu}% of a core · ${t.rssMB} MB · ${drift} · ` +
       `render load ${t.load?.avg} (peak ${t.load?.peak}) · ${t.load?.underrunSeconds} underrun s · ` +
       `samples ${src.network ?? 0} downloaded, ${src.cache ?? 0} cached, ${src.disk ?? 0} local`
     )
@@ -280,7 +363,7 @@ let jamSeen = 0
 let jamTiming: { sent: number; lags: number[] } = { sent: 0, lags: [] }
 
 async function jam($: $): Promise<string> {
-  if (!child) {
+  if (!(await isOn($))) {
     await start($)
     // Wait for the band (the first start downloads samples).
     for (let i = 0; i < 60; i++) {
@@ -291,6 +374,7 @@ async function jam($: $): Promise<string> {
   const s = await read($, status)
   if (s.kind !== 'on') return s.kind === 'error' ? `Station: ${s.message}` : 'The Station is still tuning in. Try /cozy jam again in a moment.'
   const keep = await read($, jamKeep)
+  jamMoved = false
   jamSeen = 0
   jamTiming = { sent: 0, lags: [] }
   jamLast = { key: '', at: 0 }
@@ -300,6 +384,7 @@ async function jam($: $): Promise<string> {
     await update($, jamPlay, () => null)
     return `Station: ${r?.error ?? 'no answer from the player'}`
   }
+  jamAt = { pid: r.pid, seq: r.seq }
   if (Array.isArray(r.voices) && r.voices.length) jamVoices = r.voices.map(String)
   const opened = await $.ui.open({ id: JAM_PANE, title: 'Jam', focus: true, closeOnEscape: true, rows: 12 })
   if (!opened.isPlaced) {
@@ -313,10 +398,11 @@ async function jam($: $): Promise<string> {
 
 async function jamEnd($: $) {
   jamOpen = false
+  // Another session took the Jam: it's theirs to end.
+  if (jamMoved) return
   // After any keys still in line, so none lands once the Jam is over.
   const st = await inJamLine(async () => {
     await update($, jamPlay, () => null)
-    if (!child) return null
     // Turning the Jam off leaves its tally alone (only turning it on resets it),
     // so the two asks can go out together.
     const [, st] = await Promise.all([send($, JSON.stringify({ cmd: 'jam', on: false })), send($, 'jam-stats')])
@@ -356,6 +442,9 @@ let jamVoices = ['rhodes', 'piano', 'vibes', 'harp']
 const MIDI_LOW = 24
 const MIDI_HIGH = 108
 let jamOpen = false
+let jamMoved = false
+// The player and state number the Jam began at: later states are about it.
+let jamAt: { pid: number; seq: number } | null = null
 let jamLast = { key: '', at: 0 }
 
 // Keys are played one at a time, in the order they came, each send awaited:
@@ -566,16 +655,19 @@ export const register: Register = on => {
     } catch (err) {
       $.ui.log(`/cozy is taken: ${String((err as Error)?.message ?? err)}`, { to: 'debug' })
     }
-    // A reload of this module killed the old player: start again if wanted.
-    if (await read($, wanted)) void start($)
+    // Follow the machine's one player, whoever started it. A reload of this
+    // module cancels the old timer, and the band plays on.
+    await setup($)
+    $.clock.every(250, () => {
+      if (!polling && Date.now() >= pollAgainAt) void poll($)
+    })
     return started
   })
 
   on('session.end', async ($, e, next) => {
-    gen++
-    if (child) await send($, 'quit')
-    await update($, status, (): CozyStatus => ({ kind: 'off' }))
-    await update($, now, () => null)
+    // The band plays on for the other sessions; this one stops checking in.
+    // Only a Jam held here is given up.
+    if (jamOpen) await jamEnd($)
     return next(e)
   })
 

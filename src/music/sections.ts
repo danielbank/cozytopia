@@ -17,11 +17,11 @@
  * one of the structural Substitutions that fit it.
  */
 export type BarChoice = "pick" | "written" | SwapKind;
-export type PinKind = Exclude<BarChoice, "pick">;
+type PinKind = Exclude<BarChoice, "pick">;
 const PIN_KINDS: readonly PinKind[] = ["written", "tritone", "two", "backdoor", "leadin"];
 /** Pinned bars, keyed `vamp:bar`. */
 export type Pins = Readonly<Record<string, PinKind>>;
-export const pinKey = (vamp: number, bar: number) => `${vamp}:${bar}`;
+const pinKey = (vamp: number, bar: number) => `${vamp}:${bar}`;
 
 /** One option for a Vamp bar, and its chords. */
 export interface BarOption {
@@ -79,7 +79,7 @@ export interface SongRecord {
 }
 
 /** A Standard's Vamps, or its first eight bars if it has none. */
-export function writtenVamps(s: Standard): Bar[][] {
+function writtenVamps(s: Standard): Bar[][] {
   const vamps = s.vamps.map((v) => [...v.bars]).filter((v) => v.length > 0);
   return vamps.length > 0 ? vamps : [s.bars.slice(0, Math.min(8, s.bars.length))];
 }

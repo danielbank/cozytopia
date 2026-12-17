@@ -19,6 +19,7 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { FormattingBar, LinkPopover, useNoteEditing } from "./NoteEditing";
 import { blurStaysInSticky } from "./textareaEdit";
+import { useFitMath, useMath } from "./math";
 import { useStore } from "zustand";
 import { STICKY_CSS } from "../Sticky";
 import { PAPER, PAPER_COLORS, paperStyle } from "../paper";
@@ -36,9 +37,8 @@ import { edgeAt, edgeResize, type Edge, type EdgeStart } from "./edges";
 import { snapMove, snapResize, type Box, type Guide } from "./guides";
 import { bringBack, putAway, putAwayStore } from "./putAway";
 import { PHONE } from "../media";
-import { TOAST, TOAST_ACTION, TOAST_BOTTOM } from "../toast";
+import { TOAST, TOAST_ACTION, TOAST_BOTTOM, UNDO_MS } from "../toast";
 
-const UNDO_MS = 5000;
 const NOTICE_MS = 3000;
 
 // --- Markdown with live checkboxes ----------------------------------------
@@ -84,10 +84,14 @@ export function BoardMarkdown({ text, onToggle }: { text: string; onToggle: (lin
       },
     };
   }, [text]);
+  const math = useMath(text);
+  const box = useRef<HTMLDivElement>(null);
+  useFitMath(box, !!math, text);
   return (
-    <div className="sticky-md text-[13px] leading-snug">
+    <div ref={box} className="sticky-md text-[13px] leading-snug">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={math ? [remarkGfm, ...math.remark] : [remarkGfm]}
+        rehypePlugins={math?.rehype}
         components={components}
       >
         {text}

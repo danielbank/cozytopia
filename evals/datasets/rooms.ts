@@ -6,7 +6,7 @@
 
 import type { BoardSticky } from "@/room/board/model";
 
-export interface NewCase {
+interface NewCase {
   id: string;
   kind: "new";
   request: string;
@@ -18,7 +18,7 @@ export interface NewCase {
   asksForStickies?: boolean;
 }
 
-export interface PatchCase {
+interface PatchCase {
   id: string;
   kind: "patch";
   request: string;
