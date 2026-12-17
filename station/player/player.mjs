@@ -1,4 +1,4 @@
-// PROTOTYPE (Station player): plays the Track through the speakers from Node.
+// The Station player: plays the Track through the speakers from Node.
 //
 //   npm run station:player            # samples from the live site, cached
 //   COZY_SAMPLES=public npm run station:player   # samples from a local folder
@@ -23,7 +23,7 @@
 
 // --- Shims, before Tone is imported -------------------------------------
 import "node-web-audio-api/polyfill.js";
-import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -31,7 +31,11 @@ import { appendFileSync, statSync, writeFileSync } from "node:fs";
 import { DEFAULT_NAME, NAMED_VIBES, SETTINGS, changes, checkPatch, settable } from "./vibes.mjs";
 
 const SOURCE = process.env.COZY_SAMPLES ?? "https://cozytopia.app";
-const CACHE = join(homedir(), "Library/Caches/cozytopia/samples");
+const VERSION = process.env.STATION_VERSION ?? "dev";
+// Samples are cached per plugin version: a new version fetches them again
+// once, and the Station clears the older versions' folders.
+const CACHE_ROOT = join(homedir(), "Library/Caches/cozytopia/samples");
+const CACHE = join(CACHE_ROOT, VERSION);
 const isUrl = /^https?:\/\//.test(SOURCE);
 // STATION_LOG=<path>: also append every log line to that file, timestamped.
 const LOG = process.env.STATION_LOG;
@@ -66,7 +70,7 @@ globalThis.fetch = async (url, init) => {
     fetched.disk++;
     return new Response(await readFile(join(resolve(SOURCE), path)));
   }
-  const cached = join(CACHE, sourceHost, path);
+  const cached = join(CACHE, path);
   try {
     const body = await readFile(cached);
     fetched.cache++;
@@ -239,7 +243,6 @@ function stats() {
 }
 
 const SOCKET = process.env.STATION_SOCKET;
-const VERSION = process.env.STATION_VERSION ?? "dev";
 // Beside the socket: why the last player died, for every session's row.
 const CRASH = SOCKET ? join(dirname(SOCKET), "cozy-station.crash") : null;
 // How long the player plays on after the last session checks in.
@@ -366,6 +369,13 @@ if (SOCKET) {
   socketIno = statSync(SOCKET).ino;
   if (CRASH) await unlink(CRASH).catch(() => {});
   log("listening on", SOCKET, "version", VERSION);
+  // The machine's one Station clears the sample caches of other released
+  // versions (and of the prototype, cached by host). A dev player leaves them.
+  // Each is its own folder and a failed delete is skipped, so they go together.
+  if (isUrl && /^\d+\.\d+\.\d+$/.test(VERSION)) {
+    const stale = (await readdir(CACHE_ROOT).catch(() => [])).filter((name) => name !== VERSION);
+    await Promise.all(stale.map((name) => rm(join(CACHE_ROOT, name), { recursive: true, force: true }).catch(() => {})));
+  }
   let lastTick = Date.now();
   setInterval(() => {
     // Back from sleep (the ticks stopped): give the sessions a fresh window
@@ -473,6 +483,13 @@ function run(c, session) {
       meterPeak = 0;
       return { peak: +p.toFixed(4) };
     }
+    case "bye":
+      // A session leaving Claude Code: the last one to go stops the band now,
+      // rather than when the check-ins run out.
+      if (session) sessions.delete(session);
+      log("session", String(session ?? "?").slice(0, 8), "left,", sessions.size, "still here");
+      if (SOCKET && sessions.size === 0) setTimeout(quit, 50);
+      return { sessions: sessions.size };
     case "stats": return stats();
     case "describe": return log(engine.describe());
     case "quit": return quit();

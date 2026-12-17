@@ -6,6 +6,8 @@
     // The Station: build.mjs and player.mjs are package scripts, and the mod
     // starts launch.mjs as a detached process.
     "station/player/{build,launch,player}.mjs",
+    // Run by hand to cut a release of the mod.
+    "station/release.mjs",
     // Claude Code loads the mod from hooks.json and plugin.json, which knip doesn't read.
     "station/mod/hooks/register.tsx",
     "station/mod/hooks/jam-surface.tsx",
@@ -13,8 +15,9 @@
     "station/mod/types/index.d.ts",
   ],
   "project": ["src/**", "evals/**", "scripts/**", "station/**"],
-  // Read as text by scripts/build-mcp-view.mjs, never imported.
-  "ignore": ["src/mcp/view/room.css"],
+  // Read as text by scripts/build-mcp-view.mjs, never imported. The mod's
+  // release bundle is built by station/release.mjs.
+  "ignore": ["src/mcp/view/room.css", "station/mod/player/**"],
   "ignoreDependencies": [
     // Loaded with createRequire in src/scenes/snap.ts, which knip can't trace.
     "@techstark/opencv-js",

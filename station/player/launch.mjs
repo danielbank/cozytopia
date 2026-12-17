@@ -13,7 +13,7 @@
 // addon twice.
 
 import { spawn } from "node:child_process";
-import { openSync, closeSync, readFileSync, unlinkSync } from "node:fs";
+import { openSync, closeSync, readFileSync, renameSync, statSync, unlinkSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -26,6 +26,12 @@ const LAUNCH_WAIT_MS = Number(process.env.LAUNCH_WAIT_MS ?? 12_000);
 // The player's stderr goes to a file of its own until it's listening, so a
 // death before then can be told; after that the file is unlinked (the player
 // keeps writing to it, unseen) and STATION_LOG has the story.
+// STATION_LOG is appended to by every player: past 1 MB, keep one older copy.
+const LOG = process.env.STATION_LOG;
+try {
+  if (LOG && statSync(LOG).size > 1_000_000) renameSync(LOG, `${LOG}.1`);
+} catch {}
+
 const errPath = join(tmpdir(), `cozy-station-launch-${process.pid}.err`);
 const errFd = openSync(errPath, "w");
 const child = spawn(process.execPath, [PLAYER], { detached: true, stdio: ["ignore", "ignore", errFd], env: process.env });

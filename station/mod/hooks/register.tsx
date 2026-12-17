@@ -1,7 +1,10 @@
-// PROTOTYPE (Station in Claude Code): `/cozy` plays the Track through the
+// The Station in Claude Code: `/cozy` plays the Track through the
 // speakers while Claude works, and a "now playing" row sits above the prompt.
 //
-//   claude --plugin-dir station/mod
+//   claude --plugin-dir station/mod     (from the repo: the player's source)
+//
+// Installed from the marketplace, it runs the bundle station/release.mjs puts
+// in station/mod/player instead, with samples from the site.
 //
 // One Station per machine, shared by every session. The music runs in one
 // detached Node process (started by station/player/launch.mjs) on a fixed Unix
@@ -16,10 +19,10 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { CozyJamKeep, CozyJamPlay, CozyNow, CozyStatus } from '../types'
 import { VIBE_NAMES } from './vibe-names.mjs'
 
-const now = atom({ plugin: 'cozy-station', key: 'now' } as const, null)
-const status = atom({ plugin: 'cozy-station', key: 'status' } as const, { kind: 'off' })
-const jamKeep = atom({ plugin: 'cozy-station', key: 'jamKeep' } as const, { voice: 'rhodes', level: 0.75 } as CozyJamKeep)
-const jamPlay = atom({ plugin: 'cozy-station', key: 'jamPlay' } as const, null as CozyJamPlay | null)
+const now = atom({ plugin: 'cozytopia', key: 'now' } as const, null)
+const status = atom({ plugin: 'cozytopia', key: 'status' } as const, { kind: 'off' })
+const jamKeep = atom({ plugin: 'cozytopia', key: 'jamKeep' } as const, { voice: 'rhodes', level: 0.75 } as CozyJamKeep)
+const jamPlay = atom({ plugin: 'cozytopia', key: 'jamPlay' } as const, null as CozyJamPlay | null)
 const JAM_PANE = 'jam'
 
 type $ = EngineInterface
@@ -62,17 +65,39 @@ let followed = false
 // goes), rather than a start that failed here (kept until the next /cozy).
 let crashShown = false
 
-async function paths($: $) {
-  // Only the repo holding the mod, never the session's working directory:
-  // that could be any repo, and its station/player would run as node.
+type Paths = { dev: true; cwd: string; launcher: string; build: string; engine: string } | { dev: false; cwd: string; launcher: string }
+
+async function paths($: $): Promise<Paths | null> {
+  // From a checkout of the repo with its node_modules: the player's source,
+  // so a change to it plays at the next start. Only the repo holding the mod,
+  // never the session's working directory: that could be any repo, and its
+  // station/player would run as node.
   const repo = `${$.plugin.root}/../..`
-  if (!(await $.fs.exists(`${repo}/station/player/player.mjs`))) return null
-  return {
-    repo,
-    launcher: `${repo}/station/player/launch.mjs`,
-    build: `${repo}/station/player/build.mjs`,
-    engine: `${repo}/station/player/dist/engine.mjs`,
+  if ((await $.fs.exists(`${repo}/station/player/player.mjs`)) && (await $.fs.exists(`${repo}/node_modules/node-web-audio-api/package.json`))) {
+    return {
+      dev: true,
+      cwd: repo,
+      launcher: `${repo}/station/player/launch.mjs`,
+      build: `${repo}/station/player/build.mjs`,
+      engine: `${repo}/station/player/dist/engine.mjs`,
+    }
   }
+  // Installed: the bundle station/release.mjs put inside the mod.
+  const own = `${$.plugin.root}/player`
+  if (await $.fs.exists(`${own}/launch.mjs`)) return { dev: false, cwd: own, launcher: `${own}/launch.mjs` }
+  return null
+}
+
+const NODE_MAJOR = 22
+
+/** Why Node on PATH can't run the player, or null when it can. */
+async function nodeProblem($: $): Promise<string | null> {
+  const r = await $.process.run(['node', '--version'], { timeoutMs: 5_000 }).catch(() => null)
+  const version = r?.exitCode === 0 ? r.stdout.trim() : ''
+  if (!version) return `the Station needs Node ${NODE_MAJOR} or newer on your PATH, and there's no node there. Get it from https://nodejs.org`
+  const major = Number(version.replace(/^v/, '').split('.')[0])
+  if (!(major >= NODE_MAJOR)) return `the Station needs Node ${NODE_MAJOR} or newer, and your node is ${version}. Get a newer one from https://nodejs.org`
+  return null
 }
 
 async function setup($: $) {
@@ -112,17 +137,22 @@ async function start($: $): Promise<string> {
 async function launch($: $): Promise<string> {
   const p = await paths($)
   if (!p) {
-    const message = `can't find station/player beside the mod at ${$.plugin.root}`
+    const message = `can't find the player inside the mod at ${$.plugin.root}`
     await update($, status, (): CozyStatus => ({ kind: 'error', message }))
     return `Station: ${message}`
+  }
+  const noNode = await nodeProblem($)
+  if (noNode) {
+    await update($, status, (): CozyStatus => ({ kind: 'error', message: noNode }))
+    return `Station: ${noNode}`
   }
   const myGen = ++gen
   launchedAt = Date.now()
   followed = true
   crashShown = false
   await update($, status, (): CozyStatus => ({ kind: 'starting', since: launchedAt }))
-  if (!(await $.fs.exists(p.engine))) {
-    const built = await $.process.run(['node', p.build], { cwd: p.repo, timeoutMs: 120_000 })
+  if (p.dev && !(await $.fs.exists(p.engine))) {
+    const built = await $.process.run(['node', p.build], { cwd: p.cwd, timeoutMs: 120_000 })
     if (built.exitCode !== 0) {
       launchedAt = 0
       const message = `couldn't build the engine: ${built.stderr.trim().split('\n').pop()}`
@@ -131,16 +161,14 @@ async function launch($: $): Promise<string> {
     }
   }
   if (gen !== myGen) return 'Station off.'
-  // Samples from the repo's own public/ when the mod runs from the repo: the
-  // live site still serves .m4a files with the index at the end, which Node
-  // can't decode (Dec 16: every sampled voice was silent from there).
-  const local = (await $.fs.exists(`${p.repo}/public/instruments/piano/A2.m4a`)) ? { COZY_SAMPLES: `${p.repo}/public` } : ({} as Record<string, string>)
+  // From the repo, its own public/ samples; installed, the site's, cached.
+  const local = p.dev && (await $.fs.exists(`${p.cwd}/public/instruments/piano/A2.m4a`)) ? { COZY_SAMPLES: `${p.cwd}/public` } : ({} as Record<string, string>)
   const tmp = socket.slice(0, socket.lastIndexOf('/') + 1)
   // The launcher detaches the player into its own process and returns once
   // it's listening, or says why it died first. If another session's player
   // got the socket first, this one quits and that one plays.
   const ran = await $.process.run(['node', p.launcher], {
-    cwd: p.repo,
+    cwd: p.cwd,
     env: { STATION_SOCKET: socket, STATION_VERSION: myVersion, STATION_LOG: `${tmp}cozy-station.log`, ...local },
     timeoutMs: 15_000,
   }).catch((err: unknown) => ({ exitCode: 1, stderr: String((err as Error)?.message ?? err) }))
@@ -668,6 +696,10 @@ export const register: Register = on => {
     // The band plays on for the other sessions; this one stops checking in.
     // Only a Jam held here is given up.
     if (jamOpen) await jamEnd($)
+    // Leaving Claude Code (an exit, Ctrl+C, a signal): say so, and the player
+    // stops at once if this was the last session, rather than ~10 s later.
+    // A /clear or a resume goes on in this process, so it keeps its place.
+    if (e.reason !== 'clear' && e.reason !== 'resume') await send($, 'bye')
     return next(e)
   })
 
