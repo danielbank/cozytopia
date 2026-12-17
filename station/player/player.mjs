@@ -104,7 +104,8 @@ if (process.env.STATION_TRACE) {
     return orig.call(this, note, dur, time, vel);
   };
 }
-const ctx = new AudioContext({ latencyHint: "playback", ...(process.env.STATION_SILENT ? { sinkId: { type: "none" } } : {}) });
+// STATION_LATENCY=interactive|balanced|playback (PROTOTYPE, Jam): the output buffer.
+const ctx = new AudioContext({ latencyHint: process.env.STATION_LATENCY ?? "playback", ...(process.env.STATION_SILENT ? { sinkId: { type: "none" } } : {}) });
 Tone.setContext(ctx);
 const { createTrackEngine, DEFAULT_VIBE, STANDARDS } = await import("./dist/engine.mjs");
 
@@ -142,7 +143,7 @@ function applyVibe(next, newLabel) {
 const out = (o) => process.stdout.write(JSON.stringify(o) + "\n");
 let lastKey = "";
 engine.subscribe((s) => {
-  const key = `${s.seed}:${s.songBar}:${s.paused}:${s.volume}:${s.stay}`;
+  const key = `${s.seed}:${s.songBar}:${s.paused}:${s.volume}:${s.stay}:${s.jamming}:${s.chordTones.join(",")}`;
   if (key === lastKey) return;
   lastKey = key;
   out({
@@ -163,8 +164,35 @@ engine.subscribe((s) => {
     upNext: s.upNext?.title ?? null,
     stay: s.stay,
     volume: s.volume,
+    keyPc: s.keyPc,
+    minor: s.minor,
+    chordTones: s.chordTones,
+    jamming: s.jamming,
   });
 });
+
+let meterPeak = 0;
+if (process.env.STATION_METER) {
+  const meter = new Tone.Meter({ normalRange: true, smoothing: 0 });
+  Tone.getDestination().connect(meter);
+  setInterval(() => (meterPeak = Math.max(meterPeak, meter.getValue())), 5);
+}
+
+// PROTOTYPE (Jam): how long a press took to reach us (the mod stamps it), and
+// how much later than that it can sound (the output buffer).
+const jamLag = { n: 0, sum: 0, max: 0, recent: [] };
+function jamStats() {
+  const r = [...jamLag.recent].sort((a, b) => a - b);
+  return {
+    notes: jamLag.n,
+    arriveAvgMs: jamLag.n ? Math.round(jamLag.sum / jamLag.n) : null,
+    arriveMedianMs: r.length ? r[Math.floor(r.length / 2)] : null,
+    arriveMaxMs: jamLag.max,
+    baseLatencyMs: Math.round((ctx.baseLatency ?? 0) * 1000),
+    outputLatencyMs: Math.round((ctx.outputLatency ?? 0) * 1000),
+    latencyHint: process.env.STATION_LATENCY ?? "playback",
+  };
+}
 
 // Render load, where the context reports it.
 const load = { avg: 0, peak: 0, underruns: 0, updates: 0 };
@@ -298,6 +326,32 @@ function run(c) {
         standards: STANDARDS.map((t) => ({ id: t.id, title: t.title, mood: t.mood, feel: t.feel })),
         current: settable(engine.getVibe()),
       };
+    case "jam":
+      engine.jam(!!c.on);
+      if (c.patch) engine.jamSet(c.patch);
+      if (c.on) Object.assign(jamLag, { n: 0, sum: 0, max: 0, recent: [] });
+      else log("jam over:", JSON.stringify(jamStats()));
+      return { jam: engine.jamSet({}), jamming: !!c.on };
+    case "jam-set": return { jam: engine.jamSet(c.patch ?? {}) };
+    case "notes": {
+      const midi = (Array.isArray(c.midi) ? c.midi : []).filter((m) => Number.isFinite(m) && m >= 24 && m <= 108);
+      engine.jamPlay(midi);
+      if (Number.isFinite(c.sent)) {
+        const lag = Date.now() - c.sent;
+        jamLag.n++;
+        jamLag.sum += lag;
+        jamLag.max = Math.max(jamLag.max, lag);
+        jamLag.recent = [...jamLag.recent, lag].slice(-50);
+      }
+      return { lagMs: Number.isFinite(c.sent) ? Date.now() - c.sent : null };
+    }
+    case "jam-stats": return { jamStats: jamStats(), jamReady: engine.jamReady() };
+    case "meter": {
+      // PROTOTYPE (Jam): the output's peak since the last ask (STATION_METER=1).
+      const p = meterPeak;
+      meterPeak = 0;
+      return { peak: +p.toFixed(4) };
+    }
     case "stats": return stats();
     case "describe": return log(engine.describe());
     case "quit": return quit();

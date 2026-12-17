@@ -17,11 +17,14 @@ import type {
   Register,
 } from 'claude-code'
 
-import type { CozyNow, CozyStatus } from '../types'
+import type { CozyJamKeep, CozyJamPlay, CozyNow, CozyStatus } from '../types'
 
 const now = atom({ plugin: 'cozy-station', key: 'now' } as const, null)
 const status = atom({ plugin: 'cozy-station', key: 'status' } as const, { kind: 'off' })
 const wanted = atom({ plugin: 'cozy-station', key: 'wanted' } as const, false)
+const jamKeep = atom({ plugin: 'cozy-station', key: 'jamKeep' } as const, { voice: 'rhodes', level: 0.75 } as CozyJamKeep)
+const jamPlay = atom({ plugin: 'cozy-station', key: 'jamPlay' } as const, null as CozyJamPlay | null)
+const JAM_PANE = 'jam'
 
 type $ = EngineInterface
 
@@ -33,6 +36,7 @@ const SUBCOMMANDS: [string, string][] = [
   ['vibe', 'a named Vibe (rainy, late-night, …) or your own words'],
   ['status', 'what is playing now'],
   ['stats', 'CPU, memory and drift of the player'],
+  ['jam', 'play along from the keyboard'],
   ['stop', 'stop the music'],
 ]
 
@@ -89,10 +93,14 @@ async function start($: $): Promise<string> {
   socket = `${tmp.replace(/\/?$/, '/')}cozy-${id}.sock`
   stopping = false
   stderr.length = 0
+  // Samples from the repo's own public/ when the mod runs from the repo: the
+  // live site still serves .m4a files with the index at the end, which Node
+  // can't decode (Dec 16: every sampled voice was silent from there).
+  const local = (await $.fs.exists(`${p.repo}/public/instruments/piano/A2.m4a`)) ? { COZY_SAMPLES: `${p.repo}/public` } : ({} as Record<string, string>)
   const stream = $.process.spawn({
     argv: ['node', p.player],
     cwd: p.repo,
-    env: { STATION_SOCKET: socket, STATION_LOG: `${tmp.replace(/\/?$/, '/')}cozy-station.log` },
+    env: { STATION_SOCKET: socket, STATION_LOG: `${tmp.replace(/\/?$/, '/')}cozy-station.log`, ...local },
   })
   child = stream
   void pump($, stream)
@@ -160,6 +168,10 @@ async function onLine($: $, line: string) {
       stay: msg.stay,
       volume: msg.volume,
       lead: msg.lead,
+      keyPc: msg.keyPc ?? 0,
+      minor: !!msg.minor,
+      chordTones: Array.isArray(msg.chordTones) ? msg.chordTones : [],
+      jamming: !!msg.jamming,
     }
     await update($, now, () => next)
     const s = await read($, status)
@@ -206,6 +218,7 @@ async function run($: $, args: string): Promise<string> {
   if (sub === 'stop') return stop($)
   if (sub === 'help') return USAGE
   if (!SUBCOMMANDS.some(([name]) => name === sub) && sub !== 'play') return `Unknown: /cozy ${sub}. ${USAGE}`
+  if (sub === 'jam') return jam($)
   if (!child) return 'The Station is off. /cozy starts it.'
 
   if (sub === 'status') {
@@ -246,6 +259,120 @@ async function run($: $, args: string): Promise<string> {
     case 'stay': return r.stay ? 'Staying on this Song.' : 'Moving on after this Song.'
   }
   return 'OK.'
+}
+
+// --- /cozy jam (PROTOTYPE) --------------------------------------------------
+
+// The highest event number played from the keyboard surface: a post carries
+// the last few, and only newer ones are played.
+let jamSeen = 0
+let jamTiming: { sent: number; lags: number[] } = { sent: 0, lags: [] }
+
+async function jam($: $): Promise<string> {
+  if (!child) {
+    await start($)
+    // Wait for the band (the first start downloads samples).
+    for (let i = 0; i < 60; i++) {
+      if ((await read($, status)).kind !== 'starting') break
+      await $.clock.sleep(500)
+    }
+  }
+  const s = await read($, status)
+  if (s.kind !== 'on') return s.kind === 'error' ? `Station: ${s.message}` : 'The Station is still tuning in. Try /cozy jam again in a moment.'
+  const keep = await read($, jamKeep)
+  jamSeen = 0
+  jamTiming = { sent: 0, lags: [] }
+  jamLast = { key: '', at: 0 }
+  await update($, jamPlay, (): CozyJamPlay => ({ octave: 0, pedal: false, wobble: false, voice: keep.voice, level: keep.level, lit: '' }))
+  const r = await send($, JSON.stringify({ cmd: 'jam', on: true, patch: { voice: keep.voice, level: keep.level, pedal: false, wobble: false } }))
+  if (!r?.ok) return `Station: ${r?.error ?? 'no answer from the player'}`
+  const opened = await $.ui.open({ id: JAM_PANE, title: 'Jam', focus: true, closeOnEscape: true, rows: 12 })
+  if (!opened.isPlaced) return `Couldn't open the Jam: ${opened.reason}`
+  jamOpen = true
+  return '♪ Jam on: type at the prompt to play (a is the tonic). The Lead lays out and the band stays on this Song. Escape leaves.'
+}
+
+async function jamEnd($: $) {
+  jamOpen = false
+  await update($, jamPlay, () => null)
+  if (!child) return
+  const r = await send($, JSON.stringify({ cmd: 'jam', on: false }))
+  const st = await send($, 'jam-stats')
+  const t = st?.jamStats
+  if (t?.notes) $.ui.toast(`Jam over: ${t.notes} notes, a press reached the player in ${t.arriveMedianMs} ms (median), ${t.arriveMaxMs} ms at worst.`)
+  void r
+}
+
+// The surface forwards the keys it gets after a click, numbered: a post
+// carries the last few, and only newer ones are played.
+async function onJamPost($: $, data: unknown) {
+  const keys = (data as { keys?: unknown })?.keys
+  if (!Array.isArray(keys)) return
+  for (const k of keys as Record<string, any>[]) {
+    if (typeof k?.seq !== 'number' || k.seq <= jamSeen || typeof k.key !== 'string') continue
+    jamSeen = k.seq
+    await jamKey($, k.key, !!k.shift)
+  }
+}
+
+// Semitones above the tonic, as on a piano: white keys on the home row,
+// black keys on the row above. `a` is the Song's tonic.
+const JAM_OFFSET = new Map<string, number>([
+  ['a', 0], ['s', 2], ['d', 4], ['f', 5], ['g', 7], ['h', 9], ['j', 11], ['k', 12], ['l', 14], [';', 16], ["'", 17],
+  ['q', -1], ['w', 1], ['e', 3], ['t', 6], ['y', 8], ['u', 10], ['o', 13], ['p', 15],
+])
+const JAM_SHIFTED: Record<string, string> = { ':': ';', '"': "'" }
+const JAM_VOICES = ['rhodes', 'piano', 'vibes', 'harp']
+let jamOpen = false
+let jamLast = { key: '', at: 0 }
+
+// One key of the Jam, from the prompt or the clicked surface. A terminal
+// sends presses only, never releases, so every effect is latched: n/m step
+// the octave, space the pedal, x the wobble, z the sound, , and . the volume.
+// Shift+note plays that note an octave up. False: not a Jam key.
+async function jamKey($: $, raw: string, shiftHeld: boolean): Promise<boolean> {
+  const s = await read($, jamPlay)
+  const n = await read($, now)
+  if (!s || !n) return false
+  const key = raw === 'space' ? ' ' : raw
+  const lower = JAM_SHIFTED[key] ?? key.toLowerCase()
+  const shifted = shiftHeld || key !== lower
+  const t = Date.now()
+  const set = (patch: Partial<CozyJamPlay>) => update($, jamPlay, p => (p ? { ...p, ...patch } : p))
+
+  const semis = JAM_OFFSET.get(lower)
+  if (semis !== undefined) {
+    // A held key repeats every ~30 ms: one press, not a machine gun.
+    const repeat = lower === jamLast.key && t - jamLast.at < 60
+    jamLast = { key: lower, at: t }
+    if (repeat) return true
+    const base = 60 - ((12 - n.keyPc) % 12)
+    const midi = base + semis + 12 * s.octave + (shifted ? 12 : 0)
+    void send($, JSON.stringify({ cmd: 'notes', midi: [midi], sent: t }))
+    await set({ lit: lower })
+    return true
+  }
+  const jamSet = async (patch: Partial<CozyJamPlay>) => {
+    void send($, JSON.stringify({ cmd: 'jam-set', patch }))
+    await set(patch)
+    if (patch.voice !== undefined || patch.level !== undefined) {
+      await update($, jamKeep, k => ({ voice: patch.voice ?? k.voice, level: patch.level ?? k.level }))
+    }
+  }
+  switch (lower) {
+    case 'n': await set({ octave: Math.max(-2, s.octave - 1) }); return true
+    case 'm': await set({ octave: Math.min(2, s.octave + 1) }); return true
+    case ' ': await jamSet({ pedal: !s.pedal }); return true
+    case 'x': await jamSet({ wobble: !s.wobble }); return true
+    case 'z': await jamSet({ voice: JAM_VOICES[(JAM_VOICES.indexOf(s.voice) + 1) % JAM_VOICES.length]! }); return true
+    case ',':
+    case '.': {
+      const level = Math.round(Math.max(0, Math.min(1, s.level + (lower === '.' ? 0.1 : -0.1))) * 10) / 10
+      await jamSet({ level })
+      return true
+    }
+  }
+  return false
 }
 
 // --- /cozy vibe ------------------------------------------------------------
@@ -372,7 +499,7 @@ function nowParts(n: CozyNow): string[] {
     `${n.key}, ${n.bpm} BPM`,
     n.chord,
     `bar ${n.bar}/${n.bars}`,
-    n.stay ? 'staying' : null,
+    n.jamming ? 'jamming' : n.stay ? 'staying' : null,
     `vol ${Math.round(n.volume * 100)}`,
   ].filter((p): p is string => Boolean(p))
 }
@@ -417,6 +544,51 @@ export const register: Register = on => {
       description: what,
     }))
     return { suggestions: [...below.suggestions, ...mine] }
+  })
+
+  on('ui.render', { component: 'Pane', requestId: JAM_PANE }, async ($, e) => {
+    const { Box, Text, Client } = $.ui.resolve(e) as any
+    const n = await read($, now)
+    const play = await read($, jamPlay)
+    if (!n || !play) return <Text dimColor>Tuning in…</Text>
+    return (
+      <Box flexDirection="column">
+        <Client
+          key="keys"
+          module="./jam-surface.tsx"
+          props={{
+            keyPc: n.keyPc,
+            minor: n.minor,
+            chordTones: n.chordTones,
+            chord: n.chord,
+            keyName: n.key,
+            jamming: n.jamming,
+            ...play,
+          }}
+        />
+      </Box>
+    )
+  })
+
+  // While the Jam is open, keys typed at the prompt play: no click needed.
+  // Every printable key is kept out of the box, so it stays empty and
+  // Escape there closes the Jam.
+  on('prompt.edit', async ($, e, next) => {
+    const k = e.key
+    if (!jamOpen || !k || k.ctrl || (k as any).meta || [...k.key].length !== 1 && k.key !== 'space') return next(e)
+    await jamKey($, k.key, !!k.shift)
+    return { text: e.text, cursor: e.cursor }
+  })
+
+  on('ui.message', async ($, e, next) => {
+    if (e.requestId === JAM_PANE) await onJamPost($, e.data)
+    return next(e)
+  })
+
+  on('ui.close', async ($, e, next) => {
+    const closed = await next(e)
+    if (e.id === JAM_PANE) await jamEnd($)
+    return closed
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {

@@ -12,6 +12,24 @@ export type CozyNow = {
   stay: boolean
   volume: number
   lead: string | null
+  // PROTOTYPE (Jam): what the keyboard picture lights.
+  keyPc: number
+  minor: boolean
+  chordTones: number[]
+  jamming: boolean
+}
+
+// PROTOTYPE (Jam): what carries over between Jams in a session.
+export type CozyJamKeep = { voice: string; level: number }
+
+// PROTOTYPE (Jam): the latched effects of the open Jam, and the last note.
+export type CozyJamPlay = {
+  octave: number
+  pedal: boolean
+  wobble: boolean
+  voice: string
+  level: number
+  lit: string
 }
 
 // off: nothing running. starting: the player is up, the band isn't yet.
@@ -29,6 +47,10 @@ declare module 'claude-code' {
       status: CozyStatus
       // The person asked for music: a reload of the mod starts it again.
       wanted: boolean
+      // PROTOTYPE (Jam): the sound and volume the next Jam starts with.
+      jamKeep: CozyJamKeep
+      // PROTOTYPE (Jam): null while no Jam is open.
+      jamPlay: CozyJamPlay | null
     }
   }
 }
