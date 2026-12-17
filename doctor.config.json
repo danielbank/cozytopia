@@ -52,6 +52,32 @@
         "files": ["evals/util.ts"],
         "rules": ["react-doctor/async-await-in-loop"],
       },
+      {
+        // False positive: the Jam pane is a Claude Code surface module, not a
+        // React component. The engine calls it on each redraw and never replays
+        // or discards one, and its typings say to do one-time setup while
+        // `surface.state` is still undefined. That is what the setState/onKey
+        // calls do, and onKey replaces any earlier listener anyway.
+        "files": ["station/mod/hooks/jam-surface.tsx"],
+        "rules": ["react-doctor/no-prop-callback-in-render"],
+      },
+      {
+        // Intentionally sequential: onJamPost plays forwarded Jam keys in the
+        // order they were typed. Each jamKey reads the Jam's state (octave,
+        // pedal, wobble, volume, the last key for repeat detection) and writes
+        // it back, so running them together would lose updates (m m landing
+        // on +1) and play notes at a stale octave.
+        "files": ["station/mod/hooks/register.tsx"],
+        "rules": ["react-doctor/async-await-in-loop"],
+      },
+      {
+        // Same call as the lists above: checkPatch looks up a group's names
+        // (always 4: the Lineup's or the beds'), at most 4 times per Vibe
+        // change. A Set would save nanoseconds once per command, so the
+        // simpler array stays.
+        "files": ["station/player/vibes.mjs"],
+        "rules": ["react-doctor/js-set-map-lookups"],
+      },
     ],
   },
 }
