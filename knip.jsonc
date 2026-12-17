@@ -6,8 +6,8 @@
     // The Station: build.mjs and player.mjs are package scripts, and the mod
     // starts launch.mjs as a detached process.
     "station/player/{build,launch,player}.mjs",
-    // Run by hand to cut a release of the mod.
-    "station/release.mjs",
+    // Run by hand to cut a release of the mod, and by CI to check it.
+    "station/{release,check-bundle}.mjs",
     // Claude Code loads the mod from hooks.json and plugin.json, which knip doesn't read.
     "station/mod/hooks/register.tsx",
     "station/mod/hooks/jam-surface.tsx",

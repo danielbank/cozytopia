@@ -43,3 +43,35 @@ jobs:
         run: npm run build:mcp-view
 
       - run: npm run ${{ matrix.check }}
+
+  # The Station's release bundle (station/check-bundle.mjs). Every change: the
+  # packages it ships, macOS binaries included, are npm's own at the lockfile's
+  # integrity. A change that touches station/mod/player/ (a release): the bundle
+  # is what station/release.mjs builds from this commit, and the plugin's
+  # version moved on.
+  station-bundle:
+    name: station-bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - run: node station/check-bundle.mjs
+
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          if git diff --quiet "$BASE"...HEAD -- station/mod/player; then
+            echo "station/mod/player/ unchanged: not a release"
+          else
+            node station/check-bundle.mjs --release "$BASE"
+          fi

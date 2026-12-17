@@ -14,9 +14,10 @@
 // cut, together with the version bump in station/mod/.claude-plugin/plugin.json.
 
 import { build } from "esbuild";
-import { cpSync, mkdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { listFiles, sha256 } from "./vendored.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..");
@@ -67,6 +68,21 @@ for (const dep of deps) {
   if (Object.keys(own).length) throw new Error(`${dep} has dependencies of its own; ship them too`);
   cpSync(from, join(out, "node_modules", dep), { recursive: true });
 }
+
+// provenance.json: each shipped package's version and package-lock integrity,
+// and the sha256 of every file shipped from it. station/check-bundle.mjs holds
+// these against what `npm ci` installs, so the binaries are provably npm's.
+const lock = JSON.parse(readFileSync(join(repo, "package-lock.json"), "utf8")).packages;
+const provenance = {};
+for (const name of ["node-web-audio-api", ...deps]) {
+  const entry = lock[`node_modules/${name}`];
+  if (!entry?.integrity) throw new Error(`${name} isn't in package-lock.json with an integrity hash`);
+  const dir = join(out, "node_modules", name);
+  const files = {};
+  for (const f of listFiles(dir)) files[f] = sha256(join(dir, f));
+  provenance[name] = { version: entry.version, integrity: entry.integrity, files };
+}
+writeFileSync(join(out, "provenance.json"), `${JSON.stringify(provenance, null, 2)}\n`);
 
 const mb = (f) => (statSync(f).size / 1e6).toFixed(1);
 console.log(`station/mod/player: player.mjs ${mb(join(out, "player.mjs"))} MB, node-web-audio-api (darwin-arm64, darwin-x64), ${deps.join(", ")}`);

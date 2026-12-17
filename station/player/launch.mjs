@@ -13,7 +13,7 @@
 // addon twice.
 
 import { spawn } from "node:child_process";
-import { openSync, closeSync, readFileSync, renameSync, statSync, unlinkSync } from "node:fs";
+import { mkdirSync, openSync, closeSync, readFileSync, renameSync, statSync, unlinkSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -32,7 +32,11 @@ try {
   if (LOG && statSync(LOG).size > 1_000_000) renameSync(LOG, `${LOG}.1`);
 } catch {}
 
-const errPath = join(tmpdir(), `cozy-station-launch-${process.pid}.err`);
+// Beside the socket, in a folder of the person's own (made here if it's the
+// ~/Library/Caches/cozytopia fallback and the first start), never shared /tmp/.
+const own = SOCKET ? dirname(SOCKET) : tmpdir();
+mkdirSync(own, { recursive: true });
+const errPath = join(own, `cozy-station-launch-${process.pid}.err`);
 const errFd = openSync(errPath, "w");
 const child = spawn(process.execPath, [PLAYER], { detached: true, stdio: ["ignore", "ignore", errFd], env: process.env });
 closeSync(errFd);

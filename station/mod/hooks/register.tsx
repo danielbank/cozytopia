@@ -104,7 +104,9 @@ async function nodeProblem($: $): Promise<string | null> {
 }
 
 async function setup($: $) {
-  const tmp = ((await $.env.get('TMPDIR')) ?? '/tmp/').replace(/\/?$/, '/')
+  // Always a folder of the person's own (macOS sets TMPDIR per user), never the
+  // shared /tmp/: one Station per person, steered by whatever runs as them.
+  const tmp = ((await $.env.get('TMPDIR')) ?? `${await $.env.get('HOME')}/Library/Caches/cozytopia/`).replace(/\/?$/, '/')
   socket = `${tmp}cozy-station.sock`
   crashNote = `${tmp}cozy-station.crash`
   let mark = await read($, instance)

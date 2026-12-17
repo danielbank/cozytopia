@@ -1,0 +1,83 @@
+{
+  "node-web-audio-api": {
+    "version": "2.3.0",
+    "integrity": "sha512-pMt4Lozrg2jSiAdWpttAIFey2SH0W+dFr2o8yWWF2FjUbpc1NLyyax2W815re6vL/rfbDc9J1Y4XiLEr7144LQ==",
+    "files": {
+      "LICENSE": "f2121dcc8ce00b36a8a93bbc3b720bb62a9e852ec730f38375aebf03a5bddd35",
+      "index.js": "a98d0deafca2ad2b9592e844f85f96543a3e5044e5f3cb521eca9dab4f8f2b0c",
+      "js/AnalyserNode.js": "fa827d5e71945884ff6b629822453824bafdb889b0ffa721e818886d10ce855c",
+      "js/AudioBuffer.js": "04829566fcaa9cefb71e0cbc1f3f3c1f452de78fcd42247f507311877a4e8cd3",
+      "js/AudioBufferSourceNode.js": "b1d25fda994b189d668d4f02eed5c7f12ccb1f140174a17a66953166e6c662a8",
+      "js/AudioContext.js": "8b00146370417db9a88df12fa92fcf6c2bae54bd8e6d66ea744e6ce041f7ac31",
+      "js/AudioDestinationNode.js": "5d2a85cf02380291fcd4f8e6e0d71abb5ed2917e82708a85fa11ca042a321e46",
+      "js/AudioListener.js": "de2c580810f595e0c227816d1b99f6eed52f0c4372dc2073323b0d236d5b0aab",
+      "js/AudioNode.js": "c1257c00b79c14b8b03a7bf47d2ca4c35e012c420e99ecf33bd2e25d243c7d4a",
+      "js/AudioParam.js": "1a9fa87e0cff4796504fb91851a354e0c9376252082b1df3ac4468bcecb64a47",
+      "js/AudioParamMap.js": "83fc67147feb087527dfae1f8c836dff31f9f9e6f97c7861aa73760a2823a1a0",
+      "js/AudioPlaybackStats.js": "c5a5a33f4947cd722db274992bd3ac13b26c6482dc2258110d2377d44eca9aec",
+      "js/AudioRenderCapacity.js": "87d2405243fc17197427781becfbd4ed814e9da01b985e021b1b1df3f008f5d5",
+      "js/AudioScheduledSourceNode.js": "1d68670ebb0d3fecc74097269f0ada8a53044310a4e8a58148f183214db870ff",
+      "js/AudioWorklet.js": "cb883858deb31cb51b7550709a3a0d7f24c91ebdc9102e4d01ad519923c6958c",
+      "js/AudioWorkletGlobalScope.js": "c5e150714a6483ba715265f62268f76eb48634b7b1b935370b5461538bd85b8d",
+      "js/AudioWorkletNode.js": "8b38882fc8baf53c403e63608349b3d5345be280985a7dc6cc9034b9d591a5ea",
+      "js/AudioWorkletProcessor.js": "5e14e07447202895cf8d8efdcd6d6c6f71944049deec5b20cc2fced3128f95e4",
+      "js/BaseAudioContext.js": "2b852dea4d6894a70255338d591f190fdb042cc001162aba1d66e02e9cfd6e9f",
+      "js/BiquadFilterNode.js": "faf683d91ec2a8ea2abd3006e3a95c66f55ab582ee521140a62c1bc1557877c2",
+      "js/ChannelMergerNode.js": "b431ad856a7e5820e9b6169d3db93ab066403da78cc75d5ebf5c82aa1e055fc4",
+      "js/ChannelSplitterNode.js": "14a6fe66daf904bd0c5009456d673b8cd0961e0ca2c6046f71d093100024c9d6",
+      "js/ConstantSourceNode.js": "fc59893afa5b177eb34210bf593ae57f480cd6a6cbe1ec3def2449c9746fa174",
+      "js/ConvolverNode.js": "ed38f4aecc7cf35b2ea75fcac5231b71b0e42fde2820170a8fb95c319a5493fa",
+      "js/DelayNode.js": "75f8aa2404ae11da000ba969cbb1b0f40b09c38e4bf4da062ccd3683555ee091",
+      "js/DynamicsCompressorNode.js": "c1f72e8d41c9ed8c5292276e0dc7d7bacd87782aea35d954d303365c44449ca5",
+      "js/Events.js": "ec8841e9b3a34cef6869104c88c68651b5bbcda32bef6620c689e4f6519c7075",
+      "js/GainNode.js": "63b02812d716823cb41e4419933e0a5d4194f1cc9b1e5b5d5e27bf6df354f023",
+      "js/IIRFilterNode.js": "7bb58ec6743f201cd3e97e1af077820bce70dca70aa029c576666663dc85dc69",
+      "js/MediaStreamAudioSourceNode.js": "217f07290f531f7e493edfbb27b891027d5316df1be907580ad6a8dea153d69c",
+      "js/OfflineAudioContext.js": "59d040dd28c0dee4c03f6055c22231e012e5dd7fb3fed07ba43c74971419dd9b",
+      "js/OscillatorNode.js": "4d8265610932ffb5ead19cb0f96020163e804f904b17358be10df8ada0874333",
+      "js/PannerNode.js": "47324812fa3d7d63fac624e08111368aa588bedbaa9581abded2d423daa1780c",
+      "js/PeriodicWave.js": "d5065a3ad8eef70844b419f413b1a2e5f93d68f2c67be2fd52a1452a8663280e",
+      "js/ScriptProcessorNode.js": "695ed30c52d768440302b341dd1ac26cf3ceea8213c16c1b75305029a51902b7",
+      "js/StereoPannerNode.js": "0bc496c0c48b6299ddff911ac17534357d492ae8497812a4c95bb95639ecacfe",
+      "js/WaveShaperNode.js": "01f7531ab3da61cc8f4292c2f85be7f594cf527c7afd716a0428f41d06be95c8",
+      "js/lib/audio-worklet/BufferPool.js": "ca54dfc0a755bad25d3fcde862bb50a638928832595a64f8c864308cddc1acdc",
+      "js/lib/audio-worklet/pending-processor.js": "5f6fbd6330ec0ff9e5111083d06381c01c69926bc73881d20e65bc2f0610e366",
+      "js/lib/audio-worklet/symbols.js": "5edb2de45b7e93e0d76018f57ea6e6bc23eceb0f6c4c22eba81327ad42dfe8c0",
+      "js/lib/cast.js": "77729fa7994dc1968fd70f25d035a503d019191aa08240a7f46c71d39015ace3",
+      "js/lib/errors.js": "c626e42c6802d45217c3061058e82250a27566f90b6b56aa671c1ee678f060bc",
+      "js/lib/events.js": "4a609307c37434275cc74e8bb4107b0e86cef828d31b159f39e982b4173e16a3",
+      "js/lib/expose-gc.js": "3a275afa9adefec84304a9c784db7b289284e963632fcc4b2db88da48d70113a",
+      "js/lib/is-constructor.js": "759c2c46372953e735bea6f43ec720780523999767fd4c9c1abfd3faef10b9f0",
+      "js/lib/is-iterable.js": "93331d32a613f4b0b8a45595868017987bbd759f8c7f23ed0a63feade38521f4",
+      "js/lib/symbols.js": "c7ee45f4a4cf2c37200868744685c62d39a372a233c2180ebbce951950599336",
+      "js/lib/utils.js": "28693c37b5218476e9d5f34c3ba36d2b07c70053e9e826ac1aef90f7c612fc8e",
+      "js/media-devices.js": "66d6d55ff1d48734af8f134ee9f730df63902b70a0b4af01f1011ab5fdc765c3",
+      "load-native.js": "e1ba24ff2c3736e8e132d5b7fa70108528d92b0163b0c6ae184a18e3e0f02a3d",
+      "node-web-audio-api.darwin-arm64.node": "9db88b6a1964c0bc56e2779cf026c194b683387a7a18e924dc7ea8522b27a3ce",
+      "node-web-audio-api.darwin-x64.node": "87b622b0478688be3d7aa449b47250a9dafe65cc2c23b3817aa04c63d492af9c",
+      "package.json": "0fe74e9279669a81f126938ab2adeea8abf8a50dc776b294eb27f20fd84b0877",
+      "polyfill.js": "c366fc6b53f117ffae11d21a8018379ff1103ee71cd3982ccbad57c5492ce9ad"
+    }
+  },
+  "caller": {
+    "version": "1.1.0",
+    "integrity": "sha512-n+21IZC3j06YpCWaxmUy5AnVqhmCIM2bQtqQyy00HJlmStRt6kwDX5F9Z97pqwAB+G/tgSz6q/kUBbNyQzIubw==",
+    "files": {
+      "CHANGELOG.md": "7b34410d136c939f301fcd3f25a184e5d6c041f563ba850d63f9d97ce721a99f",
+      "LICENSE": "2cd23e64d69941c70a6a6a42ee2e4b3249bb9f071380a6e68709f5c6efd9d96a",
+      "README.md": "e83c74ff03e5836c3eb6caa878ecfe984b84aaf0e5c93408284c61bbc88b6538",
+      "index.js": "36bf9e4377817a737d603c9d0a40a26d18333fa004cb287f2ff89623042d912b",
+      "package.json": "e902def27690d80970ae9e640f0d05f1950d413522174d186ad9de8da35b8247"
+    }
+  },
+  "webidl-conversions": {
+    "version": "8.0.1",
+    "integrity": "sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==",
+    "files": {
+      "LICENSE.md": "a889cc4dbee2ae172c179856b25d75b0b7a5a136e1b97109b9b590b2ff1a879c",
+      "README.md": "d3a9d34bf598dc0956f746a67d74d148f5cca9cb03cd0bfa0f52f7c60a815782",
+      "lib/index.js": "f0a9d7c91298d8b0fa7d3dd24ac85e261689153d213b2eff37cba0bb5592a8cd",
+      "package.json": "2c964d3940c039d74fb1ebb5158969cf737e3e5d548d6620e5fb5258e34cfab7"
+    }
+  }
+}

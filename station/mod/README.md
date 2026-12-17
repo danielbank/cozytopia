@@ -40,6 +40,15 @@ The first start downloads the band's samples (a few MB) from cozytopia.app and k
 
 The band keeps playing while any session is open and stops when the last one exits (about 10 seconds later if that session crashed instead). The Vibe is remembered between starts.
 
+## What it trusts
+
+- **npm, for the audio binaries.** The player ships [node-web-audio-api](https://github.com/ircam-ismm/node-web-audio-api) 2.3.0's prebuilt macOS binaries, which run inside it. They are npm's own files: `player/provenance.json` lists each file's sha256 with the package-lock integrity, and CI fails any change whose shipped files differ from what `npm ci` installs. A release also has to match what `station/release.mjs` builds from its commit.
+- **cozytopia.app, for the samples.** They're fetched over HTTPS and decoded as audio, with no hash list: whoever runs the site already decides what the band sounds like there.
+- **You, for steering.** The player listens on a socket in your own temporary folder (`$TMPDIR`, or `~/Library/Caches/cozytopia` without one), so anything running as you can play, pause, change the Vibe or stop it, and nothing running as anyone else can. There's no token, because a program running as you can already read your files.
+- **This repo's `main`, for updates.** Installing and updating take the plugin as it is on `main`; a release is a reviewed pull request that bumps the version.
+
+Free-text Vibes (`/cozy vibe slower, more rain`) go to Haiku through Claude Code, like the rest of your session. Nothing you type is sent to cozytopia.app.
+
 ## Sound credits
 
 Ambience Beds are trimmed, loudness-normalized excerpts of CC0 (public domain) recordings. No attribution is required, but it's given with thanks.
