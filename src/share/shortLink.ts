@@ -49,13 +49,30 @@ const SLUG = new RegExp(`^(?:[a-z0-9]+-){1,${MAX_WORDS_CHARS}}[${TAIL_ALPHABET}]
 /** Whether `s` could be a short link's slug: words, then a tail. Anything else never reaches the store. */
 export const isShortSlug = (s: unknown): s is string => typeof s === "string" && s.length <= MAX_WORDS_CHARS + 1 + TAIL_LENGTH && SLUG.test(s);
 
+/** Cozytopia's own hosts: an address on one of these stays on the site. */
+const OWN_HOSTS = new Set(["cozytopia.app", "www.cozytopia.app"]);
+
+/** Top-level domains a bare address (no `https://`) is read under: the common ones, and those scams favour. */
+const TLDS =
+  "com|net|org|io|app|co|me|ly|gg|xyz|info|biz|link|click|top|site|online|shop|store|live|life|world|today|news|club|vip|win|bid|loan|work|fun|icu|cyou|buzz|rest|cam|mobi|pro|ai|dev|page|web|ru|cn|tk|ml|ga|cf|gq|to|cc|us|uk|de|in|su|ws|pw|tv|nu|cx|sh|so|st";
+
 /**
  * Whether text sends people off the site: a web address, a markdown link to
  * one, or a bare domain. A short link is served from cozytopia.app, so one
  * carrying "verify your account at …" would borrow its name. Cozytopia's own
- * addresses are fine.
+ * addresses are fine, but only when the host is exactly Cozytopia's
+ * (cozytopia.app.evil.com and cozytopia.app@evil.com are someone else's). An
+ * email address isn't a link, and a bare domain is read only in lower case,
+ * so "Happy New Year.To all of you" stays a sentence.
  */
 export function hasOutsideLink(text: string): boolean {
-  const t = text.replace(/\b(?:https?:\/\/)?(?:www\.)?cozytopia\.app\b[^\s)\]]*/gi, "");
-  return /\b(?:https?|ftp):\/\/|\bwww\.|\]\(\s*[^)\s]+\)|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|app|co|me|ly|gg|xyz|info|biz|link|click|top|site|online|shop|ru|cn|tk|ml|ga|cf|gq|to|cc|us|uk|de)\b/i.test(t);
+  // Addresses with a scheme: off the site unless the host (everything up to the path) is Cozytopia's.
+  for (const m of text.matchAll(/\b(?:https?|ftp):\/\/([^\s/?#)\]]*)/gi)) if (!OWN_HOSTS.has(m[1]!.toLowerCase())) return true;
+  const t = text
+    .replace(/\bhttps?:\/\/(?:www\.)?cozytopia\.app(?:[/?#][^\s)\]]*)?/gi, " ")
+    // Cozytopia's own bare address, when nothing joins on after it (".evil.com", "@evil.com", "-help.com").
+    .replace(/\b(?:www\.)?cozytopia\.app(?![\w@-]|\.\w)(?:\/[^\s)\]]*)?/gi, " ")
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " ");
+  if (/\bwww\.|\]\(\s*[^)\s]+\)/i.test(t)) return true;
+  return new RegExp(`(?:^|[^\\w.@-])[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.(?:${TLDS})(?![\\w-])`).test(t);
 }

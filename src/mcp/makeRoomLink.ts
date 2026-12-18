@@ -13,8 +13,9 @@ import { RECORDED_SCENES } from "@/room/scenes";
 import { PAPER_COLORS, type PaperColor } from "@/room/paper";
 import { QR_SCAN_MAX, linkFor, readFragment, readSnapshot, roomLinkFrom, type Snapshot } from "@/share/snapshot";
 
-const DEFAULT_SCENE = "kyiv-podil";
-const sceneIds = RECORDED_SCENES.map((s) => s.id);
+/** The quick scene a Room link falls back to, and the ids a Room link may name: shared with short links. */
+export const DEFAULT_SCENE = "kyiv-podil";
+export const sceneIds = RECORDED_SCENES.map((s) => s.id);
 
 /** At most this many extra stickies beside the greeting: a card, not a Board, and short enough to scan. */
 export const MAX_EXTRA_STICKIES = 6;

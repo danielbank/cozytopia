@@ -55,6 +55,18 @@ interface Stmt {
 }
 
 /** Hours apart on a 24-hour clock (23 and 1 are 2 apart). */
+/**
+ * While a Patch over a painted room streams, whether it could still turn out
+ * to be a new place: it re-declares the root and hasn't painted, and nothing
+ * but its root and Scene is complete yet. A whole room writes its `Painted`
+ * right after its Scene, so the next statement decides; until then, merging
+ * would show the old picture under the new room's title, hour and Lamps.
+ */
+export function placeUndecided(base: string, patch: string): boolean {
+  if (paintedIn(base) === null || /=\s*Painted\(/.test(patch) || !/^\s*root\s*=\s*Room\(/m.test(patch)) return false;
+  return [...completePrefix(patch).matchAll(/^\s*([A-Za-z_]\w*)\s*=/gm)].every((m) => m[1] === "root" || m[1] === "scene");
+}
+
 const hoursApart = (a: number, b: number) => {
   const d = Math.abs(a - b) % 24;
   return Math.min(d, 24 - d);

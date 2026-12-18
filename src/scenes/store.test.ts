@@ -39,6 +39,7 @@ describe("ttlAfterOpen", () => {
 describe("the quota guard", () => {
   const q = { ops: 2000, bytes: 1_000_000_000 };
   const zero = { stills: 0, bytes: 0, ops: 0, links: 0, linkOps: 0 };
+  const DAY = "2026-12-17";
 
   it("prices writes and TTL changes as Blob bills them", () => {
     expect(writeOps(60)).toBe(2);
@@ -53,11 +54,23 @@ describe("the quota guard", () => {
   it("gives short Room links their own share, so neither starves the other", () => {
     // Links have spent their whole share: paints still have all of theirs.
     expect(underGuard({ ...zero, ops: 1590, linkOps: 320 }, zero, q)).toBe(true);
-    expect(linksUnderGuard({ ...zero, ops: 1590, linkOps: 320 }, zero, q)).toBe(false);
+    expect(linksUnderGuard({ ...zero, ops: 1590, linkOps: 320 }, zero, DAY, q)).toBe(false);
     // Paints have spent all of theirs: links still have theirs.
-    expect(linksUnderGuard({ ...zero, ops: 1280 }, zero, q)).toBe(true);
+    expect(linksUnderGuard({ ...zero, ops: 1280 }, zero, DAY, q)).toBe(true);
     expect(underGuard({ ...zero, ops: 1280 }, zero, q)).toBe(false);
-    expect(linksUnderGuard({ ...zero, ops: 1598, linkOps: 300 }, zero, q)).toBe(false);
+    expect(linksUnderGuard({ ...zero, ops: 1598, linkOps: 300 }, zero, DAY, q)).toBe(false);
+  });
+
+  it("keeps the whole store under its guard, whatever links' opens have spent past their share", () => {
+    expect(underGuard({ ...zero, ops: 1597, linkOps: 400 }, zero, q)).toBe(false);
+  });
+
+  it("spends at most a tenth of links' month in one day", () => {
+    // Links' share is 320 operations, 3 a link: 32 a day is 10 links.
+    expect(linksUnderGuard({ ...zero, linkDay: DAY, linksToday: 9 }, zero, DAY, q)).toBe(true);
+    expect(linksUnderGuard({ ...zero, linkDay: DAY, linksToday: 10 }, zero, DAY, q)).toBe(false);
+    // Yesterday's count starts over.
+    expect(linksUnderGuard({ ...zero, linkDay: "2026-12-16", linksToday: 10 }, zero, DAY, q)).toBe(true);
   });
 
   it("stops at 80% of storage across this month and last", () => {

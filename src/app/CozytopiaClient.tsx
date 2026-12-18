@@ -47,7 +47,7 @@ import { paintedContext, paintedIn, replaceStill, sceneReady, sceneTimezone, wit
 import { PaintVeil } from "@/room/PaintVeil";
 import { useRoomStore } from "@/room/store";
 import { stillMaskPlacement, useStillRect, type StillRect } from "@/room/stillRect";
-import { completePrefix, isNewRoom, mergePatch, patchNames, roomTitle, type PatchStream } from "@/room/patch";
+import { completePrefix, isNewRoom, mergePatch, patchNames, placeUndecided, roomTitle, type PatchStream } from "@/room/patch";
 import { failureMessage } from "@/room/resting";
 import { Recipe, RecipeToggle } from "@/room/RecipeDrawer";
 import { focusRecipe, useRecipeOpen } from "@/room/recipeOpen";
@@ -276,7 +276,10 @@ function useProgram(prompts: { full: string; patch: string }) {
             setPatch(null);
           }
         }
-        if (mode === "patch") setText(mergePatch(base!, program, true));
+        if (mode === "patch") {
+          // A whole room over a painted one isn't known for new until its Painted line: hold until it's decided.
+          if (!placeUndecided(base!, program)) setText(mergePatch(base!, program, true));
+        }
         else {
           // Swap rooms once the new Scene statement (and a painted room's Still) is complete.
           if (!swapped && sceneReady(program)) {

@@ -65,16 +65,15 @@ beforeEach(() => {
 
 describe("short Room links on the server", () => {
   it("keep a checked card under its words and a tail, for 60 days, and open it again", async () => {
-    const r = await makeShortLink({ snapshot: card(), words: "## Happy New Year, John!", prompt: "Gatsby's office at night" }, opts());
+    const r = await makeShortLink({ snapshot: card(), words: "## Happy New Year, John!" }, opts());
     if (!r.ok) throw new Error(r.reason);
     expect(r.slug).toMatch(/^happy-new-year-john-[a-z2-9]{4}$/);
     expect(r.url).toBe(`https://cozytopia.app/g/${r.slug}`);
     expect(blob.puts[0]).toMatchObject({ path: `links/${r.slug}.json`, opts: { ttlDays: 60, allowOverwrite: false, addRandomSuffix: false } });
     expect(guard.counted).toEqual([expect.objectContaining({ links: 1, linkOps: 2, ops: 2 })]);
     expect(check.seen[0]).toContain("Happy New Year, John!");
-    expect(check.seen[0]).toContain("Gatsby's office at night");
     const opened = await openShortLink(r.slug);
-    expect(opened).toMatchObject({ v: 1, prompt: "Gatsby's office at night", snapshot: { room: { scene: SCENE } } });
+    expect(opened).toMatchObject({ v: 1, snapshot: { room: { scene: SCENE } } });
     expect(opened!.snapshot.stickies![0]!.text).toBe("## Happy New Year, John!");
   });
 
@@ -88,6 +87,13 @@ describe("short Room links on the server", () => {
     guard.allowed = false;
     expect(await makeShortLink({ snapshot: card(), words: "hi" }, opts())).toMatchObject({ ok: false, kind: "full" });
     expect(blob.puts).toEqual([]);
+  });
+
+  it("let a visitor make ten an hour, and an AI host's servers more", async () => {
+    const visitor = { origin: "https://cozytopia.app", caller: "one-visitor" };
+    for (let i = 0; i < 10; i++) expect(await makeShortLink({ snapshot: card(), words: "hi" }, visitor)).toMatchObject({ ok: true });
+    expect(await makeShortLink({ snapshot: card(), words: "hi" }, visitor)).toMatchObject({ ok: false, kind: "resting" });
+    expect(await makeShortLink({ snapshot: card(), words: "hi" }, { ...visitor, by: "host" })).toMatchObject({ ok: true });
   });
 
   it("draw another tail when one is taken", async () => {

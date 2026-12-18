@@ -7,9 +7,8 @@ import { readFragment } from "@/share/snapshot";
 /**
  * Makes a short Room link (`/g/<words>-<tail>`) for a long one.
  *
- * POST { link, words, prompt? }: `link` is the long Room link (its `#s=`
- * fragment, or the whole URL), `words` the sender's for the slug, `prompt` the
- * words the room was asked for. Answers `{ ok: true, slug, url }`, or
+ * POST { link, words }: `link` is the long Room link (its `#s=` fragment, or
+ * the whole URL), `words` the sender's for the slug. Answers `{ ok: true, slug, url }`, or
  * `{ ok: false, kind, reason }`; on any refusal the page sends the long link.
  * Only this site's pages, a browser (BotID), and a few dozen links per visitor.
  */
@@ -29,7 +28,7 @@ export async function POST(req: NextRequest) {
   }
   const text = await req.text();
   if (text.length > MAX_BODY_CHARS) return invalid("That link is too long to keep.", 413);
-  let raw: { link?: unknown; words?: unknown; prompt?: unknown };
+  let raw: { link?: unknown; words?: unknown };
   try {
     raw = JSON.parse(text) as typeof raw;
   } catch {
@@ -40,7 +39,7 @@ export async function POST(req: NextRequest) {
   const room = roomLinkOf(await readFragment(hash));
   if ("reason" in room) return invalid(`That isn't a Room link: ${room.reason}.`);
   const made: ShortLinkResult = await makeShortLink(
-    { snapshot: room.snapshot, words: raw.words, prompt: typeof raw.prompt === "string" ? raw.prompt : undefined },
+    { snapshot: room.snapshot, words: raw.words },
     { origin: req.nextUrl.origin, caller: clientIp(req.headers), signal: req.signal },
   ).catch((e: unknown) => {
     // The store didn't answer: the page sends the long link.

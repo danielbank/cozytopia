@@ -19,7 +19,6 @@ import { QRCodeCanvas } from "qrcode.react";
 import { PINNED_QUIET as quiet } from "@/room/PinnedNote";
 import { stickyHeadline } from "@/room/board/model";
 import { useBoard } from "@/room/board/store";
-import { roomWords } from "@/room/setlistBridge";
 import { cardChoicesNow, roomLinkNow } from "./current";
 import { shortLinkFor } from "./makeShortLink";
 import { MAX_WORDS_CHARS, SHORT_LINK_NOTE, SHORT_LINK_PATH, slugWords } from "./shortLink";
@@ -37,7 +36,10 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
   const key = chosen.join("\n");
   // What the ticked stickies say now: an edit while Share is open redraws the QR code too.
   const content = useBoard((b) => JSON.stringify(b.stickies.filter((s) => ticked.has(s.id))));
-  const [link, setLink] = useState<string | null>(null);
+  // The long link, with the card (ticks and what they say) it was made for.
+  const [made, setMade] = useState<{ card: string; link: string } | null>(null);
+  const card = `${key}\n\n${content}`;
+  const link = made?.link ?? null;
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const legend = useId();
@@ -59,11 +61,21 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
   useEffect(() => {
     if (painting) return;
     let live = true;
-    void roomLinkNow(key ? key.split("\n") : []).then((l) => live && setLink(l));
+    void roomLinkNow(key ? key.split("\n") : []).then((l) => live && setMade({ card, link: l }));
     return () => {
       live = false;
     };
-  }, [key, content, painting]);
+  }, [key, card, painting]);
+
+  // An edit to a ticked sticky on the Board changes the card as a tick does: the
+  // QR code is put away rather than made again (a new short link) on each keystroke.
+  const lastContent = useRef(content);
+  useEffect(() => {
+    if (lastContent.current === content) return;
+    lastContent.current = content;
+    changed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- changed() only sets state
+  }, [content]);
 
   const toggle = (id: string) => {
     setTicked((t) => {
@@ -75,7 +87,15 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
   };
 
   const copy = () => {
-    const text = roomLinkNow(chosen).then(shorten);
+    // A short link already made for this card is copied as it is: no wait, and
+    // no new one for a running timer whose time left has moved on since.
+    const fresh = () =>
+      roomLinkNow(chosen).then((l) => {
+        // The short link under the buttons is for this link.
+        setMade({ card, link: l });
+        return l;
+      });
+    const text = current?.url && made?.card === card ? Promise.resolve(current.url) : quickly(fresh(), shorten);
     copyLater(text).then(
       () => {
         setCopied(true);
@@ -86,8 +106,8 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
   };
 
   useEffect(() => {
-    if (showQr && link !== null && !current) void shorten(link);
-  }, [showQr, link, current, shorten]);
+    if (showQr && link !== null && made?.card === card && !current) void shorten(link);
+  }, [showQr, link, made?.card, card, current, shorten]);
 
   // The QR code's link: the short one, else the long one while it's short enough to scan.
   const longScans = link !== null && link.length <= QR_SCAN_MAX;
@@ -147,6 +167,16 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
 }
 
 /**
+ * Most browsers only let a click write to the clipboard for a few seconds
+ * after it. The long link, then the short one if it comes in time; else the
+ * long one is copied, and the short one shows under the buttons when it's made.
+ */
+const COPY_WAIT_MS = 3_000;
+function quickly(long: Promise<string>, shorten: (long: string) => Promise<string>): Promise<string> {
+  return long.then((l) => Promise.race([shorten(l), new Promise<string>((done) => setTimeout(() => done(l), COPY_WAIT_MS))]));
+}
+
+/**
  * The short link for the card: `current` is the last one asked for while its
  * words and long link are still the card's (its URL, or why there isn't one);
  * `shorten` asks for it (made once, then reused) and answers the long link
@@ -158,7 +188,7 @@ function useShortLink(words: string, link: string | null) {
   const shorten = useCallback(
     (long: string) => {
       const key = `${words}\n${long}`;
-      return shortLinkFor(long, words, roomWords()).then(
+      return shortLinkFor(long, words).then(
         (url) => {
           setShort({ key, url });
           return url;

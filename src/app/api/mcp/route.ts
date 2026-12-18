@@ -3,7 +3,8 @@
  * Embedded Room in the host's chat; `make_room_link` turns a room and a
  * greeting into a Room link to send, long and short (the short one is kept in
  * Blob, after the short-link Check). No auth: the AI hands over what it
- * already has, and short links are rate-limited per caller.
+ * already has, and short links are rate-limited per MCP session (else per
+ * host IP) and capped per day for the whole site.
  */
 
 import { createMcpHandler } from "mcp-handler";
@@ -113,14 +114,18 @@ function handlerFor(origin: string, caller: string) {
               structuredContent: { ok: false, reason: r.reason },
             };
           }
-          const short = await makeShortLink({ snapshot: r.snapshot, words: input.words || input.greeting }, { origin, caller }).catch((e: unknown) => {
+          const short = await makeShortLink({ snapshot: r.snapshot, words: input.words || input.greeting }, { origin, caller, by: "host" }).catch((e: unknown) => {
             console.warn(`[links] make_room_link's short link failed: ${(e as Error).name}`);
             return { ok: false as const, kind: "unchecked" as const, reason: "Couldn't make a short link just now." };
           });
           const text = [
             short.ok ? `Short link (send this one): ${short.url}` : `No short link: ${short.reason}`,
             `Long link for "${r.title}" (${r.length} characters): ${r.link}`,
-            short.ok || r.scannable ? "Either fits a QR code; Share on the site draws one." : "The long link is too long to scan as a QR code from a screen, so send it as a link.",
+            short.ok
+              ? `The short link fits a QR code${r.scannable ? ", and so does the long one" : "; the long one is too long to scan from a screen"}.`
+              : r.scannable
+                ? "The long link fits a QR code; Share on the site draws one."
+                : "The long link is too long to scan as a QR code from a screen, so send it as a link.",
             ...r.dropped.map((d) => `Left behind: ${d}.`),
             "Opening it adds these stickies to the friend's Board and takes nothing away. To preview it here, call open_room with the snapshot in this result.",
           ].join("\n");
@@ -152,8 +157,18 @@ function handlerFor(origin: string, caller: string) {
   );
 }
 
+/**
+ * Who a call's short links count against. MCP calls come from the AI host's
+ * servers, so the IP is the host's, shared by everyone using it: an MCP
+ * session, when the host keeps one, narrows that to one conversation.
+ */
+function callerOf(req: Request): string {
+  const session = req.headers.get("mcp-session-id");
+  return session ? `mcp-session:${session.slice(0, 200)}` : `mcp-ip:${clientIp(req.headers)}`;
+}
+
 async function handle(req: Request) {
-  return handlerFor(originOf(req), clientIp(req.headers))(req);
+  return handlerFor(originOf(req), callerOf(req))(req);
 }
 
 export { handle as GET, handle as POST, handle as DELETE };

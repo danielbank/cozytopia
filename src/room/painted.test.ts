@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StillRecord } from "@/scenes/store";
-import { isNewRoom, mergePatch, patchNames } from "./patch";
+import { isNewRoom, mergePatch, patchNames, placeUndecided } from "./patch";
 import { paintedAsset, paintedContext, paintedIn, placeholderOf, replaceStill, sceneReady, sceneTimezone, withStillIds } from "./painted";
 import { paintStage } from "./painting";
 import { validateRoom } from "./validate";
@@ -126,6 +126,18 @@ describe("isNewRoom with painted rooms", () => {
     const whole = 'root = Room("Lighthouse", scene, track, board, radio)\nscene = Scene(still, 20, [lamp])';
     expect(isNewRoom(base, whole)).toBe(false);
     expect(isNewRoom(base, `${whole}\nstill = Painted("a lighthouse room", "kyiv-study-alcove")`)).toBe(true);
+  });
+
+  it("while it streams, a whole-room answer holds its merge until the statement after its Scene decides", () => {
+    const head = 'root = Room("Lighthouse", scene, track, board, radio)\nscene = Scene(still, 20, [lamp])\n';
+    // Root and Scene complete, the next one not yet: it could be either.
+    expect(placeUndecided(base, `${head}still = Pain`)).toBe(true);
+    expect(placeUndecided(base, `${head}still = Painted("a lighthouse room", "kyiv-study-alcove")\n`)).toBe(false);
+    // Something else came after the Scene: a Patch that never paints.
+    expect(placeUndecided(base, `${head}lamp = Lamp("lamp", "warm", 0.4)\nstars = Clouds(0.2)`)).toBe(false);
+    // No root re-declared, or a bundled base: nothing to wait for.
+    expect(placeUndecided(base, 'scene = Scene(still, 6, [lamp, snow], "local")\nsnow = ')).toBe(false);
+    expect(placeUndecided(BUNDLED, `${head}still = Pain`)).toBe(false);
   });
 
   it("a whole room that never paints is a Patch, so the room keeps its Still", () => {
