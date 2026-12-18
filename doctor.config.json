@@ -14,6 +14,14 @@
         "rules": ["react-doctor/effect-needs-cleanup"],
       },
       {
+        // False positive: useBurning's idle timer is rescheduled from inside
+        // check() and sign(), but at most one is ever pending and it always
+        // lives in `timer`, so the returned clearTimeout(timer) cancels it.
+        // The detector can't match a cleanup to a reassigned timer variable.
+        "files": ["src/lobby/FireUpvote.tsx"],
+        "rules": ["react-doctor/effect-needs-cleanup"],
+      },
+      {
         // Measured: every list searched is tiny (2-4 chord tones or names, 0-2
         // stickies fitting, at most 64 drum steps). Swapping in a Set changed
         // nothing beyond noise (6.7µs vs 6.6µs at the worst case), so the
