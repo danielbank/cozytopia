@@ -8,10 +8,14 @@
  *
  * Copy link and QR code give a short Room link (`cozytopia.app/g/<words>-<tail>`),
  * made when one of them is pressed (never while typing) under the link words,
- * which start as the first ticked sticky's first line. When one can't be made,
+ * which start as the words the sender last typed and made a short link under
+ * for this Room (kept in memory for the page's life, so folding Share or a
+ * Patch to the room doesn't lose them; words the server refused, words taken
+ * from a sticky, and words with no Room are never kept), else as the first
+ * ticked sticky's first line. When one can't be made,
  * they give the long link and say why; the QR code then shows only while the
  * long link is short enough to scan from a screen. The QR code is drawn here
- * and kept nowhere.
+ * and kept nowhere. Enter in the link words presses Copy link.
  */
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -29,6 +33,9 @@ const BUTTON =
 
 type CopyLater = (text: Promise<string>) => Promise<void>;
 
+/** The typed words the last short link was made under, by Room key (a Patch keeps the key). Never saved. */
+const keptFor = new Map<string, string>();
+
 export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { title: string; painting: boolean; copyLater: CopyLater; onCopyFailed: (text: string | null) => void }) {
   const [choices] = useState(cardChoicesNow);
   const [ticked, setTicked] = useState(() => new Set(choices.filter((c) => c.ticked).map((c) => c.sticky.id)));
@@ -43,11 +50,24 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const legend = useId();
-  // The link words: the sender's once they've typed, else the first ticked sticky's first line.
-  const [typed, setTyped] = useState<string | null>(null);
+  // The link words: the sender's once they've typed (or kept from their last
+  // short link in this Room), else the first ticked sticky's first line.
+  const room = useBoard((b) => b.room);
+  const [typed, setTyped] = useState<string | null>(() => (room === null ? null : (keptFor.get(room) ?? null)));
   const greeting = choices.find((c) => ticked.has(c.sticky.id))?.sticky.text ?? "";
   const words = typed ?? (slugWords(greeting) || slugWords(title) || "greetings");
-  const { current, shorten } = useShortLink(words, link);
+  // Read when a short link comes back, not when it was asked for: the Room may
+  // have changed since, and an older request may come back after a newer one.
+  const latest = useRef({ room, typed });
+  useEffect(() => {
+    latest.current = { room, typed };
+  }, [room, typed]);
+  const keep = useCallback((w: string) => {
+    const { room, typed } = latest.current;
+    // Only words the sender typed, in a Room, and still the words shown.
+    if (room !== null && typed !== null && slugWords(typed) === w) keptFor.set(room, w);
+  }, []);
+  const { current, shorten } = useShortLink(words, link, keep);
 
   /** Anything that changes the card puts the QR code away: it's made again only when asked for. */
   const changed = () => {
@@ -144,13 +164,19 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
           changed();
         }}
         onDone={() => typed !== null && setTyped(slugWords(typed))}
+        onEnter={() => {
+          if (painting) return;
+          // Shown tidied ("cozy-piano-" → "cozy-piano"), as the short link is made.
+          if (typed !== null) setTyped(slugWords(typed));
+          copy();
+        }}
       />
       {painting ? (
         <p className="mt-2 text-xs text-stone-700">Still painting…</p>
       ) : (
         <>
           <div className="mt-2 flex gap-1.5">
-            <button className={BUTTON} onClick={copy} aria-live="polite">
+            <button className={BUTTON} onClick={() => copy()} aria-live="polite">
               {copied ? "Link copied" : "Copy link"}
             </button>
             {link !== null ? (
@@ -180,16 +206,20 @@ function quickly(long: Promise<string>, shorten: (long: string) => Promise<strin
  * The short link for the card: `current` is the last one asked for while its
  * words and long link are still the card's (its URL, or why there isn't one);
  * `shorten` asks for it (made once, then reused) and answers the long link
- * when one can't be made.
+ * when one can't be made. Links are made under the words tidied ("cozy-piano-"
+ * → "cozy-piano"), whichever way they were asked for. `onMade` hears the words
+ * of each one made.
  */
-function useShortLink(words: string, link: string | null) {
+function useShortLink(words: string, link: string | null, onMade: (words: string) => void) {
   const [short, setShort] = useState<{ key: string; url?: string; reason?: string } | null>(null);
-  const current = short && link !== null && short.key === `${words}\n${link}` ? short : null;
+  const tidy = slugWords(words);
+  const current = short && link !== null && short.key === `${tidy}\n${link}` ? short : null;
   const shorten = useCallback(
     (long: string) => {
-      const key = `${words}\n${long}`;
-      return shortLinkFor(long, words).then(
+      const key = `${tidy}\n${long}`;
+      return shortLinkFor(long, tidy).then(
         (url) => {
+          onMade(tidy);
           setShort({ key, url });
           return url;
         },
@@ -199,13 +229,13 @@ function useShortLink(words: string, link: string | null) {
         },
       );
     },
-    [words],
+    [tidy, onMade],
   );
   return { current, shorten };
 }
 
 /** The short link's words, between the site's address and the tail the server adds. */
-function LinkWords({ words, onType, onDone }: { words: string; onType: (words: string) => void; onDone: () => void }) {
+function LinkWords({ words, onType, onDone, onEnter }: { words: string; onType: (words: string) => void; onDone: () => void; onEnter: () => void }) {
   return (
     <label className="mt-2 block text-[11.5px] leading-snug text-stone-700">
       Link words: <span className="font-mono text-[11px]">{`cozytopia.app${SHORT_LINK_PATH}…`}</span>
@@ -218,6 +248,13 @@ function LinkWords({ words, onType, onDone }: { words: string; onType: (words: s
           autoComplete="off"
           onChange={(e) => onType(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, ""))}
           onBlur={onDone}
+          onKeyDown={(e) => {
+            // Not while an input method is still composing a word (Safari sends
+            // the Enter that ends a composition after it, flagged only by 229).
+            if (e.key !== "Enter" || e.nativeEvent.isComposing || e.keyCode === 229) return;
+            e.preventDefault();
+            onEnter();
+          }}
           className="min-w-0 flex-1 bg-transparent text-stone-900 outline-none"
         />
         <span className="shrink-0 text-stone-500" aria-hidden>
