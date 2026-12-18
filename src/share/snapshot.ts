@@ -118,13 +118,34 @@ export function writeSnapshot(input: WriteInput): Snapshot {
 }
 
 /**
- * The stickies a Room link carries: those stamped with the Room on screen, as
- * edited. Never the Vibe sticky, a System's, or a temporary one (a scene's
- * own, untouched, comes with the scene anyway). They travel without the stamp.
+ * The longest link offered as a QR code. Level L tops out at 2,953 bytes, but
+ * past about 1,000 characters the code is too dense to scan from a phone
+ * screen. A quick scene with a greeting is about 250–350; a live room's
+ * program is the heavy part.
  */
-export function roomStickies(list: readonly BoardSticky[], room: string | null, now: number): BoardSticky[] {
-  if (!room) return [];
-  const mine = list.filter((s) => s.room === room && s.kind !== "vibe" && !s.plan && !s.temporary);
+export const QR_SCAN_MAX = 1000;
+
+/** A sticky a card can carry: never the Vibe sticky, a System's, or a temporary one (a scene's own, untouched, comes with the scene anyway). */
+const carryable = (s: BoardSticky): boolean => s.kind !== "vibe" && !s.plan && !s.temporary;
+
+/**
+ * The stickies Share offers to send with a card: every one it could carry,
+ * the Room's own first and ticked, the rest unticked. Ticks are never saved,
+ * so the stamp sets them afresh each time.
+ */
+export function cardChoices(list: readonly BoardSticky[], room: string | null): { sticky: BoardSticky; ticked: boolean }[] {
+  const all = list.filter(carryable).map((sticky) => ({ sticky, ticked: room !== null && sticky.room === room }));
+  return [...all.filter((c) => c.ticked), ...all.filter((c) => !c.ticked)];
+}
+
+/**
+ * The stickies a Room link carries, as edited and without their stamp: those
+ * the sender ticked (`chosen`, by id), or else those stamped with the Room on
+ * screen.
+ */
+function roomStickies(list: readonly BoardSticky[], room: string | null, now: number, chosen?: readonly string[]): BoardSticky[] {
+  const pick = chosen ? new Set(chosen) : null;
+  const mine = list.filter((s) => carryable(s) && (pick ? pick.has(s.id) : room !== null && s.room === room));
   return stopTimers(mine, now).map((s) => {
     const out = { ...s };
     delete out.room;
@@ -132,12 +153,12 @@ export function roomStickies(list: readonly BoardSticky[], room: string | null, 
   });
 }
 
-/** A Room link's Snapshot: the room and its own stickies, never the rest of the Board. */
+/** A Room link's Snapshot: the room and the stickies chosen for it (by default its own), never the rest of the Board. */
 export function writeRoomLink(
-  input: Pick<WriteInput, "scene" | "program" | "hand"> & { stickies?: readonly BoardSticky[]; roomKey?: string | null; now?: number },
+  input: Pick<WriteInput, "scene" | "program" | "hand"> & { stickies?: readonly BoardSticky[]; roomKey?: string | null; chosen?: readonly string[]; now?: number },
 ): Snapshot {
   const room = roomOf(input);
-  const stickies = roomStickies(input.stickies ?? [], input.roomKey ?? null, input.now ?? Date.now());
+  const stickies = roomStickies(input.stickies ?? [], input.roomKey ?? null, input.now ?? Date.now(), input.chosen);
   return { v: SNAPSHOT_VERSION, ...(room ? { room } : {}), ...(stickies.length ? { stickies } : {}) };
 }
 

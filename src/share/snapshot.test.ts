@@ -5,7 +5,7 @@ import { makeTimer, startTimer } from "@/room/board/timer";
 import { likedForSnapshot, likedFrom, loadLiked, mergeLiked, saveLiked, type LikedSong } from "@/room/liked";
 import { barOptions, pinBar, planSong, recolourSong, replaySong, songRecord } from "@/music/sections";
 import { getStandard } from "@/music/standards";
-import { encodeSnapshot, hasSnapshot, linkFor, readFragment, readSnapshot, readSystem, readableProgram, roomOnly, stopTimers, writeRoomLink, writeSnapshot, type Snapshot } from "./snapshot";
+import { cardChoices, encodeSnapshot, hasSnapshot, linkFor, readFragment, readSnapshot, readSystem, readableProgram, roomOnly, stopTimers, writeRoomLink, writeSnapshot, type Snapshot } from "./snapshot";
 
 const TODAY = "2026-12-12";
 const NOW = Date.parse("2026-12-12T15:00:00");
@@ -338,6 +338,19 @@ describe("a Room link's stickies", () => {
     expect(r.ok && r.opened).toMatchObject({ roomOnly: true, planDropped: false, room: { kind: "scene", id: SCENE.id } });
     expect(r.ok && r.opened.board).toBeUndefined();
     expect(r.ok && r.opened.stickies!.map((s) => [s.id, s.text])).toEqual([["greet", "Merry Christmas, John!"], ["t", ""]]);
+  });
+
+  it("are offered to the sender with the Room's own first and ticked, the rest unticked, never the Vibe, a System's or a temporary one", () => {
+    expect(cardChoices(stamped(), ROOM).map((c) => [c.sticky.id, c.ticked])).toEqual([["greet", true], ["t", true], ["elsewhere", false], ["loose", false]]);
+    expect(cardChoices(stamped(), null).every((c) => !c.ticked)).toBe(true);
+  });
+
+  it("carry exactly the ones the sender ticked, from this Room or not", () => {
+    const pick = (chosen: string[]) => writeRoomLink({ scene: SCENE.id, program: "", hand: {}, stickies: stamped(), roomKey: ROOM, chosen, now: NOW });
+    expect(pick(["loose", "greet"]).stickies!.map((s) => s.id)).toEqual(["greet", "loose"]);
+    expect(pick(["elsewhere"]).stickies![0]).not.toHaveProperty("room");
+    expect(pick([])).toEqual({ v: 1, room: { scene: SCENE.id } });
+    expect(pick(["plan", "sample", "vibe"])).toEqual({ v: 1, room: { scene: SCENE.id } });
   });
 
   it("drop a Vibe, a System's, an unreadable or repeated sticky, and any stamp", () => {

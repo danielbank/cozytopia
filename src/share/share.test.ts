@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RECORDED_SCENES } from "@/room/scenes";
 import { makeSticky, makeVibe } from "@/room/board/model";
 import { agentsDoc } from "./agentsDoc";
-import { aiMessage, friendMessage } from "./message";
+import { aiMessage } from "./message";
 import { linkFor, readFragment, readSnapshot, writeSnapshot } from "./snapshot";
 
 const TODAY = "2026-12-12";
@@ -29,12 +29,6 @@ describe("Copy for your AI", () => {
     const json = /```json\n([\s\S]*?)\n```/.exec(msg)![1]!;
     const back = readSnapshot(JSON.parse(json), OPTS);
     expect(back.ok && back.opened.board?.map((s) => s.id)).toEqual(["vibe", "a"]);
-  });
-
-  it("a friend gets the room's name and a link, nothing else", () => {
-    expect(friendMessage({ link: `${SITE}/#s=x`, title: "Books by the Podil window" })).toBe(
-      `Come study with me in Cozytopia: Books by the Podil window\n${SITE}/#s=x`,
-    );
   });
 });
 

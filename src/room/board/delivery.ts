@@ -48,7 +48,7 @@ const sceneStickyId = (scene: string, statement: string) => `scene:${scene}:${st
  * by its id (so it's the same Room on every visit), any other room by its
  * generation (kept through a Patch, Continue and Undo).
  */
-export const roomKeyOf = (g: Pick<Generation, "id" | "scene">) => (g.scene ? `scene:${g.scene}` : g.id);
+const roomKeyOf = (g: Pick<Generation, "id" | "scene">) => (g.scene ? `scene:${g.scene}` : g.id);
 
 const sceneOf = (id: string) => /^scene:([^:]+):/.exec(id)?.[1] ?? null;
 
