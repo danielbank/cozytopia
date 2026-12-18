@@ -35,6 +35,10 @@ describe("Copy for your AI", () => {
 describe("the page for AIs", () => {
   const doc = agentsDoc(`${SITE}/`);
 
+  it("tells a chat app how to make a Room link with a greeting, with the paper colours", () => {
+    expect(doc).toMatch(/make_room_link\(\{ room, greeting \}\)[\s\S]*butter, mint, sky, blush, lavender, peach[\s\S]*up to 6 more/);
+  });
+
   it("documents every Primitive a System can hold, with its arguments in order", () => {
     for (const name of ["Today", "Deadline", "Breakdown", "FocusBlock", "Routine", "Reference", "Capture", "WeeklyReset", "Step", "Row"]) {
       expect(doc).toContain(`\`${name}(`);

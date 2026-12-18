@@ -13,6 +13,8 @@ import { RECORDED_SCENES } from "@/room/scenes";
 import { Breakdown, Capture, Deadline, FocusBlock, Reference, Routine, Row, Step, Today, WeeklyReset } from "@/planning/primitives";
 import { LEVEL_SAY, PLAN_LEVELS } from "@/room/board/model";
 import { SNAPSHOT_VERSION } from "./version";
+import { PAPER_COLORS } from "@/room/paper";
+import { MAX_EXTRA_STICKIES as MAX_EXTRA } from "@/mcp/makeRoomLink";
 import { OPENUI_REPO_URL, OPENUI_URL, THESYS_URL } from "@/room/credits";
 import roomSchema from "@/room/roomSchema.json";
 import { BED_NAMES, BULBS, PART_NAMES, RANGES } from "@/room/vibeSettings";
@@ -241,6 +243,8 @@ In a chat app with Cozytopia's MCP connector (Claude, for one), \`open_room({ sn
   - \`move_stickies\`: moves, tilts or restacks stickies by id.
   - \`get_room\`: the room as the student sees it now, with every sticky's id and place, a Snapshot and a link.
 - **A fresh \`open_room\`**, everywhere else. The widget keeps the live room in its model context: lamps, settings, every sticky's place, the student's ticks and moves, and a Snapshot and link. Change that Snapshot and call \`open_room\` with it. Add \`"tidy": true\` to organize the stickies. The new copy replaces the old one, which greys out.
+
+To send someone a greeting in a room, call \`make_room_link({ room, greeting })\` once per person. \`room\` is a quick scene id, a Room link or setup link, or a Snapshot; \`greeting\` is one sticky's markdown (sign it: the link carries no name), with an optional \`color\` (${PAPER_COLORS.join(", ")}) and up to ${MAX_EXTRA} more \`stickies\`. It answers with a short Room link, its length, and whether it's short enough for a QR code. Only the room and stickies travel: a Snapshot's board, System and Rough day are left behind, and the answer says so. No AI runs and nothing is stored. To preview the card, call \`open_room\` with the \`snapshot\` it returns.
 
 ## Quick scenes
 
