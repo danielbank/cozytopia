@@ -44,6 +44,9 @@ export function setRoomWords(text: string): void {
   words = text.replace(/\s+/g, " ").trim().slice(0, 300);
 }
 
+/** The room in words, as last set (a short Room link keeps them beside the room). */
+export const roomWords = (): string => words;
+
 /** The room as the Setlist reads it, or null while there's no song yet. */
 export function roomNow(): SetlistRoom | null {
   const v = currentSettings();

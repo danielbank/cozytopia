@@ -169,6 +169,13 @@ export function writeRoomLink(
   return { v: SNAPSHOT_VERSION, ...(room ? { room } : {}), ...(stickies.length ? { stickies } : {}) };
 }
 
+/** The Room link an opened link or Snapshot gives: its room, its Vibe and `stickies` (all carried), nothing else. */
+export function roomLinkFrom(o: Pick<Opened, "room" | "vibe">, stickies: readonly BoardSticky[], now = Date.now()): Snapshot {
+  const scene = o.room.kind === "scene" ? o.room.id : null;
+  const program = o.room.kind === "program" ? o.room.program : "";
+  return writeRoomLink({ scene, program, hand: o.vibe, stickies, chosen: stickies.map((s) => s.id), now });
+}
+
 // --- Encoding ----------------------------------------------------------------------
 
 function toBase64url(bytes: Uint8Array): string {

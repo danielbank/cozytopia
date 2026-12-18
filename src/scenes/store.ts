@@ -10,7 +10,9 @@
  * A Hobby store that goes over any quota locks for 30 days and hides every
  * Still, so a monthly usage counter (`meta/usage-YYYY-MM.json`) stops new
  * paints at 80% of the Advanced Operations or storage quota. Existing Stills
- * keep loading.
+ * keep loading. Short Room links (`links/<slug>.json`, see
+ * src/share/server/shortLinks.ts) live in the same store on their own share of
+ * those operations, so neither can use up the other's.
  */
 
 import { randomBytes } from "node:crypto";
@@ -18,7 +20,7 @@ import { BlobNotFoundError, get, head, put, setTtl } from "@vercel/blob";
 import sharp from "sharp";
 import type { Marking } from "./marking";
 
-const TTL_DAYS = 60;
+export const TTL_DAYS = 60;
 /** When fewer days than this remain, an open pushes the TTL out. */
 const MIN_LEFT_DAYS = 30;
 /** Blob's longest TTL; a Still past it is re-written to restart its clock. */
@@ -56,6 +58,10 @@ export interface Usage {
   bytes: number;
   /** Advanced Operations spent this month by our own writes (puts, TTL charges, this counter). */
   ops: number;
+  /** Short Room links written this month. */
+  links: number;
+  /** The part of `ops` short Room links spent (their writes, TTL charges and counts). */
+  linkOps: number;
 }
 
 /** Hobby's Blob quotas, overridable for a bigger plan. */
@@ -64,6 +70,8 @@ const quotas = () => ({
   bytes: Number(process.env.BLOB_QUOTA_BYTES) || 1_000_000_000,
 });
 const GUARD_SHARE = 0.8;
+/** Short Room links' share of the guarded operations; paints get the rest. */
+const LINK_SHARE = 0.2;
 
 /** One Advanced Operation per write, plus one per started 60 days of TTL it sets. */
 export const writeOps = (ttlDays: number) => 1 + Math.ceil(ttlDays / 60);
@@ -77,13 +85,23 @@ export const ttlOps = (ttlDays: number) => Math.ceil(ttlDays / 60);
  */
 export function underGuard(now: Usage, last: Usage, q = quotas()): boolean {
   const next = 2 * writeOps(TTL_DAYS) + 1;
-  if (now.ops + next > GUARD_SHARE * q.ops) return false;
+  if (now.ops - (now.linkOps ?? 0) + next > GUARD_SHARE * (1 - LINK_SHARE) * q.ops) return false;
+  return now.bytes + last.bytes < GUARD_SHARE * q.bytes;
+}
+
+/** A short Room link's write: the link and its count. */
+const LINK_WRITE_OPS = writeOps(TTL_DAYS) + 1;
+
+/** Whether a new short Room link stays inside links' share, and the whole store under its guard. */
+export function linksUnderGuard(now: Usage, last: Usage, q = quotas()): boolean {
+  if ((now.linkOps ?? 0) + LINK_WRITE_OPS > GUARD_SHARE * LINK_SHARE * q.ops) return false;
+  if (now.ops + LINK_WRITE_OPS > GUARD_SHARE * q.ops) return false;
   return now.bytes + last.bytes < GUARD_SHARE * q.bytes;
 }
 
 const monthOf = (t: number) => new Date(t).toISOString().slice(0, 7);
 const usagePath = (month: string) => `meta/usage-${month}.json`;
-const ZERO: Usage = { stills: 0, bytes: 0, ops: 0 };
+const ZERO: Usage = { stills: 0, bytes: 0, ops: 0, links: 0, linkOps: 0 };
 
 async function readUsage(month: string): Promise<{ usage: Usage; etag?: string }> {
   const r = await get(usagePath(month), { access: "public", useCache: false });
@@ -98,12 +116,28 @@ export async function paintsAllowed(now = Date.now()): Promise<boolean> {
   return underGuard(cur.usage, prev.usage);
 }
 
-/** Add to this month's counter (its own write is counted too). Retries once when another paint wrote it first. */
-async function count(add: Partial<Usage>, now = Date.now()) {
+/** Whether new short Room links are allowed this month. */
+export async function linksAllowed(now = Date.now()): Promise<boolean> {
+  const [cur, prev] = await Promise.all([readUsage(monthOf(now)), readUsage(monthOf(now - 31 * DAY))]);
+  return linksUnderGuard(cur.usage, prev.usage);
+}
+
+/**
+ * Add to this month's counter (its own write is counted too, and in `linkOps`
+ * when it counts a link's). Retries once when another write got there first.
+ */
+export async function count(add: Partial<Usage>, now = Date.now()) {
   const month = monthOf(now);
+  const forLinks = !!(add.links || add.linkOps);
   for (let i = 0; i < 2; i++) {
     const { usage, etag } = await readUsage(month);
-    const next: Usage = { stills: usage.stills + (add.stills ?? 0), bytes: usage.bytes + (add.bytes ?? 0), ops: usage.ops + (add.ops ?? 0) + 1 };
+    const next: Usage = {
+      stills: usage.stills + (add.stills ?? 0),
+      bytes: usage.bytes + (add.bytes ?? 0),
+      ops: usage.ops + (add.ops ?? 0) + 1,
+      links: usage.links + (add.links ?? 0),
+      linkOps: usage.linkOps + (add.linkOps ?? 0) + (forLinks ? 1 : 0),
+    };
     try {
       await put(usagePath(month), JSON.stringify(next), { access: "public", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60, ...(etag ? { ifMatch: etag } : {}) });
       return;

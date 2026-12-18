@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isStillId, MAX_TTL_DAYS, newStillId, ttlAfterOpen, ttlOps, underGuard, writeOps } from "./store";
+import { isStillId, linksUnderGuard, MAX_TTL_DAYS, newStillId, ttlAfterOpen, ttlOps, underGuard, writeOps } from "./store";
 
 const DAY = 86_400_000;
 const now = Date.UTC(2027, 0, 1);
@@ -38,16 +38,26 @@ describe("ttlAfterOpen", () => {
 
 describe("the quota guard", () => {
   const q = { ops: 2000, bytes: 1_000_000_000 };
-  const zero = { stills: 0, bytes: 0, ops: 0 };
+  const zero = { stills: 0, bytes: 0, ops: 0, links: 0, linkOps: 0 };
 
   it("prices writes and TTL changes as Blob bills them", () => {
     expect(writeOps(60)).toBe(2);
     expect(ttlOps(100)).toBe(2);
   });
 
-  it("allows paints under 80% of Advanced Operations, counting the next paint's own", () => {
-    expect(underGuard({ ...zero, ops: 1590 }, zero, q)).toBe(true);
-    expect(underGuard({ ...zero, ops: 1596 }, zero, q)).toBe(false);
+  it("allows paints under 80% of Advanced Operations less links' share, counting the next paint's own", () => {
+    expect(underGuard({ ...zero, ops: 1270 }, zero, q)).toBe(true);
+    expect(underGuard({ ...zero, ops: 1276 }, zero, q)).toBe(false);
+  });
+
+  it("gives short Room links their own share, so neither starves the other", () => {
+    // Links have spent their whole share: paints still have all of theirs.
+    expect(underGuard({ ...zero, ops: 1590, linkOps: 320 }, zero, q)).toBe(true);
+    expect(linksUnderGuard({ ...zero, ops: 1590, linkOps: 320 }, zero, q)).toBe(false);
+    // Paints have spent all of theirs: links still have theirs.
+    expect(linksUnderGuard({ ...zero, ops: 1280 }, zero, q)).toBe(true);
+    expect(underGuard({ ...zero, ops: 1280 }, zero, q)).toBe(false);
+    expect(linksUnderGuard({ ...zero, ops: 1598, linkOps: 300 }, zero, q)).toBe(false);
   });
 
   it("stops at 80% of storage across this month and last", () => {

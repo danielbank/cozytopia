@@ -37,6 +37,7 @@ describe("the page for AIs", () => {
 
   it("tells a chat app how to make a Room link with a greeting, with the paper colours", () => {
     expect(doc).toMatch(/make_room_link\(\{ room, greeting \}\)[\s\S]*butter, mint, sky, blush, lavender, peach[\s\S]*up to 6 more/);
+    expect(doc).toMatch(/make_room_link[\s\S]*cozytopia\.app\/g\/happy-new-year-john-k7f2[\s\S]*Send the short one/);
   });
 
   it("documents every Primitive a System can hold, with its arguments in order", () => {

@@ -1,8 +1,9 @@
 /**
  * Cozytopia as an MCP app. `open_room` takes a Snapshot and shows the
  * Embedded Room in the host's chat; `make_room_link` turns a room and a
- * greeting into a Room link to send. No model calls and no auth: the AI hands
- * over what it already has.
+ * greeting into a Room link to send, long and short (the short one is kept in
+ * Blob, after the short-link Check). No auth: the AI hands over what it
+ * already has, and short links are rate-limited per caller.
  */
 
 import { createMcpHandler } from "mcp-handler";
@@ -13,6 +14,9 @@ import { MAX_EXTRA_STICKIES, makeRoomLink } from "@/mcp/makeRoomLink";
 import { MAX_CHARS } from "@/room/board/model";
 import { PAPER_COLORS } from "@/room/paper";
 import { ROOM_HTML } from "@/mcp/generated/roomHtml";
+import { clientIp } from "@/app/api/generate/guard";
+import { makeShortLink } from "@/share/server/shortLinks";
+import { MAX_WORDS_CHARS } from "@/share/shortLink";
 
 export const maxDuration = 60;
 
@@ -42,7 +46,7 @@ Changing a room that's already open:
 The snapshot is the JSON a Cozytopia setup link carries: { "v": 1, "room": {...}, "board"?: [...], "system"?: "...", "level"?: "...", "roughDay"?: "YYYY-MM-DD" }. If the user pasted a "Copy for your AI" Snapshot, pass its JSON as-is. "room" is { "scene": "<quick scene id>" } or { "program": "<OpenUI Lang Room program>" }; { "prompt": ... } is refused here. The format, the board's layout fields, the quick scenes and the room's settings are at ${origin}/agents.md.`;
 }
 
-function handlerFor(origin: string) {
+function handlerFor(origin: string, caller: string) {
   return createMcpHandler(
     (server) => {
       registerAppTool(
@@ -85,7 +89,7 @@ function handlerFor(origin: string) {
         "make_room_link",
         {
           title: "Make a Cozytopia Room link with a greeting",
-          description: `Make a link to send someone a season's greeting in a Cozytopia room: the room, plus a greeting sticky (and a few more if you like) that lands on their Board when they open it. One call per person; nothing is stored, and no AI runs. It returns the link, its length, and whether it's short enough for a QR code.
+          description: `Make a link to send someone a season's greeting in a Cozytopia room: the room, plus a greeting sticky (and a few more if you like) that lands on their Board when they open it. One call per person. It returns the long link (it carries the whole card, nothing stored), and a short one, cozytopia.app/g/<words>-<tail>, which Cozytopia keeps for at least 60 days after it was last opened: send the short one when there is one. The short one isn't made when the card links to other sites, fails Cozytopia's check, or short links are resting; the reply says why.
 
 "room" is a quick scene id (listed at ${origin}/agents.md), a Cozytopia Room link or setup link (the URL), or a Snapshot object. Only the room, its settings and any stickies a Room link already carries travel; a Snapshot's board, System, plan level, Rough day and Liked Songs are left behind, and the reply says so. To build a new room from words, the sender makes it on ${origin} and shares its Room link.`,
           inputSchema: z.object({
@@ -93,6 +97,11 @@ function handlerFor(origin: string) {
             greeting: z.string().max(MAX_CHARS).describe("The greeting, as markdown: one sticky. Sign it; the link carries no name."),
             color: z.enum(PAPER_COLORS).optional().describe("The greeting sticky's paper (default butter)"),
             stickies: z.array(z.string().max(MAX_CHARS)).max(MAX_EXTRA_STICKIES).optional().describe("Extra stickies' texts (markdown), placed after the greeting"),
+            words: z
+              .string()
+              .max(MAX_WORDS_CHARS)
+              .optional()
+              .describe("The short link's words, e.g. happy-new-year-john (default: the greeting's first line); a random tail is added"),
           }),
         },
         async (input) => {
@@ -104,15 +113,19 @@ function handlerFor(origin: string) {
               structuredContent: { ok: false, reason: r.reason },
             };
           }
+          const short = await makeShortLink({ snapshot: r.snapshot, words: input.words || input.greeting }, { origin, caller }).catch((e: unknown) => {
+            console.warn(`[links] make_room_link's short link failed: ${(e as Error).name}`);
+            return { ok: false as const, kind: "unchecked" as const, reason: "Couldn't make a short link just now." };
+          });
           const text = [
-            `Room link for "${r.title}" (${r.length} characters): ${r.link}`,
-            r.scannable
-              ? "It's short enough for a QR code; Share on the site draws one for the same link."
-              : "It's too long to scan as a QR code from a screen, so send it as a link.",
+            short.ok ? `Short link (send this one): ${short.url}` : `No short link: ${short.reason}`,
+            `Long link for "${r.title}" (${r.length} characters): ${r.link}`,
+            short.ok || r.scannable ? "Either fits a QR code; Share on the site draws one." : "The long link is too long to scan as a QR code from a screen, so send it as a link.",
             ...r.dropped.map((d) => `Left behind: ${d}.`),
             "Opening it adds these stickies to the friend's Board and takes nothing away. To preview it here, call open_room with the snapshot in this result.",
           ].join("\n");
-          return { content: [{ type: "text" as const, text }], structuredContent: r as unknown as Record<string, unknown> };
+          const structured = { ...r, ...(short.ok ? { short: short.url } : { shortRefused: short.reason }) };
+          return { content: [{ type: "text" as const, text }], structuredContent: structured as unknown as Record<string, unknown> };
         },
       );
       registerAppResource(server, "Cozytopia Room", ROOM_URI, { description: "The Embedded Room" }, async () => ({
@@ -140,7 +153,7 @@ function handlerFor(origin: string) {
 }
 
 async function handle(req: Request) {
-  return handlerFor(originOf(req))(req);
+  return handlerFor(originOf(req), clientIp(req.headers))(req);
 }
 
 export { handle as GET, handle as POST, handle as DELETE };
