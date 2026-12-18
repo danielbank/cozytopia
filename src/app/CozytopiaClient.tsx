@@ -62,7 +62,7 @@ import { prefetchQuickWeather, sceneNow } from "@/lobby/quickWeather";
 import { placeName } from "@/lobby/places";
 import { RECORDED_SCENES, patchPromptOptions, roomPromptOptions, sceneProgramOver, withoutStickies } from "@/room/scenes";
 import { useRoomHistory } from "@/room/useRoomHistory";
-import type { Opened } from "@/share/snapshot";
+import { withoutSceneSamples, type Opened } from "@/share/snapshot";
 import { beforeCount, landBoard, landingStore, landPlan, planFor, showBar, type LandingBar as Bar } from "@/share/landing";
 import { LandingBar } from "@/share/LandingBar";
 import { ShareTab } from "@/share/ShareTab";
@@ -899,8 +899,8 @@ function useLinkLanding(program: Program, room: RoomOnScreen, planning: boolean,
     if (o.fellBack) bar.fellBackTo = placeName(fallback);
     if (byApi) bar.byApi = true;
     showBar(bar);
-    // Over a plan the scene's own sample stickies stay out.
-    const ambienceOnly = !o.roomOnly;
+    // Over a plan, or with a Room link's own stickies, the scene's sample stickies stay out.
+    const ambienceOnly = withoutSceneSamples(o);
     const withVibe = () => {
       if (!isEmptyHand(o.vibe)) vibeStore.getState().replaceHand(o.vibe);
     };

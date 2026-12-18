@@ -118,6 +118,13 @@ export function writeSnapshot(input: WriteInput): Snapshot {
 }
 
 /**
+ * Whether a quick scene opened from this link comes without its own sample
+ * stickies: over a Board or System (it brings its own), or when a Room link
+ * carries stickies (the friend gets exactly what the sender ticked).
+ */
+export const withoutSceneSamples = (o: Pick<Opened, "roomOnly" | "stickies">): boolean => !o.roomOnly || !!o.stickies?.length;
+
+/**
  * The longest link offered as a QR code. Level L tops out at 2,953 bytes, but
  * past about 1,000 characters the code is too dense to scan from a phone
  * screen. A quick scene with a greeting is about 250–350; a live room's

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { glassMapFromAlpha, glassOverlap, setGlass } from "../glass";
 import { ROOM_KEY, loadRoom, saveRoom } from "../session";
 import { boardContext, completeStatements, createDelivery, isDelivered, ledgerKey, placementPenalty } from "./delivery";
-import { DEFAULT_W, MAX_STICKIES, freeSpot, makeSticky, makeVibe, parseBoard, serializeBoard } from "./model";
+import { DEFAULT_W, MAX_STICKIES, freeSpot, makeSticky, makeVibe, parseBoard, serializeBoard, stickyLabel } from "./model";
 import { createBoardStore } from "./store";
 
 const VP = { w: 1440, h: 900 };
@@ -422,6 +422,18 @@ describe("the Room on screen", () => {
     d.startGeneration({ id: "rec", temporary: true, scene: "paris-opera" });
     expect(d.deliverSticky("french", { text: "## French words" })).toBeNull();
     expect(study(board).map((s) => s.text)).toEqual(["## French words\n- joyeux Noël"]);
+  });
+
+  it("labels what a link brought \"from a friend\", through edits and a reload, and nothing else", () => {
+    const { board, d } = setup();
+    d.startGeneration({ id: "rec", temporary: true, scene: "paris-opera" });
+    board.getState().arrive([makeSticky({ id: "greet", text: "hi John", origin: "user" })]);
+    const written = board.getState().add({ text: "my reply" });
+    board.getState().update("greet", { text: "hi John!" });
+    const greet = board.getState().stickies.find((s) => s.id === "greet")!;
+    expect(stickyLabel(greet)).toBe("from a friend");
+    expect(stickyLabel(parseBoard(serializeBoard(board.getState().stickies))!.find((s) => s.id === "greet")!)).toBe("from a friend");
+    expect(written.ok && stickyLabel(board.getState().stickies.find((s) => s.id === written.id)!)).toBe("my sticky");
   });
 
   it("never loses a sticky to an arriving one: the same id stays as it is, and a full Board says so", () => {

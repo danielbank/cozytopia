@@ -102,6 +102,8 @@ export interface BoardSticky {
    * a Room link carries the Stickies of the Room on screen.
    */
   room?: string;
+  /** Arrived in a Room link: labelled "from a friend", through edits. */
+  fromLink?: true;
 }
 
 /** The longest Room stamp kept. */
@@ -248,6 +250,7 @@ export function sanitizeSticky(raw: unknown): BoardSticky | null {
     ...(kind === "countdown" ? { countdown: sanitizeCountdown(r.countdown) } : {}),
     ...planOf(r.plan),
     ...(typeof r.room === "string" && r.room && r.room.length <= MAX_ROOM_KEY ? { room: r.room } : {}),
+    ...(r.fromLink === true ? { fromLink: true as const } : {}),
   };
 }
 
@@ -445,10 +448,11 @@ const PART_LABEL: Record<PlanPart, string> = {
 };
 
 /** What a sticky is called, for its accessible label and the library. */
-export function stickyLabel(s: Pick<BoardSticky, "kind" | "origin" | "temporary"> & { plan?: Pick<PlanMeta, "part"> }): string {
+export function stickyLabel(s: Pick<BoardSticky, "kind" | "origin" | "temporary" | "fromLink"> & { plan?: Pick<PlanMeta, "part"> }): string {
   if (s.plan) return PART_LABEL[s.plan.part];
   if (s.kind === "vibe") return "vibe";
   if (s.kind === "timer" || s.kind === "countdown") return s.kind;
+  if (s.fromLink) return "from a friend";
   if (s.origin === "user") return "my sticky";
   return s.temporary ? "scene sticky" : "study sticky";
 }

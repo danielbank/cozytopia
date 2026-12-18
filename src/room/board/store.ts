@@ -126,7 +126,7 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
       const fresh = list.filter((s) => s.kind !== "vibe" && !ids.has(s.id));
       const space = Math.max(0, MAX_STICKIES - get().stickies.length);
       const landing = fresh.slice(0, space).map((s) => {
-        const t = tidy({ ...s });
+        const t: BoardSticky = { ...tidy({ ...s }), fromLink: true };
         delete t.temporary;
         if (room) t.room = room;
         else delete t.room;

@@ -5,7 +5,7 @@ import { makeTimer, startTimer } from "@/room/board/timer";
 import { likedForSnapshot, likedFrom, loadLiked, mergeLiked, saveLiked, type LikedSong } from "@/room/liked";
 import { barOptions, pinBar, planSong, recolourSong, replaySong, songRecord } from "@/music/sections";
 import { getStandard } from "@/music/standards";
-import { cardChoices, encodeSnapshot, hasSnapshot, linkFor, readFragment, readSnapshot, readSystem, readableProgram, roomOnly, stopTimers, writeRoomLink, writeSnapshot, type Snapshot } from "./snapshot";
+import { cardChoices, encodeSnapshot, withoutSceneSamples, hasSnapshot, linkFor, readFragment, readSnapshot, readSystem, readableProgram, roomOnly, stopTimers, writeRoomLink, writeSnapshot, type Snapshot } from "./snapshot";
 
 const TODAY = "2026-12-12";
 const NOW = Date.parse("2026-12-12T15:00:00");
@@ -351,6 +351,15 @@ describe("a Room link's stickies", () => {
     expect(pick(["elsewhere"]).stickies![0]).not.toHaveProperty("room");
     expect(pick([])).toEqual({ v: 1, room: { scene: SCENE.id } });
     expect(pick(["plan", "sample", "vibe"])).toEqual({ v: 1, room: { scene: SCENE.id } });
+  });
+
+  it("open the scene without its own samples, so the friend gets exactly what was ticked", async () => {
+    const opened = async (snap: Snapshot) => { const r = await roundTrip(snap); return r.ok ? r.opened : null; };
+    const room = { scene: SCENE.id, program: "", hand: {} };
+    expect(withoutSceneSamples((await opened(writeRoomLink({ ...room, stickies: stamped(), roomKey: ROOM, now: NOW })))!)).toBe(true);
+    expect(withoutSceneSamples((await opened(writeRoomLink(room)))!)).toBe(false);
+    expect(withoutSceneSamples((await opened(writeRoomLink({ ...room, stickies: stamped(), roomKey: ROOM, chosen: [] })))!)).toBe(false);
+    expect(withoutSceneSamples((await opened(writeSnapshot({ ...room, stickies: board(), roughDay: null, today: TODAY, now: NOW })))!)).toBe(true);
   });
 
   it("drop a Vibe, a System's, an unreadable or repeated sticky, and any stamp", () => {
