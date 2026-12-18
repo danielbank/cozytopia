@@ -5,7 +5,8 @@
  *   { v: 1, room, board? | system? (+ level?) | stickies?, roughDay?, liked? }
  *
  * `room` is one of `{scene}` (a quick scene id), `{prompt}` (Live generation)
- * or `{program}` (OpenUI Lang), each with optional `vibe` hand settings.
+ * or `{program}` (OpenUI Lang), each with optional `vibe` hand settings and
+ * `look` (where it was panned to on a narrow screen).
  * `board` is the stickies as stored; `system` is OpenUI `System([...])` text of
  * Primitives, written by an agent. If both come, `board` wins. `liked` is this
  * browser's Liked Songs (older Snapshots have none). A Snapshot with a `room`
@@ -27,7 +28,7 @@ import roomSchema from "@/room/roomSchema.json";
 import { isRecord } from "@/isRecord";
 import { MAX_BYTES, MAX_STICKIES, PLAN_LEVELS, byteLength, parseBoard, sanitizeSticky, type BoardSticky, type PlanLevel } from "@/room/board/model";
 import { pauseTimer, resetTimer, timerPhase } from "@/room/board/timer";
-import { isEmptyHand, sanitizeHand, type HandSettings } from "@/room/vibeSettings";
+import { isEmptyHand, sanitizeHand, sanitizeLook, type HandSettings, type Look } from "@/room/vibeSettings";
 import { readTurn, unfence, type Part } from "@/planning/turn";
 import { withoutStickies } from "@/room/scenes";
 import { likedForSnapshot, readLikedList, type LikedSong } from "@/room/liked";
@@ -39,7 +40,7 @@ const MAX_PROMPT_CHARS = 2000;
 /** Decoded JSON beyond this is refused (a compressed link could otherwise inflate without bound). */
 const MAX_SNAPSHOT_BYTES = 2 * MAX_BYTES;
 
-type SnapshotRoom = ({ scene: string } | { prompt: string } | { program: string }) & { vibe?: HandSettings };
+type SnapshotRoom = ({ scene: string } | { prompt: string } | { program: string }) & { vibe?: HandSettings; look?: number };
 
 /** A Snapshot as written: plain JSON. */
 export interface Snapshot {
@@ -85,6 +86,8 @@ export interface WriteInput {
   /** The room's program on screen (used when `scene` is null). */
   program: string;
   hand: HandSettings;
+  /** Where the room is panned to; null (or left out) when it frames itself. */
+  look?: Look;
   stickies: readonly BoardSticky[];
   /** The day Rough day? is on for, if any. */
   roughDay: string | null;
@@ -94,8 +97,8 @@ export interface WriteInput {
   liked?: readonly LikedSong[];
 }
 
-function roomOf(input: Pick<WriteInput, "scene" | "program" | "hand">): SnapshotRoom | undefined {
-  const vibe = isEmptyHand(input.hand) ? {} : { vibe: input.hand };
+function roomOf(input: Pick<WriteInput, "scene" | "program" | "hand" | "look">): SnapshotRoom | undefined {
+  const vibe = { ...(isEmptyHand(input.hand) ? {} : { vibe: input.hand }), ...(input.look != null ? { look: input.look } : {}) };
   if (input.scene) return { scene: input.scene, ...vibe };
   const program = roomOnly(input.program).trim();
   return program ? { program, ...vibe } : undefined;
@@ -162,7 +165,7 @@ function roomStickies(list: readonly BoardSticky[], room: string | null, now: nu
 
 /** A Room link's Snapshot: the room and the stickies chosen for it (by default its own), never the rest of the Board. */
 export function writeRoomLink(
-  input: Pick<WriteInput, "scene" | "program" | "hand"> & { stickies?: readonly BoardSticky[]; roomKey?: string | null; chosen?: readonly string[]; now?: number },
+  input: Pick<WriteInput, "scene" | "program" | "hand" | "look"> & { stickies?: readonly BoardSticky[]; roomKey?: string | null; chosen?: readonly string[]; now?: number },
 ): Snapshot {
   const room = roomOf(input);
   const stickies = roomStickies(input.stickies ?? [], input.roomKey ?? null, input.now ?? Date.now(), input.chosen);
@@ -170,10 +173,10 @@ export function writeRoomLink(
 }
 
 /** The Room link an opened link or Snapshot gives: its room, its Vibe and `stickies` (all carried), nothing else. */
-export function roomLinkFrom(o: Pick<Opened, "room" | "vibe">, stickies: readonly BoardSticky[], now = Date.now()): Snapshot {
+export function roomLinkFrom(o: Pick<Opened, "room" | "vibe" | "look">, stickies: readonly BoardSticky[], now = Date.now()): Snapshot {
   const scene = o.room.kind === "scene" ? o.room.id : null;
   const program = o.room.kind === "program" ? o.room.program : "";
-  return writeRoomLink({ scene, program, hand: o.vibe, stickies, chosen: stickies.map((s) => s.id), now });
+  return writeRoomLink({ scene, program, hand: o.vibe, look: o.look, stickies, chosen: stickies.map((s) => s.id), now });
 }
 
 // --- Encoding ----------------------------------------------------------------------
@@ -278,6 +281,8 @@ type OpenRoom = { kind: "scene"; id: string } | { kind: "prompt"; prompt: string
 export interface Opened {
   room: OpenRoom;
   vibe: HandSettings;
+  /** Where the room was panned to (see `Look`). */
+  look: Look;
   /** The room asked for couldn't be opened, so it's the default scene. */
   fellBack: boolean;
   /** Replace the Board outright (with Undo). */
@@ -352,21 +357,23 @@ interface ReadOptions {
   defaultScene: string;
 }
 
-function readRoom(raw: unknown, o: ReadOptions): { room: OpenRoom; vibe: HandSettings; fellBack: boolean } {
-  const fallback = { room: { kind: "scene" as const, id: o.defaultScene }, vibe: {}, fellBack: true };
+function readRoom(raw: unknown, o: ReadOptions): { room: OpenRoom; vibe: HandSettings; look: Look; fellBack: boolean } {
+  const fallback = { room: { kind: "scene" as const, id: o.defaultScene }, vibe: {}, look: null, fellBack: true };
   // No room at all isn't a failure: the plan opens in the default scene.
   if (raw === undefined) return { ...fallback, fellBack: false };
   if (!isRecord(raw)) return fallback;
   const vibe = sanitizeHand(raw.vibe);
+  // Early links (before it had its own field) carried the pan inside `vibe`.
+  const look = sanitizeLook(raw.look ?? (isRecord(raw.vibe) ? raw.vibe.look : undefined));
   if (typeof raw.scene === "string") {
-    return o.sceneIds.includes(raw.scene) ? { room: { kind: "scene", id: raw.scene }, vibe, fellBack: false } : { ...fallback, vibe };
+    return o.sceneIds.includes(raw.scene) ? { room: { kind: "scene", id: raw.scene }, vibe, look, fellBack: false } : { ...fallback, vibe };
   }
   if (typeof raw.program === "string") {
     const program = roomOnly(unfence(raw.program)).trim();
-    return readableProgram(program) ? { room: { kind: "program", program }, vibe, fellBack: false } : { ...fallback, vibe };
+    return readableProgram(program) ? { room: { kind: "program", program }, vibe, look, fellBack: false } : { ...fallback, vibe };
   }
   if (typeof raw.prompt === "string" && raw.prompt.trim()) {
-    return { room: { kind: "prompt", prompt: raw.prompt.trim().slice(0, MAX_PROMPT_CHARS) }, vibe, fellBack: false };
+    return { room: { kind: "prompt", prompt: raw.prompt.trim().slice(0, MAX_PROMPT_CHARS) }, vibe, look, fellBack: false };
   }
   return { ...fallback, vibe };
 }
@@ -411,8 +418,8 @@ export function readSnapshot(raw: unknown, o: ReadOptions): ReadResult {
   const snap = newer ? raw : upgrade(raw);
   if (newer && !isRecord(snap.room)) return { ok: false, reason: "a newer Snapshot with no room" };
 
-  const { room, vibe, fellBack } = readRoom(snap.room, o);
-  const opened: Opened = { room, vibe, fellBack, roughDay: false, newer, roomOnly: true, planDropped: false };
+  const { room, vibe, look, fellBack } = readRoom(snap.room, o);
+  const opened: Opened = { room, vibe, look, fellBack, roughDay: false, newer, roomOnly: true, planDropped: false };
   if (newer) return { ok: true, opened };
   if (snap.board !== undefined || snap.system !== undefined) opened.planDropped = true;
 

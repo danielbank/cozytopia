@@ -5,7 +5,7 @@
  */
 
 import { PAPER_COLORS, tiltFor, type PaperColor } from "../paper";
-import { isEmptyHand, sanitizeHand, type HandSettings } from "../vibeSettings";
+import { isEmptyHand, sanitizeHand, sanitizeLook, type HandSettings } from "../vibeSettings";
 import { sanitizeCountdown, type CountdownState } from "./countdown";
 import { sanitizeTimer, type TimerState } from "./timer";
 
@@ -91,6 +91,8 @@ export interface BoardSticky {
   temporary?: boolean;
   /** The request slip only: the room settings you set by hand on its back. */
   settings?: HandSettings;
+  /** The request slip only: where the room is panned to on a narrow screen (see `Look`). */
+  look?: number;
   /** Timer stickies only. */
   timer?: TimerState;
   /** Countdown stickies only. */
@@ -249,6 +251,7 @@ export function sanitizeSticky(raw: unknown): BoardSticky | null {
     h: num(r.h, MIN_SIZE, MAX_STORED, DEFAULT_H),
     rotation: normalizeAngle(num(r.rotation, -1e6, 1e6, 0)),
     ...vibeSettingsOf(kind, r.settings),
+    ...vibeLookOf(kind, r.look),
     ...(kind === "timer" ? { timer: sanitizeTimer(r.timer) } : {}),
     ...(kind === "countdown" ? { countdown: sanitizeCountdown(r.countdown) } : {}),
     ...planOf(r.plan),
@@ -285,6 +288,11 @@ function vibeSettingsOf(kind: StickyKind, raw: unknown): { settings?: HandSettin
   if (kind !== "vibe") return {};
   const settings = sanitizeHand(raw);
   return isEmptyHand(settings) ? {} : { settings };
+}
+
+function vibeLookOf(kind: StickyKind, raw: unknown): { look?: number } {
+  const look = kind === "vibe" ? sanitizeLook(raw) : null;
+  return look === null ? {} : { look };
 }
 
 /** A stored Board (JSON text), or null when there's nothing usable. */

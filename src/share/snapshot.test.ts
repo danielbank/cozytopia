@@ -85,6 +85,16 @@ describe("a Snapshot round-trips through a setup link", () => {
     expect(await readFragment(`#s=${await encodeSnapshot(snap)}`)).toEqual(snap);
   });
 
+  it("a Room link keeps where the room was panned to, apart from its settings", async () => {
+    const r = await roundTrip(writeRoomLink({ scene: SCENE.id, program: "", hand: {}, look: 0.72 }));
+    expect(r.ok && r.opened).toMatchObject({ look: 0.72, vibe: {} });
+  });
+
+  it("an early Room link's pan, sent inside its settings, still opens there", () => {
+    const r = readSnapshot({ v: 1, room: { scene: SCENE.id, vibe: { look: 0.6, bpm: 70 } } }, OPTS);
+    expect(r.ok && r.opened).toMatchObject({ look: 0.6, vibe: { bpm: 70 } });
+  });
+
   it("a Room link opens the room and leaves the Board alone", async () => {
     const r = await roundTrip(writeRoomLink({ scene: SCENE.id, program: "", hand: {} }));
     expect(r.ok && r.opened).toMatchObject({ roomOnly: true, room: { kind: "scene", id: SCENE.id } });

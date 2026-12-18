@@ -7,9 +7,15 @@
  * the button's face, never on it. All of it burns hotter and faster as the
  * deadline nears. With reduced motion the fire holds still. Once voting
  * closes it's gone; the hello sticky's quiet "Hackathon Project" link takes over.
+ *
+ * It burns while it's on screen and someone is there: after a while with no
+ * touch, scroll, key or pointer it rests on the frame it's at, and the next
+ * one lights it again. (While anything on the lobby moves, the browser
+ * redraws the whole page, its blurred backdrop included, every display frame:
+ * a phone left open on the lobby would spend its battery on a button.)
  */
 
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { ENTRY_URL, upvoteWords, type UpvoteStage } from "@/room/upvote";
 import { useVotingClock } from "@/room/UpvoteNote";
 
@@ -66,11 +72,11 @@ const FIRE_CSS = `
     inset 0 1.5px 0 rgba(255, 214, 140, .6),
     inset 0 -2px 0 rgba(0, 0, 0, .22);
 }
-/* Heat moving across the face. */
+/* Heat moving across the face: a wide band slid across by transform (the compositor's work, no repaint each frame). */
 .fire-up-face::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 260%; pointer-events: none;
   background: linear-gradient(100deg, rgba(255,230,150,0) 30%, rgba(255,230,150,.2) 50%, rgba(255,230,150,0) 70%);
-  background-size: 260% 100%; mix-blend-mode: screen;
+  mix-blend-mode: screen;
   animation: fire-up-sheen 2.6s linear infinite;
 }
 .fire-up-text { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 12px; }
@@ -135,12 +141,15 @@ const FIRE_CSS = `
   100% { transform: scale(.97, .95) translateX(1px); }
 }
 @keyframes fire-up-breathe { from { opacity: .65; transform: scale(.97); } to { opacity: 1; transform: scale(1.05); } }
-@keyframes fire-up-sheen { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+@keyframes fire-up-sheen { from { transform: translateX(-80%); } to { transform: translateX(80%); } }
 @keyframes fire-up-ember {
   0%   { opacity: 0; transform: translate(0, 0) scale(1); }
   10%  { opacity: 1; }
   45%  { transform: translate(calc(var(--drift) * -.4), calc(var(--rise) * -.45 * var(--heat))) scale(.85); }
   100% { opacity: 0; transform: translate(var(--drift), calc(var(--rise) * -1 * var(--heat))) scale(.3); }
+}
+.fire-up.is-resting .fire-up-aura, .fire-up.is-resting .fire-up-flame, .fire-up.is-resting .fire-up-ember, .fire-up.is-resting .fire-up-face::after {
+  animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
   .fire-up, .fire-up-face::after, .fire-up-aura, .fire-up-flame, .fire-up-flame.outer, .fire-up-flame.core { animation: none; transition: none; }
@@ -157,8 +166,55 @@ function Flame() {
   );
 }
 
+/** How long the fire burns after the last sign of someone there. */
+const BURN_FOR_MS = 20_000;
+const SIGNS = ["pointerdown", "pointermove", "keydown", "wheel", "scroll", "touchstart"] as const;
+
+/** Whether the fire should burn: on screen, with someone there in the last BURN_FOR_MS. */
+function useBurning(el: RefObject<HTMLElement | null>, shown: boolean): boolean {
+  const [seen, setSeen] = useState(true);
+  const [awake, setAwake] = useState(true);
+  useEffect(() => {
+    const node = el.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((entries) => setSeen(entries.at(-1)!.isIntersecting));
+    io.observe(node);
+    return () => io.disconnect();
+  }, [el, shown]);
+  useEffect(() => {
+    let last = performance.now();
+    let resting = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+      const left = BURN_FOR_MS - (performance.now() - last);
+      if (left > 0) timer = setTimeout(check, left);
+      else {
+        resting = true;
+        setAwake(false);
+      }
+    };
+    const sign = () => {
+      last = performance.now();
+      if (!resting) return;
+      resting = false;
+      setAwake(true);
+      timer = setTimeout(check, BURN_FOR_MS);
+    };
+    timer = setTimeout(check, BURN_FOR_MS);
+    for (const e of SIGNS) window.addEventListener(e, sign, { passive: true, capture: true });
+    return () => {
+      clearTimeout(timer);
+      for (const e of SIGNS) window.removeEventListener(e, sign, { capture: true });
+    };
+  }, []);
+  return seen && awake;
+}
+
 export function FireUpvote() {
   const now = useVotingClock();
+  const link = useRef<HTMLAnchorElement>(null);
+  // The button renders only once the clock is read (after hydration).
+  const burning = useBurning(link, now !== null);
   if (now === null) return null;
   const w = upvoteWords(now);
   if (w.stage === "closed") return null;
@@ -166,7 +222,7 @@ export function FireUpvote() {
   return (
     <>
       <style>{FIRE_CSS}</style>
-      <a href={ENTRY_URL} target="_blank" rel="noopener noreferrer" className="fire-up" style={{ "--heat": heat, "--flicker": `${flicker}s` } as CSSProperties}>
+      <a ref={link} href={ENTRY_URL} target="_blank" rel="noopener noreferrer" className={burning ? "fire-up" : "fire-up is-resting"} style={{ "--heat": heat, "--flicker": `${flicker}s` } as CSSProperties}>
         <span aria-hidden className="fire-up-aura" />
         <span aria-hidden className="fire-up-flame outer" />
         <span aria-hidden className="fire-up-flame core" />

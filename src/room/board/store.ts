@@ -6,7 +6,7 @@
 
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
-import { isEmptyHand, type HandSettings } from "../vibeSettings";
+import { isEmptyHand, type HandSettings, type Look } from "../vibeSettings";
 import { MAX_STORED, MAX_STICKIES, MIN_SIZE, clamp, ensureOneVibe, makeSticky, makeVibe, newId, normalizeAngle, sceneOf, tickedCount, toggleTask, truncate, untickAll, type BoardSticky, type PlanMeta } from "./model";
 import { makeCountdown, type CountdownState } from "./countdown";
 import { makeTimer, type TimerState } from "./timer";
@@ -66,6 +66,8 @@ export interface BoardState {
   setVibeText: (text: string) => void;
   /** The room settings set by hand, kept on the request slip's record. */
   setVibeSettings: (settings: HandSettings) => void;
+  /** Where the room is panned to, kept on the request slip's record beside its settings. */
+  setVibeLook: (look: Look) => void;
   /** Drop every temporary sticky (the room changed). */
   sweepTemporary: () => void;
   requestFit: (id: string) => void;
@@ -241,6 +243,17 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
           const next = { ...s };
           if (isEmptyHand(settings)) delete next.settings;
           else next.settings = settings;
+          return next;
+        }),
+      })),
+
+    setVibeLook: (look) =>
+      set((st) => ({
+        stickies: st.stickies.map((s) => {
+          if (s.kind !== "vibe") return s;
+          const next = { ...s };
+          if (look === null) delete next.look;
+          else next.look = look;
           return next;
         }),
       })),

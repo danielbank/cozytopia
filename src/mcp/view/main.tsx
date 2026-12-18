@@ -123,6 +123,7 @@ function land(r: EmbeddedRoom): string {
   else if (o.stickies) boardStore.getState().arrive(o.stickies);
   startVibeBridge();
   vibeStore.getState().replaceHand(o.vibe);
+  vibeStore.getState().setLook(o.look);
   setRoomSource({ scene: r.isScene && r.opened.room.kind === "scene" ? r.opened.room.id : null, program: r.program, title: r.title });
   fitBoardToFrame(r.tidy === true);
   startPublishing(app);

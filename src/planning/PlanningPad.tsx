@@ -1102,7 +1102,7 @@ export function PlanningPad({ onLeave, onBuilt, inRoom, still }: PlanningPadProp
   const [confirmStart, setConfirmStart] = useState(false);
   // In a room the pad is a true modal: Tab can't wander into the room behind it.
   const dialog = useRef<HTMLDialogElement>(null);
-  useModal(dialog, { on: inRoom });
+  useModal(dialog, { on: inRoom, coversRoom: true });
 
   // --- The live plan ---
   const level = st.chosen ?? st.session?.level ?? "Carried";

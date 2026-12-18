@@ -10,6 +10,7 @@
  *   - Now playing: the chord, bar and lineup as the band plays
  */
 
+import dynamic from "next/dynamic";
 import { Dock } from "@/room/Dock";
 import { KeepAwake } from "@/room/KeepAwake";
 import { PINNED_CSS } from "@/room/PinnedNote";
@@ -19,7 +20,6 @@ import { getEngine, noteAudioCause, startAudio } from "@/room/audio";
 import type { AudioCause } from "@/room/volume";
 import { roomLibrary } from "@/room/library";
 import type { RoomEntry } from "@/room/rooms";
-import { Board } from "@/room/board/Board";
 import { startBoardSync } from "@/room/board/sync";
 import { setPlanAgainHandler } from "@/room/board/planAgain";
 import { ADD_MENU_CSS, AddStickyMenu } from "@/room/board/AddStickyMenu";
@@ -52,7 +52,7 @@ import { failureMessage } from "@/room/resting";
 import { Recipe, RecipeToggle } from "@/room/RecipeDrawer";
 import { focusRecipe, useRecipeOpen } from "@/room/recipeOpen";
 import { Lobby } from "@/lobby/Lobby";
-import { PlanningPad, type BuiltPlan } from "@/planning/PlanningPad";
+import type { BuiltPlan } from "@/planning/PlanningPad";
 import { landSystem, quietWall } from "@/planning/land";
 import { RoomTouch } from "@/room/RoomTouch";
 import { useStore } from "zustand";
@@ -78,6 +78,23 @@ const now = () => Date.now();
 
 /** How a live request ended: a Patch to the room on screen, a new room, or nothing reached the room. */
 type RequestOutcome = { kind: "patch"; names: string[] } | { kind: "new-room" } | { kind: "failed"; error?: string };
+
+/**
+ * The Board (with its Markdown) and the planning pad are loaded apart from the
+ * Lobby, so a phone's first visit parses less script; both are fetched once
+ * the page is idle, so they're there by the time a room or the pad opens.
+ */
+const loadBoard = () => import("@/room/board/Board");
+const loadPlanningPad = () => import("@/planning/PlanningPad");
+const Board = dynamic(() => loadBoard().then((m) => m.Board));
+const PlanningPad = dynamic(() => loadPlanningPad().then((m) => m.PlanningPad));
+function preloadLater() {
+  const idle = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 1500));
+  idle(() => {
+    void loadBoard();
+    void loadPlanningPad();
+  });
+}
 
 /** A program as it's shown and saved: painted Stills' ids written in, and a failed look change's Still put back. */
 function withPaintEdits(program: string): string {
@@ -659,6 +676,7 @@ function usePageStartup() {
   // After the Board: the Vibe's hand settings are kept on the request slip.
   useEffect(startVibeBridge, []);
   useEffect(startSetlistBridge, []);
+  useEffect(preloadLater, []);
 }
 
 /**
@@ -913,6 +931,7 @@ function useLinkLanding(program: Program, room: RoomOnScreen, planning: boolean,
     const ambienceOnly = withoutSceneSamples(o);
     const withVibe = () => {
       if (!isEmptyHand(o.vibe)) vibeStore.getState().replaceHand(o.vibe);
+      if (o.look !== null) vibeStore.getState().setLook(o.look);
     };
     const r = o.room;
     const onScreen =
@@ -979,6 +998,8 @@ export function CozytopiaClient({ rooms }: { rooms: RoomEntry[] }) {
   const program = useProgram(prompts);
   /** The Planning pad is open: over the lobby, or over the room ("Plan again"). */
   const [planning, setPlanning] = useState(false);
+  // Opened once its code is here (it usually is, fetched while idle), so the Lobby never gives way to a blank page.
+  const openPlanning = () => void loadPlanningPad().then(() => setPlanning(true), () => setPlanning(true));
   usePageStartup();
   const room = useRoomOnScreen(program);
 
@@ -1010,7 +1031,7 @@ export function CozytopiaClient({ rooms }: { rooms: RoomEntry[] }) {
         planning={planning}
         onHome={room.goHome}
         onPlayScene={(id) => void room.playScene(id)}
-        onPlan={() => setPlanning(true)}
+        onPlan={openPlanning}
         onLeavePlanning={() => setPlanning(false)}
         onPlanBuilt={(b) => void planBuilt(b)}
         onStartMusic={() => void room.ensureAudio("new-room")}
@@ -1024,7 +1045,7 @@ export function CozytopiaClient({ rooms }: { rooms: RoomEntry[] }) {
 
   return (
     <Lobby
-      onPlan={() => setPlanning(true)}
+      onPlan={openPlanning}
       saved={room.saved}
       lastScene={room.lastScene}
       busy={program.busy}

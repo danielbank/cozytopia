@@ -65,13 +65,15 @@ export interface RoomState {
   lamps: Record<string, LampState>;
   /** Steaming props, by name. */
   steam: Record<string, SteamState>;
+  /** Where the room is panned to on a narrow screen (see `Look`); null frames it by itself. */
+  look: number | null;
   setScene: (s: SceneState | null) => void;
   set: (patch: Partial<Pick<RoomState, "hour" | "rain" | "snow" | "cloud" | "wind" | "grain" | "vignette">>) => void;
   setLamp: (name: string, lamp: LampState | null) => void;
   reset: () => void;
 }
 
-const EMPTY = { scene: null, hour: 12, rain: 0, snow: 0, cloud: 0, wind: 0.2, grain: 0.3, vignette: 0.5, lamps: {}, steam: {} };
+const EMPTY = { scene: null, hour: 12, rain: 0, snow: 0, cloud: 0, wind: 0.2, grain: 0.3, vignette: 0.5, lamps: {}, steam: {}, look: null };
 
 export const useRoomStore = create<RoomState>((set) => ({
   ...EMPTY,

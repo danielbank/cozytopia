@@ -111,6 +111,19 @@ export interface HandSettings {
 }
 
 /**
+ * Where you've panned the room to on a screen narrower than it (a phone held
+ * upright): the point across the Still, 0 (left edge) … 1 (right), that sits
+ * in the middle of the screen; null frames it by itself. The viewer's, not a
+ * room setting: it's kept and sent beside the hand settings, never in them.
+ */
+export type Look = number | null;
+
+/** A stored or sent Look, or null when it can't be read. */
+export function sanitizeLook(raw: unknown): Look {
+  return typeof raw === "number" && Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : null;
+}
+
+/**
  * How much of the sky is covered, as the room shows it: the Cloud setting,
  * raised by rain or snow (falling weather always comes with cloud, more the
  * harder it falls).

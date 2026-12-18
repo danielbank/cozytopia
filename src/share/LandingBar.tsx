@@ -125,7 +125,7 @@ function WhatChanged({ title, how, silent, onStartMusic, onClose }: { title: str
   const lines = change ? fromBefore(change) : [];
   const dialog = useRef<HTMLDialogElement>(null);
   const done = useRef<HTMLButtonElement>(null);
-  useModal(dialog, { initial: done });
+  useModal(dialog, { initial: done, coversRoom: true });
   const button =
     "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-50 pointer-coarse:min-h-11";
   return (
