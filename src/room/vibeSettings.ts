@@ -108,13 +108,19 @@ export interface HandSettings {
   bounce?: number;
   swingStyle?: SwingStyle;
   kit?: KitChoice;
-  /**
-   * Where you've panned the room to on a screen narrower than it (a phone
-   * held upright): the point across the Still, 0 (left edge) … 1 (right),
-   * that sits in the middle of the screen. Not a setting the room's program
-   * has; unset, the room frames itself.
-   */
-  look?: number;
+}
+
+/**
+ * Where you've panned the room to on a screen narrower than it (a phone held
+ * upright): the point across the Still, 0 (left edge) … 1 (right), that sits
+ * in the middle of the screen; null frames it by itself. The viewer's, not a
+ * room setting: it's kept and sent beside the hand settings, never in them.
+ */
+export type Look = number | null;
+
+/** A stored or sent Look, or null when it can't be read. */
+export function sanitizeLook(raw: unknown): Look {
+  return typeof raw === "number" && Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : null;
 }
 
 /**
@@ -237,7 +243,6 @@ export function mergeHand(hand: HandSettings, patch: HandSettings): HandSettings
   for (const g of GROUPS) {
     if (patch[g]) (out as Record<string, unknown>)[g] = { ...(hand[g] ?? {}), ...patch[g] };
   }
-  if (patch.look !== undefined) out.look = patch.look;
   return out;
 }
 
@@ -306,8 +311,6 @@ export function sanitizeHand(raw: unknown, { streaming = false } = {}): HandSett
   if (bounce !== undefined) out.bounce = Math.round(clamp(bounce, RANGES.bounce));
   if (isSwingStyle(r.swingStyle)) out.swingStyle = r.swingStyle;
   if (KIT_CHOICES.includes(r.kit as KitChoice)) out.kit = r.kit as KitChoice;
-  const look = num(r.look);
-  if (look !== undefined) out.look = clamp(look, [0, 1]);
   const group = <K extends string, V>(v: unknown, keys: readonly K[] | null, ok: (x: unknown) => V | undefined) => {
     if (!v || typeof v !== "object") return undefined;
     const g: Record<string, V> = {};
@@ -362,8 +365,6 @@ export function vibeContext(v: VibeSettings, hand: HandSettings, cups: readonly 
     `- band: intensity ${pct(v.intensity)}${v.steady ? " (steady)" : " (builds and settles)"}, swing ${pct(v.swing)}, laid back ${pct(v.laidBack)}, lead chatty ${pct(v.leadTalk)} / wandering ${pct(v.leadRoam)}, room ${pct(v.room)}, tape wobble ${pct(v.wobble)}, focus ${pct(v.focus)} (0 lively, 100 deep focus), keys ${v.keysTone}, bass ${v.bassSound}${v.stay ? "; staying on this song" : ""}`,
     `- ambience: ${beds.join(", ") || "none"}`,
   ];
-  // Where the room is panned to is the viewer's, not a setting the model writes.
-  const set = Object.keys(hand).filter((k) => k !== "look");
-  if (set.length) lines.push(`- set by hand (keep unless asked): ${set.join(", ")}`);
+  if (!isEmptyHand(hand)) lines.push(`- set by hand (keep unless asked): ${Object.keys(hand).join(", ")}`);
   return lines.join("\n");
 }

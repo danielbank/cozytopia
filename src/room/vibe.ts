@@ -28,11 +28,15 @@ import {
   type RoomChange,
   type VibeSettings,
   cloudCover,
+  sanitizeLook,
+  type Look,
 } from "./vibeSettings";
 
 export interface VibeState {
   program: VibeSettings;
   hand: HandSettings;
+  /** Where the room is panned to on a narrow screen (see `Look`): kept beside the hand settings, never in them. */
+  look: Look;
   /** A program statement arrived (or changed): merge its settings in. */
   setProgram: (patch: HandSettings) => void;
   /** A Lamp statement went away. */
@@ -44,7 +48,8 @@ export interface VibeState {
   /** One hand change from the back of the slip. */
   setHand: (patch: HandSettings) => void;
   replaceHand: (hand: HandSettings) => void;
-  /** The room changed: a new room clears hand settings, a patch only the ones it names. */
+  setLook: (look: Look) => void;
+  /** The room changed: a new room clears hand settings and the pan, a patch only the settings it names. */
   applyChange: (change: RoomChange) => void;
 }
 
@@ -52,6 +57,7 @@ export function createVibeStore() {
   return createStore<VibeState>((set) => ({
     program: EMPTY_ROOM,
     hand: {},
+    look: null,
     // Mid-stream a statement can carry half-written values (a level that isn't
     // there yet, "cra" before "crackle"): only real settings get through.
     setProgram: (patch) => set((s) => ({ program: effectiveSettings(s.program, sanitizeHand(patch, { streaming: true })) })),
@@ -72,7 +78,8 @@ export function createVibeStore() {
     resetProgram: () => set({ program: EMPTY_ROOM }),
     setHand: (patch) => set((s) => ({ hand: mergeHand(s.hand, sanitizeHand(patch)) })),
     replaceHand: (hand) => set({ hand }),
-    applyChange: (change) => set((s) => ({ hand: reconcileHand(s.hand, change) })),
+    setLook: (look) => set({ look }),
+    applyChange: (change) => set((s) => ({ hand: reconcileHand(s.hand, change), ...(change.kind === "new-room" ? { look: null } : {}) })),
   }));
 }
 
@@ -155,7 +162,7 @@ function push(): void {
   const v = currentSettings();
   const room = useRoomStore.getState();
   room.set({ hour: v.hour, rain: v.rain, snow: v.snow, cloud: cloudCover(v), wind: v.wind });
-  useRoomStore.setState({ lamps: lampsFor(v, room.scene?.marks), steam: steamFor(v, room.scene?.props), look: vibeStore.getState().hand.look ?? null });
+  useRoomStore.setState({ lamps: lampsFor(v, room.scene?.marks), steam: steamFor(v, room.scene?.props), look: vibeStore.getState().look });
   // Only what changed goes to the engine (it re-voices on some changes).
   const next = engineVibe(v) as Record<string, unknown>;
   const flat = Object.fromEntries(Object.entries(next).map(([k, x]) => [k, JSON.stringify(x)]));
@@ -171,7 +178,9 @@ export function syncVibe(): void {
   push();
 }
 
-const handOnBoard = () => sanitizeHand(boardStore.getState().stickies.find((s) => s.kind === "vibe")?.settings);
+const slip = () => boardStore.getState().stickies.find((s) => s.kind === "vibe");
+const handOnBoard = () => sanitizeHand(slip()?.settings);
+const lookOnBoard = () => sanitizeLook(slip()?.look);
 const same = (a: HandSettings, b: HandSettings) => JSON.stringify(a) === JSON.stringify(b);
 
 let bridged = false;
@@ -181,15 +190,19 @@ export function startVibeBridge(): void {
   if (bridged || typeof window === "undefined") return;
   bridged = true;
   vibeStore.getState().replaceHand(handOnBoard());
+  vibeStore.getState().setLook(lookOnBoard());
   vibeStore.subscribe((s, prev) => {
-    if (s.program !== prev.program || s.hand !== prev.hand) push();
+    if (s.program !== prev.program || s.hand !== prev.hand || s.look !== prev.look) push();
     if (s.hand !== prev.hand && !same(s.hand, handOnBoard())) boardStore.getState().setVibeSettings(s.hand);
+    if (s.look !== prev.look && s.look !== lookOnBoard()) boardStore.getState().setVibeLook(s.look);
   });
-  // Another tab (or a reload of the Board) changed the saved hand settings.
+  // Another tab (or a reload of the Board) changed the saved hand settings or pan.
   boardStore.subscribe((b, prev) => {
     if (b.stickies === prev.stickies) return;
     const saved = handOnBoard();
     if (!same(saved, vibeStore.getState().hand)) vibeStore.getState().replaceHand(saved);
+    const look = lookOnBoard();
+    if (look !== vibeStore.getState().look) vibeStore.getState().setLook(look);
   });
   // Lamps and steam need the Still's marks, which arrive with the Scene.
   useRoomStore.subscribe((r, prev) => {

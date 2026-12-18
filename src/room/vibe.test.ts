@@ -5,7 +5,7 @@ import { createBoardStore } from "./board/store";
 import { canUndoRoom, createRoomHistory, UNDO_ROOM_MS, type RoomSnapshot } from "./history";
 import { createVibeStore, engineVibe, lampsFor, steamFor } from "./vibe";
 import { lampMark } from "./throw";
-import { DEFAULT_STEAM, EMPTY_ROOM, cloudCover, effectiveSettings, lampToggled, mergeHand, reconcileHand, sanitizeHand, steamToggled, vibeContext } from "./vibeSettings";
+import { DEFAULT_STEAM, EMPTY_ROOM, cloudCover, effectiveSettings, isEmptyHand, lampToggled, mergeHand, reconcileHand, sanitizeHand, sanitizeLook, steamToggled, vibeContext } from "./vibeSettings";
 
 vi.mock("./audio", () => ({ patchVibe: vi.fn() }));
 
@@ -47,17 +47,25 @@ describe("reconcileHand (new room vs patch)", () => {
 });
 
 describe("where the room is panned to (look)", () => {
-  it("is kept by a patch, cleared by a new room, and held to the Still", () => {
-    expect(mergeHand({ bpm: 60 }, { look: 0.3 })).toEqual({ bpm: 60, look: 0.3 });
-    expect(reconcileHand({ look: 0.3, rain: 1 }, { kind: "patch", names: ["rain"] })).toEqual({ look: 0.3 });
-    expect(reconcileHand({ look: 0.3 }, { kind: "new-room" })).toEqual({});
-    expect(sanitizeHand({ look: 1.7 })).toEqual({ look: 1 });
-    expect(sanitizeHand({ look: "left" })).toEqual({});
+  it("is kept beside the hand settings, never in them", () => {
+    expect(sanitizeHand({ look: 0.3, bpm: 70 })).toEqual({ bpm: 70 });
+    expect(isEmptyHand(sanitizeHand({ look: 0.3 }))).toBe(true);
   });
 
-  it("isn't listed to the model as a setting it should keep", () => {
-    expect(vibeContext(EMPTY_ROOM, { look: 0.3 })).not.toMatch(/set by hand/);
-    expect(vibeContext(EMPTY_ROOM, { look: 0.3, bpm: 70 })).toMatch(/set by hand \(keep unless asked\): bpm$/m);
+  it("is held to the Still, and anything else frames the room by itself", () => {
+    expect(sanitizeLook(1.7)).toBe(1);
+    expect(sanitizeLook(0.42)).toBe(0.42);
+    expect(sanitizeLook("left")).toBeNull();
+    expect(sanitizeLook(NaN)).toBeNull();
+  });
+
+  it("is kept by a patch and cleared by a new room", () => {
+    const store = createVibeStore();
+    store.getState().setLook(0.3);
+    store.getState().applyChange({ kind: "patch", names: ["rain"] });
+    expect(store.getState().look).toBe(0.3);
+    store.getState().applyChange({ kind: "new-room" });
+    expect(store.getState().look).toBeNull();
   });
 });
 

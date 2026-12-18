@@ -931,6 +931,7 @@ function useLinkLanding(program: Program, room: RoomOnScreen, planning: boolean,
     const ambienceOnly = withoutSceneSamples(o);
     const withVibe = () => {
       if (!isEmptyHand(o.vibe)) vibeStore.getState().replaceHand(o.vibe);
+      if (o.look !== null) vibeStore.getState().setLook(o.look);
     };
     const r = o.room;
     const onScreen =

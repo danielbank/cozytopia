@@ -883,8 +883,8 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
   /**
    * The hand's pan: on a screen narrower than the room (a phone held upright),
    * a sideways drag on the room slides it along. Where it's left is the
-   * `look` hand setting (the point across the Still in the screen's middle),
-   * so it's kept with the room and travels in its links; mid-drag it's here.
+   * `Look` (the point across the Still in the screen's middle), kept beside
+   * the hand settings and sent in the room's links; mid-drag it's here.
    */
   let dragLook: number | null = null;
   let dragging = false;
@@ -1490,7 +1490,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
   const onUp = (e: PointerEvent) => {
     if (!from || e.pointerId !== from.id) return;
     from = null;
-    if (dragging && dragLook !== null) vibeStore.getState().setHand({ look: Math.round(dragLook * 1000) / 1000 });
+    if (dragging && dragLook !== null) vibeStore.getState().setLook(Math.round(dragLook * 1000) / 1000);
     dragging = false;
     dragLook = null;
   };

@@ -65,7 +65,7 @@ export interface RoomState {
   lamps: Record<string, LampState>;
   /** Steaming props, by name. */
   steam: Record<string, SteamState>;
-  /** Where the room is panned to on a narrow screen (see `HandSettings.look`); null frames it by itself. */
+  /** Where the room is panned to on a narrow screen (see `Look`); null frames it by itself. */
   look: number | null;
   setScene: (s: SceneState | null) => void;
   set: (patch: Partial<Pick<RoomState, "hour" | "rain" | "snow" | "cloud" | "wind" | "grain" | "vignette">>) => void;
