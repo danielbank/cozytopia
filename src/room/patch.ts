@@ -33,8 +33,11 @@ function stillOf(program: string): string | null {
  *
  * Among bundled rooms, a different place is a Scene naming a different still.
  * A painted room (or a Patch that paints one) is a new place when the answer
- * is a whole room (it re-declares the root); a Patch that only re-declares its
- * `still` is a look change in the same place, and keeps the music and Board.
+ * is a whole room that paints its own Still (it re-declares the root and a
+ * `Painted`); a Patch that only re-declares its `still` is a look change in the
+ * same place, and keeps the music and Board. A whole room that never paints
+ * one ("make it 3am", root and Scene rewritten) stays a Patch, so the room
+ * keeps its Still rather than losing it.
  */
 export function isNewRoom(base: string, patch: string): boolean {
   const before = stillOf(base);
@@ -42,7 +45,7 @@ export function isNewRoom(base: string, patch: string): boolean {
   if (before === null && !painted) return true;
   const after = stillOf(patch);
   if (after !== null && after !== before) return true;
-  return (painted || /=\s*Painted\(/.test(patch)) && /^\s*root\s*=\s*Room\(/m.test(patch);
+  return /=\s*Painted\(/.test(patch) && /^\s*root\s*=\s*Room\(/m.test(patch);
 }
 
 interface Stmt {
