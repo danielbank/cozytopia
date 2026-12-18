@@ -244,8 +244,12 @@ export interface TrackEngine {
   pause(): void;
   /** Fade back in where the song left off. */
   resume(): void;
-  /** Paused and silent: suspend the audio context again (after a chime woke it). */
-  rest(): void;
+  /**
+   * Keep the audio context awake (a chime ringing, a timer about to end)
+   * while the band is paused; the returned release lets it sleep again once
+   * nothing else holds it.
+   */
+  hold(): () => void;
   /** Master volume, 0–1, over the band and the Beds. */
   setVolume(v: number): void;
   /** One readable line for the Radio's clipboard copy. */
@@ -954,17 +958,42 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
    * phone's battery about what playing does. Anything that sounds again
    * (Play, the jam keys, a timer's chime) wakes it first.
    */
+  let holds = 0;
   const rest = () => {
-    if (!paused || jamming) return;
+    if (!paused || jamming || holds > 0) return;
     const raw = Tone.getContext().rawContext as AudioContext;
     if (raw.state === "running") void raw.suspend?.().catch(() => {});
   };
+  // Waking outside a tap (a new room, an agent's Play, a timer) can be refused
+  // by the browser: then the next tap anywhere on the page wakes it.
+  let onTap: (() => void) | null = null;
   const wake = () => {
-    if (Tone.getContext().state !== "running") void Tone.start().catch(() => {});
+    if (Tone.getContext().state === "running") return;
+    void Tone.start().catch(() => {});
+    if (onTap || typeof window === "undefined") return;
+    const tap = () => {
+      window.removeEventListener("pointerdown", tap, true);
+      window.removeEventListener("keydown", tap, true);
+      onTap = null;
+      if (Tone.getContext().state !== "running" && (!paused || jamming || holds > 0)) void Tone.start().catch(() => {});
+    };
+    onTap = tap;
+    window.addEventListener("pointerdown", tap, true);
+    window.addEventListener("keydown", tap, true);
   };
 
   return {
-    rest,
+    hold() {
+      holds++;
+      wake();
+      let held = true;
+      return () => {
+        if (!held) return;
+        held = false;
+        holds--;
+        rest();
+      };
+    },
     async start() {
       await Tone.start();
       await reverb.ready;

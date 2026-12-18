@@ -6,6 +6,23 @@
 
 let busy = false;
 
+/**
+ * Keep the audio awake (if the band is paused, it would otherwise sleep) for
+ * a chime that's coming, so it doesn't have to wake it at the last moment.
+ * Returns the release.
+ */
+export function keepAwake(): () => void {
+  let release: (() => void) | null = null;
+  let done = false;
+  void import("./audio").then((a) => {
+    if (!done) release = a.getEngine()?.hold() ?? null;
+  });
+  return () => {
+    done = true;
+    release?.();
+  };
+}
+
 /** One note, much quieter than the chime: the Timer's heads-up near the end. */
 export function playNudge(): Promise<void> {
   return ring([["B5", 1.4, 0]], -24);
@@ -26,11 +43,14 @@ export function playChime(): Promise<void> {
 async function ring(notes: [string, number, number][], volume: number): Promise<void> {
   if (busy || typeof window === "undefined") return;
   busy = true;
+  let release = () => {};
   try {
     const Tone = await import("tone");
+    // A paused band lets the audio context sleep: hold it awake while this rings.
+    release = (await import("./audio")).getEngine()?.hold() ?? release;
     if (Tone.getContext().state !== "running") {
       await Promise.race([Tone.start(), new Promise((r) => setTimeout(r, 300))]);
-      if (Tone.getContext().state !== "running") return;
+      if (Tone.getContext().state !== "running") return release();
     }
     const bell = new Tone.PolySynth(Tone.Synth, {
       oscillator: { type: "sine" },
@@ -41,11 +61,11 @@ async function ring(notes: [string, number, number][], volume: number): Promise<
     for (const [note, len, at] of notes) bell.triggerAttackRelease(note, len, now + at);
     setTimeout(() => {
       bell.dispose();
-      // A paused band's context was asleep before the chime woke it: let it sleep again.
-      void import("./audio").then((a) => a.getEngine()?.rest());
+      release();
     }, 4500);
   } catch {
     // No audio: the glow still says the time is up.
+    release();
   } finally {
     setTimeout(() => (busy = false), 1500);
   }

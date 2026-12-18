@@ -14,7 +14,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { PAPER } from "../paper";
-import { playChime, playNudge } from "../chime";
+import { keepAwake, playChime, playNudge } from "../chime";
 import type { BoardSticky } from "./model";
 import { boardStore } from "./store";
 import {
@@ -271,6 +271,9 @@ function TimerClock({ t, phase, now, label, set }: { t: TimerState; phase: Timer
   );
 }
 
+/** How long before a running timer's end the audio is woken for its chime. */
+const WAKE_BEFORE_END_MS = 30_000;
+
 /**
  * The timer's sounds: a chime as it runs out, again every so often until it's answered,
  * and one soft note at the last two minutes. `rearm` lets a fresh start chime again.
@@ -310,6 +313,12 @@ function useTimerSounds(id: string, t: TimerState, now: number, phase: TimerPhas
     nudged.current = true;
     if (remainingMs(t, now) > HEADS_UP_MS - CHIME_GRACE_MS) void playNudge();
   }, [headsUp, now, t]);
+
+  // With the band paused the audio sleeps: from just before the end until it's
+  // answered, keep it awake, so the chime doesn't have to wake it on its own.
+  const soon = phase === "running" && remainingMs(t, now) <= WAKE_BEFORE_END_MS;
+  const awake = soon || ringing;
+  useEffect(() => (awake ? keepAwake() : undefined), [awake]);
 
   const rearm = () => {
     chimed.current = false;

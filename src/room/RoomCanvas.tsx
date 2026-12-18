@@ -71,6 +71,8 @@ interface Lit {
   rgb: Rgb;
   /** Level × flicker. */
   power: number;
+  /** The eased level alone: the kept dark and light are drawn at this, and the flicker goes on as they're shown. */
+  level: number;
   throws: PlacedThrow[];
   shade: [number, number][] | null;
   shadeRgb: Rgb;
@@ -698,11 +700,11 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
    * window, "in" shows nothing and "out" covers everything.
    */
   /** Add the room in the lamps' light (litRoom) onto `g`. */
-  const addLight = (g: CanvasRenderingContext2D) => {
+  const addLight = (g: CanvasRenderingContext2D, flick = 1) => {
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = "lighter";
-    g.globalAlpha = sceneAlpha;
+    g.globalAlpha = sceneAlpha * flick;
     g.drawImage(litRoom, 0, 0);
     g.restore();
   };
@@ -794,11 +796,11 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
     }
   };
 
-  /** Rain and snow on their own layer, cut to the Window mask, composited onto the room. */
-  const drawWeather = (r: { x: number; y: number; w: number; h: number }, dt: number) => {
+  /** Rain and snow on their own layer, cut to the Window mask, composited onto the room; false when there's nothing falling or no glass for it to fall past. */
+  const drawWeather = (r: { x: number; y: number; w: number; h: number }, dt: number): boolean => {
     // Nothing falling (or no glass for it to fall past): no layer to clear, no drops to move.
     const fall = Math.min(1, (W * H) / (1440 * 900));
-    if (!assets.maskCanvas || (cur.rain <= 0.01 && MAX_DROPS * cur.rain * fall < 1 && MAX_FLAKES * cur.snow * fall < 1)) return;
+    if (!assets.maskCanvas || (cur.rain <= 0.01 && MAX_DROPS * cur.rain * fall < 1 && MAX_FLAKES * cur.snow * fall < 1)) return false;
     const w = wctx;
     w.globalCompositeOperation = "source-over";
     w.clearRect(0, 0, W, H);
@@ -866,7 +868,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
       ctx.drawImage(weather, 0, 0);
       ctx.restore();
     }
-
+    return true;
   };
 
   // What the frame keeps in view, worked out again when the room or its glass changes.
@@ -1141,7 +1143,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
     const lit: Lit[] = [];
     const names = new Set([...Object.keys(s.lamps), ...Object.keys(lampLevels)]);
     let li = 0;
-    // What the lamps look like this frame, to the nearest visible step: the kept dark and light are redrawn when it changes.
+    // What the lamps look like, to the nearest visible step and without their flicker: the kept dark and light are redrawn when it changes.
     let litKey = `${r.x.toFixed(1)} ${r.y.toFixed(1)} ${r.w.toFixed(1)} ${r.h.toFixed(1)} ${assets.gen}`;
     for (const name of names) {
       const lamp = s.lamps[name];
@@ -1166,11 +1168,12 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
       const throws = at.throws.map((t) => placeThrow(t, r)).filter((t) => [t.x, t.y, t.aim, t.spread, t.reach, t.up, t.upSpread].every(Number.isFinite) && t.reach > 0);
       if (!throws.length || !Number.isFinite(lvl * flick)) continue; // nothing sane to draw yet
       if (!reduced) moving = true; // it flickers
-      litKey += ` ${name}#${lampId(at)}:${(lvl * flick).toFixed(2)}`;
+      litKey += ` ${name}#${lampId(at)}:${lvl.toFixed(2)}`;
       const rgb = BULB_RGB[bulb];
       lit.push({
         rgb,
         power: lvl * flick,
+        level: lvl,
         throws,
         shade: at.shade?.length ? at.shade.map(([x, y]) => [r.x + x * r.w, r.y + y * r.h] as [number, number]) : null,
         shadeRgb: at.tint ? mixRgb(at.tint, rgb, 0.25) : rgb,
@@ -1217,7 +1220,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
       lctx.fillRect(0, 0, light.width, light.height);
       lctx.restore();
       lctx.globalCompositeOperation = "lighter";
-      for (const l of lit) for (const t of l.throws) drawThrow(lctx, cctx, t, l.rgb, LIGHT_GAIN * l.power * strength, l.shade);
+      for (const l of lit) for (const t of l.throws) drawThrow(lctx, cctx, t, l.rgb, LIGHT_GAIN * l.level * strength, l.shade);
       // The Throws light the room, not the view through its glass. A shade
       // stands in front of the glass, so it glows even where a pane is
       // marked behind it.
@@ -1237,7 +1240,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
         if (!l.shade) continue;
         const { x: bx, y: by } = l.throws[0]!;
         const rim = Math.max(1, ...l.shade.map(([x, y]) => Math.hypot(x - bx, y - by)));
-        const a = Math.min(1, l.power) * l.translucency * shadeGlow;
+        const a = Math.min(1, l.level) * l.translucency * shadeGlow;
         const glow = lctx.createRadialGradient(bx, by, 0, bx, by, rim);
         glow.addColorStop(0, rgba(l.shadeRgb, Math.min(1, a * 1.5)));
         glow.addColorStop(1, rgba(l.shadeRgb, a * 0.7));
@@ -1264,8 +1267,13 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
     // glass, cleared where each lit lamp's Throw falls) and, with nothing in
     // the sky, the lamps' light. Kept, and put together again only when one
     // of them changes. (Under a sky the light goes on after the sky, as the
-    // shades stand in front of the glass.)
-    const lightKept = lightOn && !skyOn;
+    // shades stand in front of the glass; a flickering light goes on each
+    // frame, at that frame's brightness.)
+    // The light's flicker, as one brightness over the kept light (weighted by how much each lamp gives).
+    const total = lit.reduce((n, l) => n + l.level, 0);
+    const flicker = total > 0 ? lit.reduce((n, l) => n + l.power, 0) / total : 1;
+    const flickering = Math.abs(flicker - 1) > 0.001;
+    const lightKept = lightOn && !skyOn && !flickering;
     const rk = `${baseKey}|${dk}|${lightKept ? lk : "-"}`;
     if (rk !== roomKey) {
       roomKey = rk;
@@ -1285,7 +1293,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
             g.fillRect(0, 0, W, H);
             g.globalCompositeOperation = "destination-out";
             for (const l of lit) {
-              const p = Math.min(1, l.power);
+              const p = Math.min(1, l.level);
               for (const t of l.throws) drawThrow(g, cctx, t, [0, 0, 0], CARVE * p, l.shade);
               if (l.shade) {
                 g.fillStyle = rgba([0, 0, 0], 0.9 * p * l.translucency);
@@ -1312,21 +1320,23 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
       const falling = Math.max(cur.rain, cur.snow);
       const skyDark = darknessAt(cur.hour) * cur.tint;
       if (!reduced) moving = true; // stars twinkle, the Veil drifts
+      // Drawn after the room's dark: with no window mask (loading or failed) that dark covers the glass too, so it dims the sky as it would.
+      const under = darkOn && !assets.maskCanvas ? 1 - dark : 1;
       if (look.stars > 0.01) {
         const key = `${assets.skyKey} ${s.scene?.stars ?? DEFAULT_STARS}`;
         if (key !== starsKey) {
           starsKey = key;
           stars = starField(sky, s.scene?.stars ?? DEFAULT_STARS, assets.skyKey ?? "");
         }
-        onGlass(assets.skyCanvas, r, "in", "source-over", 1, (g) => drawStars(g, stars, r, sky, look.stars, t, reduced));
+        onGlass(assets.skyCanvas, r, "in", "source-over", under, (g) => drawStars(g, stars, r, sky, look.stars, t, reduced));
       }
       if (look.veil > 0.01) {
-        onGlass(assets.skyCanvas, r, "in", "source-over", 1, (g) => drawVeil(g, r, sky, { veil: look.veil, falling, dark: skyDark, wind: cur.wind, t: reduced ? 0 : t, tinted: veilIn }));
+        onGlass(assets.skyCanvas, r, "in", "source-over", under, (g) => drawVeil(g, r, sky, { veil: look.veil, falling, dark: skyDark, wind: cur.wind, t: reduced ? 0 : t, tinted: veilIn }));
       }
     }
 
     if (lightOn) {
-      if (!lightKept) addLight(ctx);
+      if (!lightKept) addLight(ctx, flicker);
       // The bulb itself: far brighter than anything it lights, so its
       // details burn out to a white-hot core in a halo of its own colour.
       // Bright by day too, though the halo shows less against daylight.
@@ -1413,9 +1423,8 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
       drawWisps(ctx, sx, sy, u, steamPhase[name]!, col, look.alpha, name.length);
     }
 
-    drawWeather(r, dt);
-    // Falling weather and beads on the glass move (with reduced motion they hold still).
-    if (!reduced && (cur.rain > 0.005 || cur.snow > 0.005 || cur.wet > 0.01)) moving = true;
+    // Falling weather and beads on the glass move (with reduced motion they hold still); with no glass to show them, nothing does.
+    if (drawWeather(r, dt) && !reduced) moving = true;
 
     // Beads on the glass panes (open-air panes have none).
     const beadMask = s.scene?.dropMask ? assets.dropCanvas : assets.maskCanvas;
@@ -1428,6 +1437,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
       };
       // Bead size scales with the room: about 1–3.5 px on a 900 px tall image.
       onGlass(beadMask, r, "in", "source-over", 1, (g) => drawBeads(g, box, r.h / 900, dt, t, highlightAt));
+      if (!reduced) moving = true;
     }
 
     // grain (not on a phone: its shimmer alone would keep the room drawing)

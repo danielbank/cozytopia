@@ -79,7 +79,6 @@ const now = () => Date.now();
 /** How a live request ended: a Patch to the room on screen, a new room, or nothing reached the room. */
 type RequestOutcome = { kind: "patch"; names: string[] } | { kind: "new-room" } | { kind: "failed"; error?: string };
 
-/** A program as it's shown and saved: painted Stills' ids written in, and a failed look change's Still put back. */
 /**
  * The Board (with its Markdown) and the planning pad are loaded apart from the
  * Lobby, so a phone's first visit parses less script; both are fetched once
@@ -97,6 +96,7 @@ function preloadLater() {
   });
 }
 
+/** A program as it's shown and saved: painted Stills' ids written in, and a failed look change's Still put back. */
 function withPaintEdits(program: string): string {
   const { ids, restore } = usePaintStore.getState();
   const out = withStillIds(program, ids);
@@ -998,6 +998,8 @@ export function CozytopiaClient({ rooms }: { rooms: RoomEntry[] }) {
   const program = useProgram(prompts);
   /** The Planning pad is open: over the lobby, or over the room ("Plan again"). */
   const [planning, setPlanning] = useState(false);
+  // Opened once its code is here (it usually is, fetched while idle), so the Lobby never gives way to a blank page.
+  const openPlanning = () => void loadPlanningPad().then(() => setPlanning(true), () => setPlanning(true));
   usePageStartup();
   const room = useRoomOnScreen(program);
 
@@ -1029,7 +1031,7 @@ export function CozytopiaClient({ rooms }: { rooms: RoomEntry[] }) {
         planning={planning}
         onHome={room.goHome}
         onPlayScene={(id) => void room.playScene(id)}
-        onPlan={() => setPlanning(true)}
+        onPlan={openPlanning}
         onLeavePlanning={() => setPlanning(false)}
         onPlanBuilt={(b) => void planBuilt(b)}
         onStartMusic={() => void room.ensureAudio("new-room")}
@@ -1043,7 +1045,7 @@ export function CozytopiaClient({ rooms }: { rooms: RoomEntry[] }) {
 
   return (
     <Lobby
-      onPlan={() => setPlanning(true)}
+      onPlan={openPlanning}
       saved={room.saved}
       lastScene={room.lastScene}
       busy={program.busy}
