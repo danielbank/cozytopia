@@ -1,0 +1,173 @@
+"use client";
+
+/**
+ * Share's "Send a greeting": the room on screen and the stickies the sender
+ * ticks, as a bare Room link to copy or a QR code to scan. The Room's own
+ * stickies start ticked; the ticks are never saved, so they start over each
+ * time Share opens (this unmounts when Share folds). The QR code is drawn
+ * here and kept nowhere, and it's offered only while the link is short
+ * enough to scan from a screen.
+ */
+
+import { useEffect, useId, useRef, useState } from "react";
+import { QRCodeCanvas } from "qrcode.react";
+import { PINNED_QUIET as quiet } from "@/room/PinnedNote";
+import { stickyHeadline } from "@/room/board/model";
+import { useBoard } from "@/room/board/store";
+import { cardChoicesNow, roomLinkNow } from "./current";
+import { QR_SCAN_MAX } from "./snapshot";
+
+const BUTTON =
+  "flex-1 rounded-md border border-stone-900/40 px-2 py-1.5 text-xs font-semibold hover:bg-stone-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 aria-pressed:bg-stone-900/10 pointer-coarse:min-h-11";
+
+type CopyLater = (text: Promise<string>) => Promise<void>;
+
+export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { title: string; painting: boolean; copyLater: CopyLater; onCopyFailed: (text: string | null) => void }) {
+  const [choices] = useState(cardChoicesNow);
+  const [ticked, setTicked] = useState(() => new Set(choices.filter((c) => c.ticked).map((c) => c.sticky.id)));
+  const chosen = choices.filter((c) => ticked.has(c.sticky.id)).map((c) => c.sticky.id);
+  const key = chosen.join("\n");
+  // What the ticked stickies say now: an edit while Share is open redraws the QR code too.
+  const content = useBoard((b) => JSON.stringify(b.stickies.filter((s) => ticked.has(s.id))));
+  const [link, setLink] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [showQr, setShowQr] = useState(false);
+  const legend = useId();
+
+  // The link for what's ticked now, to size the QR code and draw it.
+  useEffect(() => {
+    if (painting) return;
+    let live = true;
+    void roomLinkNow(key ? key.split("\n") : []).then((l) => live && setLink(l));
+    return () => {
+      live = false;
+    };
+  }, [key, content, painting]);
+
+  const toggle = (id: string) => {
+    setTicked((t) => {
+      const next = new Set(t);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+    setCopied(false);
+    // A copy-by-hand link from before carries the old ticks.
+    onCopyFailed(null);
+  };
+
+  const copy = () => {
+    const text = roomLinkNow(chosen);
+    copyLater(text).then(
+      () => {
+        setCopied(true);
+        onCopyFailed(null);
+      },
+      () => void text.then(onCopyFailed),
+    );
+  };
+
+  const scannable = link !== null && link.length <= QR_SCAN_MAX;
+
+  return (
+    <>
+      <hr className="my-3 border-stone-900/15" />
+      <p className="text-[15px] font-semibold leading-tight">
+        <span aria-hidden>💌 </span>Send a greeting
+      </p>
+      <p className="mt-1 text-[12px] leading-snug text-stone-800">This room and its notes, for a friend. Write them a sticky first.</p>
+      {choices.length ? (
+        <fieldset className="mt-2" aria-labelledby={legend}>
+          <p id={legend} className="text-[11.5px] leading-snug text-stone-700">
+            Stickies it carries:
+          </p>
+          <ul className="mt-1 max-h-28 space-y-0.5 overflow-y-auto pointer-coarse:max-h-36 pointer-coarse:space-y-0">
+            {choices.map(({ sticky }) => (
+              <li key={sticky.id}>
+                <label className="flex cursor-pointer items-start gap-1.5 text-[12px] leading-snug pointer-coarse:min-h-11 pointer-coarse:items-center">
+                  <input type="checkbox" checked={ticked.has(sticky.id)} onChange={() => toggle(sticky.id)} className="mt-[3px] accent-stone-800 pointer-coarse:mt-0" />
+                  <span className="min-w-0 break-words">{stickyHeadline(sticky)}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      ) : null}
+      {painting ? (
+        <p className="mt-2 text-xs text-stone-700">Still painting…</p>
+      ) : (
+        <>
+          <div className="mt-2 flex gap-1.5">
+            <button className={BUTTON} onClick={copy} aria-live="polite">
+              {copied ? "Link copied" : "Copy link"}
+            </button>
+            {scannable ? (
+              <button className={BUTTON} aria-pressed={showQr} onClick={() => setShowQr((v) => !v)}>
+                QR code
+              </button>
+            ) : null}
+          </div>
+          {link !== null && !scannable ? <p className="mt-1.5 text-[11.5px] leading-snug text-stone-700">Too long for a QR code. Send the link instead.</p> : null}
+          {showQr && scannable ? <QrCode key={link} link={link} title={title} /> : null}
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * The QR code as an <img>, so a phone can press and hold to save it. It's
+ * drawn on a hidden canvas, then turned into a PNG. The caller keys it by
+ * link, so a new link starts it fresh, "Picture copied" and all.
+ */
+function QrCode({ link, title }: { link: string; title: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [png, setPng] = useState<string | null>(null);
+  const [picture, setPicture] = useState<"idle" | "copied" | "failed">("idle");
+
+  useEffect(() => {
+    if (canvas.current) setPng(canvas.current.toDataURL("image/png"));
+  }, [link]);
+
+  const copyPicture = async () => {
+    const drawn = canvas.current;
+    if (!drawn) return;
+    // The PNG comes straight off the canvas, handed over as a promise so
+    // Safari still counts the write as part of the click.
+    const blob = new Promise<Blob>((resolve, reject) => drawn.toBlob((b) => (b ? resolve(b) : reject(new Error("No picture"))), "image/png"));
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      setPicture("copied");
+    } catch {
+      setPicture("failed");
+    }
+  };
+
+  const save = () => {
+    if (!png) return;
+    const a = document.createElement("a");
+    a.href = png;
+    a.download = `${title.replace(/[^\w ]+/g, "").trim() || "Cozytopia"} QR code.png`;
+    a.click();
+  };
+
+  return (
+    <div className="mt-2 flex flex-col items-center">
+      <QRCodeCanvas ref={canvas} value={link} size={512} level="L" marginSize={2} bgColor="#ffffff" fgColor="#1c1917" className="hidden" />
+      {png ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a data: URL drawn here; an <img> is what a phone can press and hold to save
+        <img src={png} width={168} height={168} alt={`QR code for a link to ${title}`} className="block rounded-sm" style={{ imageRendering: "pixelated" }} />
+      ) : (
+        <div style={{ width: 168, height: 168 }} />
+      )}
+      <p className="mt-1 hidden text-[11px] leading-snug text-stone-700 pointer-coarse:block">Press and hold the code to save it.</p>
+      <div className="mt-1 flex gap-3 pointer-coarse:hidden">
+        <button className={quiet} onClick={copyPicture} aria-live="polite">
+          {picture === "copied" ? "Picture copied" : picture === "failed" ? "Couldn’t copy; use Save" : "Copy picture"}
+        </button>
+        <button className={quiet} onClick={save}>
+          Save
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,13 +1,17 @@
 /**
- * PROTOTYPE (mcp-app branch): Cozytopia as an MCP app. One tool, `open_room`,
- * takes a Snapshot and shows the Embedded Room in the host's chat.
- * No model calls and no auth: the AI hands over a Snapshot it already has.
+ * Cozytopia as an MCP app. `open_room` takes a Snapshot and shows the
+ * Embedded Room in the host's chat; `make_room_link` turns a room and a
+ * greeting into a Room link to send. No model calls and no auth: the AI hands
+ * over what it already has.
  */
 
 import { createMcpHandler } from "mcp-handler";
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
 import { openRoom } from "@/mcp/openRoom";
+import { MAX_EXTRA_STICKIES, makeRoomLink } from "@/mcp/makeRoomLink";
+import { MAX_CHARS } from "@/room/board/model";
+import { PAPER_COLORS } from "@/room/paper";
 import { ROOM_HTML } from "@/mcp/generated/roomHtml";
 
 export const maxDuration = 60;
@@ -77,6 +81,40 @@ function handlerFor(origin: string) {
           return { content: [{ type: "text", text }], structuredContent: { ...r.room, ...key, ...(tidy ? { tidy: true } : {}) } as unknown as Record<string, unknown> };
         },
       );
+      server.registerTool(
+        "make_room_link",
+        {
+          title: "Make a Cozytopia Room link with a greeting",
+          description: `Make a link to send someone a season's greeting in a Cozytopia room: the room, plus a greeting sticky (and a few more if you like) that lands on their Board when they open it. One call per person; nothing is stored, and no AI runs. It returns the link, its length, and whether it's short enough for a QR code.
+
+"room" is a quick scene id (listed at ${origin}/agents.md), a Cozytopia Room link or setup link (the URL), or a Snapshot object. Only the room, its settings and any stickies a Room link already carries travel; a Snapshot's board, System, plan level, Rough day and Liked Songs are left behind, and the reply says so. To build a new room from words, the sender makes it on ${origin} and shares its Room link.`,
+          inputSchema: z.object({
+            room: z.union([z.string(), z.record(z.string(), z.unknown())]).describe("A quick scene id, a Cozytopia link URL, or a Snapshot object"),
+            greeting: z.string().max(MAX_CHARS).describe("The greeting, as markdown: one sticky. Sign it; the link carries no name."),
+            color: z.enum(PAPER_COLORS).optional().describe("The greeting sticky's paper (default butter)"),
+            stickies: z.array(z.string().max(MAX_CHARS)).max(MAX_EXTRA_STICKIES).optional().describe("Extra stickies' texts (markdown), placed after the greeting"),
+          }),
+        },
+        async (input) => {
+          const r = await makeRoomLink(input, { origin });
+          if (!r.ok) {
+            return {
+              isError: true,
+              content: [{ type: "text" as const, text: `No link made: ${r.reason}. The format is at ${origin}/agents.md.` }],
+              structuredContent: { ok: false, reason: r.reason },
+            };
+          }
+          const text = [
+            `Room link for "${r.title}" (${r.length} characters): ${r.link}`,
+            r.scannable
+              ? "It's short enough for a QR code; Share on the site draws one for the same link."
+              : "It's too long to scan as a QR code from a screen, so send it as a link.",
+            ...r.dropped.map((d) => `Left behind: ${d}.`),
+            "Opening it adds these stickies to the friend's Board and takes nothing away. To preview it here, call open_room with the snapshot in this result.",
+          ].join("\n");
+          return { content: [{ type: "text" as const, text }], structuredContent: r as unknown as Record<string, unknown> };
+        },
+      );
       registerAppResource(server, "Cozytopia Room", ROOM_URI, { description: "The Embedded Room" }, async () => ({
         contents: [
           {
@@ -93,7 +131,11 @@ function handlerFor(origin: string) {
         ],
       }));
     },
-    { serverInfo: { name: "cozytopia", version: "0.0.1" } },
+    {
+      serverInfo: { name: "cozytopia", version: "0.0.1" },
+      // The tools never change, so no listen streams: a held one runs until maxDuration and times out.
+      capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
+    },
   );
 }
 

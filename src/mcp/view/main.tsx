@@ -23,7 +23,7 @@ import { registerRooms } from "@/room/stills";
 import { startVibeBridge, vibeStore } from "@/room/vibe";
 import { closeAudio, getEngine, startAudio } from "@/room/audio";
 import { drawingHeld, holdDrawing, onDrawingChange } from "@/room/drawing";
-import { sceneProgramOver } from "@/room/scenes";
+import { sceneProgramOver, withoutStickies } from "@/room/scenes";
 import { boardStore } from "@/room/board/store";
 import { landBoard, landPlan, planFor } from "@/share/landing";
 import type { RoomEntry } from "@/room/rooms";
@@ -113,19 +113,22 @@ function useToolResult(): Result | null {
   return result;
 }
 
-/** Put the Snapshot's Board (or System) on the wall, in memory only. */
+/** Put the Snapshot's Board (or System, or a Room link's stickies) on the wall, in memory only. */
 function land(r: EmbeddedRoom): string {
   registerRooms(r.rooms);
   for (const [id, rec] of Object.entries(r.stills ?? {})) primeRecord(id, rec);
   const o = r.opened;
   if (o.board) landBoard(o.board, o.roughDay);
   else if (o.system) landPlan(planFor(o.system.plan, o.system.level, o.roughDay), o.roughDay);
+  else if (o.stickies) boardStore.getState().arrive(o.stickies);
   startVibeBridge();
   vibeStore.getState().replaceHand(o.vibe);
   setRoomSource({ scene: r.isScene && r.opened.room.kind === "scene" ? r.opened.room.id : null, program: r.program, title: r.title });
   fitBoardToFrame(r.tidy === true);
   startPublishing(app);
-  return r.isScene ? sceneProgramOver(r.program, boardStore.getState().stickies) : r.program;
+  if (!r.isScene) return r.program;
+  // A Room link's own stickies come instead of the scene's samples.
+  return o.stickies?.length ? withoutStickies(r.program) : sceneProgramOver(r.program, boardStore.getState().stickies);
 }
 
 /**

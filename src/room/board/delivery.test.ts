@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { glassMapFromAlpha, glassOverlap, setGlass } from "../glass";
 import { ROOM_KEY, loadRoom, saveRoom } from "../session";
 import { boardContext, completeStatements, createDelivery, isDelivered, ledgerKey, placementPenalty } from "./delivery";
-import { DEFAULT_W, MAX_STICKIES, freeSpot, makeSticky, makeVibe, parseBoard, serializeBoard } from "./model";
+import { DEFAULT_W, MAX_STICKIES, freeSpot, makeSticky, makeVibe, parseBoard, serializeBoard, stickyLabel } from "./model";
 import { createBoardStore } from "./store";
 
 const VP = { w: 1440, h: 900 };
@@ -377,5 +377,82 @@ describe("placementPenalty", () => {
     const avoid = placementPenalty(vp, [], [{ x: 100, y: 400, w: 40, h: 40 }]);
     expect(avoid({ x: 20, y: 45, w: 20, h: 10 })).toBeGreaterThan(0); // over the cup
     expect(avoid({ x: 60, y: 10, w: 20, h: 10 })).toBe(0); // well away
+  });
+});
+
+describe("the Room on screen", () => {
+  it("is a quick scene by its id and any other room by its generation, kept through a Patch", () => {
+    const { board, d } = setup();
+    d.startGeneration({ id: "rec", temporary: true, scene: "paris-opera" });
+    expect(board.getState().room).toBe("scene:paris-opera");
+    d.startGeneration({ id: "g1", temporary: false });
+    expect(board.getState().room).toBe("g1");
+    d.continueGeneration();
+    expect(board.getState().room).toBe("g1");
+    d.endGeneration();
+    expect(board.getState().room).toBeNull();
+  });
+
+  it("stamps what lands in it and what's written there, not what was there before", () => {
+    const { board, d } = setup([makeVibe(), makeSticky({ id: "old", text: "before" })]);
+    d.startGeneration({ id: "g1", temporary: false });
+    const delivered = d.deliverSticky("plan", { text: "from the room" })!;
+    const timer = d.deliverTimer("focus", { minutes: 25 })!;
+    const written = board.getState().add({ text: "Merry Christmas" });
+    const room = (id: string) => board.getState().stickies.find((s) => s.id === id)?.room;
+    expect([room(delivered), room(timer), written.ok && room(written.id), room("old")]).toEqual(["g1", "g1", "g1", undefined]);
+    d.endGeneration();
+    const lobby = board.getState().add({ text: "no room" });
+    expect(lobby.ok && room(lobby.id)).toBeUndefined();
+  });
+
+  it("is where a Room link's stickies land, after the sweep", () => {
+    const { board, d } = setup([makeVibe(), makeSticky({ id: "temp", temporary: true })]);
+    d.startGeneration({ id: "rec", temporary: true, scene: "paris-opera" });
+    board.getState().arrive([makeSticky({ id: "greet", text: "hi John", temporary: true })]);
+    expect(study(board)).toEqual([expect.objectContaining({ id: "greet", room: "scene:paris-opera" })]);
+    expect(study(board)[0]!.temporary).toBeUndefined();
+  });
+
+  it("gives a quick scene's sticky from a link its own id, so another scene doesn't put it away", () => {
+    const { board, d } = setup();
+    d.startGeneration({ id: "rec", temporary: true, scene: "paris-opera" });
+    board.getState().arrive([makeSticky({ id: "scene:paris-opera:french", text: "## French words\n- joyeux Noël" })]);
+    const [gift] = study(board);
+    expect(gift!.id).not.toMatch(/^scene:/);
+    d.startGeneration({ id: "rec2", temporary: true, scene: "kyiv-podil" });
+    expect(study(board).map((s) => s.text)).toEqual(["## French words\n- joyeux Noël"]);
+  });
+
+  it("labels what a link brought \"from a friend\", through edits and a reload, and nothing else", () => {
+    const { board, d } = setup();
+    d.startGeneration({ id: "rec", temporary: true, scene: "paris-opera" });
+    board.getState().arrive([makeSticky({ id: "greet", text: "hi John", origin: "user" })]);
+    const written = board.getState().add({ text: "my reply" });
+    board.getState().update("greet", { text: "hi John!" });
+    const greet = board.getState().stickies.find((s) => s.id === "greet")!;
+    expect(stickyLabel(greet)).toBe("from a friend");
+    expect(stickyLabel(parseBoard(serializeBoard(board.getState().stickies))!.find((s) => s.id === "greet")!)).toBe("from a friend");
+    expect(written.ok && stickyLabel(board.getState().stickies.find((s) => s.id === written.id)!)).toBe("my sticky");
+  });
+
+  it("never loses a sticky to an arriving one: a taken id lands under a new one, the same sticky again is skipped", () => {
+    const { board } = setup([makeVibe(), makeSticky({ id: "m0", text: "mine" }), makeSticky({ id: "same", text: "hello" })]);
+    const link = [makeSticky({ id: "m0", text: "theirs" }), makeSticky({ id: "same", text: "hello" }), makeSticky({ id: "greet", text: "hi" })];
+    board.getState().arrive(link);
+    expect(board.getState().stickies.find((s) => s.id === "m0")!.text).toBe("mine");
+    expect(study(board).map((s) => s.text)).toEqual(["mine", "hello", "theirs", "hi"]);
+    // The same link opened again brings nothing new.
+    board.getState().arrive(link);
+    expect(study(board)).toHaveLength(4);
+  });
+
+  it("says when a full Board leaves some of a link's stickies out", () => {
+    const mine = Array.from({ length: MAX_STICKIES - 2 }, (_, i) => makeSticky({ id: `m${i}`, text: "mine" }));
+    const { board } = setup([makeVibe(), ...mine]);
+    board.getState().arrive([makeSticky({ id: "a", text: "a" }), makeSticky({ id: "b", text: "b" })]);
+    expect(board.getState().stickies.map((s) => s.id)).toContain("a");
+    expect(board.getState().stickies).toHaveLength(MAX_STICKIES);
+    expect(board.getState().notice?.msg).toMatch(/1 sticky from the link couldn't land/);
   });
 });

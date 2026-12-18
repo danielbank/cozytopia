@@ -3,7 +3,8 @@
 /**
  * Share: a butter note pinned flat under the top bar's right end, folded to
  * a small "Share" tab. Open, it offers "Copy for your AI" (the ready-to-paste
- * message with the setup link) and, underneath, a Room link for a friend.
+ * message with the setup link) and, underneath, "Send a greeting": a Room link
+ * for a friend, with the stickies the sender ticks, or its QR code.
  * After a copy it shows where to paste, and stays until you click elsewhere,
  * press Escape or fold it. It always starts folded, so it never opens over the
  * wall on its own. If the browser won't copy, the text is shown to copy by hand.
@@ -13,10 +14,11 @@
 
 import { useId, useRef, useState } from "react";
 import { paperStyle } from "@/room/paper";
-import { FoldButton, PINNED_INK as ink, PINNED_NOTE, PINNED_QUIET as quiet, PINNED_TAB, useFoldAway } from "@/room/PinnedNote";
-import { currentSnapshot, roomLinkNow } from "./current";
+import { FoldButton, PINNED_INK as ink, PINNED_NOTE, PINNED_TAB, useFoldAway } from "@/room/PinnedNote";
+import { currentSnapshot } from "./current";
 import { usePaintStore } from "@/room/painting";
-import { aiMessage, friendMessage } from "./message";
+import { aiMessage } from "./message";
+import { SendGreeting } from "./SendGreeting";
 import { linkFor } from "./snapshot";
 
 /**
@@ -70,7 +72,7 @@ function CopyByHand({ text, what }: { text: string; what: string }) {
 export function ShareTab({ title }: { title: string }) {
   const [open, setOpen] = useState(false);
   const [ai, setAi] = useState<Copied>(IDLE);
-  const [friend, setFriend] = useState<Copied>(IDLE);
+  const [friendFailed, setFriendFailed] = useState<string | null>(null);
   const tab = useRef<HTMLButtonElement>(null);
   const note = useRef<HTMLElement>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
@@ -80,7 +82,7 @@ export function ShareTab({ title }: { title: string }) {
   const close = (focusTab: boolean) => {
     setOpen(false);
     setAi(IDLE);
-    setFriend(IDLE);
+    setFriendFailed(null);
     if (focusTab) requestAnimationFrame(() => tab.current?.focus());
   };
 
@@ -93,14 +95,6 @@ export function ShareTab({ title }: { title: string }) {
     copyLater(text).then(
       () => setAi({ state: "done" }),
       () => void text.then((t) => setAi({ state: "failed", text: t })),
-    );
-  };
-
-  const copyForFriend = () => {
-    const text = roomLinkNow().then((link) => friendMessage({ link, title }));
-    copyLater(text).then(
-      () => setFriend({ state: "done" }),
-      () => void text.then((t) => setFriend({ state: "failed", text: t })),
     );
   };
 
@@ -122,7 +116,7 @@ export function ShareTab({ title }: { title: string }) {
     );
 
   return (
-    <section ref={note} data-keep-clear="hard" aria-label="Share" className={PINNED_NOTE} style={paperStyle("butter")}>
+    <section ref={note} data-keep-clear="hard" aria-label="Share" className={`${PINNED_NOTE} max-h-[calc(100dvh-5.5rem)] overflow-y-auto`} style={paperStyle("butter")}>
       <FoldButton label="Fold the share note" onFold={() => close(true)} />
       {ai.state === "done" ? (
         <>
@@ -148,10 +142,8 @@ export function ShareTab({ title }: { title: string }) {
           {ai.state === "failed" ? <CopyByHand text={ai.text} what="the message" /> : null}
         </>
       )}
-      <button className={`${quiet} mt-2 block disabled:opacity-60`} onClick={copyForFriend} disabled={painting} aria-live="polite">
-        {friend.state === "done" ? "Room link copied" : painting ? "Still painting…" : "or send the room to a friend"}
-      </button>
-      {friend.state === "failed" ? <CopyByHand text={friend.text} what="the link" /> : null}
+      <SendGreeting title={title} painting={painting} copyLater={copyLater} onCopyFailed={setFriendFailed} />
+      {friendFailed !== null ? <CopyByHand text={friendFailed} what="the link" /> : null}
     </section>
   );
 }

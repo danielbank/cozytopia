@@ -24,7 +24,7 @@ import { useEffect } from "react";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { PAPER_COLORS, tiltFor, type PaperColor } from "../paper";
-import { DEFAULT_H, DEFAULT_W, MAX_STICKIES, freeSpot, newId, overlapArea, truncate, type Rect } from "./model";
+import { DEFAULT_H, DEFAULT_W, MAX_STICKIES, freeSpot, newId, overlapArea, sceneOf, truncate, type Rect } from "./model";
 import { cleanEvents, hasDatedEvent, localDate, makeCountdown, type CountdownEvent } from "./countdown";
 import { makeTimer } from "./timer";
 import { boardStore, type BoardState } from "./store";
@@ -42,8 +42,12 @@ export interface Generation {
 /** The fixed id of a quick scene's sticky (or timer). */
 const sceneStickyId = (scene: string, statement: string) => `scene:${scene}:${statement}`;
 
-/** The quick scene a sticky came from, or null for any other sticky. */
-const sceneOf = (id: string) => /^scene:([^:]+):/.exec(id)?.[1] ?? null;
+/**
+ * The Room a generation shows, as stickies are stamped with it: a quick scene
+ * by its id (so it's the same Room on every visit), any other room by its
+ * generation (kept through a Patch, Continue and Undo).
+ */
+const roomKeyOf = (g: Pick<Generation, "id" | "scene">) => (g.scene ? `scene:${g.scene}` : g.id);
 
 /** A spot held for a sticky that's still streaming; the delivered sticky takes it. */
 export interface Reservation {
@@ -260,6 +264,8 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
         landed: { ...st.landed, ...(ledger.landed ?? {}) },
         reservations: {},
       });
+      // New stickies belong to this Room now, and a Room link's stickies land in it.
+      board.getState().setRoom(roomKeyOf(g));
     },
 
     /**
@@ -287,6 +293,7 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
     /** Stop delivering (the Room was left). Reservations are dropped. */
     endGeneration() {
       store.setState({ generation: null, complete: new Set(), reservations: {} });
+      board.getState().setRoom(null);
     },
 
     setComplete(names: Set<string>) {
@@ -406,6 +413,7 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
         w: DEFAULT_W,
         h: DEFAULT_H,
         rotation: spot.rotation,
+        room: roomKeyOf(g),
         ...(g.temporary ? { temporary: true } : {}),
       };
       board.setState({ stickies: [...b.stickies, sticky] });
@@ -468,6 +476,7 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
         h: DEFAULT_H,
         rotation: Math.round(tiltFor(id) * 10) / 10,
         timer: makeTimer(Number.isFinite(d.minutes) ? d.minutes : undefined),
+        room: roomKeyOf(g),
         ...(g.temporary ? { temporary: true } : {}),
       };
       board.setState({ stickies: [...b.stickies, sticky] });
@@ -533,6 +542,7 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
         h: DEFAULT_H,
         rotation: Math.round(tiltFor(id) * 10) / 10,
         countdown: makeCountdown(events),
+        room: roomKeyOf(g),
         ...(g.temporary ? { temporary: true } : {}),
       };
       board.setState({ stickies: [...b.stickies, sticky] });
