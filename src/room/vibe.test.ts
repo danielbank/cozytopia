@@ -46,6 +46,21 @@ describe("reconcileHand (new room vs patch)", () => {
   });
 });
 
+describe("where the room is panned to (look)", () => {
+  it("is kept by a patch, cleared by a new room, and held to the Still", () => {
+    expect(mergeHand({ bpm: 60 }, { look: 0.3 })).toEqual({ bpm: 60, look: 0.3 });
+    expect(reconcileHand({ look: 0.3, rain: 1 }, { kind: "patch", names: ["rain"] })).toEqual({ look: 0.3 });
+    expect(reconcileHand({ look: 0.3 }, { kind: "new-room" })).toEqual({});
+    expect(sanitizeHand({ look: 1.7 })).toEqual({ look: 1 });
+    expect(sanitizeHand({ look: "left" })).toEqual({});
+  });
+
+  it("isn't listed to the model as a setting it should keep", () => {
+    expect(vibeContext(EMPTY_ROOM, { look: 0.3 })).not.toMatch(/set by hand/);
+    expect(vibeContext(EMPTY_ROOM, { look: 0.3, bpm: 70 })).toMatch(/set by hand \(keep unless asked\): bpm$/m);
+  });
+});
+
 describe("sanitizeHand", () => {
   it("keeps Colour apart from Busy-ness, clamped, and hands both to the band", () => {
     expect(sanitizeHand({ colour: 1.4, density: 0.2 })).toEqual({ colour: 1, density: 0.2 });

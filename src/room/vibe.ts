@@ -155,7 +155,7 @@ function push(): void {
   const v = currentSettings();
   const room = useRoomStore.getState();
   room.set({ hour: v.hour, rain: v.rain, snow: v.snow, cloud: cloudCover(v), wind: v.wind });
-  useRoomStore.setState({ lamps: lampsFor(v, room.scene?.marks), steam: steamFor(v, room.scene?.props) });
+  useRoomStore.setState({ lamps: lampsFor(v, room.scene?.marks), steam: steamFor(v, room.scene?.props), look: vibeStore.getState().hand.look ?? null });
   // Only what changed goes to the engine (it re-voices on some changes).
   const next = engineVibe(v) as Record<string, unknown>;
   const flat = Object.fromEntries(Object.entries(next).map(([k, x]) => [k, JSON.stringify(x)]));

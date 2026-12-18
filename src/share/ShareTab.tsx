@@ -18,7 +18,10 @@ import { FoldButton, PINNED_INK as ink, PINNED_NOTE, PINNED_TAB, useFoldAway } f
 import { currentSnapshot } from "./current";
 import { usePaintStore } from "@/room/painting";
 import { aiMessage } from "./message";
-import { SendGreeting } from "./SendGreeting";
+import dynamic from "next/dynamic";
+
+// The QR code's library loads only when Share is opened.
+const SendGreeting = dynamic(() => import("./SendGreeting").then((m) => m.SendGreeting));
 import { linkFor } from "./snapshot";
 
 /**

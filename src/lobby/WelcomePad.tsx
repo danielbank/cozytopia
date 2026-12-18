@@ -123,7 +123,8 @@ export function WelcomePad({ stickies, still, above }: { stickies: PadSticky[]; 
             ))}
         </div>
         {pages < 0.05 ? (
-          <p aria-hidden className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 text-xs text-amber-100/60 motion-safe:animate-pulse">
+          // A few pulses say it, then it holds still (an endless pulse keeps the whole page redrawing).
+          <p aria-hidden className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 text-xs text-amber-100/60 motion-safe:animate-pulse" style={{ animationIterationCount: 4 }}>
             scroll to peel ↓
           </p>
         ) : null}

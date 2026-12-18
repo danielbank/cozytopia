@@ -6,7 +6,7 @@
  * - Room Overlays (full-screen): time-of-day tint (multiply), each Lamp's
  *   Throw (light with a direction and a spread, added to the Still in the
  *   Still's own colours, with its shade glowing and a small bloom at the
- *   bulb), film grain, vignette.
+ *   bulb), film grain (not on touch screens, to save battery), vignette.
  * - Weather Overlays (rain, snow): drawn on an offscreen layer and cut to the
  *   Window **mask** mapped through the Still's cover transform. No Window →
  *   no weather.
@@ -41,6 +41,7 @@ import { setRoomSpots, setStillRect } from "./stillRect";
 import { chromeBand } from "./chromeBand";
 import { useRoomStore, type LampState } from "./store";
 import { cloudCover } from "./vibeSettings";
+import { vibeStore } from "./vibe";
 import { roomImage } from "./stills";
 import { BULB_RGB, EDGE, UP_REACH, bulbOf, falloff, lightAt, placeThrow, shadeStrength, throwStrength, type PlacedThrow } from "./throw";
 
@@ -268,6 +269,15 @@ const MASK_WAIT_MS = 1500;
 /** How often the chrome is measured for the frame (it moves rarely; measuring forces layout). */
 const CHROME_EVERY_MS = 300;
 
+/** A number for each lamp mark the store hands over (a new mark is a new object), for the kept light's key. */
+const lampIds = new WeakMap<object, number>();
+let nextLampId = 0;
+const lampId = (mark: object) => {
+  let id = lampIds.get(mark);
+  if (id === undefined) lampIds.set(mark, (id = nextLampId++));
+  return id;
+};
+
 const ease = (cur: number, target: number, dt: number, tau = 0.8) => cur + (target - cur) * (1 - Math.exp(-dt / tau));
 
 const smoothstep = (u: number) => u * u * (3 - 2 * u);
@@ -415,6 +425,10 @@ type RoomScene = ReturnType<typeof useRoomStore.getState>["scene"];
  * load that finishes after the room has moved on is dropped.
  */
 function createSceneAssets() {
+  const loaded = () => {
+    a.gen++;
+    a.onLoad();
+  };
   const a = {
     stillUrl: null as string | null,
     stillImg: null as HTMLImageElement | null,
@@ -437,32 +451,42 @@ function createSceneAssets() {
     skyKey: null as string | null,
     skyCanvas: null as HTMLCanvasElement | null,
     skyBounds: null as Box | null,
+    /** Bumped whenever an image or mask arrives or goes, so cached layers know to redraw. */
+    gen: 0,
+    /** Called when something loads after the fact (the renderer may be resting). */
+    onLoad: () => {},
     /** Follow the scene. True when the Still changed, so the room fades in again. */
     sync(scene: RoomScene): boolean {
       let stillChanged = false;
       if (scene?.still !== a.stillUrl) {
-        a.stillUrl = scene?.still ?? null;
+        a.stillUrl = scene?.still ?? null; a.gen++;
         a.stillImg = null;
         a.backdrop = null;
         stillChanged = true;
         if (a.stillUrl) {
           const img = roomImage(a.stillUrl);
-          img.onload = () => (a.stillImg = img);
+          img.onload = () => {
+            a.stillImg = img;
+            loaded();
+          };
         }
       }
       if ((scene?.view ?? null) !== a.viewUrl) {
-        a.viewUrl = scene?.view ?? null;
+        a.viewUrl = scene?.view ?? null; a.gen++;
         a.viewImg = null;
         a.backdrop = null;
         if (a.viewUrl) {
           const img = roomImage(a.viewUrl);
-          img.onload = () => (a.viewImg = img);
+          img.onload = () => {
+            a.viewImg = img;
+            loaded();
+          };
         }
       }
       // An explicit mask wins; otherwise a two-layer room's transparency is the mask.
       const wantMask = scene?.mask ? `L:${scene.mask}` : scene?.view && scene.still ? `A:${scene.still}` : null;
       if (wantMask !== a.maskKey) {
-        a.maskKey = wantMask;
+        a.maskKey = wantMask; a.gen++;
         a.maskCanvas = null;
         a.maskBounds = null;
         a.maskFailed = false;
@@ -480,9 +504,11 @@ function createSceneAssets() {
               a.maskBounds = maskBox(c);
               a.glass = glassMapFrom(c);
               setGlass(a.glass); // lets the Board keep stickies off the glass
+              loaded();
             },
             () => {
               if (a.maskKey === key) a.maskFailed = true; // darken the whole frame rather than nothing
+              loaded();
             },
           );
         }
@@ -490,7 +516,7 @@ function createSceneAssets() {
       // Where rain beads: the glass panes, when the room has open-air ones too.
       const wantDrops = scene?.dropMask ?? null;
       if (wantDrops !== a.dropKey) {
-        a.dropKey = wantDrops;
+        a.dropKey = wantDrops; a.gen++;
         a.dropCanvas = null;
         a.dropBounds = null;
         if (wantDrops) {
@@ -499,12 +525,13 @@ function createSceneAssets() {
             if (a.dropKey !== key) return;
             a.dropCanvas = c;
             a.dropBounds = maskBox(c);
+            loaded();
           });
         }
       }
       const wantSky = scene?.skyMask ?? null;
       if (wantSky !== a.skyKey) {
-        a.skyKey = wantSky;
+        a.skyKey = wantSky; a.gen++;
         a.skyCanvas = null;
         a.skyBounds = null;
         if (wantSky) {
@@ -513,6 +540,7 @@ function createSceneAssets() {
             if (a.skyKey !== key) return;
             a.skyCanvas = c;
             a.skyBounds = maskBox(c);
+            loaded();
           });
         }
       }
@@ -523,10 +551,20 @@ function createSceneAssets() {
 }
 
 /**
- * Draw the room on `canvas` every frame, following the store, until the
- * returned stop function is called.
+ * Draw the room on `canvas`, following the store, until the returned stop
+ * function is called.
+ *
+ * It draws only while something moves, and redraws only what changed. The
+ * graded room (the Still, its bands, the hour's tint and daylight, the view's
+ * grade) is kept on a layer of its own, redrawn only while one of those is
+ * still easing; the room's dark and the lamps' light are kept too, redrawn
+ * when a lamp's power changes enough to see; and the three are kept put
+ * together, so a frame starts from one copy and adds only what moves (the
+ * sky, steam, weather, beads, grain, the bulbs' glow). With nothing moving at
+ * all (no weather, steam, grain, flicker or twinkle, everything eased in)
+ * the loop rests until the store, an image, the screen or the chrome changes.
  */
-function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
+function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): () => void {
   const ctx = canvas.getContext("2d")!;
   const weather = document.createElement("canvas");
   const wctx = weather.getContext("2d")!;
@@ -543,14 +581,26 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
   const cctx = cone.getContext("2d")!;
   // Scratch for a zoomed-out room's faded edge.
   const seam = document.createElement("canvas");
+  // The graded room, and the room's dark: kept between frames, redrawn only when they change.
+  const base = document.createElement("canvas");
+  const bctx = base.getContext("2d")!;
+  const darkLayer = document.createElement("canvas");
+  const dctx = darkLayer.getContext("2d")!;
+  // The room as it stands (graded, darkened, lit): what each frame starts from.
+  const roomLayer = document.createElement("canvas");
+  const mctx = roomLayer.getContext("2d")!;
   const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   let W = 0, H = 0;
+  const contexts = [ctx, wctx, fctx, lctx, rctx, cctx, bctx, dctx, mctx];
+  // What each kept layer was last drawn for ("" = draw it again).
+  let baseKey = "", darkKey = "", lightKey = "", roomKey = "";
   const size = () => {
     W = canvas.clientWidth;
     H = canvas.clientHeight;
-    canvas.width = weather.width = fx.width = light.width = litRoom.width = cone.width = Math.round(W * dpr);
-    canvas.height = weather.height = fx.height = light.height = litRoom.height = cone.height = Math.round(H * dpr);
-    for (const c of [ctx, wctx, fctx, lctx, rctx, cctx]) c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = weather.width = fx.width = light.width = litRoom.width = cone.width = base.width = darkLayer.width = roomLayer.width = Math.round(W * dpr);
+    canvas.height = weather.height = fx.height = light.height = litRoom.height = cone.height = base.height = darkLayer.height = roomLayer.height = Math.round(H * dpr);
+    for (const c of contexts) c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    baseKey = darkKey = lightKey = roomKey = ""; // resized canvases are blank
   };
   size();
 
@@ -581,8 +631,13 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
 
   // Reduced motion: steam is a still haze, beads stay put, nothing pulses.
   const motionQuery = window.matchMedia?.(REDUCED_MOTION_QUERY);
+  /** A touch screen (a phone or tablet): no film grain, and slower falling weather. */
+  const onPhone = window.matchMedia?.("(pointer: coarse)").matches ?? false;
   let reduced = motionQuery?.matches ?? false;
-  const onMotion = (e: MediaQueryListEvent) => (reduced = e.matches);
+  const onMotion = (e: MediaQueryListEvent) => {
+    reduced = e.matches;
+    wake();
+  };
   motionQuery?.addEventListener?.("change", onMotion);
 
   const tile = document.createElement("canvas");
@@ -629,6 +684,8 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
   // Eased values.
   const cur = { hour: 12, tint: 0, rain: 0, snow: 0, cloud: 0, wind: 0.2, grain: 0, vignette: 0, wet: 0, maskIn: 0 };
   const lampLevels: Record<string, number> = {};
+  // A bulb's halo and core gradients, by place and colour.
+  const bulbGlows = new Map<string, { halo: CanvasGradient; core: CanvasGradient }>();
   // Where each lamp was last marked, so one fading out after its statement goes away stays put.
   const lampAt: Record<string, LampState> = {};
   const steamLevels: Record<string, number> = {};
@@ -640,31 +697,46 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
    * around the glass ("out"), and composite it onto the room. Without a
    * window, "in" shows nothing and "out" covers everything.
    */
+  /** Add the room in the lamps' light (litRoom) onto `g`. */
+  const addLight = (g: CanvasRenderingContext2D) => {
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = sceneAlpha;
+    g.drawImage(litRoom, 0, 0);
+    g.restore();
+  };
+  // Where onGlass composites: the screen, or the graded room's kept layer while it's redrawn.
+  let out = ctx;
   const onGlass = (
     mask: HTMLCanvasElement | null,
     r: Box,
     keep: "in" | "out",
     op: GlobalCompositeOperation,
     alpha: number,
-    draw: (g: CanvasRenderingContext2D) => void,
+    draw: ((g: CanvasRenderingContext2D) => void) | null,
+    layer: { c: HTMLCanvasElement; g: CanvasRenderingContext2D } = { c: fx, g: fctx },
   ) => {
     if (!mask && keep === "in") return;
-    const g = fctx;
-    g.globalCompositeOperation = "source-over";
-    g.globalAlpha = 1;
-    g.clearRect(0, 0, W, H);
-    draw(g);
-    if (mask) {
-      g.globalCompositeOperation = keep === "in" ? "destination-in" : "destination-out";
+    // No `draw`: the layer already holds this (kept from an earlier frame); just composite it.
+    if (draw) {
+      const g = layer.g;
+      g.globalCompositeOperation = "source-over";
       g.globalAlpha = 1;
-      g.drawImage(mask, r.x, r.y, r.w, r.h);
+      g.clearRect(0, 0, W, H);
+      draw(g);
+      if (mask) {
+        g.globalCompositeOperation = keep === "in" ? "destination-in" : "destination-out";
+        g.globalAlpha = 1;
+        g.drawImage(mask, r.x, r.y, r.w, r.h);
+      }
     }
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalCompositeOperation = op;
-    ctx.globalAlpha = alpha * sceneAlpha;
-    ctx.drawImage(fx, 0, 0);
-    ctx.restore();
+    out.save();
+    out.setTransform(1, 0, 0, 1, 0, 0);
+    out.globalCompositeOperation = op;
+    out.globalAlpha = alpha * sceneAlpha;
+    out.drawImage(layer.c, 0, 0);
+    out.restore();
   };
 
   /** Rain beads on the glass: most sit and dry, the bigger ones slide and leave a short trail. */
@@ -724,6 +796,9 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
 
   /** Rain and snow on their own layer, cut to the Window mask, composited onto the room. */
   const drawWeather = (r: { x: number; y: number; w: number; h: number }, dt: number) => {
+    // Nothing falling (or no glass for it to fall past): no layer to clear, no drops to move.
+    const fall = Math.min(1, (W * H) / (1440 * 900));
+    if (!assets.maskCanvas || (cur.rain <= 0.01 && MAX_DROPS * cur.rain * fall < 1 && MAX_FLAKES * cur.snow * fall < 1)) return;
     const w = wctx;
     w.globalCompositeOperation = "source-over";
     w.clearRect(0, 0, W, H);
@@ -805,6 +880,17 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
   let target: Frame | null = null;
   let shown: Frame | null = null;
   let shownSize = "";
+  /**
+   * The hand's pan: on a screen narrower than the room (a phone held upright),
+   * a sideways drag on the room slides it along. Where it's left is the
+   * `look` hand setting (the point across the Still in the screen's middle),
+   * so it's kept with the room and travels in its links; mid-drag it's here.
+   */
+  let dragLook: number | null = null;
+  let dragging = false;
+  // The scene and frame the room's spots were last worked out for.
+  let spotsFor: RoomScene | null | undefined = null;
+  let spotsAt = "";
 
   let last = performance.now();
   let raf = 0;
@@ -814,9 +900,18 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
    * With nothing falling past the glass the room changes slowly (light easing,
    * steam, a lamp's flicker), so it draws at about 30 fps instead of every
    * display frame: the same picture for roughly half the GPU and battery.
+   * Falling weather draws at up to 60 fps, or 30 on a phone (touch), whatever
+   * the display's own rate (a 120 Hz phone would otherwise draw 120).
    */
   let lastDraw = 0;
   const CALM_FRAME_MS = 32;
+  const FALL_FRAME_MS = onPhone ? CALM_FRAME_MS : 15;
+  /** Whether anything moved in the last frame drawn (see drawFrame). */
+  let moving = false;
+  /** Still easing toward `to`: worth another frame. */
+  const settling = (v: number, to: number, tol = 1e-3) => {
+    if (Math.abs(v - to) > tol) moving = true;
+  };
   /**
    * One bad value (a lamp half-written mid-stream, an image still decoding)
    * must never stop the room: a frame that throws is skipped, reported once,
@@ -830,24 +925,40 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
    * (the Still loaded and faded fully in), at the start and after a resize.
    */
   let oneMore = true;
+  /** The loop is going (a frame or a timer toward one is pending); false while it rests. */
+  let running = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Ask for a frame `gap` ms from now: a far one waits on a timer, not on every display refresh. */
+  const next = (gap: number) => {
+    if (gap > 12)
+      timer = setTimeout(() => {
+        timer = undefined;
+        raf = requestAnimationFrame(frame);
+      }, gap - 8);
+    else raf = requestAnimationFrame(frame);
+  };
   const wake = () => {
-    if (raf !== 0 || (drawingHeld() && !oneMore)) return;
+    if (running || (drawingHeld() && !oneMore)) return;
+    running = true;
     last = performance.now();
     raf = requestAnimationFrame(frame);
   };
   const frame = (now: number) => {
+    raf = 0;
     if (drawingHeld() && !oneMore) {
-      raf = 0;
+      running = false;
       return;
     }
     const calm = reduced || (cur.rain < 0.01 && cur.snow < 0.01);
-    if (calm && now - lastDraw < CALM_FRAME_MS) {
-      raf = requestAnimationFrame(frame);
+    const gap = calm ? CALM_FRAME_MS : FALL_FRAME_MS;
+    if (now - lastDraw < gap) {
+      next(gap - (now - lastDraw));
       return;
     }
     lastDraw = now;
+    let more = true;
     try {
-      drawFrame(now);
+      more = drawFrame(now);
       // Held before the Still arrived (or mid fade-in): keep drawing until it shows in full.
       if (sceneAlpha > 0.99) oneMore = false;
     } catch (e) {
@@ -856,17 +967,22 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
         console.warn("[room] a frame failed to draw and was skipped:", e, { scene: useRoomStore.getState().scene?.still, lamps: useRoomStore.getState().lamps });
       }
       // Clear any half-set state (a clip, a composite mode), then put the pixel ratio back.
-      for (const c of [ctx, wctx, fctx, lctx, rctx, cctx]) {
+      baseKey = darkKey = lightKey = roomKey = "";
+      for (const c of contexts) {
         (c as CanvasRenderingContext2D & { reset?: () => void }).reset?.();
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-      raf = requestAnimationFrame(frame);
     }
+    // Nothing moving: rest on this frame until something changes (see the wakes below).
+    if (more || oneMore) next(gap);
+    else running = false;
   };
-  const drawFrame = (now: number) => {
+  /** Draw one frame; true while anything still moves (and so wants another). */
+  const drawFrame = (now: number): boolean => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const s = useRoomStore.getState();
+    moving = false;
 
     if (assets.sync(s.scene)) {
       sceneAlpha = 0;
@@ -878,29 +994,40 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
     cur.rain = ease(cur.rain, s.rain, dt);
     cur.snow = ease(cur.snow, s.snow, dt);
     // Rain and snow bring their own cloud (the bridge applies this too; applying it twice is harmless).
-    cur.cloud = ease(cur.cloud, cloudCover(s), dt, 3);
+    const cloud = cloudCover(s);
+    cur.cloud = ease(cur.cloud, cloud, dt, 3);
     cur.wind = ease(cur.wind, s.wind, dt);
     cur.grain = ease(cur.grain, s.grain, dt);
     cur.vignette = ease(cur.vignette, s.scene ? s.vignette : 0, dt);
     // The glass gets wet quickly and dries slowly after the rain stops.
     const wet = Math.min(1, s.rain * 1.4);
     cur.wet = ease(cur.wet, wet, dt, wet > cur.wet ? 2 : 8);
+    settling(cur.hour, s.hour);
+    settling(cur.tint, s.scene ? 1 : 0);
+    settling(cur.rain, s.rain);
+    settling(cur.snow, s.snow);
+    settling(cur.cloud, cloud);
+    settling(cur.wind, s.wind);
+    settling(cur.grain, s.grain);
+    settling(cur.vignette, s.scene ? s.vignette : 0);
+    settling(cur.wet, wet);
 
-    ctx.globalCompositeOperation = "source-over";
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = `rgb(${GROUND})`;
-    ctx.fillRect(0, 0, W, H);
     const twoLayer = !!assets.viewUrl;
     // Wait for the mask too (a while): it says where the window is, and so where a narrow screen's frame sits.
     const maskSettled = !assets.maskKey || !!assets.maskCanvas || assets.maskFailed || now - assets.maskSince > MASK_WAIT_MS;
     if (!assets.stillImg || (twoLayer && !assets.viewImg) || !maskSettled) {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = `rgb(${GROUND})`;
+      ctx.fillRect(0, 0, W, H);
       setStillRect(null);
       setRoomSpots([]);
+      spotsFor = null;
       shown = null;
-      raf = requestAnimationFrame(frame);
-      return;
+      return true; // keep looking until it's all here
     }
     sceneAlpha = ease(sceneAlpha, 1, dt, 0.6);
+    settling(sceneAlpha, 1);
     const iw = assets.stillImg.naturalWidth, ih = assets.stillImg.naturalHeight;
     if (s.scene !== framedScene || assets.glass !== framedGlass) {
       framedScene = s.scene;
@@ -920,98 +1047,107 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
     }
     // Glide to a new frame when the chrome moves or the mask arrives; jump on a new room or a new screen size.
     const size = `${W}x${H}`;
-    if (!shown || size !== shownSize) shown = { ...target! };
-    else for (const k of ["x", "y", "w", "h"] as const) shown[k] = ease(shown[k], target![k], dt, 0.25);
+    const want = panned(target!, dragLook ?? s.look);
+    if (!shown || size !== shownSize) shown = { ...want };
+    else
+      for (const k of ["x", "y", "w", "h"] as const) {
+        // Under a finger, the room moves with it.
+        shown[k] = dragging && k === "x" ? want.x : ease(shown[k], want[k], dt, 0.25);
+        settling(shown[k], want[k], 0.05);
+      }
     shownSize = size;
     const r = shown;
     setStillRect(r);
-    setRoomSpots([
-      ...Object.values(s.scene?.props ?? {}).map((p) => ({ x: r.x + p.x * r.w, y: r.y + p.y * r.h, w: 0.08 * r.w, h: 0.1 * r.h })),
-      ...Object.values(s.scene?.marks ?? {}).map((l) => ({ x: r.x + l.x * r.w, y: r.y + l.y * r.h, w: 0.14 * r.w, h: 0.24 * r.h })),
-    ]);
+    const spotsKey = `${r.x} ${r.y} ${r.w} ${r.h}`;
+    if (spotsFor !== s.scene || spotsKey !== spotsAt) {
+      spotsFor = s.scene;
+      spotsAt = spotsKey;
+      setRoomSpots([
+        ...Object.values(s.scene?.props ?? {}).map((p) => ({ x: r.x + p.x * r.w, y: r.y + p.y * r.h, w: 0.08 * r.w, h: 0.1 * r.h })),
+        ...Object.values(s.scene?.marks ?? {}).map((l) => ({ x: r.x + l.x * r.w, y: r.y + l.y * r.h, w: 0.14 * r.w, h: 0.24 * r.h })),
+      ]);
+    }
     const t = now / 1000;
-    ctx.globalAlpha = sceneAlpha;
-    // Zoomed out to fit a narrow screen: the room's own top and bottom edges,
-    // blurred, carry on into the bands and darken toward the screen's edge.
-    const banded = r.h < H - 1;
-    if (banded) {
-      assets.backdrop ??= blurredBackdrop(assets.stillImg, twoLayer ? assets.viewImg : null);
-      drawBands(ctx, assets.backdrop, r, H);
-    }
-    // Two layers: the view, then the room PNG over it. Everything kept to
-    // the glass below is cut by the room's transparency, so it lands
-    // between the two, as if drawn there.
-    if (twoLayer) ctx.drawImage(assets.viewImg!, r.x, r.y, r.w, r.h);
-    ctx.drawImage(assets.stillImg, r.x, r.y, r.w, r.h);
-    // ...and the room's edges fade into them, so there's no hard line.
-    if (banded) featherSeams(ctx, seam, assets.backdrop!, r, W, H);
-
-    // tint
-    const tint = tintAt(cur.hour);
-    ctx.globalCompositeOperation = "multiply";
-    ctx.globalAlpha = tint.a * cur.tint;
-    ctx.fillStyle = `rgb(${tint.rgb.map(Math.round).join(",")})`;
-    ctx.fillRect(0, 0, W, H);
-
-    // daylight: brighten (screen) and add a little warm contrast (soft-light)
     const day = daylightAt(cur.hour) * cur.tint;
-    if (day > 0.01) {
-      ctx.globalCompositeOperation = "screen";
-      ctx.globalAlpha = 0.24 * day;
-      ctx.fillStyle = "rgb(255,247,232)";
-      ctx.fillRect(0, 0, W, H);
-      ctx.globalCompositeOperation = "soft-light";
-      ctx.globalAlpha = 0.35 * day;
-      ctx.fillStyle = "rgb(255,236,210)";
-      ctx.fillRect(0, 0, W, H);
-    }
-
-    // The view through the glass, graded on its own: a multiply, then the sky.
-    const vg = viewGradeAt(cur.hour);
-    if (assets.maskCanvas && vg.multA * cur.tint > 0.005) {
-      onGlass(assets.maskCanvas, r, "in", "multiply", vg.multA * cur.tint, (g) => {
-        g.fillStyle = rgba(vg.mult, 1);
+    const banded = r.h < H - 1;
+    // The graded room, redrawn only when it would look different.
+    const bk = `${assets.gen} ${W}x${H} ${r.x.toFixed(1)} ${r.y.toFixed(1)} ${r.w.toFixed(1)} ${r.h.toFixed(1)} ${cur.hour.toFixed(3)} ${cur.tint.toFixed(3)} ${sceneAlpha.toFixed(3)}`;
+    if (bk !== baseKey) {
+      baseKey = bk;
+      const g = bctx;
+      out = bctx;
+      try {
+        g.globalCompositeOperation = "source-over";
+        g.globalAlpha = 1;
+        g.fillStyle = `rgb(${GROUND})`;
         g.fillRect(0, 0, W, H);
-      });
-    }
-    if (assets.maskCanvas && (vg.topA + vg.bottomA) * cur.tint > 0.005) {
-      onGlass(assets.maskCanvas, r, "in", "source-over", cur.tint, (g) => {
-        const sky = g.createLinearGradient(0, r.y, 0, r.y + r.h * 0.7);
-        sky.addColorStop(0, rgba(vg.top, vg.topA));
-        sky.addColorStop(0.45, rgba(vg.bottom, vg.bottomA));
-        sky.addColorStop(1, rgba(vg.bottom, vg.bottomA * 0.35));
-        g.fillStyle = sky;
-        g.fillRect(0, 0, W, H);
-      });
-    }
-
-    // The Sky: stars on a clear night, the cloud Veil in rain, snow or overcast.
-    if (assets.skyCanvas && assets.skyBounds && cur.tint > 0.01) {
-      const sky = assets.skyBounds;
-      const falling = Math.max(cur.rain, cur.snow);
-      const dark = darknessAt(cur.hour) * cur.tint;
-      const look = skyLook(cur.cloud, falling, dark, s.scene?.paintedSky);
-      if (look.stars > 0.01) {
-        const key = `${assets.skyKey} ${s.scene?.stars ?? DEFAULT_STARS}`;
-        if (key !== starsKey) {
-          starsKey = key;
-          stars = starField(sky, s.scene?.stars ?? DEFAULT_STARS, assets.skyKey ?? "");
+        g.globalAlpha = sceneAlpha;
+        // Zoomed out to fit a narrow screen: the room's own top and bottom edges,
+        // blurred, carry on into the bands and darken toward the screen's edge.
+        if (banded) {
+          assets.backdrop ??= blurredBackdrop(assets.stillImg, twoLayer ? assets.viewImg : null);
+          drawBands(g, assets.backdrop, r, H);
         }
-        onGlass(assets.skyCanvas, r, "in", "source-over", 1, (g) => drawStars(g, stars, r, sky, look.stars, t, reduced));
-      }
-      if (look.veil > 0.01) {
-        onGlass(assets.skyCanvas, r, "in", "source-over", 1, (g) => drawVeil(g, r, sky, { veil: look.veil, falling, dark, wind: cur.wind, t: reduced ? 0 : t, tinted: veilIn }));
+        // Two layers: the view, then the room PNG over it. Everything kept to
+        // the glass below is cut by the room's transparency, so it lands
+        // between the two, as if drawn there.
+        if (twoLayer) g.drawImage(assets.viewImg!, r.x, r.y, r.w, r.h);
+        g.drawImage(assets.stillImg, r.x, r.y, r.w, r.h);
+        // ...and the room's edges fade into them, so there's no hard line.
+        if (banded) featherSeams(g, seam, assets.backdrop!, r, W, H);
+
+        // tint
+        const tint = tintAt(cur.hour);
+        g.globalCompositeOperation = "multiply";
+        g.globalAlpha = tint.a * cur.tint;
+        g.fillStyle = `rgb(${tint.rgb.map(Math.round).join(",")})`;
+        g.fillRect(0, 0, W, H);
+
+        // daylight: brighten (screen) and add a little warm contrast (soft-light)
+        if (day > 0.01) {
+          g.globalCompositeOperation = "screen";
+          g.globalAlpha = 0.24 * day;
+          g.fillStyle = "rgb(255,247,232)";
+          g.fillRect(0, 0, W, H);
+          g.globalCompositeOperation = "soft-light";
+          g.globalAlpha = 0.35 * day;
+          g.fillStyle = "rgb(255,236,210)";
+          g.fillRect(0, 0, W, H);
+        }
+
+        // The view through the glass, graded on its own: a multiply, then the sky.
+        const vg = viewGradeAt(cur.hour);
+        if (assets.maskCanvas && vg.multA * cur.tint > 0.005) {
+          onGlass(assets.maskCanvas, r, "in", "multiply", vg.multA * cur.tint, (g) => {
+            g.fillStyle = rgba(vg.mult, 1);
+            g.fillRect(0, 0, W, H);
+          });
+        }
+        if (assets.maskCanvas && (vg.topA + vg.bottomA) * cur.tint > 0.005) {
+          onGlass(assets.maskCanvas, r, "in", "source-over", cur.tint, (g) => {
+            const sky = g.createLinearGradient(0, r.y, 0, r.y + r.h * 0.7);
+            sky.addColorStop(0, rgba(vg.top, vg.topA));
+            sky.addColorStop(0.45, rgba(vg.bottom, vg.bottomA));
+            sky.addColorStop(1, rgba(vg.bottom, vg.bottomA * 0.35));
+            g.fillStyle = sky;
+            g.fillRect(0, 0, W, H);
+          });
+        }
+      } finally {
+        out = ctx;
       }
     }
-
     // lamps: eased levels and flicker, used by the dark, the light, the steam and the beads
     const lit: Lit[] = [];
     const names = new Set([...Object.keys(s.lamps), ...Object.keys(lampLevels)]);
     let li = 0;
+    // What the lamps look like this frame, to the nearest visible step: the kept dark and light are redrawn when it changes.
+    let litKey = `${r.x.toFixed(1)} ${r.y.toFixed(1)} ${r.w.toFixed(1)} ${r.h.toFixed(1)} ${assets.gen}`;
     for (const name of names) {
       const lamp = s.lamps[name];
       if (lamp && Number.isFinite(lamp.x) && Number.isFinite(lamp.y) && Array.isArray(lamp.throws)) lampAt[name] = lamp;
       lampLevels[name] = ease(lampLevels[name] ?? 0, lamp?.level ?? 0, dt);
+      settling(lampLevels[name]!, lamp?.level ?? 0);
       const lvl = lampLevels[name]!;
       const at = lampAt[name];
       if (lvl < 0.005 || !at) {
@@ -1029,6 +1165,8 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
           : 0.97 + Math.sin(now / 900 + phase) * 0.02 + Math.sin(now / 237 + phase) * 0.01;
       const throws = at.throws.map((t) => placeThrow(t, r)).filter((t) => [t.x, t.y, t.aim, t.spread, t.reach, t.up, t.upSpread].every(Number.isFinite) && t.reach > 0);
       if (!throws.length || !Number.isFinite(lvl * flick)) continue; // nothing sane to draw yet
+      if (!reduced) moving = true; // it flickers
+      litKey += ` ${name}#${lampId(at)}:${(lvl * flick).toFixed(2)}`;
       const rgb = BULB_RGB[bulb];
       lit.push({
         rgb,
@@ -1051,28 +1189,26 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
     // failed to load darkens the whole frame.
     const maskReady = assets.maskCanvas || !assets.maskKey || assets.maskFailed;
     cur.maskIn = ease(cur.maskIn, maskReady ? 1 : 0, dt, maskReady ? 0.3 : 1.5);
+    settling(cur.maskIn, maskReady ? 1 : 0);
     const dark = roomDarkAt(cur.hour) * cur.tint * cur.maskIn;
-    if (dark > 0.005) {
-      onGlass(assets.maskCanvas, r, "out", "source-over", 1, (g) => {
-        g.fillStyle = rgba([14, 18, 34], dark);
-        g.fillRect(0, 0, W, H);
-        g.globalCompositeOperation = "destination-out";
-        for (const l of lit) {
-          const p = Math.min(1, l.power);
-          for (const t of l.throws) drawThrow(g, cctx, t, [0, 0, 0], CARVE * p, l.shade);
-          if (l.shade) {
-            g.fillStyle = rgba([0, 0, 0], 0.9 * p * l.translucency);
-            fillPoly(g, l.shade);
-          }
-        }
-      });
-    }
+    // The Sky through the glass (stars on a clear night, the cloud Veil in rain, snow or overcast), drawn below.
+    const skyAt = assets.skyCanvas && assets.skyBounds && cur.tint > 0.01 ? assets.skyBounds : null;
+    const skyNow = skyAt ? skyLook(cur.cloud, Math.max(cur.rain, cur.snow), darknessAt(cur.hour) * cur.tint, s.scene?.paintedSky) : null;
+    const skyOn = !!skyNow && (skyNow.stars > 0.01 || skyNow.veil > 0.01);
+    const darkOn = dark > 0.005;
+    const lightOn = lit.length > 0 && strength > 0.005;
+    if (!darkOn) darkKey = "";
+    if (!lightOn) lightKey = "";
+    const dk = darkOn ? `${litKey} ${dark.toFixed(3)} ${!!assets.maskCanvas}` : "";
+    const lk = lightOn ? `${litKey} ${strength.toFixed(3)} ${shadeGlow.toFixed(3)} ${twoLayer}` : "";
 
     // The lamps' light: every Throw and every lit shade, in its colour, added
     // up on black; then the Still multiplied by it (the light takes the
     // colours of what it lands on), kept to the room (not its glass, not the
-    // bands beside it), and added onto the room.
-    if (lit.length && strength > 0.005) {
+    // bands beside it), and added onto the room. Kept, and lit again only
+    // when the lamps change enough to see.
+    if (lightOn && lk !== lightKey) {
+      lightKey = lk;
       lctx.save();
       lctx.setTransform(1, 0, 0, 1, 0, 0);
       lctx.globalCompositeOperation = "source-over";
@@ -1122,14 +1258,75 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
       rctx.globalCompositeOperation = "destination-in";
       rctx.drawImage(assets.stillImg, r.x, r.y, r.w, r.h);
       rctx.globalCompositeOperation = "source-over";
+    }
 
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = sceneAlpha;
-      ctx.drawImage(litRoom, 0, 0);
-      ctx.restore();
+    // The room as it stands: the graded room, its dark (everywhere but the
+    // glass, cleared where each lit lamp's Throw falls) and, with nothing in
+    // the sky, the lamps' light. Kept, and put together again only when one
+    // of them changes. (Under a sky the light goes on after the sky, as the
+    // shades stand in front of the glass.)
+    const lightKept = lightOn && !skyOn;
+    const rk = `${baseKey}|${dk}|${lightKept ? lk : "-"}`;
+    if (rk !== roomKey) {
+      roomKey = rk;
+      mctx.save();
+      mctx.setTransform(1, 0, 0, 1, 0, 0);
+      mctx.globalCompositeOperation = "copy";
+      mctx.globalAlpha = 1;
+      mctx.drawImage(base, 0, 0);
+      mctx.restore();
+      out = mctx;
+      try {
+        if (darkOn) {
+          const fresh = dk !== darkKey;
+          darkKey = dk;
+          onGlass(assets.maskCanvas, r, "out", "source-over", 1, !fresh ? null : (g) => {
+            g.fillStyle = rgba([14, 18, 34], dark);
+            g.fillRect(0, 0, W, H);
+            g.globalCompositeOperation = "destination-out";
+            for (const l of lit) {
+              const p = Math.min(1, l.power);
+              for (const t of l.throws) drawThrow(g, cctx, t, [0, 0, 0], CARVE * p, l.shade);
+              if (l.shade) {
+                g.fillStyle = rgba([0, 0, 0], 0.9 * p * l.translucency);
+                fillPoly(g, l.shade);
+              }
+            }
+          }, { c: darkLayer, g: dctx });
+        }
+        if (lightKept) addLight(mctx);
+      } finally {
+        out = ctx;
+      }
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.drawImage(roomLayer, 0, 0);
+    ctx.restore();
 
+    if (skyOn) {
+      const sky = skyAt!;
+      const look = skyNow!;
+      const falling = Math.max(cur.rain, cur.snow);
+      const skyDark = darknessAt(cur.hour) * cur.tint;
+      if (!reduced) moving = true; // stars twinkle, the Veil drifts
+      if (look.stars > 0.01) {
+        const key = `${assets.skyKey} ${s.scene?.stars ?? DEFAULT_STARS}`;
+        if (key !== starsKey) {
+          starsKey = key;
+          stars = starField(sky, s.scene?.stars ?? DEFAULT_STARS, assets.skyKey ?? "");
+        }
+        onGlass(assets.skyCanvas, r, "in", "source-over", 1, (g) => drawStars(g, stars, r, sky, look.stars, t, reduced));
+      }
+      if (look.veil > 0.01) {
+        onGlass(assets.skyCanvas, r, "in", "source-over", 1, (g) => drawVeil(g, r, sky, { veil: look.veil, falling, dark: skyDark, wind: cur.wind, t: reduced ? 0 : t, tinted: veilIn }));
+      }
+    }
+
+    if (lightOn) {
+      if (!lightKept) addLight(ctx);
       // The bulb itself: far brighter than anything it lights, so its
       // details burn out to a white-hot core in a halo of its own colour.
       // Bright by day too, though the halo shows less against daylight.
@@ -1140,19 +1337,28 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
         const p = Math.min(1, l.power);
         for (const t of l.throws) {
           ctx.globalCompositeOperation = "screen";
-          const halo = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, haloR);
-          for (let k = 0; k <= 12; k++) {
-            const o = k / 12;
-            halo.addColorStop(o, rgba(mixRgb(l.rgb, hot, 0.4 * (1 - o)), 0.75 * Math.pow(1 - o, 2.2)));
+          // The halo and core only change with the bulb's place and colour; their brightness is the alpha.
+          const gk = `${t.x.toFixed(1)} ${t.y.toFixed(1)} ${haloR.toFixed(1)} ${l.rgb}`;
+          let bulb = bulbGlows.get(gk);
+          if (!bulb) {
+            const halo = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, haloR);
+            for (let k = 0; k <= 12; k++) {
+              const o = k / 12;
+              halo.addColorStop(o, rgba(mixRgb(l.rgb, hot, 0.4 * (1 - o)), 0.75 * Math.pow(1 - o, 2.2)));
+            }
+            const core = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, coreR);
+            core.addColorStop(0, rgba(hot, 1));
+            core.addColorStop(0.45, rgba(mixRgb(hot, l.rgb, 0.3), 0.85));
+            core.addColorStop(1, rgba(l.rgb, 0));
+            if (bulbGlows.size > 64) bulbGlows.clear(); // a frame gliding to a new place passes through many
+            bulb = { halo, core };
+            bulbGlows.set(gk, bulb);
           }
+          const { halo, core } = bulb;
           ctx.globalAlpha = p * (0.45 + 0.55 * darkness) * sceneAlpha;
           ctx.fillStyle = halo;
           ctx.fillRect(t.x - haloR, t.y - haloR, haloR * 2, haloR * 2);
           ctx.globalCompositeOperation = "lighter";
-          const core = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, coreR);
-          core.addColorStop(0, rgba(hot, 1));
-          core.addColorStop(0.45, rgba(mixRgb(hot, l.rgb, 0.3), 0.85));
-          core.addColorStop(1, rgba(l.rgb, 0));
           ctx.globalAlpha = p * sceneAlpha;
           ctx.fillStyle = core;
           ctx.fillRect(t.x - coreR, t.y - coreR, coreR * 2, coreR * 2);
@@ -1170,6 +1376,7 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
       const want = s.steam[name];
       if (want && Number.isFinite(want.x) && Number.isFinite(want.y)) steamAt[name] = { x: want.x, y: want.y };
       steamLevels[name] = ease(steamLevels[name] ?? 0, want && Number.isFinite(want.level) ? want.level : 0, dt, 1.5);
+      settling(steamLevels[name]!, want && Number.isFinite(want.level) ? want.level : 0);
       const at = steamAt[name];
       const look = steamLook(steamLevels[name]!, day);
       if (!at || look.alpha < 0.005) {
@@ -1201,11 +1408,14 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
         ctx.restore();
         continue;
       }
+      moving = true; // it rises
       steamPhase[name] = (steamPhase[name] ?? name.length * 0.37) + dt * look.speed;
       drawWisps(ctx, sx, sy, u, steamPhase[name]!, col, look.alpha, name.length);
     }
 
     drawWeather(r, dt);
+    // Falling weather and beads on the glass move (with reduced motion they hold still).
+    if (!reduced && (cur.rain > 0.005 || cur.snow > 0.005 || cur.wet > 0.01)) moving = true;
 
     // Beads on the glass panes (open-air panes have none).
     const beadMask = s.scene?.dropMask ? assets.dropCanvas : assets.maskCanvas;
@@ -1220,8 +1430,9 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
       onGlass(beadMask, r, "in", "source-over", 1, (g) => drawBeads(g, box, r.h / 900, dt, t, highlightAt));
     }
 
-    // grain
-    if (cur.grain > 0.01) {
+    // grain (not on a phone: its shimmer alone would keep the room drawing)
+    if (cur.grain > 0.01 && !onPhone) {
+      if (!reduced) moving = true; // it shimmers
       ctx.globalCompositeOperation = "overlay";
       ctx.globalAlpha = cur.grain * 0.35;
       ctx.save();
@@ -1246,8 +1457,47 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
     ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = 1;
 
-    raf = requestAnimationFrame(frame);
+    return moving;
   };
+  /** The frame slid so `look` (across the Still) is mid-screen, never past the Still's edges. */
+  function panned(f: Frame, look: number | null): Frame {
+    const room = W - f.w;
+    if (room >= 0 || look === null) return f;
+    return { ...f, x: Math.min(0, Math.max(room, W / 2 - look * f.w)) };
+  }
+  /** The look a frame shows, clamped to what a frame of that size can reach. */
+  const lookOf = (f: Frame) => (W / 2 - f.x) / f.w;
+  // A sideways drag on the room (not a sticky or a control, which sit above
+  // this surface) pans it. Vertical drags and pinches stay the browser's.
+  let from: { id: number; x: number; y: number; look: number } | null = null;
+  const onDown = (e: PointerEvent) => {
+    if (!e.isPrimary || e.pointerType === "mouse" || !shown || shown.w <= W) return;
+    from = { id: e.pointerId, x: e.clientX, y: e.clientY, look: lookOf(shown) };
+  };
+  const onMove = (e: PointerEvent) => {
+    if (!from || e.pointerId !== from.id || !shown) return;
+    const dx = e.clientX - from.x;
+    if (!dragging) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - from.y)) return;
+      dragging = true;
+      panSurface.setPointerCapture?.(e.pointerId);
+    }
+    // Held to what this screen can reach, so a drag back moves at once.
+    const half = W / 2 / shown.w;
+    dragLook = Math.min(1 - half, Math.max(half, from.look - dx / shown.w));
+    wake();
+  };
+  const onUp = (e: PointerEvent) => {
+    if (!from || e.pointerId !== from.id) return;
+    from = null;
+    if (dragging && dragLook !== null) vibeStore.getState().setHand({ look: Math.round(dragLook * 1000) / 1000 });
+    dragging = false;
+    dragLook = null;
+  };
+  panSurface.addEventListener("pointerdown", onDown);
+  panSurface.addEventListener("pointermove", onMove);
+  panSurface.addEventListener("pointerup", onUp);
+  panSurface.addEventListener("pointercancel", onUp);
   // A resize clears the canvas: even a held room draws itself once more.
   const resize = () => {
     size();
@@ -1255,21 +1505,46 @@ function startRoomRenderer(canvas: HTMLCanvasElement): () => void {
     wake();
   };
   window.addEventListener("resize", resize);
-  raf = requestAnimationFrame(frame);
+  wake();
   const offDrawing = onDrawingChange(wake);
+  // Resting, the room wakes for anything that could change it: the store (a
+  // statement, the clock's hour, a lamp), an image or mask arriving, reduced
+  // motion turning off, or the chrome moving (measured now and then, as when drawing).
+  const offStore = useRoomStore.subscribe(wake);
+  assets.onLoad = wake;
+  const chromeWatch = setInterval(() => {
+    if (running || drawingHeld() || !clear) return;
+    const now = chromeBand(H);
+    if (now.top !== clear.top || now.bottom !== clear.bottom) wake();
+  }, CHROME_EVERY_MS);
   return () => {
     offDrawing();
+    offStore();
+    clearInterval(chromeWatch);
+    assets.onLoad = () => {};
+    if (timer) clearTimeout(timer);
     cancelAnimationFrame(raf);
     setStillRect(null);
     setRoomSpots([]);
     window.removeEventListener("resize", resize);
+    panSurface.removeEventListener("pointerdown", onDown);
+    panSurface.removeEventListener("pointermove", onMove);
+    panSurface.removeEventListener("pointerup", onUp);
+    panSurface.removeEventListener("pointercancel", onUp);
     motionQuery?.removeEventListener?.("change", onMotion);
   };
 }
 
 export function RoomCanvas() {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => startRoomRenderer(ref.current!), []);
+  const surface = useRef<HTMLDivElement>(null);
+  useEffect(() => startRoomRenderer(ref.current!, surface.current!), []);
 
-  return <canvas ref={ref} data-room-canvas className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />;
+  return (
+    <>
+      <canvas ref={ref} data-room-canvas className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
+      {/* The bare room, under everything else: a sideways drag here pans it (see startRoomRenderer). */}
+      <div ref={surface} data-room-pan className="absolute inset-0" style={{ touchAction: "pan-y pinch-zoom" }} aria-hidden />
+    </>
+  );
 }

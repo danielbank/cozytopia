@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useRoomStore } from "./store";
-import { stillRect, type StillRect } from "./stillRect";
+import { onStillRect, stillRect, type StillRect } from "./stillRect";
 import { vibeStore, useVibe } from "./vibe";
 import { effectiveSettings, lampLabel, lampToggled, steamLevel, steamToggled } from "./vibeSettings";
 
@@ -49,12 +49,10 @@ export function RoomTouch() {
     return [...lamps, ...cups];
   }, [marks, props, v]);
 
-  // The Still moves with the window: follow where the Room canvas last drew it.
+  // The Still moves with the window and the hand's pan: follow where the Room canvas draws it.
   useEffect(() => {
-    let raf = 0;
     let last = "";
     const place = () => {
-      raf = requestAnimationFrame(place);
       const r = stillRect();
       const el = layer.current;
       if (!el) return;
@@ -71,7 +69,7 @@ export function RoomTouch() {
       }
     };
     place();
-    return () => cancelAnimationFrame(raf);
+    return onStillRect(place);
     // New spots are placed on the next frame.
   }, [spots]);
 

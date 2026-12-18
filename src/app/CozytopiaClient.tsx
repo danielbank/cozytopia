@@ -10,6 +10,7 @@
  *   - Now playing: the chord, bar and lineup as the band plays
  */
 
+import dynamic from "next/dynamic";
 import { Dock } from "@/room/Dock";
 import { KeepAwake } from "@/room/KeepAwake";
 import { PINNED_CSS } from "@/room/PinnedNote";
@@ -19,7 +20,6 @@ import { getEngine, noteAudioCause, startAudio } from "@/room/audio";
 import type { AudioCause } from "@/room/volume";
 import { roomLibrary } from "@/room/library";
 import type { RoomEntry } from "@/room/rooms";
-import { Board } from "@/room/board/Board";
 import { startBoardSync } from "@/room/board/sync";
 import { setPlanAgainHandler } from "@/room/board/planAgain";
 import { ADD_MENU_CSS, AddStickyMenu } from "@/room/board/AddStickyMenu";
@@ -52,7 +52,7 @@ import { failureMessage } from "@/room/resting";
 import { Recipe, RecipeToggle } from "@/room/RecipeDrawer";
 import { focusRecipe, useRecipeOpen } from "@/room/recipeOpen";
 import { Lobby } from "@/lobby/Lobby";
-import { PlanningPad, type BuiltPlan } from "@/planning/PlanningPad";
+import type { BuiltPlan } from "@/planning/PlanningPad";
 import { landSystem, quietWall } from "@/planning/land";
 import { RoomTouch } from "@/room/RoomTouch";
 import { useStore } from "zustand";
@@ -80,6 +80,23 @@ const now = () => Date.now();
 type RequestOutcome = { kind: "patch"; names: string[] } | { kind: "new-room" } | { kind: "failed"; error?: string };
 
 /** A program as it's shown and saved: painted Stills' ids written in, and a failed look change's Still put back. */
+/**
+ * The Board (with its Markdown) and the planning pad are loaded apart from the
+ * Lobby, so a phone's first visit parses less script; both are fetched once
+ * the page is idle, so they're there by the time a room or the pad opens.
+ */
+const loadBoard = () => import("@/room/board/Board");
+const loadPlanningPad = () => import("@/planning/PlanningPad");
+const Board = dynamic(() => loadBoard().then((m) => m.Board));
+const PlanningPad = dynamic(() => loadPlanningPad().then((m) => m.PlanningPad));
+function preloadLater() {
+  const idle = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 1500));
+  idle(() => {
+    void loadBoard();
+    void loadPlanningPad();
+  });
+}
+
 function withPaintEdits(program: string): string {
   const { ids, restore } = usePaintStore.getState();
   const out = withStillIds(program, ids);
@@ -659,6 +676,7 @@ function usePageStartup() {
   // After the Board: the Vibe's hand settings are kept on the request slip.
   useEffect(startVibeBridge, []);
   useEffect(startSetlistBridge, []);
+  useEffect(preloadLater, []);
 }
 
 /**

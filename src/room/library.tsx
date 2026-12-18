@@ -13,7 +13,7 @@
  * The model picks parameters; it never writes notes or pixels.
  */
 
-import { useEffect, useMemo } from "react";
+import { lazy, Suspense, useEffect, useMemo } from "react";
 import { action, createLibrary, defineComponent, useTriggerAction, type ComponentRenderProps } from "@openuidev/react-lang";
 import { z } from "zod/v4";
 import { KIT_CHOICES, type KitChoice } from "@/music/beat";
@@ -25,7 +25,12 @@ import { fireMoment, useWrittenLive } from "./moments";
 import { RadioPanel, SuggestionChip } from "./RadioPanel";
 import { useRadio } from "./radio";
 import { RoomCanvas } from "./RoomCanvas";
-import { BoardMarkdown } from "./board/Board";
+
+/**
+ * A sticky's markdown (react-markdown and GFM), loaded when a sticky first
+ * arrives rather than with the Lobby; until then its words show plain.
+ */
+const BoardMarkdown = lazy(() => import("./board/BoardMarkdown").then((m) => ({ default: m.BoardMarkdown })));
 import { delivery, isDelivered, ledgerKey, useDelivery } from "./board/delivery";
 import { localHour } from "./clock";
 import { cleanEvents } from "./board/countdown";
@@ -547,7 +552,9 @@ function StickyDeliveryView({ props, statementId }: ComponentRenderProps<z.infer
     >
       <div className="sticky-paper relative flex flex-col overflow-hidden px-4 pb-4 pt-5" style={{ ...paperStyle(PAPER_COLORS.includes(props.color as never) ? props.color! : "butter"), minHeight: DEFAULT_H }}>
         <span className="sticky-kind">{stickyLabel({ kind: "study", origin: "model" })}</span>
-        <BoardMarkdown text={props.text ?? ""} onToggle={() => {}} />
+        <Suspense fallback={<div className="sticky-md whitespace-pre-wrap text-[13px] leading-snug">{props.text ?? ""}</div>}>
+          <BoardMarkdown text={props.text ?? ""} onToggle={() => {}} />
+        </Suspense>
       </div>
     </div>
   );

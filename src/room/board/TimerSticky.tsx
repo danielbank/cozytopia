@@ -188,12 +188,21 @@ export function TimerFace({ s }: { s: BoardSticky }) {
   const paper = PAPER[s.color] ?? PAPER.sky;
   const label = s.text.trim() || "Timer";
 
-  // Tick while running, and while counting up past the end.
+  // Tick while running, and while counting up past the end: once a second,
+  // just after the shown second changes (they change on the end's own second
+  // boundaries, or the end's when counting up), rather than four times a second.
+  const anchor = t.endsAt ?? t.endedAt;
   useEffect(() => {
-    if (phase !== "running" && phase !== "over") return;
-    const iv = setInterval(() => setNow(clockNow()), 250);
-    return () => clearInterval(iv);
-  }, [phase]);
+    if ((phase !== "running" && phase !== "over") || anchor == null) return;
+    let id: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const at = clockNow();
+      setNow(at);
+      id = setTimeout(tick, ((((anchor - at) % 1000) + 1000) % 1000) + 15);
+    };
+    tick();
+    return () => clearTimeout(id);
+  }, [phase, anchor]);
 
   const { headsUp, rearm } = useTimerSounds(s.id, t, now, phase);
 

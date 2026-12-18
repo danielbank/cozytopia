@@ -1,12 +1,14 @@
 /**
  * Whether the Room's canvas may draw. Anything can hold it, for its own
- * reason (an Embedded Room replaced by a newer copy, or scrolled out of
- * view); it draws again once every hold is let go. While held, the last
- * frame stays on screen and nothing is drawn: the main thread and the GPU
- * are left to whatever is still playing.
+ * reason: an Embedded Room replaced by a newer copy, or scrolled out of
+ * view; a modal whose blurred backdrop covers the whole room (each with its
+ * own `covered:` reason). It draws again once every hold is let go. While
+ * held, the last frame stays on screen and nothing is drawn: the main thread
+ * and the GPU are left to whatever is still playing (and a blurred backdrop
+ * is blurred once, not again every frame).
  */
 
-type Reason = "replaced" | "offscreen";
+type Reason = "replaced" | "offscreen" | `covered:${string}`;
 
 const holds = new Set<Reason>();
 const listeners = new Set<() => void>();

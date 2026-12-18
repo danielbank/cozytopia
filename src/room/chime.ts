@@ -39,7 +39,11 @@ async function ring(notes: [string, number, number][], volume: number): Promise<
     }).toDestination();
     const now = Tone.now();
     for (const [note, len, at] of notes) bell.triggerAttackRelease(note, len, now + at);
-    setTimeout(() => bell.dispose(), 4500);
+    setTimeout(() => {
+      bell.dispose();
+      // A paused band's context was asleep before the chime woke it: let it sleep again.
+      void import("./audio").then((a) => a.getEngine()?.rest());
+    }, 4500);
   } catch {
     // No audio: the glow still says the time is up.
   } finally {
