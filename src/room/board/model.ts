@@ -119,6 +119,9 @@ export function newId(): string {
   return `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** The quick scene a sticky came from (its id is `scene:<scene>:<statement>`), or null for any other sticky. */
+export const sceneOf = (id: string): string | null => /^scene:([^:]+):/.exec(id)?.[1] ?? null;
+
 /** Fold any angle into (-180, 180]. */
 export function normalizeAngle(a: number): number {
   if (a > -180 && a <= 180) return a; // already folded: no float drift
@@ -346,10 +349,13 @@ export function freeSpot(
   list: readonly BoardSticky[],
   boardW: number,
   boardH: number,
-  opts: { others?: readonly Rect[]; avoid?: (r: Rect) => number } = {},
+  opts: { others?: readonly Rect[]; avoid?: (r: Rect) => number; size?: { w: number; h: number } } = {},
 ): { x: number; y: number } {
-  const w = (DEFAULT_W / boardW) * 100;
-  const h = (DEFAULT_H / boardH) * 100;
+  // A spot must fit a default sticky; overlap is scored at `size` (a tall one may hang lower).
+  const fitW = (DEFAULT_W / boardW) * 100;
+  const fitH = (DEFAULT_H / boardH) * 100;
+  const w = ((opts.size?.w ?? DEFAULT_W) / boardW) * 100;
+  const h = ((opts.size?.h ?? DEFAULT_H) / boardH) * 100;
   const rects: Rect[] = [
     // The request slip is docked (and marked keep-clear), not placed.
     ...list.filter((s) => s.kind !== "vibe").map((s) => ({ x: s.x, y: s.y, w: (s.w / boardW) * 100, h: (s.h / boardH) * 100 })),
@@ -364,7 +370,7 @@ export function freeSpot(
   let best = { x: 30, y: 25 }, bestScore = Infinity;
   for (const y of [14, 36, 58, 25, 47]) {
     for (const x of [24, 40, 56, 72, 8, 32, 48, 64, 80]) {
-      if (x + w > 99 || y + h > 99) continue;
+      if (x + fitW > 99 || y + fitH > 99) continue;
       // Glass counts double: a sticky over the window hides the weather.
       const score = overlap(x, y) + 2 * (opts.avoid?.({ x, y, w, h }) ?? 0);
       if (score < bestScore - 1e-9) {

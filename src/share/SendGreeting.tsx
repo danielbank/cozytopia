@@ -13,6 +13,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { PINNED_QUIET as quiet } from "@/room/PinnedNote";
 import { stickyHeadline } from "@/room/board/model";
+import { useBoard } from "@/room/board/store";
 import { cardChoicesNow, roomLinkNow } from "./current";
 import { QR_SCAN_MAX } from "./snapshot";
 
@@ -26,6 +27,8 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
   const [ticked, setTicked] = useState(() => new Set(choices.filter((c) => c.ticked).map((c) => c.sticky.id)));
   const chosen = choices.filter((c) => ticked.has(c.sticky.id)).map((c) => c.sticky.id);
   const key = chosen.join("\n");
+  // What the ticked stickies say now: an edit while Share is open redraws the QR code too.
+  const content = useBoard((b) => JSON.stringify(b.stickies.filter((s) => ticked.has(s.id))));
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
@@ -39,7 +42,7 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
     return () => {
       live = false;
     };
-  }, [key, painting]);
+  }, [key, content, painting]);
 
   const toggle = (id: string) => {
     setTicked((t) => {
@@ -48,6 +51,8 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
       return next;
     });
     setCopied(false);
+    // A copy-by-hand link from before carries the old ticks.
+    onCopyFailed(null);
   };
 
   const copy = () => {

@@ -47,6 +47,20 @@ describe("make_room_link", () => {
     expect(greet!.x !== mom!.x || greet!.y !== mom!.y).toBe(true);
   });
 
+  it("lays long stickies out by their real height, so none runs over another", async () => {
+    const long = (c: string) => Array.from({ length: 16 }, (_, i) => `${c} line ${i}`).join("\n");
+    const link = await linkFor(`${ORIGIN}/`, { v: 1, room: { scene: SCENE.id }, stickies: [makeSticky({ id: "theirs", text: "Love, Mom", x: 8, y: 47 })] });
+    const r = await makeRoomLink({ room: link, greeting: "Merry Christmas!", stickies: [long("b"), long("c")] }, { origin: ORIGIN, now: NOW });
+    if (!r.ok) throw new Error(r.reason);
+    const got = (await opens(r.link)).stickies!;
+    const box = (s: (typeof got)[number]) => ({ x0: s.x, x1: s.x + (s.w / 1280) * 100, y0: s.y, y1: s.y + (s.h / 800) * 100 });
+    for (let i = 0; i < got.length; i++)
+      for (let j = i + 1; j < got.length; j++) {
+        const [a, b] = [box(got[i]!), box(got[j]!)];
+        expect(a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1).toBe(false);
+      }
+  });
+
   it("takes only the room and its stickies from a full Snapshot, and says what it left behind", async () => {
     const snapshot = {
       v: 1,

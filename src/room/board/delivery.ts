@@ -24,7 +24,7 @@ import { useEffect } from "react";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { PAPER_COLORS, tiltFor, type PaperColor } from "../paper";
-import { DEFAULT_H, DEFAULT_W, MAX_STICKIES, freeSpot, newId, overlapArea, truncate, type Rect } from "./model";
+import { DEFAULT_H, DEFAULT_W, MAX_STICKIES, freeSpot, newId, overlapArea, sceneOf, truncate, type Rect } from "./model";
 import { cleanEvents, hasDatedEvent, localDate, makeCountdown, type CountdownEvent } from "./countdown";
 import { makeTimer } from "./timer";
 import { boardStore, type BoardState } from "./store";
@@ -42,15 +42,12 @@ export interface Generation {
 /** The fixed id of a quick scene's sticky (or timer). */
 const sceneStickyId = (scene: string, statement: string) => `scene:${scene}:${statement}`;
 
-/** The quick scene a sticky came from, or null for any other sticky. */
 /**
  * The Room a generation shows, as stickies are stamped with it: a quick scene
  * by its id (so it's the same Room on every visit), any other room by its
  * generation (kept through a Patch, Continue and Undo).
  */
 const roomKeyOf = (g: Pick<Generation, "id" | "scene">) => (g.scene ? `scene:${g.scene}` : g.id);
-
-const sceneOf = (id: string) => /^scene:([^:]+):/.exec(id)?.[1] ?? null;
 
 /** A spot held for a sticky that's still streaming; the delivered sticky takes it. */
 export interface Reservation {

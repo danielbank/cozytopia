@@ -7,7 +7,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { isEmptyHand, type HandSettings } from "../vibeSettings";
-import { MAX_STORED, MAX_STICKIES, MIN_SIZE, clamp, ensureOneVibe, makeSticky, makeVibe, normalizeAngle, tickedCount, toggleTask, truncate, untickAll, type BoardSticky, type PlanMeta } from "./model";
+import { MAX_STORED, MAX_STICKIES, MIN_SIZE, clamp, ensureOneVibe, makeSticky, makeVibe, newId, normalizeAngle, sceneOf, tickedCount, toggleTask, truncate, untickAll, type BoardSticky, type PlanMeta } from "./model";
 import { makeCountdown, type CountdownState } from "./countdown";
 import { makeTimer, type TimerState } from "./timer";
 
@@ -27,16 +27,16 @@ export interface BoardState {
   fitting: string[];
   /** The Room on screen (see `roomKeyOf` in delivery): new stickies are stamped with it. Not saved. */
   room: string | null;
-  /** A Room link's stickies, waiting for its Room to start (not saved). */
-  arriving: BoardSticky[];
-  /** A Room started (or was left): stickies waiting for it land now. */
+  /** A Room started (or, with null, was left). */
   setRoom: (room: string | null) => void;
   /**
-   * A Room link's stickies join the Board, stamped with the Room on screen;
-   * with `wait`, once the next Room starts. Never replaces any: a sticky
-   * already here (the same id) stays as it is.
+   * A Room link's stickies join the Board, stamped with the Room on screen.
+   * Never replaces any: one already here with the same text (the same id, or
+   * from a link before) is skipped. One whose id is taken by a different
+   * sticky, or is a quick scene's (which another scene would put away), lands
+   * under a new id.
    */
-  arrive: (list: readonly BoardSticky[], opts?: { wait?: boolean }) => void;
+  arrive: (list: readonly BoardSticky[]) => void;
   /** Replace everything (load from storage, another tab). Local temporary stickies stay. */
   hydrate: (list: BoardSticky[]) => void;
   /** Add a sticky (or, with `kind: "timer"`, a timer) on top. Rejected when the Board is full. */
@@ -108,25 +108,20 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
     notice: null,
     fitting: [],
     room: null,
-    arriving: [],
 
-    setRoom: (room) => {
-      set({ room });
-      const waiting = get().arriving;
-      if (room && waiting.length) {
-        set({ arriving: [] });
-        get().arrive(waiting);
-      }
-    },
+    setRoom: (room) => set({ room }),
 
-    arrive: (list, { wait = false } = {}) => {
-      if (wait) return set({ arriving: [...list] });
+    arrive: (list) => {
       const room = get().room;
-      const ids = new Set(get().stickies.map((s) => s.id));
-      const fresh = list.filter((s) => s.kind !== "vibe" && !ids.has(s.id));
-      const space = Math.max(0, MAX_STICKIES - get().stickies.length);
+      const here = get().stickies;
+      const ids = new Set(here.map((s) => s.id));
+      const already = (s: BoardSticky) => here.some((x) => (x.id === s.id || x.fromLink) && x.kind === s.kind && x.text === s.text);
+      const fresh = list.filter((s) => s.kind !== "vibe" && !already(s));
+      const space = Math.max(0, MAX_STICKIES - here.length);
       const landing = fresh.slice(0, space).map((s) => {
-        const t: BoardSticky = { ...tidy({ ...s }), fromLink: true };
+        const id = ids.has(s.id) || sceneOf(s.id) !== null ? newId() : s.id;
+        ids.add(id);
+        const t: BoardSticky = { ...tidy({ ...s }), id, fromLink: true };
         delete t.temporary;
         if (room) t.room = room;
         else delete t.room;

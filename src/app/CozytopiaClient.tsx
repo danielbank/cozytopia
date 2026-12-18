@@ -68,7 +68,7 @@ import { LandingBar } from "@/share/LandingBar";
 import { ShareTab } from "@/share/ShareTab";
 import { TipJar } from "@/room/TipJar";
 import { UpvoteNote } from "@/room/UpvoteNote";
-import { useShareLinks } from "@/share/useShareLinks";
+import { forgetOpeningLink, useShareLinks } from "@/share/useShareLinks";
 
 /** The clock, for events and effects (never read during render). */
 const now = () => Date.now();
@@ -140,8 +140,11 @@ function useProgram(prompts: { full: string; patch: string }) {
     useRequest.getState().setReply(null);
   };
 
-  /** A Recorded stream: its stickies are temporary (and, for a quick scene, that scene's own). */
-  const replay = (program: string, scene?: string) => {
+  /**
+   * A Recorded stream: its stickies are temporary (and, for a quick scene, that scene's own).
+   * `onStart` runs once its Room has started, and never if it's cancelled first.
+   */
+  const replay = (program: string, scene?: string, onStart?: () => void) => {
     clear();
     setStreaming(true);
     let i = 0;
@@ -165,13 +168,14 @@ function useProgram(prompts: { full: string; patch: string }) {
       void ready.then(() => {
         if (run.current !== mine) return;
         delivery.startGeneration({ id: newGenerationId(), temporary: true, ...(scene ? { scene } : {}) });
+        onStart?.();
         tick();
       });
     }, 500);
   };
 
-  /** Re-open a saved live room: rendered whole, its stickies already delivered. */
-  const resume = (room: SavedRoom) => {
+  /** Re-open a saved live room: rendered whole, its stickies already delivered. `onStart` as for `replay`. */
+  const resume = (room: SavedRoom, onStart?: () => void) => {
     clear();
     const mine = run.current;
     // A painted room opens on its own picture when the store answers quickly.
@@ -179,6 +183,7 @@ function useProgram(prompts: { full: string; patch: string }) {
     void ready.then(() => {
       if (run.current !== mine) return;
       delivery.startGeneration({ id: room.generation, temporary: false }, room.delivered, room);
+      onStart?.();
       setStreaming(false);
       setText(room.program);
     });
@@ -709,9 +714,9 @@ function useRoomOnScreen(program: Program) {
   /**
    * `ambienceOnly`: the scene's room, weather and band, without its stickies (a Planning
    * session's room, whose System hasn't landed yet). Over a System already on the Board,
-   * a scene is always ambience only.
+   * a scene is always ambience only. `onStart`: runs once its Room has started (a Room link's stickies land then).
    */
-  const playScene = async (id: string, ambienceOnly = false, { force = false } = {}) => {
+  const playScene = async (id: string, ambienceOnly = false, { force = false, onStart }: { force?: boolean; onStart?: () => void } = {}) => {
     const s = RECORDED_SCENES.find((x) => x.id === id)!;
     // `force`: a link takes over whatever was building (its `busy` is this render's, already stale).
     if (program.busy && !force) return;
@@ -729,7 +734,7 @@ function useRoomOnScreen(program: Program) {
     useRequest.getState().setSaved(now.title);
     await audio;
     setlistNewRoom();
-    program.replay(now.program, s.id);
+    program.replay(now.program, s.id, onStart);
   };
 
   const lastPrompt = useRef("");
@@ -745,7 +750,7 @@ function useRoomOnScreen(program: Program) {
    * "Continue your room" and the Vibe sticky takes its words; a friend's Room
    * link changes neither.
    */
-  const buildLive = async (prompt: string, { link = false, own = true } = {}): Promise<RequestOutcome["kind"] | "busy"> => {
+  const buildLive = async (prompt: string, { link = false, own = true, onStart }: { link?: boolean; own?: boolean; onStart?: () => void } = {}): Promise<RequestOutcome["kind"] | "busy"> => {
     if (program.busy && !link) return "busy";
     lastPrompt.current = prompt;
     setOpening(null);
@@ -778,6 +783,7 @@ function useRoomOnScreen(program: Program) {
       // Only now is the request the room (a Patch or a failure leaves the room's own words).
       setRoomWords(prompt);
       setlistNewRoom();
+      onStart?.();
     });
     lastFailure.current = outcome.kind === "failed" ? (outcome.error ?? null) : null;
     if (outcome.kind === "failed") {
@@ -839,7 +845,7 @@ function useRoomOnScreen(program: Program) {
    * `keep`: it becomes "Continue your room" (a setup link is the student's own
    * room); a Room link's room is someone else's, so the student's stays.
    */
-  const openProgram = (text: string, keep: boolean) => {
+  const openProgram = (text: string, keep: boolean, onStart?: () => void) => {
     leaveRoom();
     const room = { title: roomTitle(text) ?? "Your room", prompt: "", program: text, generation: newGenerationId(), delivered: [], vibe: null };
     setRoomWords(room.title);
@@ -852,11 +858,12 @@ function useRoomOnScreen(program: Program) {
     showScene(null);
     void ensureAudio("new-room");
     setlistNewRoom();
-    program.resume({ ...room, v: 1, savedAt: now() });
+    program.resume({ ...room, v: 1, savedAt: now() }, onStart);
   };
 
   /** Back to the lobby. An unchanged quick scene is offered again there (a changed one is the saved room). */
   const goHome = () => {
+    forgetOpeningLink();
     setLastScene(currentScene && !sceneChanged ? currentScene : null);
     program.clear();
     setlistLeftRoom();
@@ -909,20 +916,23 @@ function useLinkLanding(program: Program, room: RoomOnScreen, planning: boolean,
       byApi &&
       room.entered &&
       ((r.kind === "scene" && room.currentScene === r.id && !room.sceneChanged) || (r.kind === "program" && program.text !== "" && r.program === program.text));
-    // A Room link's own stickies join the Board in its Room: at once if it's on screen, else once it starts.
-    if (o.stickies) boardStore.getState().arrive(o.stickies, { wait: !onScreen });
+    // A Room link's own stickies join the Board in its Room: at once if it's on screen, else as it starts.
+    // A start that's cancelled (Home, another room) takes them with it, so they never land in another Room.
+    const stickies = o.stickies;
+    const onStart = stickies ? () => boardStore.getState().arrive(stickies) : undefined;
     if (onScreen) {
+      onStart?.();
       withVibe();
     } else if (r.kind === "scene") {
-      void room.playScene(r.id, ambienceOnly, { force: true });
+      void room.playScene(r.id, ambienceOnly, { force: true, onStart });
       withVibe();
     } else if (r.kind === "program") {
-      room.openProgram(r.program, !o.roomOnly);
+      room.openProgram(r.program, !o.roomOnly, onStart);
       withVibe();
     } else {
-      void room.buildLive(r.prompt, { link: true, own: !o.roomOnly }).then((kind) => {
+      void room.buildLive(r.prompt, { link: true, own: !o.roomOnly, onStart }).then((kind) => {
         if (kind === "new-room" || kind === "patch") return withVibe();
-        void room.playScene(fallback.id, ambienceOnly, { force: true });
+        void room.playScene(fallback.id, ambienceOnly, { force: true, onStart });
         withVibe();
         landingStore.setState((l) => (l.bar ? { bar: { ...l.bar, fellBackTo: placeName(fallback) } } : l));
       });

@@ -81,9 +81,10 @@ function place(existing: readonly BoardSticky[], texts: readonly { text: string;
   const out: BoardSticky[] = [];
   for (const { text, color } of texts) {
     const taken = [...existing, ...out];
-    const wanted = { ...GREETING_SPOT, w: DEFAULT_W, h: heightFor(text) };
-    const spot = !out.length && !taken.some((s) => overlaps(wanted, s)) ? GREETING_SPOT : freeSpot(taken, BOARD_W, BOARD_H);
-    out.push(makeSticky({ id: newId(), text, color, origin: "user", x: spot.x, y: spot.y, w: DEFAULT_W, h: heightFor(text) }));
+    const size = { w: DEFAULT_W, h: heightFor(text) };
+    const wanted = { ...GREETING_SPOT, ...size };
+    const spot = !out.length && !taken.some((s) => overlaps(wanted, s)) ? GREETING_SPOT : freeSpot(taken, BOARD_W, BOARD_H, { size });
+    out.push(makeSticky({ id: newId(), text, color, origin: "user", x: spot.x, y: spot.y, ...size }));
   }
   return out;
 }

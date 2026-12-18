@@ -406,21 +406,21 @@ describe("the Room on screen", () => {
     expect(lobby.ok && room(lobby.id)).toBeUndefined();
   });
 
-  it("is where a Room link's stickies land, once it starts and after the sweep", () => {
+  it("is where a Room link's stickies land, after the sweep", () => {
     const { board, d } = setup([makeVibe(), makeSticky({ id: "temp", temporary: true })]);
-    board.getState().arrive([makeSticky({ id: "greet", text: "hi John" })], { wait: true });
-    expect(study(board).map((s) => s.id)).toEqual(["temp"]);
     d.startGeneration({ id: "rec", temporary: true, scene: "paris-opera" });
+    board.getState().arrive([makeSticky({ id: "greet", text: "hi John", temporary: true })]);
     expect(study(board)).toEqual([expect.objectContaining({ id: "greet", room: "scene:paris-opera" })]);
     expect(study(board)[0]!.temporary).toBeUndefined();
-    expect(board.getState().arriving).toEqual([]);
   });
 
-  it("keeps a scene sticky the link carried as edited, instead of the scene's sample", () => {
+  it("gives a quick scene's sticky from a link its own id, so another scene doesn't put it away", () => {
     const { board, d } = setup();
-    board.getState().arrive([makeSticky({ id: "scene:paris-opera:french", text: "## French words\n- joyeux Noël" })], { wait: true });
     d.startGeneration({ id: "rec", temporary: true, scene: "paris-opera" });
-    expect(d.deliverSticky("french", { text: "## French words" })).toBeNull();
+    board.getState().arrive([makeSticky({ id: "scene:paris-opera:french", text: "## French words\n- joyeux Noël" })]);
+    const [gift] = study(board);
+    expect(gift!.id).not.toMatch(/^scene:/);
+    d.startGeneration({ id: "rec2", temporary: true, scene: "kyiv-podil" });
     expect(study(board).map((s) => s.text)).toEqual(["## French words\n- joyeux Noël"]);
   });
 
@@ -436,11 +436,21 @@ describe("the Room on screen", () => {
     expect(written.ok && stickyLabel(board.getState().stickies.find((s) => s.id === written.id)!)).toBe("my sticky");
   });
 
-  it("never loses a sticky to an arriving one: the same id stays as it is, and a full Board says so", () => {
+  it("never loses a sticky to an arriving one: a taken id lands under a new one, the same sticky again is skipped", () => {
+    const { board } = setup([makeVibe(), makeSticky({ id: "m0", text: "mine" }), makeSticky({ id: "same", text: "hello" })]);
+    const link = [makeSticky({ id: "m0", text: "theirs" }), makeSticky({ id: "same", text: "hello" }), makeSticky({ id: "greet", text: "hi" })];
+    board.getState().arrive(link);
+    expect(board.getState().stickies.find((s) => s.id === "m0")!.text).toBe("mine");
+    expect(study(board).map((s) => s.text)).toEqual(["mine", "hello", "theirs", "hi"]);
+    // The same link opened again brings nothing new.
+    board.getState().arrive(link);
+    expect(study(board)).toHaveLength(4);
+  });
+
+  it("says when a full Board leaves some of a link's stickies out", () => {
     const mine = Array.from({ length: MAX_STICKIES - 2 }, (_, i) => makeSticky({ id: `m${i}`, text: "mine" }));
     const { board } = setup([makeVibe(), ...mine]);
-    board.getState().arrive([makeSticky({ id: "m0", text: "theirs" }), makeSticky({ id: "a" }), makeSticky({ id: "b" })]);
-    expect(board.getState().stickies.find((s) => s.id === "m0")!.text).toBe("mine");
+    board.getState().arrive([makeSticky({ id: "a", text: "a" }), makeSticky({ id: "b", text: "b" })]);
     expect(board.getState().stickies.map((s) => s.id)).toContain("a");
     expect(board.getState().stickies).toHaveLength(MAX_STICKIES);
     expect(board.getState().notice?.msg).toMatch(/1 sticky from the link couldn't land/);
