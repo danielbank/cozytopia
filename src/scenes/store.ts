@@ -10,7 +10,9 @@
  * A Hobby store that goes over any quota locks for 30 days and hides every
  * Still, so a monthly usage counter (`meta/usage-YYYY-MM.json`) stops new
  * paints at 80% of the Advanced Operations or storage quota. Existing Stills
- * keep loading.
+ * keep loading. Short Room links (`links/<slug>.json`, see
+ * src/share/server/shortLinks.ts) live in the same store on their own share of
+ * those operations, so neither can use up the other's.
  */
 
 import { randomBytes } from "node:crypto";
@@ -18,7 +20,7 @@ import { BlobNotFoundError, get, head, put, setTtl } from "@vercel/blob";
 import sharp from "sharp";
 import type { Marking } from "./marking";
 
-const TTL_DAYS = 60;
+export const TTL_DAYS = 60;
 /** When fewer days than this remain, an open pushes the TTL out. */
 const MIN_LEFT_DAYS = 30;
 /** Blob's longest TTL; a Still past it is re-written to restart its clock. */
@@ -56,6 +58,14 @@ export interface Usage {
   bytes: number;
   /** Advanced Operations spent this month by our own writes (puts, TTL charges, this counter). */
   ops: number;
+  /** Short Room links written this month. */
+  links: number;
+  /** The part of `ops` short Room links spent (their writes, TTL charges and counts). */
+  linkOps: number;
+  /** The day (YYYY-MM-DD, UTC) `linksToday` counts. */
+  linkDay?: string;
+  /** Short Room links written on `linkDay`. */
+  linksToday?: number;
 }
 
 /** Hobby's Blob quotas, overridable for a bigger plan. */
@@ -64,6 +74,13 @@ const quotas = () => ({
   bytes: Number(process.env.BLOB_QUOTA_BYTES) || 1_000_000_000,
 });
 const GUARD_SHARE = 0.8;
+/** Short Room links' share of the guarded operations; paints get the rest. */
+const LINK_SHARE = 0.2;
+/**
+ * At most this part of links' monthly share in one day, so one busy caller (or
+ * many) can't spend the month's short links in an afternoon.
+ */
+const LINK_DAY_SHARE = 0.1;
 
 /** One Advanced Operation per write, plus one per started 60 days of TTL it sets. */
 export const writeOps = (ttlDays: number) => 1 + Math.ceil(ttlDays / 60);
@@ -77,13 +94,32 @@ export const ttlOps = (ttlDays: number) => Math.ceil(ttlDays / 60);
  */
 export function underGuard(now: Usage, last: Usage, q = quotas()): boolean {
   const next = 2 * writeOps(TTL_DAYS) + 1;
+  if (now.ops - (now.linkOps ?? 0) + next > GUARD_SHARE * (1 - LINK_SHARE) * q.ops) return false;
+  // Links' opens can run past their share: the whole store stays under its guard all the same.
   if (now.ops + next > GUARD_SHARE * q.ops) return false;
   return now.bytes + last.bytes < GUARD_SHARE * q.bytes;
 }
 
+/** A short Room link's write: the link and its count. */
+const LINK_WRITE_OPS = writeOps(TTL_DAYS) + 1;
+
+/**
+ * Whether a new short Room link stays inside links' share (and today's part of
+ * it), and the whole store under its guard. `day` is today, as `linkDay` writes it.
+ */
+export function linksUnderGuard(now: Usage, last: Usage, day: string, q = quotas()): boolean {
+  const share = GUARD_SHARE * LINK_SHARE * q.ops;
+  if ((now.linkOps ?? 0) + LINK_WRITE_OPS > share) return false;
+  const today = now.linkDay === day ? (now.linksToday ?? 0) : 0;
+  if ((today + 1) * LINK_WRITE_OPS > Math.max(LINK_WRITE_OPS, LINK_DAY_SHARE * share)) return false;
+  if (now.ops + LINK_WRITE_OPS > GUARD_SHARE * q.ops) return false;
+  return now.bytes + last.bytes < GUARD_SHARE * q.bytes;
+}
+
 const monthOf = (t: number) => new Date(t).toISOString().slice(0, 7);
+const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 const usagePath = (month: string) => `meta/usage-${month}.json`;
-const ZERO: Usage = { stills: 0, bytes: 0, ops: 0 };
+const ZERO: Usage = { stills: 0, bytes: 0, ops: 0, links: 0, linkOps: 0 };
 
 async function readUsage(month: string): Promise<{ usage: Usage; etag?: string }> {
   const r = await get(usagePath(month), { access: "public", useCache: false });
@@ -98,12 +134,31 @@ export async function paintsAllowed(now = Date.now()): Promise<boolean> {
   return underGuard(cur.usage, prev.usage);
 }
 
-/** Add to this month's counter (its own write is counted too). Retries once when another paint wrote it first. */
-async function count(add: Partial<Usage>, now = Date.now()) {
+/** Whether new short Room links are allowed this month. */
+export async function linksAllowed(now = Date.now()): Promise<boolean> {
+  const [cur, prev] = await Promise.all([readUsage(monthOf(now)), readUsage(monthOf(now - 31 * DAY))]);
+  return linksUnderGuard(cur.usage, prev.usage, dayOf(now));
+}
+
+/**
+ * Add to this month's counter (its own write is counted too, and in `linkOps`
+ * when it counts a link's). Retries once when another write got there first.
+ */
+export async function count(add: Partial<Usage>, now = Date.now()) {
   const month = monthOf(now);
+  const forLinks = !!(add.links || add.linkOps);
+  const day = dayOf(now);
   for (let i = 0; i < 2; i++) {
     const { usage, etag } = await readUsage(month);
-    const next: Usage = { stills: usage.stills + (add.stills ?? 0), bytes: usage.bytes + (add.bytes ?? 0), ops: usage.ops + (add.ops ?? 0) + 1 };
+    const today = usage.linkDay === day ? (usage.linksToday ?? 0) : 0;
+    const next: Usage = {
+      ...(add.links || usage.linkDay === day ? { linkDay: day, linksToday: today + (add.links ?? 0) } : {}),
+      stills: usage.stills + (add.stills ?? 0),
+      bytes: usage.bytes + (add.bytes ?? 0),
+      ops: usage.ops + (add.ops ?? 0) + 1,
+      links: usage.links + (add.links ?? 0),
+      linkOps: usage.linkOps + (add.linkOps ?? 0) + (forLinks ? 1 : 0),
+    };
     try {
       await put(usagePath(month), JSON.stringify(next), { access: "public", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60, ...(etag ? { ifMatch: etag } : {}) });
       return;
@@ -139,37 +194,73 @@ export function ttlAfterOpen(uploadedAt: Date, expiresAt: Date | undefined, now 
 }
 
 /**
- * Open a Still: its record, with the TTL pushed out when it's running low.
- * Null when it's gone (expired, or never was). Extending is best-effort: a
- * failure there still returns the record.
+ * A JSON record in the store, by path: the record and its blob's head, or null
+ * when it's gone (expired, or never was).
  */
-export async function openStill(id: string, now = Date.now()): Promise<StillRecord | null> {
+export async function openRecord<T>(path: string): Promise<{ record: T; meta: { url: string; uploadedAt: Date; expiresAt?: Date } } | null> {
   let meta;
   try {
-    meta = await head(recordPath(id));
+    meta = await head(path);
   } catch (e) {
     if (e instanceof BlobNotFoundError) return null;
     throw e;
   }
   const res = await fetch(meta.url, { cache: "no-store" });
   if (!res.ok) return null;
-  const record = (await res.json()) as StillRecord;
+  return { record: (await res.json()) as T, meta };
+}
+
+/**
+ * What an open does for blobs whose record was just opened: push their TTL out
+ * when it's running low (`urls` are the blobs, the record's first), or, past
+ * Blob's longest TTL, `rewrite` them (answering how many it wrote). Counted,
+ * in links' share when `links`. Best-effort: a failure is only logged under `tag`.
+ */
+export async function extendOnOpen(
+  meta: { uploadedAt: Date; expiresAt?: Date },
+  { urls, rewrite, links = false, tag }: { urls: string[]; rewrite: () => Promise<number>; links?: boolean; tag: string },
+  now = Date.now(),
+): Promise<void> {
   const next = ttlAfterOpen(meta.uploadedAt, meta.expiresAt, now);
+  if (!next) return;
+  const counted = (ops: number) => count(links ? { ops, linkOps: ops } : { ops }, now);
   try {
-    if (next && "setTtl" in next) {
-      await setTtl([meta.url, record.image], { ttlDays: next.setTtl });
-      await count({ ops: 2 * ttlOps(next.setTtl) }, now);
-    } else if (next) {
-      const img = await fetch(record.image, { cache: "no-store" });
-      if (img.ok) {
+    if ("setTtl" in next) {
+      await setTtl(urls, { ttlDays: next.setTtl });
+      await counted(urls.length * ttlOps(next.setTtl));
+    } else {
+      const writes = await rewrite();
+      if (writes) await counted(writes * writeOps(TTL_DAYS));
+    }
+  } catch (e) {
+    console.warn(`[${tag}] couldn't extend a TTL: ${(e as Error).name}`);
+  }
+}
+
+/**
+ * Open a Still: its record, with the TTL pushed out when it's running low.
+ * Null when it's gone (expired, or never was). Extending is best-effort: a
+ * failure there still returns the record.
+ */
+export async function openStill(id: string, now = Date.now()): Promise<StillRecord | null> {
+  const opened = await openRecord<StillRecord>(recordPath(id));
+  if (!opened) return null;
+  const { record, meta } = opened;
+  await extendOnOpen(
+    meta,
+    {
+      urls: [meta.url, record.image],
+      tag: "stills",
+      rewrite: async () => {
+        const img = await fetch(record.image, { cache: "no-store" });
+        if (!img.ok) return 0;
         const opts = { access: "public" as const, addRandomSuffix: false, allowOverwrite: true, ttlDays: TTL_DAYS };
         await put(imagePath(id), Buffer.from(await img.arrayBuffer()), { ...opts, contentType: "image/webp", cacheControlMaxAge: 365 * 86_400 });
         await put(recordPath(id), JSON.stringify(record), { ...opts, contentType: "application/json" });
-        await count({ ops: 2 * writeOps(TTL_DAYS) }, now);
-      }
-    }
-  } catch (e) {
-    console.warn(`[stills] couldn't extend a Still's TTL: ${(e as Error).name}`);
-  }
+        return 2;
+      },
+    },
+    now,
+  );
   return record;
 }

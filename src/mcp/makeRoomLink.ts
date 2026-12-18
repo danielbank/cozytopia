@@ -11,10 +11,11 @@ import { localDate } from "@/room/board/countdown";
 import { DEFAULT_H, DEFAULT_W, MAX_CHARS, freeSpot, makeSticky, newId, type BoardSticky } from "@/room/board/model";
 import { RECORDED_SCENES } from "@/room/scenes";
 import { PAPER_COLORS, type PaperColor } from "@/room/paper";
-import { QR_SCAN_MAX, linkFor, readFragment, readSnapshot, writeRoomLink, type Snapshot } from "@/share/snapshot";
+import { QR_SCAN_MAX, linkFor, readFragment, readSnapshot, roomLinkFrom, type Snapshot } from "@/share/snapshot";
 
-const DEFAULT_SCENE = "kyiv-podil";
-const sceneIds = RECORDED_SCENES.map((s) => s.id);
+/** The quick scene a Room link falls back to, and the ids a Room link may name: shared with short links. */
+export const DEFAULT_SCENE = "kyiv-podil";
+export const sceneIds = RECORDED_SCENES.map((s) => s.id);
 
 /** At most this many extra stickies beside the greeting: a card, not a Board, and short enough to scan. */
 export const MAX_EXTRA_STICKIES = 6;
@@ -109,10 +110,9 @@ export async function makeRoomLink(input: MakeRoomLinkInput, { origin, now = Dat
 
   const carried = o.stickies ?? [];
   const added = place(carried, [{ text: greeting, color }, ...extras.map((text) => ({ text, color: "butter" as PaperColor }))]);
-  const all = [...carried, ...added];
+  const snapshot = roomLinkFrom(o, [...carried, ...added], now);
   const scene = o.room.kind === "scene" ? o.room.id : null;
   const program = o.room.kind === "program" ? o.room.program : "";
-  const snapshot = writeRoomLink({ scene, program, hand: o.vibe, stickies: all, chosen: all.map((s) => s.id), now });
   const link = await linkFor(`${origin.replace(/\/+$/, "")}/`, snapshot);
   const dropped = droppedFrom(got.raw);
   if (o.newer) dropped.push("parts only a newer Cozytopia reads");

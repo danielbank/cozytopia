@@ -78,11 +78,17 @@ export function checkClient(apiKey: string | undefined, baseURL = "https://ai-ga
 }
 
 /**
- * Checks the text. Never throws: an error or a timeout is "unchecked", and
+ * Checks the text, with the Check's own prompt unless `prompt` names another
+ * that answers with the same words (short Room links have their own). Never throws: an error or a timeout is "unchecked", and
  * the request goes through; a reply that isn't one of the four words is "unsafe".
  */
-export async function checkWords(client: OpenAI, words: string, opts: { signal: AbortSignal; session: string | null; traced: boolean }): Promise<Verdict | "unchecked"> {
-  const span = opts.traced ? traceCall({ purpose: "check", model: CHECK_MODEL, reasoning: "", promptVersion: VERSION, session: opts.session }) : null;
+export async function checkWords(
+  client: OpenAI,
+  words: string,
+  opts: { signal: AbortSignal; session: string | null; traced: boolean; prompt?: string },
+): Promise<Verdict | "unchecked"> {
+  const system = opts.prompt ?? CHECK_PROMPT;
+  const span = opts.traced ? traceCall({ purpose: "check", model: CHECK_MODEL, reasoning: "", promptVersion: opts.prompt ? promptVersion(opts.prompt) : VERSION, session: opts.session }) : null;
   const started = performance.now();
   try {
     const r = await client.chat.completions.create(
@@ -94,7 +100,7 @@ export async function checkWords(client: OpenAI, words: string, opts: { signal: 
         max_completion_tokens: 20,
         temperature: 0,
         messages: [
-          { role: "system", content: CHECK_PROMPT },
+          { role: "system", content: system },
           { role: "user", content: checkInput(words) },
         ],
       },

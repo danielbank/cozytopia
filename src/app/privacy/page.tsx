@@ -21,11 +21,11 @@ Cozytopia is a free study room made by one person, Daniel Bank. There are no acc
 
 ## What stays on your device
 
-Your Board, your plan, your room and your settings are saved in this browser only. I never see them unless you send them somewhere yourself, for example with **Copy for your AI** or a setup link. The one exception is a painted room's picture, below.
+Your Board, your plan, your room and your settings are saved in this browser only. I never see them unless you send them somewhere yourself, for example with **Copy for your AI** or a setup link. The exceptions are a painted room's picture and a short link you make to send a card, below.
 
 ## What goes to an AI
 
-When you ask for a room, change one, or plan your work, what you type is sent to an AI model to write the answer, together with your stickies' text so it knows your Board. It goes through Vercel's AI Gateway to Google (Gemini, for rooms) or Anthropic (Claude, for planning), who handle it under their own policies. What you type also goes to Anthropic (Claude) to check that it's safe and kind before the answer comes back. **I don't keep what you type, or the AI's answers.**
+When you ask for a room, change one, or plan your work, what you type is sent to an AI model to write the answer, together with your stickies' text so it knows your Board. It goes through Vercel's AI Gateway to Google (Gemini, for rooms) or Anthropic (Claude, for planning), who handle it under their own policies. What you type also goes to Anthropic (Claude) to check that it's safe and kind before the answer comes back. **I don't keep what you type, or the AI's answers**, except in a short link you choose to make (below).
 
 When a new room gets its own painted picture, a short description of the scene (never your stickies) goes to Anthropic (Claude) to plan the picture and to Black Forest Labs (FLUX) to paint it, and Claude looks at the picture to find its windows and lamps.
 
@@ -38,6 +38,8 @@ For each AI request, a short usage record: which model answered, what kind of re
 These records are stored by [Arize](https://arize.com/privacy-policy/) for **up to 30 days**, so I can spot errors and slow or broken answers.
 
 A painted room's picture is stored on Vercel, with where its windows and lamps are, under a long random link that only your room and the links you share know. It holds no words: not the scene you asked for, not your stickies. Each time the room is opened it's kept longer; about **30 to 60 days after it was last opened**, it's deleted. A monthly count of pictures painted is kept too, with nothing else in it.
+
+When you send a card from Share, Copy link and the QR code make a **short link** (cozytopia.app/g/…). To make one, Cozytopia keeps the card on Vercel: the room, the stickies you ticked, as you wrote them, and the link's words. **Anyone with the link can open it**, so don't put anything private in a card. Before it's kept, its words go to Anthropic (Claude) to check that it's not hateful, sexual, cruel or a scam. It can't be changed or deleted; like a painted picture, it's deleted about **30 to 60 days after it was last opened** (or made). A monthly count of short links is kept too. The long link Share gives when there's no short one is kept nowhere.
 
 Vercel hosts the site. Like any web host it sees your IP address when your browser connects, and the site uses it briefly to limit how many requests one visitor can make. It isn't stored with anything else. When you ask the AI for something, Vercel's bot check ([BotID](https://vercel.com/docs/botid)) also looks at signals from your browser to tell a person from a script, so the site's AI can't be used by bots.
 
@@ -52,7 +54,7 @@ The weather in a room comes from Open-Meteo, for the room's place, never yours.
 
 Questions: open an issue on [GitHub](${REPO_URL}/issues).
 
-_Last updated December 15, 2026._
+_Last updated December 17, 2026._
 `;
 
 export default function PrivacyPage() {

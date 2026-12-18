@@ -33,8 +33,11 @@ function stillOf(program: string): string | null {
  *
  * Among bundled rooms, a different place is a Scene naming a different still.
  * A painted room (or a Patch that paints one) is a new place when the answer
- * is a whole room (it re-declares the root); a Patch that only re-declares its
- * `still` is a look change in the same place, and keeps the music and Board.
+ * is a whole room that paints its own Still (it re-declares the root and a
+ * `Painted`); a Patch that only re-declares its `still` is a look change in the
+ * same place, and keeps the music and Board. A whole room that never paints
+ * one ("make it 3am", root and Scene rewritten) stays a Patch, so the room
+ * keeps its Still rather than losing it.
  */
 export function isNewRoom(base: string, patch: string): boolean {
   const before = stillOf(base);
@@ -42,7 +45,7 @@ export function isNewRoom(base: string, patch: string): boolean {
   if (before === null && !painted) return true;
   const after = stillOf(patch);
   if (after !== null && after !== before) return true;
-  return (painted || /=\s*Painted\(/.test(patch)) && /^\s*root\s*=\s*Room\(/m.test(patch);
+  return /=\s*Painted\(/.test(patch) && /^\s*root\s*=\s*Room\(/m.test(patch);
 }
 
 interface Stmt {
@@ -52,6 +55,18 @@ interface Stmt {
 }
 
 /** Hours apart on a 24-hour clock (23 and 1 are 2 apart). */
+/**
+ * While a Patch over a painted room streams, whether it could still turn out
+ * to be a new place: it re-declares the root and hasn't painted, and nothing
+ * but its root and Scene is complete yet. A whole room writes its `Painted`
+ * right after its Scene, so the next statement decides; until then, merging
+ * would show the old picture under the new room's title, hour and Lamps.
+ */
+export function placeUndecided(base: string, patch: string): boolean {
+  if (paintedIn(base) === null || /=\s*Painted\(/.test(patch) || !/^\s*root\s*=\s*Room\(/m.test(patch)) return false;
+  return [...completePrefix(patch).matchAll(/^\s*([A-Za-z_]\w*)\s*=/gm)].every((m) => m[1] === "root" || m[1] === "scene");
+}
+
 const hoursApart = (a: number, b: number) => {
   const d = Math.abs(a - b) % 24;
   return Math.min(d, 24 - d);

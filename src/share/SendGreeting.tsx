@@ -2,19 +2,26 @@
 
 /**
  * Share's "Send a greeting": the room on screen and the stickies the sender
- * ticks, as a bare Room link to copy or a QR code to scan. The Room's own
- * stickies start ticked; the ticks are never saved, so they start over each
- * time Share opens (this unmounts when Share folds). The QR code is drawn
- * here and kept nowhere, and it's offered only while the link is short
- * enough to scan from a screen.
+ * ticks, as a Room link to copy or a QR code to scan. The Room's own stickies
+ * start ticked; the ticks are never saved, so they start over each time Share
+ * opens (this unmounts when Share folds).
+ *
+ * Copy link and QR code give a short Room link (`cozytopia.app/g/<words>-<tail>`),
+ * made when one of them is pressed (never while typing) under the link words,
+ * which start as the first ticked sticky's first line. When one can't be made,
+ * they give the long link and say why; the QR code then shows only while the
+ * long link is short enough to scan from a screen. The QR code is drawn here
+ * and kept nowhere.
  */
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { PINNED_QUIET as quiet } from "@/room/PinnedNote";
 import { stickyHeadline } from "@/room/board/model";
 import { useBoard } from "@/room/board/store";
 import { cardChoicesNow, roomLinkNow } from "./current";
+import { shortLinkFor } from "./makeShortLink";
+import { MAX_WORDS_CHARS, SHORT_LINK_NOTE, SHORT_LINK_PATH, slugWords } from "./shortLink";
 import { QR_SCAN_MAX } from "./snapshot";
 
 const BUTTON =
@@ -29,20 +36,46 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
   const key = chosen.join("\n");
   // What the ticked stickies say now: an edit while Share is open redraws the QR code too.
   const content = useBoard((b) => JSON.stringify(b.stickies.filter((s) => ticked.has(s.id))));
-  const [link, setLink] = useState<string | null>(null);
+  // The long link, with the card (ticks and what they say) it was made for.
+  const [made, setMade] = useState<{ card: string; link: string } | null>(null);
+  const card = `${key}\n\n${content}`;
+  const link = made?.link ?? null;
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const legend = useId();
+  // The link words: the sender's once they've typed, else the first ticked sticky's first line.
+  const [typed, setTyped] = useState<string | null>(null);
+  const greeting = choices.find((c) => ticked.has(c.sticky.id))?.sticky.text ?? "";
+  const words = typed ?? (slugWords(greeting) || slugWords(title) || "greetings");
+  const { current, shorten } = useShortLink(words, link);
+
+  /** Anything that changes the card puts the QR code away: it's made again only when asked for. */
+  const changed = () => {
+    setCopied(false);
+    setShowQr(false);
+    // A copy-by-hand link from before carries the old card.
+    onCopyFailed(null);
+  };
 
   // The link for what's ticked now, to size the QR code and draw it.
   useEffect(() => {
     if (painting) return;
     let live = true;
-    void roomLinkNow(key ? key.split("\n") : []).then((l) => live && setLink(l));
+    void roomLinkNow(key ? key.split("\n") : []).then((l) => live && setMade({ card, link: l }));
     return () => {
       live = false;
     };
-  }, [key, content, painting]);
+  }, [key, card, painting]);
+
+  // An edit to a ticked sticky on the Board changes the card as a tick does: the
+  // QR code is put away rather than made again (a new short link) on each keystroke.
+  const lastContent = useRef(content);
+  useEffect(() => {
+    if (lastContent.current === content) return;
+    lastContent.current = content;
+    changed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- changed() only sets state
+  }, [content]);
 
   const toggle = (id: string) => {
     setTicked((t) => {
@@ -50,13 +83,19 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
       if (!next.delete(id)) next.add(id);
       return next;
     });
-    setCopied(false);
-    // A copy-by-hand link from before carries the old ticks.
-    onCopyFailed(null);
+    changed();
   };
 
   const copy = () => {
-    const text = roomLinkNow(chosen);
+    // A short link already made for this card is copied as it is: no wait, and
+    // no new one for a running timer whose time left has moved on since.
+    const fresh = () =>
+      roomLinkNow(chosen).then((l) => {
+        // The short link under the buttons is for this link.
+        setMade({ card, link: l });
+        return l;
+      });
+    const text = current?.url && made?.card === card ? Promise.resolve(current.url) : quickly(fresh(), shorten);
     copyLater(text).then(
       () => {
         setCopied(true);
@@ -66,7 +105,13 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
     );
   };
 
-  const scannable = link !== null && link.length <= QR_SCAN_MAX;
+  useEffect(() => {
+    if (showQr && link !== null && made?.card === card && !current) void shorten(link);
+  }, [showQr, link, made?.card, card, current, shorten]);
+
+  // The QR code's link: the short one, else the long one while it's short enough to scan.
+  const longScans = link !== null && link.length <= QR_SCAN_MAX;
+  const qrLink = current?.url ?? (current && longScans ? link : null);
 
   return (
     <>
@@ -92,6 +137,14 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
           </ul>
         </fieldset>
       ) : null}
+      <LinkWords
+        words={words}
+        onType={(w) => {
+          setTyped(w);
+          changed();
+        }}
+        onDone={() => typed !== null && setTyped(slugWords(typed))}
+      />
       {painting ? (
         <p className="mt-2 text-xs text-stone-700">Still painting…</p>
       ) : (
@@ -100,16 +153,98 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
             <button className={BUTTON} onClick={copy} aria-live="polite">
               {copied ? "Link copied" : "Copy link"}
             </button>
-            {scannable ? (
+            {link !== null ? (
               <button className={BUTTON} aria-pressed={showQr} onClick={() => setShowQr((v) => !v)}>
                 QR code
               </button>
             ) : null}
           </div>
-          {link !== null && !scannable ? <p className="mt-1.5 text-[11.5px] leading-snug text-stone-700">Too long for a QR code. Send the link instead.</p> : null}
-          {showQr && scannable ? <QrCode key={link} link={link} title={title} /> : null}
+          <LinkStatus current={current} showQr={showQr} qrLink={qrLink} title={title} />
         </>
       )}
+    </>
+  );
+}
+
+/**
+ * Most browsers only let a click write to the clipboard for a few seconds
+ * after it. The long link, then the short one if it comes in time; else the
+ * long one is copied, and the short one shows under the buttons when it's made.
+ */
+const COPY_WAIT_MS = 3_000;
+function quickly(long: Promise<string>, shorten: (long: string) => Promise<string>): Promise<string> {
+  return long.then((l) => Promise.race([shorten(l), new Promise<string>((done) => setTimeout(() => done(l), COPY_WAIT_MS))]));
+}
+
+/**
+ * The short link for the card: `current` is the last one asked for while its
+ * words and long link are still the card's (its URL, or why there isn't one);
+ * `shorten` asks for it (made once, then reused) and answers the long link
+ * when one can't be made.
+ */
+function useShortLink(words: string, link: string | null) {
+  const [short, setShort] = useState<{ key: string; url?: string; reason?: string } | null>(null);
+  const current = short && link !== null && short.key === `${words}\n${link}` ? short : null;
+  const shorten = useCallback(
+    (long: string) => {
+      const key = `${words}\n${long}`;
+      return shortLinkFor(long, words).then(
+        (url) => {
+          setShort({ key, url });
+          return url;
+        },
+        (e: unknown) => {
+          setShort({ key, reason: (e as Error).message });
+          return long;
+        },
+      );
+    },
+    [words],
+  );
+  return { current, shorten };
+}
+
+/** The short link's words, between the site's address and the tail the server adds. */
+function LinkWords({ words, onType, onDone }: { words: string; onType: (words: string) => void; onDone: () => void }) {
+  return (
+    <label className="mt-2 block text-[11.5px] leading-snug text-stone-700">
+      Link words: <span className="font-mono text-[11px]">{`cozytopia.app${SHORT_LINK_PATH}…`}</span>
+      <span className="mt-0.5 flex items-center rounded-md border border-stone-900/30 bg-white/50 px-1.5 py-1 font-mono text-[11px] focus-within:ring-2 focus-within:ring-amber-600 pointer-coarse:min-h-11 pointer-coarse:text-base">
+        <input
+          value={words}
+          maxLength={MAX_WORDS_CHARS}
+          spellCheck={false}
+          autoCapitalize="none"
+          autoComplete="off"
+          onChange={(e) => onType(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, ""))}
+          onBlur={onDone}
+          className="min-w-0 flex-1 bg-transparent text-stone-900 outline-none"
+        />
+        <span className="shrink-0 text-stone-500" aria-hidden>
+          -····
+        </span>
+      </span>
+    </label>
+  );
+}
+
+/** Under the buttons: the short link and what it means, or why there isn't one; and the QR code. */
+function LinkStatus({ current, showQr, qrLink, title }: { current: { url?: string; reason?: string } | null; showQr: boolean; qrLink: string | null; title: string }) {
+  const say = (text: string) => <p className="mt-1.5 text-[11.5px] leading-snug text-stone-700">{text}</p>;
+  return (
+    <>
+      {current?.url ? (
+        <p className="mt-1.5 text-[11.5px] leading-snug text-stone-700">
+          <span className="break-all font-mono text-stone-900">{current.url.replace(/^https?:\/\//, "")}</span>
+          <br />
+          {SHORT_LINK_NOTE}
+        </p>
+      ) : current?.reason ? (
+        say(current.reason)
+      ) : null}
+      {showQr && !current ? say("Making a short link…") : null}
+      {showQr && current && !qrLink ? say("Too long for a QR code. Send the link instead.") : null}
+      {showQr && qrLink ? <QrCode key={qrLink} link={qrLink} title={title} /> : null}
     </>
   );
 }
