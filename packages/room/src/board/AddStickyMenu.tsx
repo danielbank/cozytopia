@@ -21,6 +21,7 @@ const ICONS = {
   checklist: "M2.5 3.5h3v3h-3zM3 5l.9.9L5.2 4.2M2.5 9.5h3v3h-3zM7.5 5h6M7.5 11h6",
   timer: "M8 14a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM8 5.5V8.5l2 1.3M6.5 1.5h3",
   countdown: "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3M6 10h4",
+  jam: "M2 4h12v8H2zM5 4v5M8 4v5M11 4v5M5 9v3M8 9v3M11 9v3",
   table: "M2.5 3h11v10h-11zM2.5 6.5h11M2.5 10h11M6.2 3v10M9.8 3v10",
   tidy: "M2.5 3.5h4v4h-4zM9.5 3.5h4v4h-4zM2.5 10.5h11M2.5 13h7",
   back: "M9.5 3.5 5 8l4.5 4.5",
@@ -47,6 +48,7 @@ const ITEMS = [
   { id: "checklist", label: "Checklist", hint: "Tick things off" },
   { id: "timer", label: "Timer", hint: "Count down a study block" },
   { id: "countdown", label: "Countdown", hint: "Days until an exam" },
+  { id: "jam", label: "Jam", hint: "Play along with the band" },
   { id: "table", label: "Table", hint: "Pick a size" },
 ] as const;
 

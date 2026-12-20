@@ -57,6 +57,25 @@ const touchDevice = () => typeof window !== "undefined" && window.matchMedia("(p
  * `clock: "timeout"` for a page whose CSP has no blob: (a chat app's frame),
  * where Tone's Worker clock never ticks and only the Beds would play.
  */
+const LATENCY_KEY = "cozytopia.dev.latencyHint";
+
+/**
+ * Dev switch, for trying a Jam on a real Android phone: `?latency=balanced`
+ * (kept in this browser until `?latency=playback`) asks a touch device for
+ * Chrome's low-latency path instead of its power-saving one. Takes effect on
+ * the next start of the audio (a reload).
+ */
+function touchLatencyHint(): AudioContextLatencyCategory {
+  try {
+    const asked = new URLSearchParams(window.location.search).get("latency");
+    if (asked === "balanced") localStorage.setItem(LATENCY_KEY, asked);
+    else if (asked === "playback") localStorage.removeItem(LATENCY_KEY);
+    return localStorage.getItem(LATENCY_KEY) === "balanced" ? "balanced" : "playback";
+  } catch {
+    return "playback";
+  }
+}
+
 /** The context the last start made in its tap, closed by closeAudio even if that start failed. */
 let lastRaw: AudioContext | null = null;
 
@@ -67,7 +86,7 @@ export function startAudio({ clock = "worker" }: { clock?: ClockSource } = {}): 
   let raw: AudioContext | null = null;
   if (touch || clock !== "worker") {
     try {
-      raw = new AudioContext({ latencyHint: "playback" });
+      raw = new AudioContext({ latencyHint: touch ? touchLatencyHint() : "playback" });
       lastRaw = raw;
       void raw.resume();
     } catch {
