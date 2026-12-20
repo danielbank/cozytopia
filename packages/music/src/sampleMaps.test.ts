@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_NOTES } from "./sampleMaps";
 
 // The site's static files, where the samples are served from.
-const PUBLIC = join(import.meta.dirname, "..", "..", "..", "public");
+const PUBLIC = join(import.meta.dirname, "..", "..", "..", "apps", "web", "public");
 
 describe("sampled Instruments", () => {
   it("ships every mapped note as Opus and AAC", () => {

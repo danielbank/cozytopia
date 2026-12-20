@@ -2,18 +2,11 @@
   "$schema": "https://react.doctor/schema/config.json",
   "ignore": {
     // Reviewed findings we won't fix. Each override is scoped to the files that
-    // were checked, so the rule still guards the rest of the codebase. A React
-    // workspace is scanned as a project of its own and keeps its exceptions in
-    // its own doctor.config.json (packages/room).
+    // were checked, so the rule still guards the rest of the codebase. Each
+    // React workspace is scanned as a project of its own and keeps its
+    // exceptions in its own doctor.config.json (apps/web, packages/room). These
+    // cover the music engine and the mod, should they be scanned.
     "overrides": [
-      {
-        // False positive: useBurning's idle timer is rescheduled from inside
-        // check() and sign(), but at most one is ever pending and it always
-        // lives in `timer`, so the returned clearTimeout(timer) cancels it.
-        // The detector can't match a cleanup to a reassigned timer variable.
-        "files": ["src/lobby/FireUpvote.tsx"],
-        "rules": ["react-doctor/effect-needs-cleanup"],
-      },
       {
         // Measured: every list searched is tiny (2-4 chord tones or names, 0-2
         // stickies fitting, at most 64 drum steps). Swapping in a Set changed
@@ -26,30 +19,6 @@
           "packages/music/src/theory.ts",
         ],
         "rules": ["react-doctor/js-set-map-lookups"],
-      },
-      {
-        // Same call for the eval scripts: the lists searched are a handful of
-        // failure kinds, judge names or a room's lamp names, checked once per
-        // run in scripts that spend minutes waiting on model calls. A Set would
-        // save microseconds, so the simpler array stays.
-        "files": ["evals/gate.ts", "evals/phoenix.ts", "evals/rooms.ts", "evals/run.ts"],
-        "rules": ["react-doctor/js-set-map-lookups"],
-      },
-      {
-        // False positive: the two plain-text links (/agents.md, /llms.txt) go
-        // to route handlers that return raw text/markdown, not app pages.
-        // <Link> can't render that client-side: its prefetch gets the raw text
-        // instead of an RSC payload, then it falls back to a full load anyway.
-        "files": ["src/app/agents/page.tsx"],
-        "rules": ["react-doctor/nextjs-no-a-element"],
-      },
-      {
-        // False positive: pool() is the bounded-concurrency helper. It starts n
-        // workers at once, and each awaits its own jobs in turn, which is how it
-        // caps how many model calls run together. Removing that await would
-        // fire every call at once.
-        "files": ["evals/util.ts"],
-        "rules": ["react-doctor/async-await-in-loop"],
       },
       {
         // False positive: the Jam pane is a Claude Code surface module, not a

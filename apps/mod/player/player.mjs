@@ -1,7 +1,7 @@
 // The Station player: plays the Track through the speakers from Node.
 //
 //   pnpm run station:player            # samples from the live site, cached
-//   COZY_SAMPLES=../../public pnpm run station:player   # samples from a local folder
+//   COZY_SAMPLES=../web/public pnpm run station:player   # samples from a local folder
 //
 // stdin: one command per line, JSON ({"cmd":"next"}, {"cmd":"vol","value":40},
 // {"cmd":"vibe","patch":{...}}) or plain words (next, pause, play, toggle,

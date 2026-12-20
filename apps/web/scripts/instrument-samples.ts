@@ -97,7 +97,7 @@ const SOURCES: Record<string, Source> = {
 
 const CACHE = join(tmpdir(), "cozytopia-instrument-samples");
 const OUT = join(import.meta.dirname, "..", "public", "instruments");
-const MAPS = join(import.meta.dirname, "..", "packages", "music", "src", "sampleMaps.ts");
+const MAPS = join(import.meta.dirname, "..", "..", "..", "packages", "music", "src", "sampleMaps.ts");
 
 async function download(url: string): Promise<string> {
   const file = join(CACHE, encodeURIComponent(url));

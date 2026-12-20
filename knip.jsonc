@@ -1,8 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
-    // The site, until it moves to apps/web.
-    ".": {
+    // The workspace root: Turborepo, knip and React Doctor.
+    ".": {},
+    // The site.
+    "apps/web": {
       "entry": [
         // Run by hand with node or vite-node (see each file's header).
         "scripts/*.{ts,mjs}",
