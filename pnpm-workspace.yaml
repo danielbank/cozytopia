@@ -44,6 +44,12 @@ catalog:
 # Pin exact versions when adding packages with `pnpm add <pkg>`.
 saveExact: true
 
+# Don't link workspace packages into node_modules/.pnpm/node_modules. Each
+# workspace already reaches the ones it declares, and a hoisted link to
+# apps/web from a virtual store inside apps/web (as Vercel's install makes
+# one) is a cycle that stops Next's file tracing.
+hoistWorkspacePackages: false
+
 # Dependency install scripts run only when listed here as true. None are
 # needed: sharp, esbuild and the native resolvers ship prebuilt binaries.
 allowBuilds:
