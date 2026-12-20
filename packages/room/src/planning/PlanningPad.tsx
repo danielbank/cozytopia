@@ -23,7 +23,20 @@ import { boardStore } from "../board/store";
 import { putAwayStore } from "../board/putAway";
 import { dateText } from "../board/countdown";
 import { LEVEL_SAY, roughDayLead } from "../board/model";
-import { ENERGY, TURN_LIMIT, LEVEL_CHIPS, LEVEL_MEANS, LEVEL_ROWS, settleDates, STEPS_CHECK, TODAY_CHECK, trimmedToday, type Answer, type Energy, type LevelAnswer } from "./session";
+import {
+  ENERGY,
+  TURN_LIMIT,
+  LEVEL_CHIPS,
+  LEVEL_MEANS,
+  LEVEL_ROWS,
+  settleDates,
+  STEPS_CHECK,
+  TODAY_CHECK,
+  trimmedToday,
+  type Answer,
+  type Energy,
+  type LevelAnswer,
+} from "./session";
 import { putAwayOf } from "./putAway";
 import { buildSystem, LEVELS, plainWords, type Level, type Planned, type Zone } from "./system";
 import { breakdownOf, readTurn, todayOf, type Next, type Part } from "./turn";
@@ -31,9 +44,18 @@ import { clipPath, flapPart, foldAt, keptPart } from "../peel";
 import { RECORDED_SCENES } from "../scenes";
 import { useModal } from "../modal";
 import { isResting } from "../resting";
-import { forgetPlanning, lastChoice, rememberChoice, usePlanningSession, type LastChoice, type PlanningSession, type Saved } from "./usePlanningSession";
+import {
+  forgetPlanning,
+  lastChoice,
+  rememberChoice,
+  usePlanningSession,
+  type LastChoice,
+  type PlanningSession,
+  type Saved,
+} from "./usePlanningSession";
 
-const PRIVACY = "What you type goes to an AI to make your plan. It isn't kept. Don't type your name, passwords or private stuff. Your plan stays on this device.";
+const PRIVACY =
+  "What you type goes to an AI to make your plan. It isn't kept. Don't type your name, passwords or private stuff. Your plan stays on this device.";
 
 export interface BuiltPlan {
   planned: Planned[];
@@ -54,7 +76,9 @@ function usePadSize() {
       const w = Math.round(Math.min(400, room));
       // Tall enough for a check or the room list, not so tall a short question floats in blank paper.
       // A phone is narrow but tall: a taller sheet there fits a whole question without scrolling.
-      const tall = window.matchMedia(PHONE).matches ? Math.min(w * 1.35, window.innerHeight * 0.66) : Math.min(w * 1.02, window.innerHeight * 0.7);
+      const tall = window.matchMedia(PHONE).matches
+        ? Math.min(w * 1.35, window.innerHeight * 0.66)
+        : Math.min(w * 1.02, window.innerHeight * 0.7);
       setSize({ w, h: Math.round(Math.max(320, tall)) });
     };
     measure();
@@ -107,7 +131,13 @@ function questionOf(n: Next | null, plan: readonly Part[]): string {
     case "ask":
     case "text":
       // The box already says "write it any way"; the question needn't.
-      return n.question.replace(/[.?!,;:]?\s*(write|type) it (any|however) (way )?you (like|want)\.?$|[.?!,;:]?\s*(write|type) it any way\.?$/i, (m) => (m.trim().startsWith("?") ? "?" : "")).trim() || n.question;
+      return (
+        n.question
+          .replace(/[.?!,;:]?\s*(write|type) it (any|however) (way )?you (like|want)\.?$|[.?!,;:]?\s*(write|type) it any way\.?$/i, (m) =>
+            m.trim().startsWith("?") ? "?" : "",
+          )
+          .trim() || n.question
+      );
     case "check-today":
       return "Does today look doable?";
     case "check-steps":
@@ -119,7 +149,19 @@ function questionOf(n: Next | null, plan: readonly Part[]): string {
 
 // --- The question bodies -----------------------------------------------------------
 
-function Chips({ chips, multi, onAnswer, allowTyping, initial }: { chips: string[]; multi: boolean; onAnswer: (a: Answer) => void; allowTyping: boolean; initial?: Answer | null }) {
+function Chips({
+  chips,
+  multi,
+  onAnswer,
+  allowTyping,
+  initial,
+}: {
+  chips: string[];
+  multi: boolean;
+  onAnswer: (a: Answer) => void;
+  allowTyping: boolean;
+  initial?: Answer | null;
+}) {
   // Back on a question answered before: start from that answer (worked out once, on mount).
   const [picked, setPicked] = useState<string[]>(() => {
     if (initial?.kind !== "chips") return [];
@@ -150,13 +192,24 @@ function Chips({ chips, multi, onAnswer, allowTyping, initial }: { chips: string
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-1.5">
         {chips.map((c) => (
-          <button key={c} type="button" className={`${CHIP} ${on.has(c) ? CHIP_ON : ""}`} aria-pressed={multi ? on.has(c) : undefined} onClick={() => toggle(c)}>
+          <button
+            key={c}
+            type="button"
+            className={`${CHIP} ${on.has(c) ? CHIP_ON : ""}`}
+            aria-pressed={multi ? on.has(c) : undefined}
+            onClick={() => toggle(c)}
+          >
             {multi && on.has(c) ? "✓ " : ""}
             {c}
           </button>
         ))}
         {allowTyping ? (
-          <button type="button" className={`${CHIP} border border-dashed border-black/30 ring-0`} aria-expanded={typing} onClick={() => setTyping((t) => !t)}>
+          <button
+            type="button"
+            className={`${CHIP} border border-dashed border-black/30 ring-0`}
+            aria-expanded={typing}
+            onClick={() => setTyping((t) => !t)}
+          >
             ✎ type my own
           </button>
         ) : null}
@@ -193,7 +246,13 @@ function Chips({ chips, multi, onAnswer, allowTyping, initial }: { chips: string
 }
 
 function TextQuestion({ examples, onAnswer, initial }: { examples: string[]; onAnswer: (a: Answer) => void; initial?: Answer | null }) {
-  const [text, setText] = useState(initial?.kind === "text" ? initial.text : initial?.kind === "chips" ? [...initial.picked, initial.typed ?? ""].filter(Boolean).join(", ") : "");
+  const [text, setText] = useState(
+    initial?.kind === "text"
+      ? initial.text
+      : initial?.kind === "chips"
+        ? [...initial.picked, initial.typed ?? ""].filter(Boolean).join(", ")
+        : "",
+  );
   return (
     <form
       className="flex flex-col gap-2"
@@ -220,7 +279,12 @@ function TextQuestion({ examples, onAnswer, initial }: { examples: string[]; onA
       />
       <div className="flex flex-wrap gap-1.5">
         {examples.map((x) => (
-          <button key={x} type="button" className={`${CHIP} py-1 text-xs`} onClick={() => setText((t) => (t.trim() ? `${t.trim()}, ${x}` : x))}>
+          <button
+            key={x}
+            type="button"
+            className={`${CHIP} py-1 text-xs`}
+            onClick={() => setText((t) => (t.trim() ? `${t.trim()}, ${x}` : x))}
+          >
             {x}
           </button>
         ))}
@@ -259,7 +323,8 @@ interface CheckBefore {
 }
 
 /** Whether a re-split actually made the steps smaller: more of them, or a shorter longest one. */
-const smaller = (now: Steps, was: Steps) => now.length > was.length || Math.max(0, ...now.map((s) => s.minutes)) < Math.max(0, ...was.map((s) => s.minutes));
+const smaller = (now: Steps, was: Steps) =>
+  now.length > was.length || Math.max(0, ...now.map((s) => s.minutes)) < Math.max(0, ...was.map((s) => s.minutes));
 
 /** The steps a check is about: Today's (must, then if there's time), or one Breakdown's. */
 function checkSteps(plan: readonly Part[], kind: "today" | "steps", project: string): Steps {
@@ -275,12 +340,26 @@ function checkHeading(now: Steps, plan: readonly Part[], before: CheckBefore | n
   if (before.choice !== "steps too big" && before.choice !== "smaller steps") return "Changed:";
   if (smaller(now, before.steps)) return "Smaller steps:";
   // A Breakdown that got more steps since the last check (the model split that instead).
-  const splitElsewhere = plan.find((p) => p.kind === "breakdown" && p.steps.length > (breakdownOf(before.plan, p.project)?.steps.length ?? p.steps.length));
-  return splitElsewhere?.kind === "breakdown" ? `${splitElsewhere.project} got smaller steps; today's were already short.` : "Today's steps are already short. Less for today instead?";
+  const splitElsewhere = plan.find(
+    (p) => p.kind === "breakdown" && p.steps.length > (breakdownOf(before.plan, p.project)?.steps.length ?? p.steps.length),
+  );
+  return splitElsewhere?.kind === "breakdown"
+    ? `${splitElsewhere.project} got smaller steps; today's were already short.`
+    : "Today's steps are already short. Less for today instead?";
 }
 
 /** A check's step rows: Today's must-dos then its if-there's-time ones, or one Breakdown's steps. */
-function CheckRows({ kind, plan, project, isNew }: { kind: "today" | "steps"; plan: readonly Part[]; project: string; isNew: (label: string) => boolean }) {
+function CheckRows({
+  kind,
+  plan,
+  project,
+  isNew,
+}: {
+  kind: "today" | "steps";
+  plan: readonly Part[];
+  project: string;
+  isNew: (label: string) => boolean;
+}) {
   const row = (s: Steps[number]) => stepRow(s.label, s.minutes, isNew(s.label));
   if (kind === "steps") return <>{breakdownOf(plan, project)?.steps.map(row)}</>;
   const today = todayOf(plan);
@@ -293,7 +372,21 @@ function CheckRows({ kind, plan, project, isNew }: { kind: "today" | "steps"; pl
   );
 }
 
-function Check({ kind, plan, project, before, streaming, onAnswer }: { kind: "today" | "steps"; plan: readonly Part[]; project: string; before: CheckBefore | null; streaming: boolean; onAnswer: (a: Answer) => void }) {
+function Check({
+  kind,
+  plan,
+  project,
+  before,
+  streaming,
+  onAnswer,
+}: {
+  kind: "today" | "steps";
+  plan: readonly Part[];
+  project: string;
+  before: CheckBefore | null;
+  streaming: boolean;
+  onAnswer: (a: Answer) => void;
+}) {
   const was = new Set(before?.steps.map((s) => s.label));
   const isNew = (label: string) => !!before && !was.has(label);
   const heading = checkHeading(checkSteps(plan, kind, project), plan, before);
@@ -319,7 +412,19 @@ function Check({ kind, plan, project, before, streaming, onAnswer }: { kind: "to
 // --- A sticky that curls away on its own -------------------------------------------
 
 /** Plays the Welcome pad's corner curl over ~550 ms (a fade with reduced motion), then calls onGone. */
-function CurlingSheet({ color, w, h, children, onGone }: { color: PaperColor; w: number; h: number; children: ReactNode; onGone: () => void }) {
+function CurlingSheet({
+  color,
+  w,
+  h,
+  children,
+  onGone,
+}: {
+  color: PaperColor;
+  w: number;
+  h: number;
+  children: ReactNode;
+  onGone: () => void;
+}) {
   const reduced = useReducedMotion();
   const [t, setT] = useState(0);
   // The latest onGone, without restarting the curl when the caller passes a new one.
@@ -347,7 +452,8 @@ function CurlingSheet({ color, w, h, children, onGone }: { color: PaperColor; w:
     const c = foldAt(t, w, h);
     clip = clipPath(keptPart(w, h, c));
     const L = 3 * Math.max(w, h);
-    const ox = (L - w) / 2, oy = (L - h) / 2;
+    const ox = (L - w) / 2,
+      oy = (L - h) / 2;
     const at = ((c + ox + oy) / (2 * L)) * 100;
     const paper = PAPER[color].bg;
     flap = (
@@ -383,7 +489,10 @@ function CurlingSheet({ color, w, h, children, onGone }: { color: PaperColor; w:
 /** A small, fluid sticky for the stack and the plan preview. `maybe`: it holds a guess (a dashed edge). */
 function MiniPaper({ color, maybe, children }: { color: PaperColor; maybe?: boolean; children: ReactNode }) {
   return (
-    <div className={`sticky-paper relative px-3 pb-3 pt-4 ${maybe ? "outline-dashed outline-1 -outline-offset-4 outline-black/35" : ""}`} style={paperStyle(color)}>
+    <div
+      className={`sticky-paper relative px-3 pb-3 pt-4 ${maybe ? "outline-dashed outline-1 -outline-offset-4 outline-black/35" : ""}`}
+      style={paperStyle(color)}
+    >
       {children}
     </div>
   );
@@ -435,17 +544,31 @@ function previewOf(p: Planned, unsure: ReadonlySet<string>, rough: boolean): { t
   if (s.plan?.part === "reset") return { title: head, lines: [{ text: "5 minutes to tidy up and pick next week's to-dos" }] };
   // A low day: Today leads with its one small thing, as it will on the wall.
   const lowLead = rough && s.plan?.lowDay && s.plan.part === "today" ? roughDayLead(s.text, s.plan.lowDay) : null;
-  const lead: Line[] = !lowLead ? [] : "task" in lowLead ? [{ text: `Just this today: ${plain(lowLead.task.text.replace(/^\s*[-*+]\s+\[[ xX]\]\s*/, ""))}` }] : [{ text: `Rough day: ${plain(lowLead.say)}` }];
+  const lead: Line[] = !lowLead
+    ? []
+    : "task" in lowLead
+      ? [{ text: `Just this today: ${plain(lowLead.task.text.replace(/^\s*[-*+]\s+\[[ xX]\]\s*/, ""))}` }]
+      : [{ text: `Rough day: ${plain(lowLead.say)}` }];
   // The lead already shows the first task; the list doesn't repeat it.
   const rest = lowLead && "task" in lowLead ? raw.filter((l) => l !== lowLead.task.text) : raw;
   return {
     title: head,
-    lines: [...lead, ...rest.map((l) => {
-      const text = plain(l.replace(/^\s*- \[ \]\s*/, "☐ ").replace(/^\s*- /, "").replace(/\*+/g, "").replace(/^\|\s*|\s*\|$/g, "").replace(/\s*\|\s*/g, " · "));
-      // This week's dated lines read "Tue, Dec 15 · Maths sheet".
-      const dated = /^(\w{3}, \w{3} \d{1,2}) · (.+)$/.exec(text);
-      return dated && doubt(dated[2]!) ? { text: `${dated[2]} · date?`, unsure: true } : { text };
-    })],
+    lines: [
+      ...lead,
+      ...rest.map((l) => {
+        const text = plain(
+          l
+            .replace(/^\s*- \[ \]\s*/, "☐ ")
+            .replace(/^\s*- /, "")
+            .replace(/\*+/g, "")
+            .replace(/^\|\s*|\s*\|$/g, "")
+            .replace(/\s*\|\s*/g, " · "),
+        );
+        // This week's dated lines read "Tue, Dec 15 · Maths sheet".
+        const dated = /^(\w{3}, \w{3} \d{1,2}) · (.+)$/.exec(text);
+        return dated && doubt(dated[2]!) ? { text: `${dated[2]} · date?`, unsure: true } : { text };
+      }),
+    ],
   };
 }
 
@@ -489,12 +612,17 @@ function PlanPreview({ planned, unsure, rough }: { planned: Planned[]; unsure: R
   const zones = useMemo(
     () =>
       ZONES.map((z) => {
-        const cards = planned.filter((p) => p.zone === z.id && p.sticky.plan?.part !== "focus").map((p) => ({ p, v: previewOf(p, unsure, rough) }));
+        const cards = planned
+          .filter((p) => p.zone === z.id && p.sticky.plan?.part !== "focus")
+          .map((p) => ({ p, v: previewOf(p, unsure, rough) }));
         return { z, cards, keys: previewKeys(cards) };
       }),
     [planned, unsure, rough],
   );
-  const sigs = useMemo(() => new Map(zones.flatMap(({ cards, keys }) => cards.map((c, i) => [keys[i]!, JSON.stringify(c.v)] as const))), [zones]);
+  const sigs = useMemo(
+    () => new Map(zones.flatMap(({ cards, keys }) => cards.map((c, i) => [keys[i]!, JSON.stringify(c.v)] as const))),
+    [zones],
+  );
   const fresh = useJustChanged(sigs);
   return (
     <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
@@ -503,27 +631,27 @@ function PlanPreview({ planned, unsure, rough }: { planned: Planned[]; unsure: R
           <div key={z.id} className="flex flex-col gap-2">
             <p className="text-[12px] uppercase tracking-widest text-amber-100/75">{z.title}</p>
             {cards.map(({ p, v }, n) => {
-                const key = keys[n]!;
-                return (
-                  <div
-                    key={key}
-                    className={`transition-[opacity,filter] duration-700 motion-safe:animate-[planfade_.5s_ease] ${fresh.has(key) ? "" : "opacity-90 saturate-[.8]"}`}
-                    style={{ transform: `rotate(${tiltFor(key) * 0.5}deg)` }}
-                  >
-                    <MiniPaper color={p.sticky.color} maybe={v.lines.some((l) => l.unsure)}>
-                      {v.title ? <p className="text-[13px] font-semibold">{v.title}</p> : null}
-                      <ul className="mt-0.5 text-[12px] leading-snug">
-                        {v.lines.slice(0, LINE_CAP(p)).map((l, j) => (
-                          <li key={j} className={l.unsure ? "italic opacity-90" : l.text.startsWith("☐") ? "" : "italic opacity-85"}>
-                            {l.text}
-                          </li>
-                        ))}
-                        {v.lines.length > LINE_CAP(p) ? <li className="opacity-70">…</li> : null}
-                      </ul>
-                    </MiniPaper>
-                  </div>
-                );
-              })}
+              const key = keys[n]!;
+              return (
+                <div
+                  key={key}
+                  className={`transition-[opacity,filter] duration-700 motion-safe:animate-[planfade_.5s_ease] ${fresh.has(key) ? "" : "opacity-90 saturate-[.8]"}`}
+                  style={{ transform: `rotate(${tiltFor(key) * 0.5}deg)` }}
+                >
+                  <MiniPaper color={p.sticky.color} maybe={v.lines.some((l) => l.unsure)}>
+                    {v.title ? <p className="text-[13px] font-semibold">{v.title}</p> : null}
+                    <ul className="mt-0.5 text-[12px] leading-snug">
+                      {v.lines.slice(0, LINE_CAP(p)).map((l, j) => (
+                        <li key={j} className={l.unsure ? "italic opacity-90" : l.text.startsWith("☐") ? "" : "italic opacity-85"}>
+                          {l.text}
+                        </li>
+                      ))}
+                      {v.lines.length > LINE_CAP(p) ? <li className="opacity-70">…</li> : null}
+                    </ul>
+                  </MiniPaper>
+                </div>
+              );
+            })}
             {!planned.some((p) => p.zone === z.id) ? <div className="h-16 rounded-md border border-dashed border-white/15" /> : null}
           </div>
         );
@@ -557,7 +685,14 @@ function answeredOf(st: Saved): Answered[] {
   const stack: Answered[] = [];
   // Energy and the level rows keep their place while they're being changed, so nothing slides under a finger.
   if (st.energy && (st.stage !== "energy" || st.session)) {
-    stack.push({ id: "energy", q: "How's your energy today?", a: st.energySkipped ? "skipped" : st.energy, color: "butter", asksAgain: false, changing: st.stage === "energy" });
+    stack.push({
+      id: "energy",
+      q: "How's your energy today?",
+      a: st.energySkipped ? "skipped" : st.energy,
+      color: "butter",
+      asksAgain: false,
+      changing: st.stage === "energy",
+    });
   }
   if (st.session) {
     const n = LEVEL_ROWS.filter((_, i) => st.levelAnswers[i] && st.levelAnswers[i] !== "skip").length;
@@ -578,11 +713,27 @@ function answeredOf(st: Saved): Answered[] {
   if (u && st.session && st.session.exchanges.length === u.at) {
     const r = readTurn(st.turn);
     const a = answerShown(u.answer);
-    if (a) stack.push({ id: "changing", q: questionOf(r.next, r.plan), a, color: COLORS[(u.at + 2) % COLORS.length]!, asksAgain: false, changing: true });
+    if (a)
+      stack.push({
+        id: "changing",
+        q: questionOf(r.next, r.plan),
+        a,
+        color: COLORS[(u.at + 2) % COLORS.length]!,
+        asksAgain: false,
+        changing: true,
+      });
     for (const [j, e] of u.session.exchanges.slice(u.at + 1).entries()) {
       const k = readTurn(e.turn);
       const ka = answerShown(e.answer);
-      if (ka) stack.push({ id: `kept-${j}`, q: questionOf(k.next, k.plan), a: ka, color: COLORS[(u.at + j + 3) % COLORS.length]!, asksAgain: false, kept: true });
+      if (ka)
+        stack.push({
+          id: `kept-${j}`,
+          q: questionOf(k.next, k.plan),
+          a: ka,
+          color: COLORS[(u.at + j + 3) % COLORS.length]!,
+          asksAgain: false,
+          kept: true,
+        });
     }
   }
   return stack;
@@ -620,15 +771,24 @@ function AnsweredStack({ stack, onPick }: { stack: Answered[]; onPick: (id: stri
         Your answers ({stack.length}) · change {showing ? "▴" : "▾"}
       </button>
       {/* A scrolling row on narrow screens, faded at the edge so it reads as more. */}
-      <div ref={row} className={`${showing ? "flex" : "hidden"} lg:flex flex-row flex-nowrap gap-2 overflow-x-auto px-3 pb-2 pt-1 [mask-image:linear-gradient(to_right,#000_85%,transparent)] lg:flex-col lg:overflow-visible lg:p-0 lg:[mask-image:none]`}>
+      <div
+        ref={row}
+        className={`${showing ? "flex" : "hidden"} lg:flex flex-row flex-nowrap gap-2 overflow-x-auto px-3 pb-2 pt-1 [mask-image:linear-gradient(to_right,#000_85%,transparent)] lg:flex-col lg:overflow-visible lg:p-0 lg:[mask-image:none]`}
+      >
         {stack.map((x, i) => (
-          <div key={x.id} className={`w-44 shrink-0 lg:w-full ${x.kept ? "opacity-55" : ""}`} style={{ transform: `rotate(${tiltFor(`a${i}`) * 0.6}deg)` }}>
+          <div
+            key={x.id}
+            className={`w-44 shrink-0 lg:w-full ${x.kept ? "opacity-55" : ""}`}
+            style={{ transform: `rotate(${tiltFor(`a${i}`) * 0.6}deg)` }}
+          >
             <MiniPaper color={x.color}>
               {x.changing || x.kept ? (
                 <div className="text-left" aria-current={x.changing ? "step" : undefined}>
                   <span className="block text-[12px] leading-snug opacity-85">{x.q}</span>
                   <span className="block whitespace-pre-line text-[13px] font-semibold leading-snug">{x.a}</span>
-                  <span className="mt-1 block text-[11px] font-semibold uppercase tracking-wider opacity-80">{x.changing ? "changing…" : "kept for now"}</span>
+                  <span className="mt-1 block text-[11px] font-semibold uppercase tracking-wider opacity-80">
+                    {x.changing ? "changing…" : "kept for now"}
+                  </span>
                 </div>
               ) : (
                 // Straight back to it: "Keep what I had" on the pad puts everything back.
@@ -651,7 +811,19 @@ function AnsweredStack({ stack, onPick }: { stack: Answered[]; onPick: (id: stri
 }
 
 /** The plan so far, by Zone: always shown on wide screens, folded behind a button on narrow ones. */
-function PlanSoFar({ planned, unsure, rough, waiting, kept }: { planned: Planned[]; unsure: ReadonlySet<string>; rough: boolean; waiting: boolean; kept: boolean }) {
+function PlanSoFar({
+  planned,
+  unsure,
+  rough,
+  waiting,
+  kept,
+}: {
+  planned: Planned[];
+  unsure: ReadonlySet<string>;
+  rough: boolean;
+  waiting: boolean;
+  kept: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <section aria-label="Your plan so far" className="w-full max-w-[400px] lg:max-w-xl">
@@ -710,7 +882,13 @@ function LevelQuestions({ answers, onPick }: { answers: (LevelAnswer | undefined
           <legend className="text-[13px] leading-snug">{row}</legend>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {LEVEL_CHIPS.map((c) => (
-              <button key={c} type="button" aria-pressed={answers[i] === c} className={`${CHIP} py-1 text-xs ${answers[i] === c ? CHIP_ON : ""}`} onClick={() => onPick(i, c)}>
+              <button
+                key={c}
+                type="button"
+                aria-pressed={answers[i] === c}
+                className={`${CHIP} py-1 text-xs ${answers[i] === c ? CHIP_ON : ""}`}
+                onClick={() => onPick(i, c)}
+              >
                 {c}
               </button>
             ))}
@@ -721,7 +899,23 @@ function LevelQuestions({ answers, onPick }: { answers: (LevelAnswer | undefined
   );
 }
 
-function LevelChoice({ level, suggested, lastTime, lowDay, roughOff, onRough, onChoose }: { level: Level; suggested: Level; lastTime: Level | null; lowDay: boolean; roughOff: boolean; onRough: (off: boolean) => void; onChoose: (l: Level) => void }) {
+function LevelChoice({
+  level,
+  suggested,
+  lastTime,
+  lowDay,
+  roughOff,
+  onRough,
+  onChoose,
+}: {
+  level: Level;
+  suggested: Level;
+  lastTime: Level | null;
+  lowDay: boolean;
+  roughOff: boolean;
+  onRough: (off: boolean) => void;
+  onChoose: (l: Level) => void;
+}) {
   // A radio group: one Tab stop (the chosen one); the arrow keys move the choice.
   const onKey = (e: { key: string; preventDefault: () => void; currentTarget: HTMLElement }, l: Level) => {
     const step = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
@@ -732,19 +926,28 @@ function LevelChoice({ level, suggested, lastTime, lowDay, roughOff, onRough, on
     const group = e.currentTarget.parentElement;
     requestAnimationFrame(() => group?.querySelector<HTMLElement>(`[data-level="${next}"]`)?.focus());
   };
-  const badge = (text: string, on: boolean) => <span className={`ml-auto shrink-0 rounded-full px-1.5 py-px text-[11px] font-semibold ${on ? "bg-amber-50/20" : "bg-black/10"}`}>{text}</span>;
+  const badge = (text: string, on: boolean) => (
+    <span className={`ml-auto shrink-0 rounded-full px-1.5 py-px text-[11px] font-semibold ${on ? "bg-amber-50/20" : "bg-black/10"}`}>
+      {text}
+    </span>
+  );
   return (
     <div className="flex flex-col gap-1.5">
       {lastTime && lastTime !== suggested ? (
         <p className="text-[12px] leading-snug opacity-90">
-          Last time you chose &ldquo;{LEVEL_SAY[lastTime]}&rdquo;; today&apos;s answers suggest &ldquo;{LEVEL_SAY[suggested]}&rdquo;. Either is fine.
+          Last time you chose &ldquo;{LEVEL_SAY[lastTime]}&rdquo;; today&apos;s answers suggest &ldquo;{LEVEL_SAY[suggested]}&rdquo;. Either
+          is fine.
         </p>
       ) : null}
       {/* A low day eases today's start: said first, where it's seen, and it can be switched off. */}
       {lowDay ? (
         <p className="mb-0.5 text-[12px] leading-snug">
           {roughOff ? "Today starts with the full list." : "It's a low day, so Today starts with one small thing."}{" "}
-          <button type="button" className={`underline underline-offset-2 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center ${FOCUS}`} onClick={() => onRough(!roughOff)}>
+          <button
+            type="button"
+            className={`underline underline-offset-2 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center ${FOCUS}`}
+            onClick={() => onRough(!roughOff)}
+          >
             {roughOff ? "Start small after all" : "Turn that off"}
           </button>
         </p>
@@ -793,7 +996,12 @@ function checkBefore(st: Saved, kind: "check-today" | "check-steps", project: st
  * ("english essay" right after they typed it), keeping at least two.
  */
 function freshChips(chips: string[], st: Saved): string[] {
-  const said = (st.session?.exchanges ?? []).flatMap((e) => (e.answer.kind === "chips" ? [...e.answer.picked, e.answer.typed ?? ""] : e.answer.kind === "text" ? [e.answer.text] : [])).join(" \n ").toLowerCase();
+  const said = (st.session?.exchanges ?? [])
+    .flatMap((e) =>
+      e.answer.kind === "chips" ? [...e.answer.picked, e.answer.typed ?? ""] : e.answer.kind === "text" ? [e.answer.text] : [],
+    )
+    .join(" \n ")
+    .toLowerCase();
   // The footer already has these; a chip saying the same thing is one choice too many.
   const exits = chips.filter((c) => !/^(i don'?t know|not sure|idk|skip|dunno)\b/i.test(c.trim()));
   const kept = exits.filter((c) => c.length < 4 || !said.includes(c.toLowerCase()) || /^(no|nope|none|nothing|yes)/i.test(c));
@@ -803,18 +1011,58 @@ function freshChips(chips: string[], st: Saved): string[] {
 /** Questions about what's on (due, coming, big, outside school): several things can be true, whatever the model said. */
 const PICK_ANY = /\b(due|coming up|anything big|before the (semester|term)|this week|outside school|what else)\b/i;
 
-function TurnAnswer({ next, plan, tapMode, sheetKey, st, streaming, onAnswer }: { next: Next; plan: readonly Part[]; tapMode: boolean; sheetKey: string; st: Saved; streaming: boolean; onAnswer: (a: Answer) => void }) {
+function TurnAnswer({
+  next,
+  plan,
+  tapMode,
+  sheetKey,
+  st,
+  streaming,
+  onAnswer,
+}: {
+  next: Next;
+  plan: readonly Part[];
+  tapMode: boolean;
+  sheetKey: string;
+  st: Saved;
+  streaming: boolean;
+  onAnswer: (a: Answer) => void;
+}) {
   const initial = st.prefill;
   switch (next.kind) {
     case "ask":
-      return <Chips key={sheetKey} chips={st.prefill ? next.chips : freshChips(next.chips, st)} multi={next.multi || PICK_ANY.test(next.question)} onAnswer={onAnswer} allowTyping initial={initial} />;
+      return (
+        <Chips
+          key={sheetKey}
+          chips={st.prefill ? next.chips : freshChips(next.chips, st)}
+          multi={next.multi || PICK_ANY.test(next.question)}
+          onAnswer={onAnswer}
+          allowTyping
+          initial={initial}
+        />
+      );
     case "text":
       // Typed questions are for typed mode only: in tap mode its examples are the chips.
-      return tapMode ? <Chips key={sheetKey} chips={freshChips(next.examples, st)} multi={false} onAnswer={onAnswer} allowTyping initial={initial} /> : <TextQuestion key={sheetKey} examples={next.examples} onAnswer={onAnswer} initial={initial} />;
+      return tapMode ? (
+        <Chips key={sheetKey} chips={freshChips(next.examples, st)} multi={false} onAnswer={onAnswer} allowTyping initial={initial} />
+      ) : (
+        <TextQuestion key={sheetKey} examples={next.examples} onAnswer={onAnswer} initial={initial} />
+      );
     case "check-today":
-      return <Check kind="today" plan={plan} project="" before={checkBefore(st, "check-today", "")} streaming={streaming} onAnswer={onAnswer} />;
+      return (
+        <Check kind="today" plan={plan} project="" before={checkBefore(st, "check-today", "")} streaming={streaming} onAnswer={onAnswer} />
+      );
     case "check-steps":
-      return <Check kind="steps" plan={plan} project={next.project} before={checkBefore(st, "check-steps", next.project)} streaming={streaming} onAnswer={onAnswer} />;
+      return (
+        <Check
+          kind="steps"
+          plan={plan}
+          project={next.project}
+          before={checkBefore(st, "check-steps", next.project)}
+          streaming={streaming}
+          onAnswer={onAnswer}
+        />
+      );
     case "done":
       return null;
   }
@@ -876,7 +1124,11 @@ function TurnBody({ pad, sheetKey }: { pad: PlanningSession; sheetKey: string })
           </button>
           {/* Only once something's been answered: before that the plan is the model's guess. */}
           {plan.length && (st.session?.exchanges.length ?? 0) > 0 ? (
-            <button type="button" className={CHIP} onClick={() => setSt((s) => ({ ...s, stage: "choose", chosen: s.chosen ?? s.session?.level ?? "Carried" }))}>
+            <button
+              type="button"
+              className={CHIP}
+              onClick={() => setSt((s) => ({ ...s, stage: "choose", chosen: s.chosen ?? s.session?.level ?? "Carried" }))}
+            >
               build my plan now
             </button>
           ) : null}
@@ -884,7 +1136,12 @@ function TurnBody({ pad, sheetKey }: { pad: PlanningSession; sheetKey: string })
       </div>
     );
   }
-  if (!n) return <p role="status" className="text-sm opacity-80 motion-safe:animate-pulse">Thinking of the next question…</p>;
+  if (!n)
+    return (
+      <p role="status" className="text-sm opacity-80 motion-safe:animate-pulse">
+        Thinking of the next question…
+      </p>
+    );
   const tapMode = st.session?.mode === "tap";
   return (
     <div className={streaming ? "pointer-events-none opacity-60" : undefined} aria-busy={streaming}>
@@ -892,7 +1149,11 @@ function TurnBody({ pad, sheetKey }: { pad: PlanningSession; sheetKey: string })
       {st.undoChange ? (
         <p className="mb-2 text-[12px] leading-snug">
           Pick again, or{" "}
-          <button type="button" className={`font-semibold underline underline-offset-2 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center ${FOCUS}`} onClick={keepWhatIHad}>
+          <button
+            type="button"
+            className={`font-semibold underline underline-offset-2 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center ${FOCUS}`}
+            onClick={keepWhatIHad}
+          >
             Keep what I had
           </button>
         </p>
@@ -900,7 +1161,11 @@ function TurnBody({ pad, sheetKey }: { pad: PlanningSession; sheetKey: string })
       {offerTyping && tapMode ? (
         <div className="mb-2 flex flex-wrap items-center gap-1.5 rounded-md bg-black/5 px-2 py-1.5 text-[12px]">
           <span>Want to just type the rest?</span>
-          <button type="button" className={`${CHIP} text-xs`} onClick={() => (setSt((s) => ({ ...s, pendingMode: "typed" })), setOfferTyping(false))}>
+          <button
+            type="button"
+            className={`${CHIP} text-xs`}
+            onClick={() => (setSt((s) => ({ ...s, pendingMode: "typed" })), setOfferTyping(false))}
+          >
             yes, I&apos;ll type
           </button>
           <button type="button" className={`${CHIP} text-xs`} onClick={() => setOfferTyping(false)}>
@@ -915,7 +1180,17 @@ function TurnBody({ pad, sheetKey }: { pad: PlanningSession; sheetKey: string })
 }
 
 /** Under a model's question: skip this one and I don't know (for questions), and build my plan now. */
-function TurnFooter({ next, answerable, canBuild, onAnswer }: { next: Next; answerable: boolean; canBuild: boolean; onAnswer: (a: Answer) => void }) {
+function TurnFooter({
+  next,
+  answerable,
+  canBuild,
+  onAnswer,
+}: {
+  next: Next;
+  answerable: boolean;
+  canBuild: boolean;
+  onAnswer: (a: Answer) => void;
+}) {
   return (
     <>
       <span className="flex gap-1">
@@ -1047,7 +1322,9 @@ function sheetContent(pad: PlanningSession, level: Level, onBuild: () => void, s
       return {
         title: n ? questionOf(n, plan) : "…",
         body: <TurnBody pad={pad} sheetKey={sheetKey} />,
-        footer: n ? <TurnFooter next={n} answerable={!streaming} canBuild={(st.session?.exchanges.length ?? 0) > 0} onAnswer={answerTurn} /> : null,
+        footer: n ? (
+          <TurnFooter next={n} answerable={!streaming} canBuild={(st.session?.exchanges.length ?? 0) > 0} onAnswer={answerTurn} />
+        ) : null,
       };
     }
   }
@@ -1077,9 +1354,14 @@ function PlanningSheet({ pad, level, onBuild, landing }: { pad: PlanningSession;
   // The last sheet: Build my plan scrolls into reach on a short screen (its body scrolls, the footer doesn't).
   const choosing = st.stage === "choose" || st.stage === "room";
   useEffect(() => {
-    if (choosing) document.querySelector("[data-build-plan]")?.scrollIntoView({ block: "nearest", behavior: window.matchMedia(REDUCED_MOTION_QUERY).matches ? "auto" : "smooth" });
+    if (choosing)
+      document
+        .querySelector("[data-build-plan]")
+        ?.scrollIntoView({ block: "nearest", behavior: window.matchMedia(REDUCED_MOTION_QUERY).matches ? "auto" : "smooth" });
   }, [choosing]);
-  return <PadSheet sheetKey={key} color={sheetColor(st)} w={w} h={h} title={title} body={body} footer={footer} progress={sheetProgress(pad)} />;
+  return (
+    <PadSheet sheetKey={key} color={sheetColor(st)} w={w} h={h} title={title} body={body} footer={footer} progress={sheetProgress(pad)} />
+  );
 }
 
 // --- The pad -----------------------------------------------------------------------
@@ -1165,9 +1447,18 @@ export function PlanningPad({ onLeave, onBuilt, inRoom, still }: PlanningPadProp
   const body = (
     <>
       <style>{STICKY_CSS + "@keyframes planfade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}"}</style>
-      {still && !inRoom ? <div aria-hidden className="fixed inset-[-24px] -z-10 bg-cover bg-center" style={{ backgroundImage: `url(${still})`, filter: "blur(7px) brightness(.42) saturate(.9)" }} /> : null}
+      {still && !inRoom ? (
+        <div
+          aria-hidden
+          className="fixed inset-[-24px] -z-10 bg-cover bg-center"
+          style={{ backgroundImage: `url(${still})`, filter: "blur(7px) brightness(.42) saturate(.9)" }}
+        />
+      ) : null}
       {/* Scrolls with the page (never floats over the preview), and sits above the curl. */}
-      <div className="absolute left-4 z-[80] flex flex-wrap items-center gap-2" style={{ top: "calc(env(safe-area-inset-top, 0px) + 16px)" }}>
+      <div
+        className="absolute left-4 z-[80] flex flex-wrap items-center gap-2"
+        style={{ top: "calc(env(safe-area-inset-top, 0px) + 16px)" }}
+      >
         <button type="button" onClick={onLeave} className={`${control} bg-black/50 text-amber-50 ring-white/15 hover:bg-black/70`}>
           {inRoom ? "← Back to the room" : "← Welcome"}
         </button>
@@ -1175,15 +1466,28 @@ export function PlanningPad({ onLeave, onBuilt, inRoom, still }: PlanningPadProp
           confirmStart ? (
             <span className="flex items-center gap-1.5 rounded-full bg-black/60 py-0.5 pl-3 pr-1 text-xs text-amber-50">
               Start over? Your answers go.
-              <button type="button" autoFocus onClick={() => setConfirmStart(false)} className={`${control} bg-amber-100 text-stone-900 ring-transparent`}>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setConfirmStart(false)}
+                className={`${control} bg-amber-100 text-stone-900 ring-transparent`}
+              >
                 Keep
               </button>
-              <button type="button" onClick={() => (setConfirmStart(false), pad.startOver())} className={`${control} text-amber-50 ring-white/25`}>
+              <button
+                type="button"
+                onClick={() => (setConfirmStart(false), pad.startOver())}
+                className={`${control} text-amber-50 ring-white/25`}
+              >
                 Start over
               </button>
             </span>
           ) : (
-            <button type="button" onClick={() => setConfirmStart(true)} className={`${control} bg-black/35 text-amber-50/90 ring-white/10 hover:bg-black/60`}>
+            <button
+              type="button"
+              onClick={() => setConfirmStart(true)}
+              className={`${control} bg-black/35 text-amber-50/90 ring-white/10 hover:bg-black/60`}
+            >
               Start over
             </button>
           )
@@ -1194,7 +1498,8 @@ export function PlanningPad({ onLeave, onBuilt, inRoom, still }: PlanningPadProp
         <div className="flex flex-col items-center">
           <PlanningSheet pad={pad} level={level} onBuild={build} landing={landing} />
           {/* Clear of the pad's edges underneath (they sit up to 12px out). */}
-          <p className="mt-6 max-w-[400px] text-center text-[12px] leading-snug text-amber-100/85">🔒 {PRIVACY}{" "}
+          <p className="mt-6 max-w-[400px] text-center text-[12px] leading-snug text-amber-100/85">
+            🔒 {PRIVACY}{" "}
             <a href="/privacy" target="_blank" className="underline underline-offset-2 hover:text-amber-50">
               Privacy
             </a>
@@ -1259,7 +1564,25 @@ function ScrollBody({ children }: { children: ReactNode }) {
 }
 
 /** The sheet on the pad, the pad's edges under it, and the last sheet curling away. */
-function PadSheet({ sheetKey, color, w, h, title, body, footer, progress }: { sheetKey: string; color: PaperColor; w: number; h: number; title: string; body: ReactNode; footer: ReactNode; progress: string }) {
+function PadSheet({
+  sheetKey,
+  color,
+  w,
+  h,
+  title,
+  body,
+  footer,
+  progress,
+}: {
+  sheetKey: string;
+  color: PaperColor;
+  w: number;
+  h: number;
+  title: string;
+  body: ReactNode;
+  footer: ReactNode;
+  progress: string;
+}) {
   const [curl, setCurl] = useState<{ key: string; color: PaperColor; title: string } | null>(null);
   const [prev, setPrev] = useState({ key: sheetKey, color, title });
   if (prev.key !== sheetKey) {
@@ -1282,7 +1605,15 @@ function PadSheet({ sheetKey, color, w, h, title, body, footer, progress }: { sh
   return (
     <div className="relative" style={{ width: w, height: h }}>
       {[3, 2, 1].map((d) => (
-        <div key={d} aria-hidden className="absolute inset-0" style={{ transform: `translate(${d * 3}px, ${d * 4}px) rotate(${tiltFor(`u${d}`) * 0.8}deg)`, filter: `brightness(${1 - d * 0.04})` }}>
+        <div
+          key={d}
+          aria-hidden
+          className="absolute inset-0"
+          style={{
+            transform: `translate(${d * 3}px, ${d * 4}px) rotate(${tiltFor(`u${d}`) * 0.8}deg)`,
+            filter: `brightness(${1 - d * 0.04})`,
+          }}
+        >
           <Paper color={COLORS[d % COLORS.length]!} width={w} minHeight={h}>
             <div style={{ height: h - 36 }} />
           </Paper>
@@ -1299,7 +1630,9 @@ function PadSheet({ sheetKey, color, w, h, title, body, footer, progress }: { sh
               {title}
             </h2>
             <ScrollBody>{body}</ScrollBody>
-            {footer ? <div className="mt-2 flex shrink-0 items-center justify-between border-t border-black/10 pt-1.5">{footer}</div> : null}
+            {footer ? (
+              <div className="mt-2 flex shrink-0 items-center justify-between border-t border-black/10 pt-1.5">{footer}</div>
+            ) : null}
           </div>
         </Paper>
       </div>

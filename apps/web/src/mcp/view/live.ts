@@ -45,7 +45,8 @@ export function marks(): Marks {
 /** The Board's box on screen (laid over the Still) and how big stickies are drawn in it. */
 export function boardBox(): BoardBox {
   const el = document.querySelector<HTMLElement>("[data-board-box]");
-  const w = el?.clientWidth || window.innerWidth, h = el?.clientHeight || window.innerHeight;
+  const w = el?.clientWidth || window.innerWidth,
+    h = el?.clientHeight || window.innerHeight;
   // The drawn scale, read off a sticky on screen: stored sizes are full-size px.
   let scale = 1;
   for (const s of boardStore.getState().stickies) {
@@ -67,7 +68,11 @@ export function shownRoom() {
     title: source?.title ?? "Your room",
     ...state,
     // What the picture draws, not only what was asked: a lamp is lit only if the canvas lights it.
-    lamps: state.lamps.map((l) => ({ ...l, on: (drawn[l.id]?.level ?? 0) > 0.01, level: Math.round((drawn[l.id]?.level ?? 0) * 100) / 100 })),
+    lamps: state.lamps.map((l) => ({
+      ...l,
+      on: (drawn[l.id]?.level ?? 0) > 0.01,
+      level: Math.round((drawn[l.id]?.level ?? 0) * 100) / 100,
+    })),
     music: {
       ...state.music,
       playing: !!e?.playing && !e.paused,
@@ -96,7 +101,8 @@ export function shownBoard() {
   const box = boardBox();
   return {
     fittedToFrame: fitted !== null && list === fitted,
-    units: "x, y: % of the board from its top-left corner. w, h: px at full size (drawn at w × scale here). z: stacking order, 1 at the back.",
+    units:
+      "x, y: % of the board from its top-left corner. w, h: px at full size (drawn at w × scale here). z: stacking order, 1 at the back.",
     size: box,
     stickies: boardView(list),
     overlapping: overlaps(list, box),
@@ -131,7 +137,8 @@ function toFrame(): ((r: Rect) => Rect) | null {
   const el = document.querySelector<HTMLElement>("[data-board-box]");
   if (!el) return null;
   const b = el.getBoundingClientRect();
-  const vw = window.innerWidth, vh = window.innerHeight;
+  const vw = window.innerWidth,
+    vh = window.innerHeight;
   return (r) => ({
     x: ((b.left + (r.x / 100) * b.width) / vw) * 100,
     y: ((b.top + (r.y / 100) * b.height) / vh) * 100,
@@ -152,7 +159,8 @@ function roomAvoid(): ((r: Rect) => number) | undefined {
 function chromeAvoid(): ((r: Rect) => number) | undefined {
   const at = toFrame();
   if (!at) return undefined;
-  const vw = window.innerWidth, vh = window.innerHeight;
+  const vw = window.innerWidth,
+    vh = window.innerHeight;
   const chrome = [...document.querySelectorAll<HTMLElement>("[data-keep-clear]")].map((el) => {
     const c = el.getBoundingClientRect();
     return { x: (c.left / vw) * 100, y: (c.top / vh) * 100, w: (c.width / vw) * 100, h: (c.height / vh) * 100 };
@@ -175,7 +183,10 @@ export function arrangeHere(list: readonly BoardSticky[], order: readonly string
   const tries = [room, chromeAvoid(), undefined].map((avoid) => arrange(list, box, order, avoid));
   if (!room) return tries[tries.length - 1]!;
   const cost = (l: readonly BoardSticky[]) =>
-    studyStickies(l).reduce((sum, s) => sum + room({ x: s.x, y: s.y, w: ((s.w * box.scale) / box.w) * 100, h: ((s.h * box.scale) / box.h) * 100 }), 0);
+    studyStickies(l).reduce(
+      (sum, s) => sum + room({ x: s.x, y: s.y, w: ((s.w * box.scale) / box.w) * 100, h: ((s.h * box.scale) / box.h) * 100 }),
+      0,
+    );
   const fitting = tries.filter((t) => fits(t.stickies, box));
   if (!fitting.length) return tries[tries.length - 1]!;
   return fitting.reduce((best, t) => (cost(t.stickies) < cost(best.stickies) ? t : best));
@@ -241,7 +252,8 @@ let superseded = false;
 const onSuperseded = new Set<() => void>();
 const rooms = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("cozytopia-rooms");
 
-const newer = (a: Key, b: Key) => (a.openedAt !== b.openedAt ? a.openedAt > b.openedAt : a.seq !== b.seq ? a.seq > b.seq : a.frame > b.frame);
+const newer = (a: Key, b: Key) =>
+  a.openedAt !== b.openedAt ? a.openedAt > b.openedAt : a.seq !== b.seq ? a.seq > b.seq : a.frame > b.frame;
 
 export const isSuperseded = () => superseded;
 
@@ -275,14 +287,20 @@ function contextText(s: Awaited<ReturnType<typeof liveState>>): string {
   const lamps = s.room.lamps.map((l) => `"${l.id}" ${l.on ? `on ${l.level} (${l.bulb})` : "off"}`).join(", ") || "none";
   const cups = s.room.cups.map((c) => `"${c.id}" ${c.steaming ? "steaming" : "still"}`).join(", ") || "none";
   const b = s.board;
-  const stickies = b.stickies.map((t) => `- "${t.id}" ${t.label}: "${t.headline}" x ${t.x} y ${t.y} w ${t.w} h ${t.h} rotation ${t.rotation} z ${t.z}`).join("\n");
+  const stickies = b.stickies
+    .map((t) => `- "${t.id}" ${t.label}: "${t.headline}" x ${t.x} y ${t.y} w ${t.w} h ${t.h} rotation ${t.rotation} z ${t.z}`)
+    .join("\n");
   return [
     `The Cozytopia room "${s.room.title}" is open in this chat, as the user sees it now (their ticks, moves and settings included).`,
     `Lamps: ${lamps}. Cups: ${cups}. Hour ${s.room.hour}, rain ${s.room.rain}, snow ${s.room.snow}, cloud ${s.room.cloud}. Band: ${s.room.music.playing ? "playing" : s.room.music.paused ? 'paused (update_room "paused": false plays it again)' : "not started"}, ${s.room.music.standard} at ${s.room.music.bpm} bpm.`,
     `Board, drawn ${b.size.w}×${b.size.h} px at scale ${b.size.scale}. ${b.units}`,
-    ...(b.fittedToFrame ? ["The stickies are laid out to fit this frame for now; the Snapshot keeps the saved layout until the Board is changed."] : []),
+    ...(b.fittedToFrame
+      ? ["The stickies are laid out to fit this frame for now; the Snapshot keeps the saved layout until the Board is changed."]
+      : []),
     stickies || "(no stickies)",
-    b.overlapping.length ? `Overlapping as drawn: ${b.overlapping.map(([x, y]) => `"${x}"+"${y}"`).join(", ")}.` : "Nothing overlaps as drawn.",
+    b.overlapping.length
+      ? `Overlapping as drawn: ${b.overlapping.map(([x, y]) => `"${x}"+"${y}"`).join(", ")}.`
+      : "Nothing overlaps as drawn.",
     `To change this room without its widget's tools, call open_room with this Snapshot, changed (add "tidy": true to lay the stickies out). The new copy replaces this one:`,
     JSON.stringify(s.snapshot),
     `Link to give the user for this room as it is now: ${s.link}`,

@@ -13,7 +13,8 @@ describe("Still ids", () => {
   });
 
   it("refuse paths and anything else", () => {
-    for (const bad of ["", "../../meta/usage-2027-01", "a".repeat(21), "a".repeat(23), "abc/defghijklmnopqrstuv", 7]) expect(isStillId(bad)).toBe(false);
+    for (const bad of ["", "../../meta/usage-2027-01", "a".repeat(21), "a".repeat(23), "abc/defghijklmnopqrstuv", 7])
+      expect(isStillId(bad)).toBe(false);
   });
 });
 

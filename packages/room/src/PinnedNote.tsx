@@ -17,10 +17,13 @@ export const PINNED_CSS = `
 }
 `;
 
-export const PINNED_INK = "flex w-full items-center justify-center rounded-md bg-stone-900/85 px-3 py-1.5 text-xs font-semibold text-amber-50 hover:bg-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 pointer-coarse:min-h-11";
-export const PINNED_QUIET = "rounded px-0.5 text-xs underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 pointer-coarse:min-h-11";
+export const PINNED_INK =
+  "flex w-full items-center justify-center rounded-md bg-stone-900/85 px-3 py-1.5 text-xs font-semibold text-amber-50 hover:bg-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 pointer-coarse:min-h-11";
+export const PINNED_QUIET =
+  "rounded px-0.5 text-xs underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 pointer-coarse:min-h-11";
 /** The folded tab: a scrap of paper with one word on it. `relative`, so its curl shadows size to the tab, not the row. */
-export const PINNED_TAB = "pointer-events-auto sticky-paper relative px-3 pb-2 pt-3 text-[13px] font-semibold text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 pointer-coarse:min-h-11";
+export const PINNED_TAB =
+  "pointer-events-auto sticky-paper relative px-3 pb-2 pt-3 text-[13px] font-semibold text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 pointer-coarse:min-h-11";
 /** The unfolded note. */
 export const PINNED_NOTE = "pointer-events-auto sticky-paper relative w-[232px] px-4 pb-4 pt-5 text-stone-900";
 

@@ -11,14 +11,7 @@
     // time, so they pass through without changing the cache key.
     "build": {
       "outputs": [".next/**", "!.next/cache/**", "public/katex/**"],
-      "passThroughEnv": [
-        "AI_GATEWAY_*",
-        "OPENAI_*",
-        "PLANNING_*",
-        "ARIZE_*",
-        "BLOB_*",
-        "VERCEL_OIDC_TOKEN"
-      ]
+      "passThroughEnv": ["AI_GATEWAY_*", "OPENAI_*", "PLANNING_*", "ARIZE_*", "BLOB_*", "VERCEL_OIDC_TOKEN"]
     }
   }
 }

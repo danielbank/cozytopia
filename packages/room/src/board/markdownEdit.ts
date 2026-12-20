@@ -237,7 +237,11 @@ export function wrap(d: Doc, m: string): Doc {
     return k;
   };
   const wrapped =
-    m === "*" ? run(a - 1, -1) % 2 === 1 && run(b, 1) % 2 === 1 : m === "**" ? run(a - 1, -1) >= 2 && run(b, 1) >= 2 : text.slice(a - n, a) === m && text.slice(b, b + n) === m;
+    m === "*"
+      ? run(a - 1, -1) % 2 === 1 && run(b, 1) % 2 === 1
+      : m === "**"
+        ? run(a - 1, -1) >= 2 && run(b, 1) >= 2
+        : text.slice(a - n, a) === m && text.slice(b, b + n) === m;
   if (wrapped) {
     return { text: text.slice(0, a - n) + text.slice(a, b) + text.slice(b + n), a: a - n, b: b - n };
   }

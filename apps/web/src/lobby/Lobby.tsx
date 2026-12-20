@@ -56,14 +56,24 @@ const PITCH = ["pad-why", "pad-how"] as const;
 
 /** Why it helps, in the student's words: each line one thing the app does for them, never a diagnosis. */
 const WHY = [
-  ["🗂️", "A plan that fits today.", "A few taps about what's due. You get today's must-dos as steps small enough to start, a countdown for each deadline, and big projects broken into pieces."],
+  [
+    "🗂️",
+    "A plan that fits today.",
+    "A few taps about what's due. You get today's must-dos as steps small enough to start, a countdown for each deadline, and big projects broken into pieces.",
+  ],
   ["🌙", "Less on a rough day.", "Low on energy? Fewer questions and smaller steps. No red, no “overdue”, no streaks."],
   ["🌧️", "A room you want to sit down in.", "Rain on the window, a lamp, and a jazz band that keeps playing while you work."],
   ["🤖", "Your AI keeps it.", "No account. Copy your room and plan to Claude, ChatGPT or Gemini, and it hands them back."],
 ] as const;
 
 /** Each region's sticky colour (hello is butter, how it's built mint, your own peach; Africa shares peach, its warm roofs). */
-const REGION_PAPER: Record<GroupId, PaperColor> = { europe: "sky", africa: "peach", asia: "lavender", americas: "blush", elsewhere: "butter" };
+const REGION_PAPER: Record<GroupId, PaperColor> = {
+  europe: "sky",
+  africa: "peach",
+  asia: "lavender",
+  americas: "blush",
+  elsewhere: "butter",
+};
 
 export function Lobby({ saved, lastScene, busy, onContinue, onPlayScene, onBuildLive, onPlan }: LobbyProps) {
   // A sticky per region (a big region gets more than one), so a new city never pushes another off the paper.
@@ -211,12 +221,16 @@ function PlanButton({ onPlan, className }: { onPlan: () => void; className: stri
 function HelloIntro({ closed, onPlan }: { closed: boolean; onPlan: () => void }) {
   return (
     <>
-      <p className="mt-2.5 text-[15px] leading-snug">A plan for your schoolwork, pinned to the wall of a cozy room that builds itself while you watch.</p>
+      <p className="mt-2.5 text-[15px] leading-snug">
+        A plan for your schoolwork, pinned to the wall of a cozy room that builds itself while you watch.
+      </p>
       {/* Sound, the demo and the code on one line: the judges' way in, without pushing the main door down. */}
       <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm">
         {/* On a phone after voting closes, the row makes room for the hackathon link instead of wrapping. */}
         <span className={`opacity-[.92] ${closed ? "max-sm:hidden" : ""}`}>🎧 Sound on</span>
-        <span aria-hidden className={`opacity-50 ${closed ? "max-sm:hidden" : ""}`}>·</span>
+        <span aria-hidden className={`opacity-50 ${closed ? "max-sm:hidden" : ""}`}>
+          ·
+        </span>
         {DEMO_VIDEO_URL ? (
           <a href={DEMO_VIDEO_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
             ▶ {closed ? <span className="sm:hidden">Demo</span> : null}
@@ -225,13 +239,17 @@ function HelloIntro({ closed, onPlan }: { closed: boolean; onPlan: () => void })
         ) : (
           <span className="opacity-[.92]">▶ Demo soon</span>
         )}
-        <span aria-hidden className="opacity-50">·</span>
+        <span aria-hidden className="opacity-50">
+          ·
+        </span>
         <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
           <span className={closed ? "max-sm:hidden" : "max-[380px]:hidden"}>Code on </span>GitHub
         </a>
         {closed ? (
           <span className="contents sm:hidden">
-            <span aria-hidden className="opacity-50">·</span>
+            <span aria-hidden className="opacity-50">
+              ·
+            </span>
             <HackathonLink />
           </span>
         ) : null}
@@ -411,7 +429,12 @@ function LiveBox({ onGo, busy }: { onGo: (p: string) => void; busy: boolean }) {
       </button>
       <div className="flex flex-wrap gap-1.5">
         {LIVE_IDEAS.map((idea) => (
-          <button key={idea} type="button" onClick={() => setPrompt(idea)} className={`rounded-full bg-black/5 px-3 py-1 text-[11px] ring-1 ring-black/10 hover:bg-black/10 ${PAPER_FOCUS}`}>
+          <button
+            key={idea}
+            type="button"
+            onClick={() => setPrompt(idea)}
+            className={`rounded-full bg-black/5 px-3 py-1 text-[11px] ring-1 ring-black/10 hover:bg-black/10 ${PAPER_FOCUS}`}
+          >
             {idea}
           </button>
         ))}

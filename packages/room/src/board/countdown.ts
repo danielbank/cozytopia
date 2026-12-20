@@ -36,7 +36,9 @@ const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 function dayNumber(date: string): number | null {
   const m = DATE_RE.exec(date);
   if (!m) return null;
-  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const y = Number(m[1]),
+    mo = Number(m[2]),
+    d = Number(m[3]);
   const ms = Date.UTC(y, mo - 1, d);
   const back = new Date(ms);
   // Rejects 2026-02-30 and friends (Date.UTC would roll them over).
@@ -75,7 +77,8 @@ export function dateText(date: string, long: boolean): string {
 
 /** Whole days from `today` to `date` (negative once it's past; NaN with no date). */
 export function daysUntil(date: string, today: string): number {
-  const a = dayNumber(date), b = dayNumber(today);
+  const a = dayNumber(date),
+    b = dayNumber(today);
   return a === null || b === null ? NaN : a - b;
 }
 

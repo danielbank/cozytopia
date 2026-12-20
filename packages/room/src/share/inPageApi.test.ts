@@ -81,7 +81,12 @@ describe("window.cozytopia: open", () => {
   });
 
   it("keeps a running timer running when the AI's Snapshot carries it back", async () => {
-    const running = makeSticky({ id: "t", kind: "timer", text: "Focus", timer: { minutes: 25, endsAt: Date.now() + 60_000, leftMs: null, done: false } as never });
+    const running = makeSticky({
+      id: "t",
+      kind: "timer",
+      text: "Focus",
+      timer: { minutes: 25, endsAt: Date.now() + 60_000, leftMs: null, done: false } as never,
+    });
     boardStore.setState({ stickies: [makeVibe(), running] });
     const stopped = { ...running, timer: { minutes: 25, endsAt: null, leftMs: null, done: false } };
     await settle(inPageApi.open({ v: 1, room: { scene }, board: [makeVibe(), stopped] }));
@@ -97,7 +102,11 @@ describe("window.cozytopia: open", () => {
   it("refuses what doesn't read, rather than opening half of it", async () => {
     expect(await inPageApi.open("{nope")).toMatchObject({ ok: false, reason: "invalid", errors: ["not JSON"] });
     expect(await inPageApi.open({ room: { scene } })).toMatchObject({ ok: false, reason: "invalid" });
-    expect(await inPageApi.open({ v: 1, room: { scene }, board: "junk" })).toMatchObject({ ok: false, reason: "invalid", errors: ["the board or system couldn't be read"] });
+    expect(await inPageApi.open({ v: 1, room: { scene }, board: "junk" })).toMatchObject({
+      ok: false,
+      reason: "invalid",
+      errors: ["the board or system couldn't be read"],
+    });
     expect(await inPageApi.open({ v: 1, room: { scene: "atlantis" } })).toMatchObject({ ok: false, reason: "invalid" });
     expect(opened).toEqual([]);
   });

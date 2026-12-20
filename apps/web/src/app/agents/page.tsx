@@ -17,7 +17,6 @@ export const metadata: Metadata = {
   alternates: { types: { "text/markdown": "/agents.md" } },
 };
 
-
 export default async function AgentsPage() {
   const doc = agentsDoc(originOf(await headers()));
   return (
@@ -27,7 +26,14 @@ export default async function AgentsPage() {
           {doc}
         </Markdown>
         <p className="mt-10 text-xs opacity-60">
-          Plain text: <a className="underline" href="/agents.md">/agents.md</a> · <a className="underline" href="/llms.txt">/llms.txt</a>
+          Plain text:{" "}
+          <a className="underline" href="/agents.md">
+            /agents.md
+          </a>{" "}
+          ·{" "}
+          <a className="underline" href="/llms.txt">
+            /llms.txt
+          </a>
         </p>
       </article>
     </main>

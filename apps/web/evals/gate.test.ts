@@ -74,7 +74,11 @@ describe("compareRooms", () => {
     const now = rooms(base.checks, { model: "x", promptVersion: "def5678-9999999999", judges: { "mood-fit": { passed: 5, judged: 10 } } });
     const v = compareRooms(b, now);
     expect(v.failures).toEqual([]);
-    expect(v.notes).toEqual(["model x (baseline m)", "system prompt changed (def5678-9999999999, baseline abc1234-0123456789)", "judge mood-fit: 50% (baseline 90%)"]);
+    expect(v.notes).toEqual([
+      "model x (baseline m)",
+      "system prompt changed (def5678-9999999999, baseline abc1234-0123456789)",
+      "judge mood-fit: 50% (baseline 90%)",
+    ]);
   });
 
   it("doesn't call a new commit a prompt change", () => {
@@ -121,7 +125,10 @@ describe("failKind", () => {
 
 describe("readVerdict", () => {
   it("reads a JSON reply, fenced or not", () => {
-    expect(readVerdict('```json\n{"label": "Fits", "explanation": "Rainy Tokyo at night."}\n```', MOOD_FIT)).toEqual({ label: "fits", explanation: "Rainy Tokyo at night." });
+    expect(readVerdict('```json\n{"label": "Fits", "explanation": "Rainy Tokyo at night."}\n```', MOOD_FIT)).toEqual({
+      label: "fits",
+      explanation: "Rainy Tokyo at night.",
+    });
   });
 
   it("refuses a label the judge doesn't have", () => {

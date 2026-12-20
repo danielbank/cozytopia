@@ -5,7 +5,16 @@
  * place and the band and Board are untouched. Pure, so it's unit-tested.
  */
 
-import { DEFAULT_STEAM, LAMP_ON, effectiveSettings, mergeHand, sanitizeHand, steamLevel, type HandSettings, type VibeSettings } from "@cozytopia/room/vibeSettings";
+import {
+  DEFAULT_STEAM,
+  LAMP_ON,
+  effectiveSettings,
+  mergeHand,
+  sanitizeHand,
+  steamLevel,
+  type HandSettings,
+  type VibeSettings,
+} from "@cozytopia/room/vibeSettings";
 import { darknessAt } from "@cozytopia/room/ambience";
 import type { Bulb } from "@cozytopia/room/throw";
 import type { PartName } from "@cozytopia/music/engine";
@@ -92,7 +101,10 @@ function without(hand: HandSettings, key: "lamps" | "steam", id: string): HandSe
 
 const list = (ids: readonly string[]) => (ids.length ? ids.map((i) => `"${i}"`).join(", ") : "none");
 
-export function planUpdate(input: UpdateInput, o: { program: VibeSettings; hand: HandSettings; marks: Marks; remembered: Record<string, number> }): Plan {
+export function planUpdate(
+  input: UpdateInput,
+  o: { program: VibeSettings; hand: HandSettings; marks: Marks; remembered: Record<string, number> },
+): Plan {
   let hand = o.hand;
   const remembered = { ...o.remembered };
   const changed: string[] = [];
@@ -113,7 +125,8 @@ export function planUpdate(input: UpdateInput, o: { program: VibeSettings; hand:
     let level = was.level;
     if (req.level !== undefined) level = req.level;
     else if (req.on === false) level = 0;
-    else if (req.on === true && was.level <= ON) level = remembered[key] ?? (programmed && programmed.level > ON ? programmed.level : LAMP_ON);
+    else if (req.on === true && was.level <= ON)
+      level = remembered[key] ?? (programmed && programmed.level > ON ? programmed.level : LAMP_ON);
     if (level <= ON && was.level > ON) remembered[key] = was.level;
     if (Math.abs(level - was.level) < 0.005 && bulb === was.bulb) {
       unchanged.push(`lamp "${req.id}" is already ${was.level > ON ? `on at ${round(was.level)}` : "off"}`);
@@ -149,7 +162,16 @@ export function planUpdate(input: UpdateInput, o: { program: VibeSettings; hand:
   }
 
   // Everything else is a plain setting, read by the same sanitizer as a Snapshot's "vibe".
-  const rest = sanitizeHand({ hour: input.hour, rain: input.rain, snow: input.snow, cloud: input.cloud, wind: input.wind, bpm: input.bpm, parts: input.players, beds: input.beds });
+  const rest = sanitizeHand({
+    hour: input.hour,
+    rain: input.rain,
+    snow: input.snow,
+    cloud: input.cloud,
+    wind: input.wind,
+    bpm: input.bpm,
+    parts: input.players,
+    beds: input.beds,
+  });
   const before = now();
   hand = mergeHand(hand, rest);
   const after = now();
@@ -157,8 +179,10 @@ export function planUpdate(input: UpdateInput, o: { program: VibeSettings; hand:
     if (rest[k] === undefined) continue;
     (before[k] === after[k] ? unchanged : changed).push(`${k} ${before[k] === after[k] ? "is already" : "now"} ${round(after[k])}`);
   }
-  for (const [p, on] of Object.entries(rest.parts ?? {})) (before.parts[p as PartName] === on ? unchanged : changed).push(`${p} ${on ? "playing" : "sitting out"}`);
-  for (const [b, level] of Object.entries(rest.beds ?? {})) (round(before.beds[b as BedName]) === round(level!) ? unchanged : changed).push(`${b} bed at ${round(level!)}`);
+  for (const [p, on] of Object.entries(rest.parts ?? {}))
+    (before.parts[p as PartName] === on ? unchanged : changed).push(`${p} ${on ? "playing" : "sitting out"}`);
+  for (const [b, level] of Object.entries(rest.beds ?? {}))
+    (round(before.beds[b as BedName]) === round(level!) ? unchanged : changed).push(`${b} bed at ${round(level!)}`);
 
   const notes: string[] = [];
   const darkened = (input.lamps ?? []).some((r) => Object.hasOwn(o.marks.lamps, r.id) && (after.lamps[r.id]?.level ?? 0) <= ON);

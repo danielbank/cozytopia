@@ -63,11 +63,12 @@ describe("a city's conditions, as the room's weather", () => {
     expect(w({ windSpeed: 0 }).wind).toBe(0);
     expect(w({ windSpeed: 20, windDirection: 270 }).wind).toBeGreaterThan(0);
     expect(w({ windSpeed: 20, windDirection: 90 }).wind).toBeLessThan(0);
-    expect(Math.abs(w({ windSpeed: 40, windDirection: 270 }).wind)).toBeGreaterThan(Math.abs(w({ windSpeed: 10, windDirection: 270 }).wind));
+    expect(Math.abs(w({ windSpeed: 40, windDirection: 270 }).wind)).toBeGreaterThan(
+      Math.abs(w({ windSpeed: 10, windDirection: 270 }).wind),
+    );
     expect(Math.abs(w({ windSpeed: 200, windDirection: 270 }).wind)).toBeLessThanOrEqual(1);
   });
 });
-
 
 const scene = (id: string) => RECORDED_SCENES.find((s) => s.id === id)!;
 const CLEAR = { rain: 0, snow: 0, cloud: 0, wind: 0.1, label: "clear" };
@@ -83,12 +84,21 @@ function wellFormed(program: string) {
   expect(defined.every(Boolean), "one statement per line").toBe(true);
   const refs = new Set(
     lines(program).flatMap((l) =>
-      [...l.replace(/"(?:[^"\\]|\\.)*"/g, '""').matchAll(/\[([^\]]*)\]/g)].flatMap((m) => m[1]!.split(",").map((x) => x.trim()).filter((x) => /^[a-z_]\w*$/i.test(x))),
+      [...l.replace(/"(?:[^"\\]|\\.)*"/g, '""').matchAll(/\[([^\]]*)\]/g)].flatMap((m) =>
+        m[1]!
+          .split(",")
+          .map((x) => x.trim())
+          .filter((x) => /^[a-z_]\w*$/i.test(x)),
+      ),
     ),
   );
   for (const l of lines(program)) {
     const args = /^root = Room\("(?:[^"\\]|\\.)*", (.*)\)$/.exec(l)?.[1];
-    if (args) args.split(",").map((x) => x.trim()).forEach((x) => refs.add(x));
+    if (args)
+      args
+        .split(",")
+        .map((x) => x.trim())
+        .forEach((x) => refs.add(x));
   }
   for (const r of refs) expect(defined, `uses ${r}`).toContain(r);
   for (const d of defined.slice(1)) expect(refs, `defines ${d} but never uses it`).toContain(d);
@@ -192,7 +202,10 @@ describe("a quick scene in overcast weather, through the parser", () => {
     const { roomLibrary } = await import("./library");
     const parser = createParser(roomLibrary.toJSONSchema(), "Room");
     const out = localScene(scene("kyiv-podil"), QUICK_PLACES["kyiv-podil"]!, OVERCAST, 15);
-    const r = parser.parse(out.program) as { root: { props: { scene: { props: { overlays: { typeName?: string; props: Record<string, unknown> }[] } } } } | null; meta: { unresolved: string[]; validationErrors?: unknown[] } };
+    const r = parser.parse(out.program) as {
+      root: { props: { scene: { props: { overlays: { typeName?: string; props: Record<string, unknown> }[] } } } } | null;
+      meta: { unresolved: string[]; validationErrors?: unknown[] };
+    };
     expect(r.meta.unresolved).toEqual([]);
     expect(r.meta.validationErrors ?? []).toEqual([]);
     const clouds = r.root!.props.scene.props.overlays.find((o) => o.typeName === "Clouds");

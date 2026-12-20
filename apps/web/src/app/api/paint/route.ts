@@ -42,13 +42,12 @@ const limiter = createRateLimiter(30, 60 * 60_000);
 const paintKey = () => process.env.AI_GATEWAY_PAINT_API_KEY || process.env.AI_GATEWAY_ROOM_API_KEY || process.env.AI_GATEWAY_API_KEY;
 
 type Body =
-  | { outcome: "painted"; id: string; still: StillRecord }
-  | { outcome: "refused" }
-  | { outcome: "fallback" }
-  | { outcome: "resting" };
+  { outcome: "painted"; id: string; still: StillRecord } | { outcome: "refused" } | { outcome: "fallback" } | { outcome: "resting" };
 
-const reply = (body: Body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-const refuse = (status: number, error: string) => new Response(JSON.stringify({ error }), { status, headers: { "Content-Type": "application/json" } });
+const reply = (body: Body, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+const refuse = (status: number, error: string) =>
+  new Response(JSON.stringify({ error }), { status, headers: { "Content-Type": "application/json" } });
 
 const VERSION = promptVersion([briefPrompt(""), MARK_PROMPT, VERIFY_PROMPT].join("\n"));
 
@@ -77,7 +76,13 @@ export async function POST(req: NextRequest) {
     return reply({ outcome: "resting" }, 429);
   }
 
-  const span = traceCall({ purpose: "paint", model: PLATE_MODEL, reasoning: "", promptVersion: VERSION, session: readSession(raw.session) });
+  const span = traceCall({
+    purpose: "paint",
+    model: PLATE_MODEL,
+    reasoning: "",
+    promptVersion: VERSION,
+    session: readSession(raw.session),
+  });
   after(() => flushTraces());
   const started = performance.now();
   try {
@@ -97,7 +102,12 @@ export async function POST(req: NextRequest) {
     return reply({ outcome: "painted", id, still: record });
   } catch (err) {
     const aborted = req.signal.aborted;
-    span.end({ status: aborted ? "aborted" : "error", firstTextMs: performance.now() - started, outputChars: 0, errorKind: errorKind(err) });
+    span.end({
+      status: aborted ? "aborted" : "error",
+      firstTextMs: performance.now() - started,
+      outputChars: 0,
+      errorKind: errorKind(err),
+    });
     if (aborted) return reply({ outcome: "fallback" }, 499);
     const status = (err as { status?: unknown }).status;
     // The paint key's budget or the gateway's rate limit.

@@ -59,7 +59,12 @@ async function annotate({ space, apiKey, span, label }: { space: string; apiKey:
   for (const wait of RETRY_MS) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
     try {
-      await annotateSpans({ client, space, project: arizeProject(), annotations: [{ recordId: span, values: [{ name: FEEDBACK_ANNOTATION, label }] }] });
+      await annotateSpans({
+        client,
+        space,
+        project: arizeProject(),
+        annotations: [{ recordId: span, values: [{ name: FEEDBACK_ANNOTATION, label }] }],
+      });
       return;
     } catch (err) {
       // 404: Arize hasn't stored the span yet. Anything else won't get better by waiting.

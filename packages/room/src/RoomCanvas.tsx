@@ -45,10 +45,33 @@ import { vibeStore } from "./vibe";
 import { roomImage } from "./stills";
 import { BULB_RGB, EDGE, UP_REACH, bulbOf, falloff, lightAt, placeThrow, shadeStrength, throwStrength, type PlacedThrow } from "./throw";
 
-interface Drop { x: number; y: number; len: number; speed: number; depth: number }
-interface Flake { x: number; y: number; r: number; speed: number; phase: number }
+interface Drop {
+  x: number;
+  y: number;
+  len: number;
+  speed: number;
+  depth: number;
+}
+interface Flake {
+  x: number;
+  y: number;
+  r: number;
+  speed: number;
+  phase: number;
+}
 /** A bead of rain on the glass, in fractions of the glass's bounding box. */
-interface Bead { x: number; y: number; r: number; slides: boolean; speed: number; stuck: number; wob: number; age: number; life: number; trail: number[] }
+interface Bead {
+  x: number;
+  y: number;
+  r: number;
+  slides: boolean;
+  speed: number;
+  stuck: number;
+  wob: number;
+  age: number;
+  life: number;
+  trail: number[];
+}
 type Box = { x: number; y: number; w: number; h: number };
 
 /** Stars for a room that doesn't say how many: the middle of the range. */
@@ -95,7 +118,8 @@ const TINT_KEYS: { h: number; rgb: [number, number, number]; a: number }[] = [
 function tintAt(hour: number): { rgb: [number, number, number]; a: number } {
   const h = ((hour % 24) + 24) % 24;
   for (let i = 0; i < TINT_KEYS.length - 1; i++) {
-    const a = TINT_KEYS[i]!, b = TINT_KEYS[i + 1]!;
+    const a = TINT_KEYS[i]!,
+      b = TINT_KEYS[i + 1]!;
     if (h >= a.h && h <= b.h) {
       const t = (h - a.h) / (b.h - a.h || 1);
       const m = (x: number, y: number) => x + (y - x) * t;
@@ -122,12 +146,7 @@ function daylightAt(hour: number): number {
  *   "inverse-alpha": a room PNG (transparent glass → opaque).
  * The result is feathered a few pixels.
  */
-function loadMask(
-  url: string,
-  mode: "luminance" | "inverse-alpha",
-  done: (c: HTMLCanvasElement) => void,
-  failed?: () => void,
-) {
+function loadMask(url: string, mode: "luminance" | "inverse-alpha", done: (c: HTMLCanvasElement) => void, failed?: () => void) {
   const img = new Image();
   img.onerror = () => failed?.();
   img.onload = () => {
@@ -163,7 +182,8 @@ function loadMask(
  * it smooth; a canvas filter would be simpler but older iOS Safari ignores it.
  */
 function blurredBackdrop(still: HTMLImageElement, view: HTMLImageElement | null): HTMLCanvasElement {
-  let w = still.naturalWidth, h = still.naturalHeight;
+  let w = still.naturalWidth,
+    h = still.naturalHeight;
   let src = document.createElement("canvas");
   src.width = w;
   src.height = h;
@@ -216,7 +236,14 @@ function drawBands(g: CanvasRenderingContext2D, bd: HTMLCanvasElement, r: Frame,
  * the room, lined up with it, drawn over each edge and fading out inward.
  * `scratch` is a reusable canvas (in CSS pixels) for the faded strip.
  */
-function featherSeams(g: CanvasRenderingContext2D, scratch: HTMLCanvasElement, bd: HTMLCanvasElement, r: Frame, W: number, H: number): void {
+function featherSeams(
+  g: CanvasRenderingContext2D,
+  scratch: HTMLCanvasElement,
+  bd: HTMLCanvasElement,
+  r: Frame,
+  W: number,
+  H: number,
+): void {
   const depth = Math.max(8, Math.round(r.h * SEAM));
   const w = Math.ceil(W);
   if (scratch.width !== w || scratch.height !== depth) {
@@ -245,7 +272,10 @@ function maskBox(c: HTMLCanvasElement): Box | null {
   const g = c.getContext("2d");
   if (!g || !c.width || !c.height) return null;
   const { data } = g.getImageData(0, 0, c.width, c.height);
-  let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  let x0 = c.width,
+    y0 = c.height,
+    x1 = -1,
+    y1 = -1;
   const step = Math.max(1, Math.floor(Math.min(c.width, c.height) / 300));
   for (let y = 0; y < c.height; y += step) {
     for (let x = 0; x < c.width; x += step) {
@@ -260,7 +290,8 @@ function maskBox(c: HTMLCanvasElement): Box | null {
   return { x: x0 / c.width, y: y0 / c.height, w: (x1 - x0 + step) / c.width, h: (y1 - y0 + step) / c.height };
 }
 
-const rgba = (c: Rgb, a: number) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+const rgba = (c: Rgb, a: number) =>
+  `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 /** Ease `cur` toward `target` with a time constant of `tau` seconds. */
@@ -295,9 +326,21 @@ const smoothstep = (u: number) => u * u * (3 - 2 * u);
  * across its edge, so the edge widens with distance as a penumbra does) and
  * a radial one along its length, by `falloff` in throw.ts.
  */
-function drawCone(g: CanvasRenderingContext2D, s: CanvasRenderingContext2D, x: number, y: number, aim: number, spread: number, reach: number, rgb: Rgb, alpha: number) {
+function drawCone(
+  g: CanvasRenderingContext2D,
+  s: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  aim: number,
+  spread: number,
+  reach: number,
+  rgb: Rgb,
+  alpha: number,
+) {
   if (!(alpha > 0.002) || !(reach > 1)) return;
-  const x0 = x - reach, y0 = y - reach, d = reach * 2;
+  const x0 = x - reach,
+    y0 = y - reach,
+    d = reach * 2;
   s.save();
   s.globalCompositeOperation = "source-over";
   s.globalAlpha = 1;
@@ -330,9 +373,12 @@ function drawCone(g: CanvasRenderingContext2D, s: CanvasRenderingContext2D, x: n
   s.restore();
   // Onto `g`, only the cone's square (in device pixels; any clip on `g` still holds).
   const k = s.getTransform().a;
-  const cw = s.canvas.width, ch = s.canvas.height;
-  const px = Math.max(0, Math.floor(x0 * k)), py = Math.max(0, Math.floor(y0 * k));
-  const pw = Math.min(cw, Math.ceil((x0 + d) * k)) - px, ph = Math.min(ch, Math.ceil((y0 + d) * k)) - py;
+  const cw = s.canvas.width,
+    ch = s.canvas.height;
+  const px = Math.max(0, Math.floor(x0 * k)),
+    py = Math.max(0, Math.floor(y0 * k));
+  const pw = Math.min(cw, Math.ceil((x0 + d) * k)) - px,
+    ph = Math.min(ch, Math.ceil((y0 + d) * k)) - py;
   if (pw <= 0 || ph <= 0) return;
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -345,7 +391,14 @@ function drawCone(g: CanvasRenderingContext2D, s: CanvasRenderingContext2D, x: n
  * cone. The cones start at the shade's edge: inside it, the shade's own glow
  * is drawn instead.
  */
-function drawThrow(g: CanvasRenderingContext2D, s: CanvasRenderingContext2D, t: PlacedThrow, rgb: Rgb, alpha: number, shade: readonly [number, number][] | null) {
+function drawThrow(
+  g: CanvasRenderingContext2D,
+  s: CanvasRenderingContext2D,
+  t: PlacedThrow,
+  rgb: Rgb,
+  alpha: number,
+  shade: readonly [number, number][] | null,
+) {
   if (shade) {
     g.save();
     g.beginPath();
@@ -386,9 +439,7 @@ function drawWisps(ctx: CanvasRenderingContext2D, sx: number, sy: number, u: num
       const h = j / STEPS; // 0 at the rim, 1 at the top
       // Waves that travel up the ribbon (−t), growing with height: the curl.
       const curl =
-        Math.sin(h * 9 - t * 1.6 + p) * 0.55 +
-        Math.sin(h * 17 - t * 2.7 + p * 1.7) * 0.25 +
-        Math.sin(h * 4 - t * 0.6 + p * 0.5) * 0.6;
+        Math.sin(h * 9 - t * 1.6 + p) * 0.55 + Math.sin(h * 17 - t * 2.7 + p * 1.7) * 0.25 + Math.sin(h * 4 - t * 0.6 + p * 0.5) * 0.6;
       const drift = Math.sin(t * 0.23 + p) * 0.5 * h * h; // the air in the room leaning it over
       xs.push(sx + (curl * (0.004 + h * 0.03) + drift * 0.03 + (k - 1) * 0.003) * u);
       // Where the ribbon thins and breaks: a slow noise that also rises.
@@ -398,7 +449,10 @@ function drawWisps(ctx: CanvasRenderingContext2D, sx: number, sy: number, u: num
     }
     // Each ribbon is one filled shape (so nothing overlaps and doubles up),
     // faded along its height by a gradient: a soft halo, then a finer core.
-    for (const [width, grow, gain] of [[0.006, 0.03, 0.16], [0.002, 0.007, 0.32]] as const) {
+    for (const [width, grow, gain] of [
+      [0.006, 0.03, 0.16],
+      [0.002, 0.007, 0.32],
+    ] as const) {
       const grad = ctx.createLinearGradient(0, sy, 0, sy - H);
       for (let j = 0; j <= STEPS; j++) grad.addColorStop(j / STEPS, rgba(col, Math.max(0, as[j]! * gain)));
       ctx.beginPath();
@@ -461,7 +515,8 @@ function createSceneAssets() {
     sync(scene: RoomScene): boolean {
       let stillChanged = false;
       if (scene?.still !== a.stillUrl) {
-        a.stillUrl = scene?.still ?? null; a.gen++;
+        a.stillUrl = scene?.still ?? null;
+        a.gen++;
         a.stillImg = null;
         a.backdrop = null;
         stillChanged = true;
@@ -474,7 +529,8 @@ function createSceneAssets() {
         }
       }
       if ((scene?.view ?? null) !== a.viewUrl) {
-        a.viewUrl = scene?.view ?? null; a.gen++;
+        a.viewUrl = scene?.view ?? null;
+        a.gen++;
         a.viewImg = null;
         a.backdrop = null;
         if (a.viewUrl) {
@@ -488,7 +544,8 @@ function createSceneAssets() {
       // An explicit mask wins; otherwise a two-layer room's transparency is the mask.
       const wantMask = scene?.mask ? `L:${scene.mask}` : scene?.view && scene.still ? `A:${scene.still}` : null;
       if (wantMask !== a.maskKey) {
-        a.maskKey = wantMask; a.gen++;
+        a.maskKey = wantMask;
+        a.gen++;
         a.maskCanvas = null;
         a.maskBounds = null;
         a.maskFailed = false;
@@ -518,7 +575,8 @@ function createSceneAssets() {
       // Where rain beads: the glass panes, when the room has open-air ones too.
       const wantDrops = scene?.dropMask ?? null;
       if (wantDrops !== a.dropKey) {
-        a.dropKey = wantDrops; a.gen++;
+        a.dropKey = wantDrops;
+        a.gen++;
         a.dropCanvas = null;
         a.dropBounds = null;
         if (wantDrops) {
@@ -533,7 +591,8 @@ function createSceneAssets() {
       }
       const wantSky = scene?.skyMask ?? null;
       if (wantSky !== a.skyKey) {
-        a.skyKey = wantSky; a.gen++;
+        a.skyKey = wantSky;
+        a.gen++;
         a.skyCanvas = null;
         a.skyBounds = null;
         if (wantSky) {
@@ -592,15 +651,37 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
   const roomLayer = document.createElement("canvas");
   const mctx = roomLayer.getContext("2d")!;
   const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-  let W = 0, H = 0;
+  let W = 0,
+    H = 0;
   const contexts = [ctx, wctx, fctx, lctx, rctx, cctx, bctx, dctx, mctx];
   // What each kept layer was last drawn for ("" = draw it again).
-  let baseKey = "", darkKey = "", lightKey = "", roomKey = "";
+  let baseKey = "",
+    darkKey = "",
+    lightKey = "",
+    roomKey = "";
   const size = () => {
     W = canvas.clientWidth;
     H = canvas.clientHeight;
-    canvas.width = weather.width = fx.width = light.width = litRoom.width = cone.width = base.width = darkLayer.width = roomLayer.width = Math.round(W * dpr);
-    canvas.height = weather.height = fx.height = light.height = litRoom.height = cone.height = base.height = darkLayer.height = roomLayer.height = Math.round(H * dpr);
+    canvas.width =
+      weather.width =
+      fx.width =
+      light.width =
+      litRoom.width =
+      cone.width =
+      base.width =
+      darkLayer.width =
+      roomLayer.width =
+        Math.round(W * dpr);
+    canvas.height =
+      weather.height =
+      fx.height =
+      light.height =
+      litRoom.height =
+      cone.height =
+      base.height =
+      darkLayer.height =
+      roomLayer.height =
+        Math.round(H * dpr);
     for (const c of contexts) c.setTransform(dpr, 0, 0, dpr, 0, 0);
     baseKey = darkKey = lightKey = roomKey = ""; // resized canvases are blank
   };
@@ -611,7 +692,11 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
     return { x: Math.random() * W, y: Math.random() * H, len: 10 + depth * 22, speed: 500 + depth * 700, depth };
   });
   const flakes: Flake[] = Array.from({ length: MAX_FLAKES }, () => ({
-    x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 2.4, speed: 18 + Math.random() * 40, phase: Math.random() * 6.28,
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: 0.8 + Math.random() * 2.4,
+    speed: 18 + Math.random() * 40,
+    phase: Math.random() * 6.28,
   }));
   /** A bead lands somewhere new on the glass and sits a while. */
   const respawn = (b: Bead) => {
@@ -626,7 +711,18 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
   // About a third are big enough to slide and leave a trail; the rest just sit and dry.
   const beads: Bead[] = Array.from({ length: MAX_BEADS }, () => {
     const r = 1.6 + Math.random() * 2.6;
-    const b = respawn({ x: 0, y: 0, r, slides: r > 3.1, speed: 0.03 + Math.random() * 0.07, stuck: 0, wob: Math.random() * 6.28, age: 0, life: 0, trail: [] });
+    const b = respawn({
+      x: 0,
+      y: 0,
+      r,
+      slides: r > 3.1,
+      speed: 0.03 + Math.random() * 0.07,
+      stuck: 0,
+      wob: Math.random() * 6.28,
+      age: 0,
+      life: 0,
+      trail: [],
+    });
     b.age = Math.random() * b.life; // already on the glass, at all ages
     return b;
   });
@@ -742,7 +838,14 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
   };
 
   /** Rain beads on the glass: most sit and dry, the bigger ones slide and leave a short trail. */
-  const drawBeads = (g: CanvasRenderingContext2D, box: Box, unit: number, dt: number, t: number, highlightAt: (x: number, y: number) => Rgb) => {
+  const drawBeads = (
+    g: CanvasRenderingContext2D,
+    box: Box,
+    unit: number,
+    dt: number,
+    t: number,
+    highlightAt: (x: number, y: number) => Rgb,
+  ) => {
     const count = Math.round(MAX_BEADS * Math.min(1, cur.wet));
     const fade = Math.min(1, cur.wet * 2.5);
     const rim = 1 - 0.55 * darknessAt(cur.hour); // a dark rim on a dark sky reads as a hole
@@ -767,7 +870,9 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
       const life = b.slides ? 1 : Math.min(1, b.age / 0.6, Math.max(0, (b.life - b.age) / 1.5));
       const a = fade * life;
       if (a < 0.01) continue;
-      const dx = box.x + b.x * box.w, dy = box.y + b.y * box.h, dr = b.r * Math.max(0.8, unit);
+      const dx = box.x + b.x * box.w,
+        dy = box.y + b.y * box.h,
+        dr = b.r * Math.max(0.8, unit);
       const highlight = highlightAt(dx, dy);
       if (b.trail.length > 4 && !reduced) {
         g.strokeStyle = rgba(highlight, 0.2 * a);
@@ -966,7 +1071,10 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
     } catch (e) {
       if (!reported) {
         reported = true;
-        console.warn("[room] a frame failed to draw and was skipped:", e, { scene: useRoomStore.getState().scene?.still, lamps: useRoomStore.getState().lamps });
+        console.warn("[room] a frame failed to draw and was skipped:", e, {
+          scene: useRoomStore.getState().scene?.still,
+          lamps: useRoomStore.getState().lamps,
+        });
       }
       // Clear any half-set state (a clip, a composite mode), then put the pixel ratio back.
       baseKey = darkKey = lightKey = roomKey = "";
@@ -1030,11 +1138,13 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
     }
     sceneAlpha = ease(sceneAlpha, 1, dt, 0.6);
     settling(sceneAlpha, 1);
-    const iw = assets.stillImg.naturalWidth, ih = assets.stillImg.naturalHeight;
+    const iw = assets.stillImg.naturalWidth,
+      ih = assets.stillImg.naturalHeight;
     if (s.scene !== framedScene || assets.glass !== framedGlass) {
       framedScene = s.scene;
       framedGlass = assets.glass;
-      const spots = (marks: Record<string, { x: number; y: number }> | undefined) => Object.values(marks ?? {}).map(({ x, y }) => ({ x, y }));
+      const spots = (marks: Record<string, { x: number; y: number }> | undefined) =>
+        Object.values(marks ?? {}).map(({ x, y }) => ({ x, y }));
       keep = keepSpans(spots(s.scene?.props), spots(s.scene?.marks), assets.glass ? glassColumns(assets.glass) : undefined);
       targetKey = "";
     }
@@ -1161,11 +1271,14 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
       }
       const bulb = bulbOf(at.bulb) ?? "warm";
       const phase = li++ * 1.7;
-      const flick = reduced ? 1
+      const flick = reduced
+        ? 1
         : bulb === "flame"
           ? 0.85 + Math.sin(now / 130 + phase) * 0.08 + Math.sin(now / 47 + phase) * 0.06
           : 0.97 + Math.sin(now / 900 + phase) * 0.02 + Math.sin(now / 237 + phase) * 0.01;
-      const throws = at.throws.map((t) => placeThrow(t, r)).filter((t) => [t.x, t.y, t.aim, t.spread, t.reach, t.up, t.upSpread].every(Number.isFinite) && t.reach > 0);
+      const throws = at.throws
+        .map((t) => placeThrow(t, r))
+        .filter((t) => [t.x, t.y, t.aim, t.spread, t.reach, t.up, t.upSpread].every(Number.isFinite) && t.reach > 0);
       if (!throws.length || !Number.isFinite(lvl * flick)) continue; // nothing sane to draw yet
       if (!reduced) moving = true; // it flickers
       litKey += ` ${name}#${lampId(at)}:${lvl.toFixed(2)}`;
@@ -1288,19 +1401,29 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
         if (darkOn) {
           const fresh = dk !== darkKey;
           darkKey = dk;
-          onGlass(assets.maskCanvas, r, "out", "source-over", 1, !fresh ? null : (g) => {
-            g.fillStyle = rgba([14, 18, 34], dark);
-            g.fillRect(0, 0, W, H);
-            g.globalCompositeOperation = "destination-out";
-            for (const l of lit) {
-              const p = Math.min(1, l.level);
-              for (const t of l.throws) drawThrow(g, cctx, t, [0, 0, 0], CARVE * p, l.shade);
-              if (l.shade) {
-                g.fillStyle = rgba([0, 0, 0], 0.9 * p * l.translucency);
-                fillPoly(g, l.shade);
-              }
-            }
-          }, { c: darkLayer, g: dctx });
+          onGlass(
+            assets.maskCanvas,
+            r,
+            "out",
+            "source-over",
+            1,
+            !fresh
+              ? null
+              : (g) => {
+                  g.fillStyle = rgba([14, 18, 34], dark);
+                  g.fillRect(0, 0, W, H);
+                  g.globalCompositeOperation = "destination-out";
+                  for (const l of lit) {
+                    const p = Math.min(1, l.level);
+                    for (const t of l.throws) drawThrow(g, cctx, t, [0, 0, 0], CARVE * p, l.shade);
+                    if (l.shade) {
+                      g.fillStyle = rgba([0, 0, 0], 0.9 * p * l.translucency);
+                      fillPoly(g, l.shade);
+                    }
+                  }
+                },
+            { c: darkLayer, g: dctx },
+          );
         }
         if (lightKept) addLight(mctx);
       } finally {
@@ -1331,7 +1454,9 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
         onGlass(assets.skyCanvas, r, "in", "source-over", under, (g) => drawStars(g, stars, r, sky, look.stars, t, reduced));
       }
       if (look.veil > 0.01) {
-        onGlass(assets.skyCanvas, r, "in", "source-over", under, (g) => drawVeil(g, r, sky, { veil: look.veil, falling, dark: skyDark, wind: cur.wind, t: reduced ? 0 : t, tinted: veilIn }));
+        onGlass(assets.skyCanvas, r, "in", "source-over", under, (g) =>
+          drawVeil(g, r, sky, { veil: look.veil, falling, dark: skyDark, wind: cur.wind, t: reduced ? 0 : t, tinted: veilIn }),
+        );
       }
     }
 
@@ -1341,7 +1466,8 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
       // details burn out to a white-hot core in a halo of its own colour.
       // Bright by day too, though the halo shows less against daylight.
       const long = Math.max(r.w, r.h);
-      const haloR = long * 0.05, coreR = long * 0.012;
+      const haloR = long * 0.05,
+        coreR = long * 0.012;
       const hot: Rgb = [255, 250, 238];
       for (const l of lit) {
         const p = Math.min(1, l.power);
@@ -1398,7 +1524,8 @@ function startRoomRenderer(canvas: HTMLCanvasElement, panSurface: HTMLElement): 
         continue;
       }
       const u = r.h;
-      const sx = r.x + at.x * r.w, sy = r.y + at.y * r.h;
+      const sx = r.x + at.x * r.w,
+        sy = r.y + at.y * r.h;
       const glow = lightAt(sx, sy - u * 0.04, shining);
       const col = mixRgb([238, 236, 230], glow.rgb, 0.6 * glow.amount);
       ctx.globalCompositeOperation = "screen";

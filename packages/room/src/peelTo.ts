@@ -14,7 +14,10 @@ export function peelTo(index: number, id: string) {
   const smooth = !window.matchMedia(REDUCED_MOTION_QUERY).matches;
   const top = index * window.innerHeight;
   const land = () => {
-    document.querySelector(`[data-pad-sticky="${CSS.escape(id)}"]`)?.querySelector<HTMLElement>("button, input, textarea, [href]")?.focus({ preventScroll: true });
+    document
+      .querySelector(`[data-pad-sticky="${CSS.escape(id)}"]`)
+      ?.querySelector<HTMLElement>("button, input, textarea, [href]")
+      ?.focus({ preventScroll: true });
   };
   if (!smooth || Math.abs(window.scrollY - top) < 2) {
     window.scrollTo({ top });

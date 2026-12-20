@@ -84,7 +84,17 @@ export function useLocalDate(): string {
 const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
 
 const Icon = ({ d }: { d: string }) => (
-  <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    aria-hidden
+    width="14"
+    height="14"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d={d} />
   </svg>
 );
@@ -113,7 +123,13 @@ function Row({ r, past, stillOpen = false }: { r: CountdownRow; past?: boolean; 
     <li className={past && !stillOpen ? "cd-past" : r.date ? undefined : "cd-undated"}>
       <span className="cd-row-label">
         {r.label || "Untitled"}
-        {r.date ? <span className="cd-row-date"> · {startsOn(r.label) ? "start " : ""}{dateText(r.date, false)}</span> : null}
+        {r.date ? (
+          <span className="cd-row-date">
+            {" "}
+            · {startsOn(r.label) ? "start " : ""}
+            {dateText(r.date, false)}
+          </span>
+        ) : null}
       </span>
       <span className="cd-row-when">{when}</span>
     </li>
@@ -122,7 +138,13 @@ function Row({ r, past, stillOpen = false }: { r: CountdownRow; past?: boolean; 
 
 function AddDateButton({ s }: { s: BoardSticky }) {
   return (
-    <button type="button" className="cd-add" onPointerDown={stop} onDoubleClick={stop} onClick={() => boardStore.getState().setEditing(s.id)}>
+    <button
+      type="button"
+      className="cd-add"
+      onPointerDown={stop}
+      onDoubleClick={stop}
+      onClick={() => boardStore.getState().setEditing(s.id)}
+    >
       <Icon d={PLUS} /> Add a date
     </button>
   );
@@ -152,7 +174,11 @@ function Headline({ s, next, empty }: { s: BoardSticky; next: CountdownRow | nul
       </div>
       <div className="cd-label">
         {label}
-        <span className="cd-row-date"> · {startsOn(label) ? "start " : ""}{dateText(next.date, true)}</span>
+        <span className="cd-row-date">
+          {" "}
+          · {startsOn(label) ? "start " : ""}
+          {dateText(next.date, true)}
+        </span>
       </div>
     </div>
   );
@@ -222,7 +248,7 @@ export function CountdownEditor({ s, onDone, children }: { s: BoardSticky; onDon
     return r.length ? r : [{ key: ++rowKey, label: "", date: addDays(day, 7), auto: true }];
   });
   const root = useRef<HTMLDivElement>(null);
-  const firstEmpty = useRef(!(s.countdown?.events.length));
+  const firstEmpty = useRef(!s.countdown?.events.length);
   const focusSel = useRef<string | null>(null);
   const lastRemove = useRef(0);
   const done = useRef(false);
@@ -372,7 +398,12 @@ export function CountdownEditor({ s, onDone, children }: { s: BoardSticky; onDon
                 aria-label={`Event ${i + 1} name`}
                 className="cd-input"
               />
-              <button type="button" onClick={(e) => remove(r.key, e.timeStamp)} aria-label={`Remove ${r.label.trim() || `event ${i + 1}`}`} className="cd-x">
+              <button
+                type="button"
+                onClick={(e) => remove(r.key, e.timeStamp)}
+                aria-label={`Remove ${r.label.trim() || `event ${i + 1}`}`}
+                className="cd-x"
+              >
                 <Icon d={CROSS} />
               </button>
               <input

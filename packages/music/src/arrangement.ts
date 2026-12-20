@@ -146,7 +146,11 @@ export const hookBar = (section: Pick<Section, "name" | "bars">, bar: number) =>
 /** The main Vamp's bars that ever sit under the Hook: they never take a Substitution. */
 export function hookVampBars(vampLength: number): Set<number> {
   const out = new Set<number>();
-  for (const s of [{ name: "A", bars: 8 }, { name: "outro", bars: 4 }, { name: "outro", bars: 2 }] as const) {
+  for (const s of [
+    { name: "A", bars: 8 },
+    { name: "outro", bars: 4 },
+    { name: "outro", bars: 2 },
+  ] as const) {
     for (let b = 0; b < s.bars; b++) if (hookBar(s, b)) out.add(vampBarAt(s, b, vampLength));
   }
   return out;

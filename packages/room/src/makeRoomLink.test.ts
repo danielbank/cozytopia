@@ -18,7 +18,10 @@ async function opens(link: string) {
 
 describe("make_room_link", () => {
   it("turns a quick scene and a greeting into a short Room link that adds just the greeting", async () => {
-    const r = await makeRoomLink({ room: SCENE.id, greeting: "## Happy holidays, John!\nSee you in January.", color: "blush" }, { origin: ORIGIN, now: NOW });
+    const r = await makeRoomLink(
+      { room: SCENE.id, greeting: "## Happy holidays, John!\nSee you in January.", color: "blush" },
+      { origin: ORIGIN, now: NOW },
+    );
     if (!r.ok) throw new Error(r.reason);
     expect(r.link.startsWith(`${ORIGIN}/#s=`)).toBe(true);
     expect(r).toMatchObject({ length: r.link.length, scannable: true, title: SCENE.title, dropped: [] });
@@ -26,7 +29,9 @@ describe("make_room_link", () => {
     const o = await opens(r.link);
     expect(o).toMatchObject({ roomOnly: true, room: { kind: "scene", id: SCENE.id } });
     expect(o.board).toBeUndefined();
-    expect(o.stickies!.map((s) => [s.text, s.color, s.x, s.y])).toEqual([["## Happy holidays, John!\nSee you in January.", "blush", 30, 25]]);
+    expect(o.stickies!.map((s) => [s.text, s.color, s.x, s.y])).toEqual([
+      ["## Happy holidays, John!\nSee you in January.", "blush", 30, 25],
+    ]);
   });
 
   it("gives every greeting its own id, so a friend who gets two cards keeps both", async () => {
@@ -39,7 +44,10 @@ describe("make_room_link", () => {
   it("keeps a Room link's own stickies and adds the greeting and extras clear of them", async () => {
     const theirs = makeSticky({ id: "from-mom", text: "Love, Mom", x: 30, y: 25 });
     const link = await linkFor(`${ORIGIN}/`, { v: 1, room: { scene: SCENE.id }, stickies: [theirs] });
-    const r = await makeRoomLink({ room: link, greeting: "Merry Christmas!", stickies: ["Chapter 7 by Friday", " "] }, { origin: ORIGIN, now: NOW });
+    const r = await makeRoomLink(
+      { room: link, greeting: "Merry Christmas!", stickies: ["Chapter 7 by Friday", " "] },
+      { origin: ORIGIN, now: NOW },
+    );
     if (!r.ok) throw new Error(r.reason);
     const got = (await opens(r.link)).stickies!;
     expect(got.map((s) => s.text)).toEqual(["Love, Mom", "Merry Christmas!", "Chapter 7 by Friday"]);
@@ -49,8 +57,15 @@ describe("make_room_link", () => {
 
   it("lays long stickies out by their real height, so none runs over another", async () => {
     const long = (c: string) => Array.from({ length: 16 }, (_, i) => `${c} line ${i}`).join("\n");
-    const link = await linkFor(`${ORIGIN}/`, { v: 1, room: { scene: SCENE.id }, stickies: [makeSticky({ id: "theirs", text: "Love, Mom", x: 8, y: 47 })] });
-    const r = await makeRoomLink({ room: link, greeting: "Merry Christmas!", stickies: [long("b"), long("c")] }, { origin: ORIGIN, now: NOW });
+    const link = await linkFor(`${ORIGIN}/`, {
+      v: 1,
+      room: { scene: SCENE.id },
+      stickies: [makeSticky({ id: "theirs", text: "Love, Mom", x: 8, y: 47 })],
+    });
+    const r = await makeRoomLink(
+      { room: link, greeting: "Merry Christmas!", stickies: [long("b"), long("c")] },
+      { origin: ORIGIN, now: NOW },
+    );
     if (!r.ok) throw new Error(r.reason);
     const got = (await opens(r.link)).stickies!;
     const box = (s: (typeof got)[number]) => ({ x0: s.x, x1: s.x + (s.w / 1280) * 100, y0: s.y, y1: s.y + (s.h / 800) * 100 });
@@ -82,7 +97,11 @@ describe("make_room_link", () => {
 
   it("says when a link is too long to scan", async () => {
     const r = await makeRoomLink(
-      { room: { v: 1, room: { program: SCENE.program } }, greeting: "x".repeat(1900), stickies: Array.from({ length: 6 }, (_, i) => `${i} ${Math.random().toString(36).repeat(40)}`) },
+      {
+        room: { v: 1, room: { program: SCENE.program } },
+        greeting: "x".repeat(1900),
+        stickies: Array.from({ length: 6 }, (_, i) => `${i} ${Math.random().toString(36).repeat(40)}`),
+      },
       { origin: ORIGIN, now: NOW },
     );
     expect(r.ok && r.length > QR_SCAN_MAX && !r.scannable).toBe(true);
@@ -98,7 +117,9 @@ describe("make_room_link", () => {
     expect(await no({ room: { v: 1, room: { prompt: "a cabin" } }, greeting: "hi" })).toMatch(/needs the model/);
     expect(await no({ room: { v: 1, room: { program: "nonsense" } }, greeting: "hi" })).toMatch(/couldn't be read/);
     expect(await no({ room: SCENE.id, greeting: "  " })).toMatch(/empty/);
-    expect(await no({ room: SCENE.id, greeting: "hi", color: "rose" as never })).toMatch(/isn't a paper colour; use one of butter, mint, sky, blush/);
+    expect(await no({ room: SCENE.id, greeting: "hi", color: "rose" as never })).toMatch(
+      /isn't a paper colour; use one of butter, mint, sky, blush/,
+    );
     expect(await no({ room: SCENE.id, greeting: "hi", stickies: Array(7).fill("x") })).toMatch(/at most 6/);
   });
 });

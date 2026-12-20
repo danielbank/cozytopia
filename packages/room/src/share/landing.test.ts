@@ -74,7 +74,9 @@ describe("a Room link after a setup link", () => {
 describe("the origin the page for AIs names", () => {
   const h = (o: Record<string, string>) => new Headers(o);
   it("takes the first of a proxy chain's hosts and protocols", () => {
-    expect(originOf(h({ "x-forwarded-host": "cozytopia.app, internal:8080", "x-forwarded-proto": "https,http" }))).toBe("https://cozytopia.app");
+    expect(originOf(h({ "x-forwarded-host": "cozytopia.app, internal:8080", "x-forwarded-proto": "https,http" }))).toBe(
+      "https://cozytopia.app",
+    );
   });
   it("refuses a host that isn't one, and an unknown protocol", () => {
     expect(originOf(h({ host: 'evil.com"><script>' }), "https://fallback.app")).toBe("https://fallback.app");
@@ -86,19 +88,33 @@ describe("the origin the page for AIs names", () => {
 describe("What changed?", () => {
   it("names what's new and where the old stickies went", async () => {
     const { fromBefore, landingChange } = await import("./landing");
-    const before = [makeVibe(), makeSticky({ id: "todo", text: "- [ ] read ch. 7" }), makeSticky({ id: "note", text: "note" }), makeSticky({ id: "old-plan", text: "## Today" })];
+    const before = [
+      makeVibe(),
+      makeSticky({ id: "todo", text: "- [ ] read ch. 7" }),
+      makeSticky({ id: "note", text: "note" }),
+      makeSticky({ id: "old-plan", text: "## Today" }),
+    ];
     const now = [makeVibe(), makeSticky({ id: "today", text: "## Today" }), makeSticky({ id: "dump", text: "## Brain dump" })];
     const c = landingChange(before, now, ["note"], "system");
     expect(c.added.map((s) => s.id)).toEqual(["today", "dump"]);
     expect([c.putAway, c.deleted, c.todosRescued]).toEqual([1, 2, true]);
-    expect(fromBefore(c)).toEqual(["Your open to-dos are in the new Loose ends.", "1 sticky put away: bring it back from Once a week.", "2 stickies in Recently deleted."]);
+    expect(fromBefore(c)).toEqual([
+      "Your open to-dos are in the new Loose ends.",
+      "1 sticky put away: bring it back from Once a week.",
+      "2 stickies in Recently deleted.",
+    ]);
   });
 
   it("names a sticky edited in place, but not one only moved or resized", async () => {
     const { landingChange } = await import("./landing");
     const todo = makeSticky({ id: "todo", text: "- [ ] read ch. 7" });
     const note = makeSticky({ id: "note", text: "note" });
-    const c = landingChange([makeVibe(), todo, note], [makeVibe(), { ...todo, text: "- [x] read ch. 7" }, { ...note, x: note.x + 10, w: note.w + 40 }], [], "board");
+    const c = landingChange(
+      [makeVibe(), todo, note],
+      [makeVibe(), { ...todo, text: "- [x] read ch. 7" }, { ...note, x: note.x + 10, w: note.w + 40 }],
+      [],
+      "board",
+    );
     expect(c.changed.map((s) => s.id)).toEqual(["todo"]);
     expect(c.added).toEqual([]);
   });

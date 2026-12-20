@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { darknessAt, roomDarkAt, steamLook, viewGradeAt } from "./ambience";
 
-const range = (from: number, to: number, step = 0.25) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
+const range = (from: number, to: number, step = 0.25) =>
+  Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
 const nonDecreasing = (xs: number[]) => xs.every((x, i) => i === 0 || x >= xs[i - 1]! - 1e-9);
 const nonIncreasing = (xs: number[]) => xs.every((x, i) => i === 0 || x <= xs[i - 1]! + 1e-9);
 
@@ -54,7 +55,8 @@ describe("night grading: a pure function of the hour", () => {
 
 describe("steam in the room's light", () => {
   it("is fainter and slower as the room warms toward midday", () => {
-    const night = steamLook(0.8, 0), noon = steamLook(0.8, 1);
+    const night = steamLook(0.8, 0),
+      noon = steamLook(0.8, 1);
     expect(night.alpha).toBeCloseTo(0.8);
     expect(noon.alpha).toBeLessThan(night.alpha);
     expect(noon.speed).toBeLessThan(night.speed);
@@ -64,5 +66,4 @@ describe("steam in the room's light", () => {
     expect(steamLook(0, 0).alpha).toBe(0);
     expect(steamLook(Number.NaN, 0).alpha).toBe(0);
   });
-
 });

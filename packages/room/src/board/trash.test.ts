@@ -7,10 +7,14 @@ const note = (id: string, text = id) => makeSticky({ id, text });
 
 describe("what goes in the trash", () => {
   it("a sticky that leaves the wall, newest first", () => {
-    const a = note("a"), b = note("b");
+    const a = note("a"),
+      b = note("b");
     const one = trashAfter([], [makeVibe(), a, b], [makeVibe(), b], none, 1);
     const two = trashAfter(one, [makeVibe(), b], [makeVibe()], none, 2);
-    expect(two.map((t) => [t.sticky.id, t.at])).toEqual([["b", 2], ["a", 1]]);
+    expect(two.map((t) => [t.sticky.id, t.at])).toEqual([
+      ["b", 2],
+      ["a", 1],
+    ]);
   });
 
   it("not the Vibe, untouched scene samples, blank notes, or notes put away", () => {
@@ -70,7 +74,10 @@ describe("one move, one row", () => {
     const moved = trashAfter([], [note("t", "## Today\n- [ ] read"), note("d", "## Dates")], [], none, 2, g);
     const items = [...moved, ...trashAfter([], [note("mine", "my note\nsecond line")], [], none, 1)];
     const rows = trashRows(items);
-    expect(rows.map((r) => [r.title, r.items.length])).toEqual([["Replaced by your AI's setup", 2], ["my note", 1]]);
+    expect(rows.map((r) => [r.title, r.items.length])).toEqual([
+      ["Replaced by your AI's setup", 2],
+      ["my note", 1],
+    ]);
     expect(rows[0]!.preview).toBe("2 stickies: Today, Dates");
     expect(rows[1]!.preview).toBe("second line");
     const lone = trashRows(trashAfter([], [note("t", "## Today")], [], none, 3, { id: "g2", label: "Replaced by your new plan" }));

@@ -109,7 +109,9 @@ async function checkCached() {
     if (quitting) return;
     const cached = join(CACHE, path);
     let meta = {};
-    try { meta = JSON.parse(await readFile(metaOf(cached), "utf8")); } catch {}
+    try {
+      meta = JSON.parse(await readFile(metaOf(cached), "utf8"));
+    } catch {}
     if (Date.now() - (meta.checked ?? 0) < CHECK_MS) continue;
     try {
       const headers = {};
@@ -151,12 +153,17 @@ if (process.env.STATION_TRACE) {
   Tone.Synth.prototype.triggerAttackRelease = function (note, dur, time, vel) {
     const now = this.context.currentTime;
     const d = this.toSeconds(dur);
-    console.error(`[trace] ${String(note).padEnd(4)} dur ${d.toFixed(2)} at ${(+time).toFixed(3)} now ${now.toFixed(3)} lead ${((+time) - now).toFixed(3)}`);
+    console.error(
+      `[trace] ${String(note).padEnd(4)} dur ${d.toFixed(2)} at ${(+time).toFixed(3)} now ${now.toFixed(3)} lead ${(+time - now).toFixed(3)}`,
+    );
     return orig.call(this, note, dur, time, vel);
   };
 }
 // STATION_LATENCY=interactive|balanced|playback (PROTOTYPE, Jam): the output buffer.
-const ctx = new AudioContext({ latencyHint: process.env.STATION_LATENCY ?? "playback", ...(process.env.STATION_SILENT ? { sinkId: { type: "none" } } : {}) });
+const ctx = new AudioContext({
+  latencyHint: process.env.STATION_LATENCY ?? "playback",
+  ...(process.env.STATION_SILENT ? { sinkId: { type: "none" } } : {}),
+});
 Tone.setContext(ctx);
 const { createTrackEngine, DEFAULT_VIBE, JAM_VOICES, STANDARDS, mergeVibe } = await import("./dist/engine.mjs");
 
@@ -316,7 +323,13 @@ const checkIn = (req) => {
   }
 };
 const stateReply = () => ({
-  seq: shared.seq, version: VERSION, pid: process.pid, ready, now: shared.now, jamOwner, sessions: sessions.size,
+  seq: shared.seq,
+  version: VERSION,
+  pid: process.pid,
+  ready,
+  now: shared.now,
+  jamOwner,
+  sessions: sessions.size,
 });
 
 // A fatal error: leave a note for the rows, and leave the socket in place so
@@ -324,9 +337,14 @@ const stateReply = () => ({
 function fatal(err) {
   // Quitting mid-start (a stop while tuning in) can break the start: not a crash.
   if (quitting) process.exit(0);
-  const msg = String(err?.stack ?? err?.message ?? err).split("\n")[0].slice(0, 200);
+  const msg = String(err?.stack ?? err?.message ?? err)
+    .split("\n")[0]
+    .slice(0, 200);
   log("fatal:", msg);
-  if (CRASH) try { writeFileSync(CRASH, msg); } catch {}
+  if (CRASH)
+    try {
+      writeFileSync(CRASH, msg);
+    } catch {}
   process.exit(1);
 }
 process.on("uncaughtException", fatal);
@@ -368,24 +386,37 @@ if (SOCKET) {
       }
       const s = engine.getState();
       res.writeHead(error ? 400 : 200, { "content-type": "application/json" });
-      res.end(JSON.stringify({
-        ok: !error, error, paused: s.paused, volume: s.volume, stay: s.stay, title: s.title,
-        vibe: engine.getVibe(), label, version: VERSION, seq: shared.seq, pid: process.pid,
-        ...(reply && typeof reply === "object" && !(reply instanceof Promise) ? reply : {}),
-      }));
+      res.end(
+        JSON.stringify({
+          ok: !error,
+          error,
+          paused: s.paused,
+          volume: s.volume,
+          stay: s.stay,
+          title: s.title,
+          vibe: engine.getVibe(),
+          label,
+          version: VERSION,
+          seq: shared.seq,
+          pid: process.pid,
+          ...(reply && typeof reply === "object" && !(reply instanceof Promise) ? reply : {}),
+        }),
+      );
     });
   });
   // Claim the socket. Taken by a live player: that one is the Station, so
   // go. Taken by a dead one (it refuses): clear it and claim again.
-  const listen = () => new Promise((ok, fail) => {
-    server.once("error", fail);
-    server.listen(SOCKET, () => (server.off("error", fail), ok()));
-  });
-  const alive = () => new Promise((ok) => {
-    const c = connect(SOCKET);
-    c.once("connect", () => (c.destroy(), ok(true)));
-    c.once("error", () => ok(false));
-  });
+  const listen = () =>
+    new Promise((ok, fail) => {
+      server.once("error", fail);
+      server.listen(SOCKET, () => (server.off("error", fail), ok()));
+    });
+  const alive = () =>
+    new Promise((ok) => {
+      const c = connect(SOCKET);
+      c.once("connect", () => (c.destroy(), ok(true)));
+      c.once("error", () => ok(false));
+    });
   try {
     await listen();
   } catch (e) {
@@ -429,7 +460,9 @@ if (SOCKET) {
     // Two players that claimed a dead socket at once: the one whose socket
     // was replaced goes, leaving the socket to the other.
     let ino = null;
-    try { ino = statSync(SOCKET).ino; } catch {}
+    try {
+      ino = statSync(SOCKET).ino;
+    } catch {}
     if (ino !== socketIno) {
       log("the socket isn't ours any more");
       socketIno = null;
@@ -468,12 +501,18 @@ function parse(line) {
 function run(c, session) {
   const paused = engine.getState().paused;
   switch (c.cmd) {
-    case "toggle": return paused ? engine.resume() : engine.pause();
-    case "play": return engine.resume();
-    case "pause": return engine.pause();
-    case "next": return engine.next();
-    case "stay": return engine.setVibe({ stay: c.value === undefined ? !engine.getVibe().stay : !!c.value });
-    case "vol": return engine.setVolume(Math.max(0, Math.min(100, c.value)) / 100);
+    case "toggle":
+      return paused ? engine.resume() : engine.pause();
+    case "play":
+      return engine.resume();
+    case "pause":
+      return engine.pause();
+    case "next":
+      return engine.next();
+    case "stay":
+      return engine.setVibe({ stay: c.value === undefined ? !engine.getVibe().stay : !!c.value });
+    case "vol":
+      return engine.setVolume(Math.max(0, Math.min(100, c.value)) / 100);
     case "vibe": {
       const patch = checkPatch(c.patch ?? {}, STANDARDS);
       const words = typeof c.words === "string" && c.words.trim() ? c.words.trim() : "by hand";
@@ -485,7 +524,8 @@ function run(c, session) {
       const now = engine.getVibe();
       return applyVibe({ ...mergeVibe(DEFAULT_VIBE, named), stay: now.stay, motif: now.motif }, { name: c.name, words: [] });
     }
-    case "vibe-get": return;
+    case "vibe-get":
+      return;
     case "vibe-info":
       return {
         settings: SETTINGS,
@@ -506,7 +546,8 @@ function run(c, session) {
       if (c.on) Object.assign(jamLag, { n: 0, sum: 0, max: 0, recent: [] });
       else log("jam over:", JSON.stringify(jamStats()));
       return { jam: engine.jamSet({}), jamming: !!c.on, voices: JAM_VOICES };
-    case "jam-set": return { jam: engine.jamSet(c.patch ?? {}) };
+    case "jam-set":
+      return { jam: engine.jamSet(c.patch ?? {}) };
     case "notes": {
       const midi = (Array.isArray(c.midi) ? c.midi : []).filter((m) => Number.isFinite(m) && m >= 24 && m <= 108);
       engine.jamPlay(midi);
@@ -519,7 +560,8 @@ function run(c, session) {
       }
       return { lagMs: Number.isFinite(c.sent) ? Date.now() - c.sent : null };
     }
-    case "jam-stats": return { jamStats: jamStats(), jamReady: engine.jamReady() };
+    case "jam-stats":
+      return { jamStats: jamStats(), jamReady: engine.jamReady() };
     case "meter": {
       // PROTOTYPE (Jam): the output's peak since the last ask (STATION_METER=1).
       const p = meterPeak;
@@ -534,10 +576,14 @@ function run(c, session) {
       // After the reply goes out, and only if no session checked in meanwhile.
       if (SOCKET && sessions.size === 0) setTimeout(() => sessions.size === 0 && quit(), 50);
       return { sessions: sessions.size };
-    case "stats": return stats();
-    case "describe": return log(engine.describe());
-    case "quit": return quit();
-    default: log("unknown command:", c.cmd);
+    case "stats":
+      return stats();
+    case "describe":
+      return log(engine.describe());
+    case "quit":
+      return quit();
+    default:
+      log("unknown command:", c.cmd);
   }
 }
 
@@ -579,4 +625,3 @@ createInterface({ input: process.stdin }).on("line", (line) => {
 process.stdin.on("end", () => {
   if (!process.stdin.isTTY && !SOCKET && process.env.STATION_KEEP_ALIVE !== "1") quit();
 });
-

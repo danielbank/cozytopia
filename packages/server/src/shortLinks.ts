@@ -71,7 +71,11 @@ export function roomLinkOf(raw: unknown, now = Date.now()): { snapshot: Snapshot
 function cardText(words: string, snapshot: Snapshot): string {
   const room = snapshot.room;
   const program = room && "program" in room ? room.program : "";
-  return [`Link words: ${words.replace(/-/g, " ")}`, ...(snapshot.stickies ?? []).map((s) => `Sticky: ${s.text}`), program ? `Program:\n${program}` : ""]
+  return [
+    `Link words: ${words.replace(/-/g, " ")}`,
+    ...(snapshot.stickies ?? []).map((s) => `Sticky: ${s.text}`),
+    program ? `Program:\n${program}` : "",
+  ]
     .filter(Boolean)
     .join("\n\n");
 }
@@ -102,18 +106,24 @@ export async function makeShortLink(
 ): Promise<ShortLinkResult> {
   const words = slugWords(input.words) || "greetings";
   const text = cardText(words, input.snapshot);
-  if (hasOutsideLink(text)) return { ok: false, kind: "links", reason: "A short link can't carry links to other sites. Send the long link instead." };
-  if (!limiters[by].allow(caller, now)) return { ok: false, kind: "resting", reason: "Too many short links for now. Try again in a few minutes, or send the long link." };
-  if (!(await linksAllowed(now))) return { ok: false, kind: "full", reason: "Short links are resting for this month. Send the long link instead." };
+  if (hasOutsideLink(text))
+    return { ok: false, kind: "links", reason: "A short link can't carry links to other sites. Send the long link instead." };
+  if (!limiters[by].allow(caller, now))
+    return { ok: false, kind: "resting", reason: "Too many short links for now. Try again in a few minutes, or send the long link." };
+  if (!(await linksAllowed(now)))
+    return { ok: false, kind: "full", reason: "Short links are resting for this month. Send the long link instead." };
   const verdict = await checked(text, signal);
   if (verdict === "refused") return { ok: false, kind: "refused", reason: "Cozytopia can't keep that card. Send the long link instead." };
-  if (verdict === "unchecked") return { ok: false, kind: "unchecked", reason: "Couldn't make a short link just now. Send the long link instead." };
+  if (verdict === "unchecked")
+    return { ok: false, kind: "unchecked", reason: "Couldn't make a short link just now. Send the long link instead." };
 
   const record: ShortLinkRecord = { v: 1, snapshot: input.snapshot, createdAt: new Date(now).toISOString() };
   const json = JSON.stringify(record);
   const slug = await keepUnderFreshSlug(words, json);
   if (!slug) return { ok: false, kind: "unchecked", reason: "Couldn't make a short link just now. Send the long link instead." };
-  await count({ links: 1, bytes: json.length, ops: writeOps(TTL_DAYS), linkOps: writeOps(TTL_DAYS) }, now).catch((e) => console.warn(`[links] usage not counted: ${(e as Error).name}`));
+  await count({ links: 1, bytes: json.length, ops: writeOps(TTL_DAYS), linkOps: writeOps(TTL_DAYS) }, now).catch((e) =>
+    console.warn(`[links] usage not counted: ${(e as Error).name}`),
+  );
   return { ok: true, slug, url: `${origin.replace(/\/+$/, "")}${SHORT_LINK_PATH}${slug}` };
 }
 
@@ -126,10 +136,18 @@ async function keepUnderFreshSlug(words: string, json: string, tries = 3): Promi
   if (tries === 0) return null;
   const slug = `${words}-${tailFrom(randomBytes(4))}`;
   try {
-    await put(linkPath(slug), json, { access: "public", addRandomSuffix: false, allowOverwrite: false, ttlDays: TTL_DAYS, contentType: "application/json", cacheControlMaxAge: 60 });
+    await put(linkPath(slug), json, {
+      access: "public",
+      addRandomSuffix: false,
+      allowOverwrite: false,
+      ttlDays: TTL_DAYS,
+      contentType: "application/json",
+      cacheControlMaxAge: 60,
+    });
     return slug;
   } catch (e) {
-    if ((e as Error).name === "BlobAlreadyExistsError" || /already exists/i.test((e as Error).message)) return keepUnderFreshSlug(words, json, tries - 1);
+    if ((e as Error).name === "BlobAlreadyExistsError" || /already exists/i.test((e as Error).message))
+      return keepUnderFreshSlug(words, json, tries - 1);
     throw e;
   }
 }
@@ -152,7 +170,14 @@ export async function openShortLink(slug: string, now = Date.now()): Promise<Sho
       tag: "links",
       // Past Blob's longest TTL: written again, which restarts its clock.
       rewrite: async () => {
-        await put(linkPath(slug), JSON.stringify(record), { access: "public", addRandomSuffix: false, allowOverwrite: true, ttlDays: TTL_DAYS, contentType: "application/json", cacheControlMaxAge: 60 });
+        await put(linkPath(slug), JSON.stringify(record), {
+          access: "public",
+          addRandomSuffix: false,
+          allowOverwrite: true,
+          ttlDays: TTL_DAYS,
+          contentType: "application/json",
+          cacheControlMaxAge: 60,
+        });
         return 1;
       },
     },

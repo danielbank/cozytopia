@@ -66,7 +66,17 @@ function announce(status: RequestStatus): string {
 
 function ReturnIcon() {
   return (
-    <svg aria-hidden width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      aria-hidden
+      width="13"
+      height="13"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M13 3v5a2 2 0 0 1-2 2H3" />
       <path d="M6 7 3 10l3 3" />
     </svg>
@@ -88,7 +98,8 @@ function slipLine({ status, saved, shown, editing, unsent }: SlipState): { text:
   if (status.kind === "building") return say(editing || unsent ? "Building… you can send this once it's done." : "Building…");
   if (editing) return say("Enter sends · Esc cancels");
   if (unsent) return say("Not sent yet.");
-  if (status.kind === "error") return say(isResting(status.message) ? "The AI is resting. Try again in a few minutes." : "Didn't send.", true);
+  if (status.kind === "error")
+    return say(isResting(status.message) ? "The AI is resting. Try again in a few minutes." : "Didn't send.", true);
   if (status.kind === "built") return say(saved ? "Playing. Tap to write your own." : `Built ${time(status.at)}`);
   return say(shown.trim() ? "Tap to change the room." : "Tap to write what you'd like.");
 }
@@ -106,10 +117,23 @@ interface SlipAction {
 function slipAction({ status, shown, editing, unsent }: SlipState, send: () => void): SlipAction | null {
   const building = status.kind === "building";
   if (editing || unsent) {
-    return { label: "Send", ink: INK, onClick: send, disabled: building || !shown.trim(), name: building ? "Send (once the room is built)" : "Send to the room" };
+    return {
+      label: "Send",
+      ink: INK,
+      onClick: send,
+      disabled: building || !shown.trim(),
+      name: building ? "Send (once the room is built)" : "Send to the room",
+    };
   }
   if (status.kind === "error") {
-    return { label: "Retry", ink: ERROR_INK, onClick: () => void sendRequest(status.prompt), disabled: false, name: "Send your request again", title: status.message };
+    return {
+      label: "Retry",
+      ink: ERROR_INK,
+      onClick: () => void sendRequest(status.prompt),
+      disabled: false,
+      name: "Send your request again",
+      title: status.message,
+    };
   }
   return null;
 }
@@ -151,15 +175,44 @@ function ShownRequest({ saved, shown, unsent, onClick }: { saved: string | null;
 }
 
 const ChevronIcon = ({ up }: { up?: boolean }) => (
-  <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    aria-hidden
+    width="14"
+    height="14"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d={up ? "m4 10 4-4 4 4" : "m4 6 4 4 4-4"} />
   </svg>
 );
 
 /** The slip folded away (phones): one line of paper with the last request and a dot for the build. The whole strip opens it. */
-function SlipStrip({ request, line, busy, onOpen, stripRef }: { request: string; line: { text: string; error: boolean }; busy: boolean; onOpen: () => void; stripRef: Ref<HTMLButtonElement> }) {
+function SlipStrip({
+  request,
+  line,
+  busy,
+  onOpen,
+  stripRef,
+}: {
+  request: string;
+  line: { text: string; error: boolean };
+  busy: boolean;
+  onOpen: () => void;
+  stripRef: Ref<HTMLButtonElement>;
+}) {
   return (
-    <button ref={stripRef} type="button" onClick={onOpen} className="slip-strip sticky-paper" style={slipPaper} aria-label={`Make the room: ${request}. ${line.text} Open the slip.`}>
+    <button
+      ref={stripRef}
+      type="button"
+      onClick={onOpen}
+      className="slip-strip sticky-paper"
+      style={slipPaper}
+      aria-label={`Make the room: ${request}. ${line.text} Open the slip.`}
+    >
       <span className="slip-strip-text">
         <span className="slip-head">Make the room…</span>
         <span className="slip-strip-request">{request}</span>
@@ -200,7 +253,13 @@ function VoteReasons() {
     <div role="group" aria-label="What was off? (optional)" className="slip-reasons">
       <span className="slip-reasons-ask">Thanks. What was off?</span>
       {FEEDBACK_REASONS.map((r) => (
-        <button key={r.id} type="button" aria-pressed={vote === r.id} onClick={() => voteOnReply(vote === r.id ? "down" : r.id)} className="slip-reason">
+        <button
+          key={r.id}
+          type="button"
+          aria-pressed={vote === r.id}
+          onClick={() => voteOnReply(vote === r.id ? "down" : r.id)}
+          className="slip-reason"
+        >
           {r.label}
         </button>
       ))}
@@ -279,7 +338,11 @@ function useSlipSide(flipRef: RefObject<HTMLButtonElement | null>, doneRef: RefO
  * Phones: the slip folds into a strip. A room that has built opens folded; a
  * build starting opens it and a build finishing folds it again.
  */
-function useSlipFold(kind: RequestStatus["kind"], stripRef: RefObject<HTMLButtonElement | null>, flipRef: RefObject<HTMLButtonElement | null>) {
+function useSlipFold(
+  kind: RequestStatus["kind"],
+  stripRef: RefObject<HTMLButtonElement | null>,
+  flipRef: RefObject<HTMLButtonElement | null>,
+) {
   const [folded, setFolded] = useState(kind === "built");
   const [folds, setFolds] = useState(0);
   const [lastKind, setLastKind] = useState(kind);
@@ -318,11 +381,27 @@ function useDraft(text: string) {
 }
 
 /** The front's heading, with Fine-tune and (on a phone) the fold. */
-function SlipTop({ phone, flipRef, onFlip, onFold }: { phone: boolean; flipRef: Ref<HTMLButtonElement>; onFlip: () => void; onFold: () => void }) {
+function SlipTop({
+  phone,
+  flipRef,
+  onFlip,
+  onFold,
+}: {
+  phone: boolean;
+  flipRef: Ref<HTMLButtonElement>;
+  onFlip: () => void;
+  onFold: () => void;
+}) {
   return (
     <div className="slip-top">
       <h2 className="slip-head">Make the room…</h2>
-      <button ref={flipRef} type="button" onClick={onFlip} aria-label="Fine-tune the room: music, players, ambience, light and the board" className="slip-flip">
+      <button
+        ref={flipRef}
+        type="button"
+        onClick={onFlip}
+        aria-label="Fine-tune the room: music, players, ambience, light and the board"
+        className="slip-flip"
+      >
         Fine-tune
       </button>
       {phone ? (
@@ -491,7 +570,13 @@ export function RequestSlip({ s }: { s: BoardSticky }) {
       }}
     >
       {strip ? (
-        <SlipStrip request={showSaved ? saved! : shown || "a treehouse in a thunderstorm…"} line={slipLine(slip)} busy={status.kind === "building"} onOpen={() => fold(false)} stripRef={stripRef} />
+        <SlipStrip
+          request={showSaved ? saved! : shown || "a treehouse in a thunderstorm…"}
+          line={slipLine(slip)}
+          busy={status.kind === "building"}
+          onOpen={() => fold(false)}
+          stripRef={stripRef}
+        />
       ) : (
         // The turn animates a wrapper, never the paper itself: a transform on the paper would make it a
         // stacking context and paint its shadow pieces (z-index -1) on top of its own background.
@@ -524,7 +609,9 @@ export function RequestSlip({ s }: { s: BoardSticky }) {
   );
 }
 
-export const SLIP_CSS = BACK_CSS + `
+export const SLIP_CSS =
+  BACK_CSS +
+  `
 :root { --slip-w: min(280px, calc(100vw - 2rem)); }
 .request-slip { z-index: 5; width: var(--slip-w); perspective: 900px; }
 .slip-card { position: relative; padding: 20px 16px 10px; }

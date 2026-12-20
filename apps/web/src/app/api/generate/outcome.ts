@@ -110,7 +110,14 @@ export function planningOutcome(messages: readonly Message[], reply: string): Ou
   const o: Outcome = { parsed: !t.problems.length, next, turn: turns };
   if (next === "done") {
     const today = todayOf(t.plan);
-    if (!today || today.must.length < 1 || today.must.length > 3 || today.must.some((m) => m.minutes < 1 || m.minutes > s.cap) || !today.tomorrow) fails.add("Today not clear");
+    if (
+      !today ||
+      today.must.length < 1 ||
+      today.must.length > 3 ||
+      today.must.some((m) => m.minutes < 1 || m.minutes > s.cap) ||
+      !today.tomorrow
+    )
+      fails.add("Today not clear");
     o.flags = [...new Set(inventedFlags(t.plan, toBits(answersOf(messages)), s.boardDays, s.today).map(flagKind))];
   }
   o.fails = [...fails];

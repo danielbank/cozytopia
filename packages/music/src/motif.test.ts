@@ -23,7 +23,13 @@ describe("planLeadSection over any chord", () => {
       const base = plan(bars);
       bars.forEach((_, i) => {
         for (const quality of qualities) {
-          for (const bar of [[{ degree: 1, quality }], [{ degree: 5, quality }, { degree: 10, quality }]] as Bar[]) {
+          for (const bar of [
+            [{ degree: 1, quality }],
+            [
+              { degree: 5, quality },
+              { degree: 10, quality },
+            ],
+          ] as Bar[]) {
             const got = plan(swapped(bars, i, bar)).perBar[i]!;
             const wanted = base.perBar[i]!;
             const ok = got.length === wanted.length && got.every((e, k) => e.slot === wanted[k]!.slot && e.notes.every(Number.isFinite));
@@ -76,7 +82,10 @@ describe("the Lead never rests through a whole Section", () => {
         for (const name of ["A", "B", "A2"] as const) {
           for (const length of name === "B" ? [8, 4] : [8]) {
             const roles: LeadBar[] = Array.from({ length }, (_, b) => ({ role: leadRole({ name, bars: length }, b) }));
-            const bars = Array.from({ length }, (_, b) => s.vamps[name === "B" ? 1 : 0]!.bars[b % s.vamps[name === "B" ? 1 : 0]!.bars.length]!);
+            const bars = Array.from(
+              { length },
+              (_, b) => s.vamps[name === "B" ? 1 : 0]!.bars[b % s.vamps[name === "B" ? 1 : 0]!.bars.length]!,
+            );
             const { perBar } = planLeadSection(motif, bars, roles, s.key, s.mood, 0, createRng(seed), { talk: 0, roam: 0 });
             if (perBar.every((evs) => evs.length === 0)) silent.push(`${s.id} ${name}${length} seed ${seed}`);
           }

@@ -47,7 +47,8 @@ export function tailFrom(random: Uint8Array): string {
 const SLUG = new RegExp(`^(?:[a-z0-9]+-){1,${MAX_WORDS_CHARS}}[${TAIL_ALPHABET}]{${TAIL_LENGTH}}$`);
 
 /** Whether `s` could be a short link's slug: words, then a tail. Anything else never reaches the store. */
-export const isShortSlug = (s: unknown): s is string => typeof s === "string" && s.length <= MAX_WORDS_CHARS + 1 + TAIL_LENGTH && SLUG.test(s);
+export const isShortSlug = (s: unknown): s is string =>
+  typeof s === "string" && s.length <= MAX_WORDS_CHARS + 1 + TAIL_LENGTH && SLUG.test(s);
 
 /** Cozytopia's own hosts: an address on one of these stays on the site. */
 const OWN_HOSTS = new Set(["cozytopia.app", "www.cozytopia.app"]);

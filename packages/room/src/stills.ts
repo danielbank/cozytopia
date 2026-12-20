@@ -134,7 +134,17 @@ function skyMask(windows: [number, number][][], sky: [number, number][][], size?
 
 /** What the Room canvas needs from a Still. */
 export function sceneOf(a: StillAsset): SceneState {
-  return { still: a.still, mask: a.mask, view: a.view ?? null, marks: a.lamps, props: a.props ?? {}, dropMask: a.dropMask ?? null, skyMask: a.skyMask ?? null, paintedSky: a.paintedSky, stars: a.stars };
+  return {
+    still: a.still,
+    mask: a.mask,
+    view: a.view ?? null,
+    marks: a.lamps,
+    props: a.props ?? {},
+    dropMask: a.dropMask ?? null,
+    skyMask: a.skyMask ?? null,
+    paintedSky: a.paintedSky,
+    stars: a.stars,
+  };
 }
 
 const WARM_ROOMS = 3;

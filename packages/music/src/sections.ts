@@ -29,7 +29,17 @@ export interface BarOption {
   bar: Bar;
 }
 
-import { layoutSections, hookBar, hookVampBars, leadRole, pickPlan, SECTION_PLANS, vampBarAt, type PlanName, type Section } from "./arrangement";
+import {
+  layoutSections,
+  hookBar,
+  hookVampBars,
+  leadRole,
+  pickPlan,
+  SECTION_PLANS,
+  vampBarAt,
+  type PlanName,
+  type Section,
+} from "./arrangement";
 import { chordName, playedChart, substituted, type Bar, type ChartBar } from "./chords";
 import type { LeadBar } from "./motif";
 import { recolourFrom, reharmVamp, swapsFor, type SwapKind } from "./reharm";
@@ -120,7 +130,9 @@ function vampBarOptions(written: readonly Bar[], picks: readonly Bar[], vamp: nu
  */
 export function distinctOptions(options: readonly BarOption[], chosen: BarChoice): BarOption[] {
   const sound = (o: BarOption) => o.bar.map((c) => `${c.degree}${c.quality}`).join(" ");
-  const order = [...options].sort((a, b) => Number(b.kind === chosen) - Number(a.kind === chosen) || Number(b.kind === "pick") - Number(a.kind === "pick"));
+  const order = [...options].sort(
+    (a, b) => Number(b.kind === chosen) - Number(a.kind === chosen) || Number(b.kind === "pick") - Number(a.kind === "pick"),
+  );
   const seen = new Set<string>();
   const keep = new Set<BarChoice>();
   for (const o of order) {
@@ -132,7 +144,8 @@ export function distinctOptions(options: readonly BarOption[], chosen: BarChoice
 }
 
 /** Bar `b` of Vamp `vamp`'s options in this Song. */
-export const barOptions = (p: SongPlan, vamp: number, b: number): BarOption[] => vampBarOptions(p.written[vamp] ?? [], p.picks[vamp] ?? [], vamp, b);
+export const barOptions = (p: SongPlan, vamp: number, b: number): BarOption[] =>
+  vampBarOptions(p.written[vamp] ?? [], p.picks[vamp] ?? [], vamp, b);
 
 /** The pins that fit: known kinds on bars that have them as an option. */
 function fitPins(written: readonly Bar[][], picks: readonly Bar[][], pins: Pins | undefined): Record<string, PinKind> {
@@ -252,7 +265,8 @@ export function sectionBars(p: SongPlan, i: number): { played: Bar[]; written: B
  * change): bars before `from` stay as they were (`current`: already played
  * or scheduled), the rest are as the Song now plays them.
  */
-export const sectionBarsFrom = (p: SongPlan, i: number, current: readonly Bar[], from: number): Bar[] => recolourFrom(current, sectionBars(p, i).played, from);
+export const sectionBarsFrom = (p: SongPlan, i: number, current: readonly Bar[], from: number): Bar[] =>
+  recolourFrom(current, sectionBars(p, i).played, from);
 
 /** What the Lead does in each bar of Section `i`, with a solo where `soloSpan` puts it. */
 export function sectionLeadBars(p: SongPlan, i: number, soloSpan: SoloSpan): LeadBar[] {
@@ -289,7 +303,10 @@ export function sectionChart(p: SongPlan, i: number, key: number): VampChartBar[
       choice: pin ?? "pick",
       pinned: !!pin,
       hookBar: hookBars.has(b),
-      options: distinctOptions(barOptions(p, v, b), pin ?? "pick").map((o) => ({ kind: o.kind, chords: o.bar.map((c) => chordName(c, key)) })),
+      options: distinctOptions(barOptions(p, v, b), pin ?? "pick").map((o) => ({
+        kind: o.kind,
+        chords: o.bar.map((c) => chordName(c, key)),
+      })),
     };
   });
 }

@@ -35,8 +35,33 @@ export function apply(t: HTMLTextAreaElement, next: Doc, max: number): boolean {
 export function revealCaret(t: HTMLTextAreaElement) {
   const cs = getComputedStyle(t);
   const m = document.createElement("div");
-  for (const k of ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "boxSizing", "tabSize"] as const) m.style[k] = cs[k];
-  Object.assign(m.style, { position: "absolute", visibility: "hidden", top: "0", left: "-9999px", width: `${t.clientWidth}px`, whiteSpace: t.wrap === "off" ? "pre" : "pre-wrap", overflowWrap: "break-word" });
+  for (const k of [
+    "fontFamily",
+    "fontSize",
+    "fontWeight",
+    "lineHeight",
+    "letterSpacing",
+    "paddingTop",
+    "paddingRight",
+    "paddingBottom",
+    "paddingLeft",
+    "borderTopWidth",
+    "borderRightWidth",
+    "borderBottomWidth",
+    "borderLeftWidth",
+    "boxSizing",
+    "tabSize",
+  ] as const)
+    m.style[k] = cs[k];
+  Object.assign(m.style, {
+    position: "absolute",
+    visibility: "hidden",
+    top: "0",
+    left: "-9999px",
+    width: `${t.clientWidth}px`,
+    whiteSpace: t.wrap === "off" ? "pre" : "pre-wrap",
+    overflowWrap: "break-word",
+  });
   m.textContent = t.value.slice(0, t.selectionEnd);
   const mark = document.createElement("span");
   mark.textContent = "\u200b";

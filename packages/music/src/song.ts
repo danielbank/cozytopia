@@ -90,7 +90,10 @@ export function createSong(sections: readonly Section[]): Song {
   let keysOnly = 0;
   /** Keys only was still running at the Outro's bridge bar: the Outro goes round until it's over. */
   let overdue = false;
-  const firstA = Math.max(0, sections.findIndex((s) => s.name === "A"));
+  const firstA = Math.max(
+    0,
+    sections.findIndex((s) => s.name === "A"),
+  );
   const outro = sections.findIndex((s) => s.name === "outro");
 
   /** Sections still to come after `i`, in the order they'll play (round again when staying). */
@@ -187,8 +190,7 @@ export function createSong(sections: readonly Section[]): Song {
       if (kind === "end") {
         wrap = true;
         endingBars = ENDING_BARS;
-      }
-      else if (kind === "solo") {
+      } else if (kind === "solo") {
         pendingSolo = true;
         pendingKeys = false;
       } else {

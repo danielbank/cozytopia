@@ -56,7 +56,8 @@ describe("frameStill", () => {
     const f = frameStill(800, 844, ...ROOM, [span(0.2, 0.85)]); // about 53% in view at full height: not upright-narrow
     expect(f.h).toBeLessThan(844);
     expect(f.h).toBeGreaterThan(MIN_HEIGHT * 844);
-    const a = -f.x / f.w, b = (800 - f.x) / f.w;
+    const a = -f.x / f.w,
+      b = (800 - f.x) / f.w;
     expect(a).toBeCloseTo(0.2);
     expect(b).toBeCloseTo(0.85);
   });
@@ -113,7 +114,8 @@ describe("frameStill around the chrome", () => {
 });
 
 describe("keepSpans", () => {
-  const glass = (from: number, to: number, n = 20) => Array.from({ length: n }, (_, c) => ((c + 0.5) / n >= from && (c + 0.5) / n < to ? 1 : 0));
+  const glass = (from: number, to: number, n = 20) =>
+    Array.from({ length: n }, (_, c) => ((c + 0.5) / n >= from && (c + 0.5) / n < to ? 1 : 0));
 
   it("keeps the cups, then the lamps, then a strip of window beside them", () => {
     const [cup, lamp, strip] = keepSpans([{ x: 0.67, y: 0.7 }], [{ x: 0.8, y: 0.5 }], glass(0.15, 0.5));

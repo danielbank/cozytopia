@@ -43,8 +43,17 @@ vi.mock("tone", () => {
     return node();
   };
   return {
-    Gain: ctor, Filter: ctor, Chebyshev: ctor, Vibrato: ctor, LFO: ctor, Limiter: ctor, Compressor: ctor,
-    Reverb: ctor, Channel: ctor, Distortion: ctor, BitCrusher: ctor,
+    Gain: ctor,
+    Filter: ctor,
+    Chebyshev: ctor,
+    Vibrato: ctor,
+    LFO: ctor,
+    Limiter: ctor,
+    Compressor: ctor,
+    Reverb: ctor,
+    Channel: ctor,
+    Distortion: ctor,
+    BitCrusher: ctor,
     Frequency: () => ({ toNote: () => "C4" }),
     gainToDb: (g: number) => 20 * Math.log10(g),
     dbToGain: (db: number) => 10 ** (db / 20),
@@ -64,7 +73,15 @@ vi.mock("./voices", async (orig) => {
   };
 });
 vi.mock("./jam", () => ({
-  createJam: () => ({ play: () => {}, set: () => {}, settings: () => ({}), ready: () => true, hush: () => {}, output: { connect: () => {} }, dispose: () => {} }),
+  createJam: () => ({
+    play: () => {},
+    set: () => {},
+    settings: () => ({}),
+    ready: () => true,
+    hush: () => {},
+    output: { connect: () => {} },
+    dispose: () => {},
+  }),
 }));
 vi.mock("./beds", async (orig) => ({
   ...(await orig<object>()),
@@ -73,7 +90,10 @@ vi.mock("./beds", async (orig) => ({
 const fills = vi.hoisted(() => [] as number[]);
 vi.mock("./expression", async (orig) => {
   const actual = await orig<typeof import("./expression")>();
-  return { ...actual, drumFill: (count: number, ...rest: [boolean, number, number]) => (fills.push(count), actual.drumFill(count, ...rest)) };
+  return {
+    ...actual,
+    drumFill: (count: number, ...rest: [boolean, number, number]) => (fills.push(count), actual.drumFill(count, ...rest)),
+  };
 });
 
 import { createTrackEngine, type SongPick, type SongSource, type TrackEngine } from "./engine";
@@ -192,7 +212,13 @@ describe("drum fills", () => {
       const s = engine.getState();
       if (fills.length > n) seen.push(`${s.sections[s.section]?.label}.${s.bar}:${(fills.at(-1)! + 1) % 4 === 0 ? "phrase end" : "-"}`);
     }
-    expect(seen.filter((x) => x.endsWith("phrase end")).every((x) => /\.(4|8):/.test(x)), seen.join(" ")).toBe(true);
-    expect(seen.some((x) => /^A\.4:phrase end/.test(x)), seen.join(" ")).toBe(true);
+    expect(
+      seen.filter((x) => x.endsWith("phrase end")).every((x) => /\.(4|8):/.test(x)),
+      seen.join(" "),
+    ).toBe(true);
+    expect(
+      seen.some((x) => /^A\.4:phrase end/.test(x)),
+      seen.join(" "),
+    ).toBe(true);
   });
 });

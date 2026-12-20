@@ -41,7 +41,12 @@ function fill(cv: CV, polys: Poly[]) {
   const m = cv.Mat.zeros(H, W, cv.CV_8UC1);
   for (const p of polys) {
     if (p.length < 3) continue;
-    const pts = cv.matFromArray(p.length, 1, cv.CV_32SC2, p.flatMap(([x, y]) => [Math.round(x * W), Math.round(y * H)]));
+    const pts = cv.matFromArray(
+      p.length,
+      1,
+      cv.CV_32SC2,
+      p.flatMap(([x, y]) => [Math.round(x * W), Math.round(y * H)]),
+    );
     const v = new cv.MatVector();
     v.push_back(pts);
     cv.fillPoly(m, v, new cv.Scalar(255));
@@ -127,7 +132,8 @@ export async function snapWindows(buf: Buffer, marking: Marking): Promise<Markin
         const ap = new cv.Mat();
         cv.approxPolyDP(cs.get(best), ap, 1.5, true);
         const q: Poly = [];
-        for (let j = 0; j < ap.rows; j++) q.push([+((ap.data32S[j * 2] + x0) / W).toFixed(4), +((ap.data32S[j * 2 + 1] + y0) / H).toFixed(4)]);
+        for (let j = 0; j < ap.rows; j++)
+          q.push([+((ap.data32S[j * 2] + x0) / W).toFixed(4), +((ap.data32S[j * 2 + 1] + y0) / H).toFixed(4)]);
         ap.delete();
         const pa = cv.countNonZero(P);
         // Keep the snap only when it stays near the model's polygon.

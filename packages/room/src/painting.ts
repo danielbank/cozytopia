@@ -18,7 +18,8 @@ import { preloadAsset, preloadStill, withMasks } from "./stills";
 export type Painted = Omit<PaintedStill, "name">;
 
 /** How a paint ended. "off": this server can't paint (no gateway key, as on a preview). */
-export type PaintOutcome = { kind: "painted"; id: string; record: StillRecord } | { kind: "refused" } | { kind: "fallback" } | { kind: "resting" } | { kind: "off" };
+export type PaintOutcome =
+  { kind: "painted"; id: string; record: StillRecord } | { kind: "refused" } | { kind: "fallback" } | { kind: "resting" } | { kind: "off" };
 
 /** What a toast after a paint offers. */
 export interface PaintToast {
@@ -44,7 +45,15 @@ export interface PaintState {
   resting: boolean;
 }
 
-export const usePaintStore = create<PaintState>(() => ({ veil: null, toast: null, ids: {}, restore: null, failed: {}, nonce: {}, resting: false }));
+export const usePaintStore = create<PaintState>(() => ({
+  veil: null,
+  toast: null,
+  ids: {},
+  restore: null,
+  failed: {},
+  nonce: {},
+  resting: false,
+}));
 
 const records = new Map<string, StillRecord>();
 const painting = new Map<string, Promise<PaintOutcome>>();

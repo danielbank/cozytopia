@@ -58,7 +58,14 @@ function part(n: ElementNode): Part | null {
   const p = n.props;
   switch (n.typeName) {
     case "Today":
-      return { kind: "today", must: steps(p.must), ifTime: steps(p.ifTime), lowDay: str(p.lowDay), payoff: str(p.payoff), tomorrow: str(p.tomorrow) };
+      return {
+        kind: "today",
+        must: steps(p.must),
+        ifTime: steps(p.ifTime),
+        lowDay: str(p.lowDay),
+        payoff: str(p.payoff),
+        tomorrow: str(p.tomorrow),
+      };
     case "Deadline":
       return str(p.label) ? { kind: "deadline", label: str(p.label), due: str(p.due), doDate: str(p.doDate) } : null;
     case "Breakdown":
@@ -71,7 +78,9 @@ function part(n: ElementNode): Part | null {
       return {
         kind: "reference",
         title: str(p.title),
-        rows: nodes(p.rows).map((r) => ({ label: str(r.props.label), value: str(r.props.value) })).filter((r) => r.label || r.value),
+        rows: nodes(p.rows)
+          .map((r) => ({ label: str(r.props.label), value: str(r.props.value) }))
+          .filter((r) => r.label || r.value),
       };
     case "Capture":
       return { kind: "capture", items: strs(p.items) };
@@ -126,7 +135,8 @@ function repairRoot(text: string): string {
     return text.replace(m[0], `${m[1]}root = Turn(turn_next${hasPlan ? ", plan" : ""})\n${m[1]}turn_next = ${m[2]}(`);
   }
   // A bare plan is the final one.
-  if (m[2] === "System") return text.replace(m[0], `${m[1]}root = Turn(turn_next, turn_plan)\n${m[1]}turn_next = Done()\n${m[1]}turn_plan = System(`);
+  if (m[2] === "System")
+    return text.replace(m[0], `${m[1]}root = Turn(turn_next, turn_plan)\n${m[1]}turn_next = Done()\n${m[1]}turn_plan = System(`);
   return text;
 }
 
@@ -156,7 +166,12 @@ function readWhole(text: string, streaming = false): ReadTurn {
   if (!root || root.typeName !== "Turn") problems.push(root ? `root is ${root.typeName}` : "no root");
   for (const e of r.meta.errors) problems.push(`${e.statementId ?? e.component}: ${e.message.split("\n")[0]}`);
   const n = root && isNode(root.props.next) && !root.props.next.partial ? next(root.props.next) : null;
-  const plan = root && isNode(root.props.plan) ? nodes(root.props.plan.props.parts).map(part).filter((x): x is Part => x !== null) : [];
+  const plan =
+    root && isNode(root.props.plan)
+      ? nodes(root.props.plan.props.parts)
+          .map(part)
+          .filter((x): x is Part => x !== null)
+      : [];
   if (!streaming && !n) problems.push("no next");
   return { next: n, plan, problems };
 }
@@ -164,11 +179,16 @@ function readWhole(text: string, streaming = false): ReadTurn {
 /** Which part of a plan this is, so a new plan's version of it can stand in for the old one. */
 function partKey(p: Part): string {
   switch (p.kind) {
-    case "deadline": return `deadline:${p.label.toLowerCase()}`;
-    case "breakdown": return `breakdown:${p.project.toLowerCase()}`;
-    case "routine": return `routine:${p.name.toLowerCase()}`;
-    case "reference": return `reference:${p.title.toLowerCase()}`;
-    default: return p.kind;
+    case "deadline":
+      return `deadline:${p.label.toLowerCase()}`;
+    case "breakdown":
+      return `breakdown:${p.project.toLowerCase()}`;
+    case "routine":
+      return `routine:${p.name.toLowerCase()}`;
+    case "reference":
+      return `reference:${p.title.toLowerCase()}`;
+    default:
+      return p.kind;
   }
 }
 
@@ -191,5 +211,10 @@ export const todayOf = (plan: readonly Part[]) => plan.find((p): p is Extract<Pa
 export function breakdownOf(plan: readonly Part[], project: string) {
   const all = plan.filter((p): p is Extract<Part, { kind: "breakdown" }> => p.kind === "breakdown");
   const key = project.toLowerCase();
-  return all.find((b) => b.project.toLowerCase() === key) ?? all.find((b) => b.project.toLowerCase().includes(key) || key.includes(b.project.toLowerCase())) ?? all[0] ?? null;
+  return (
+    all.find((b) => b.project.toLowerCase() === key) ??
+    all.find((b) => b.project.toLowerCase().includes(key) || key.includes(b.project.toLowerCase())) ??
+    all[0] ??
+    null
+  );
 }

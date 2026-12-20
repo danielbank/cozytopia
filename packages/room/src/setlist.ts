@@ -29,7 +29,22 @@ import { SHEETS_PER_CALL, clampSheet, type SetlistRoom, type StyleKey } from "@c
 import type { SongSheet } from "@cozytopia/music/sheet";
 import { getStandard } from "@cozytopia/music/standards";
 import type { StorageLike } from "./board/persist";
-import { CACHE_KEY, LIKED_KEY, addToCache, likedFrom, loadLiked, mergeLiked, saveCache, saveLiked, sheetKey, songId, storedCache, storedLiked, type LikedSong, type SheetCache } from "./liked";
+import {
+  CACHE_KEY,
+  LIKED_KEY,
+  addToCache,
+  likedFrom,
+  loadLiked,
+  mergeLiked,
+  saveCache,
+  saveLiked,
+  sheetKey,
+  songId,
+  storedCache,
+  storedLiked,
+  type LikedSong,
+  type SheetCache,
+} from "./liked";
 import { isResting } from "./resting";
 
 /** Ask for more when this many sheets are left. */
@@ -120,7 +135,14 @@ export function createSetlist(deps: SetlistDeps) {
   function publish() {
     const e = next;
     view.setState({
-      upNext: e ? { title: titleOf(e.sheet), standard: getStandard(e.sheet.standard)?.title ?? e.sheet.standard, tempo: Math.round(e.sheet.tempo), liked: !!e.liked } : null,
+      upNext: e
+        ? {
+            title: titleOf(e.sheet),
+            standard: getStandard(e.sheet.standard)?.title ?? e.sheet.standard,
+            tempo: Math.round(e.sheet.tempo),
+            liked: !!e.liked,
+          }
+        : null,
       queued: queue.length,
       liked,
     });

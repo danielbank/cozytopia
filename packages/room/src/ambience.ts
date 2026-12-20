@@ -73,7 +73,8 @@ export function viewGradeAt(hour: number): ViewGrade {
   const h = wrap(hour);
   if (!Number.isFinite(h)) return CLEAR;
   for (let i = 0; i < VIEW_KEYS.length - 1; i++) {
-    const a = VIEW_KEYS[i]!, b = VIEW_KEYS[i + 1]!;
+    const a = VIEW_KEYS[i]!,
+      b = VIEW_KEYS[i + 1]!;
     if (h >= a.h && h <= b.h) {
       const t = smooth((h - a.h) / (b.h - a.h || 1));
       return {

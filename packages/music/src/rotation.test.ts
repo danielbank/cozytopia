@@ -64,11 +64,14 @@ describe("brighter by default", () => {
   it("a room on a major Standard plays major Standards twice as often, minor ones still now and then", () => {
     let major = 0;
     const n = 600;
-    const fresh = createRotation(std("all-the-things"), 80, createRng(1)).pool().filter((s) => s.id !== "all-the-things");
+    const fresh = createRotation(std("all-the-things"), 80, createRng(1))
+      .pool()
+      .filter((s) => s.id !== "all-the-things");
     const M = fresh.filter((s) => s.mood === "major").length;
     const m = fresh.length - M;
     expect(m).toBeGreaterThan(0);
-    for (let seed = 1; seed <= n; seed++) if (std(createRotation(std("all-the-things"), 80, createRng(seed)).next("all-the-things")).mood === "major") major++;
+    for (let seed = 1; seed <= n; seed++)
+      if (std(createRotation(std("all-the-things"), 80, createRng(seed)).next("all-the-things")).mood === "major") major++;
     expect(major / n).toBeCloseTo((2 * M) / (2 * M + m), 1);
   });
 

@@ -47,7 +47,12 @@ export function useStillRect(): StillRect | null {
  * CSS mask placement matching where the canvas drew the Still, so a mask in
  * the Still's shape lines up with it (cover, centred, before the first frame).
  */
-export function stillMaskPlacement(r: StillRect | null = shown): { maskSize: string; WebkitMaskSize: string; maskPosition: string; WebkitMaskPosition: string } {
+export function stillMaskPlacement(r: StillRect | null = shown): {
+  maskSize: string;
+  WebkitMaskSize: string;
+  maskPosition: string;
+  WebkitMaskPosition: string;
+} {
   const size = r ? `${r.w}px ${r.h}px` : "cover";
   const position = r ? `${r.x}px ${r.y}px` : "center";
   return { maskSize: size, WebkitMaskSize: size, maskPosition: position, WebkitMaskPosition: position };

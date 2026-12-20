@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { allTables, cellStarts, displayWidth, splitRow, tableAt, tableEnter, tidyTable, tidyTables, tidyWidth } from "./tableText";
 
-const HEBREW = "## Hebrew words\n| Hebrew | say it | English |\n|---|---|---|\n| sefer | SEH-fer | book\n| shalom | shah-LOHM | peace |\n\nafter";
+const HEBREW =
+  "## Hebrew words\n| Hebrew | say it | English |\n|---|---|---|\n| sefer | SEH-fer | book\n| shalom | shah-LOHM | peace |\n\nafter";
 
 describe("finding tables", () => {
   it("needs a rule as its second line", () => {
@@ -19,11 +20,18 @@ describe("tidying", () => {
   const src = HEBREW.split("\n").slice(1, 5).join("\n");
   it("pads the columns so they line up", () => {
     expect(tidyTable(src, { pad: true })).toBe(
-      ["| Hebrew | say it    | English |", "| ------ | --------- | ------- |", "| sefer  | SEH-fer   | book    |", "| shalom | shah-LOHM | peace   |"].join("\n"),
+      [
+        "| Hebrew | say it    | English |",
+        "| ------ | --------- | ------- |",
+        "| sefer  | SEH-fer   | book    |",
+        "| shalom | shah-LOHM | peace   |",
+      ].join("\n"),
     );
   });
   it("compacts to single spaces", () => {
-    expect(tidyTable(src, { pad: false })).toBe(["| Hebrew | say it | English |", "| --- | --- | --- |", "| sefer | SEH-fer | book |", "| shalom | shah-LOHM | peace |"].join("\n"));
+    expect(tidyTable(src, { pad: false })).toBe(
+      ["| Hebrew | say it | English |", "| --- | --- | --- |", "| sefer | SEH-fer | book |", "| shalom | shah-LOHM | peace |"].join("\n"),
+    );
   });
   it("keeps alignment and fills ragged rows", () => {
     expect(tidyTable("| A | B |\n|:-|-:|\n| long |", { pad: true })).toBe("| A    |   B |\n| :--- | --: |\n| long |     |");
@@ -43,7 +51,17 @@ describe("tidying", () => {
 describe("cells", () => {
   it("lists each cell's start, skipping the rule row", () => {
     const t = tableAt(HEBREW, 20)!;
-    expect(cellStarts(HEBREW, t).map((i) => HEBREW.slice(i, i + 3))).toEqual(["Heb", "say", "Eng", "sef", "SEH", "boo", "sha", "sha", "pea"]);
+    expect(cellStarts(HEBREW, t).map((i) => HEBREW.slice(i, i + 3))).toEqual([
+      "Heb",
+      "say",
+      "Eng",
+      "sef",
+      "SEH",
+      "boo",
+      "sha",
+      "sha",
+      "pea",
+    ]);
   });
 });
 

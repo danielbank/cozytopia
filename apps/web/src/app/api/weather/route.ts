@@ -27,7 +27,10 @@ export async function GET(): Promise<Response> {
     const byId: Record<string, Conditions | null> = {};
     ids.forEach((id, i) => (byId[id] = conditionsFromOpenMeteo(list[i])));
     if (!Object.values(byId).some(Boolean)) return Response.json({ error: "Weather service sent something unexpected" }, { status: 502 });
-    return Response.json({ byId }, { headers: { "Cache-Control": `public, s-maxage=${FRESH_SECONDS}, stale-while-revalidate=${FRESH_SECONDS}` } });
+    return Response.json(
+      { byId },
+      { headers: { "Cache-Control": `public, s-maxage=${FRESH_SECONDS}, stale-while-revalidate=${FRESH_SECONDS}` } },
+    );
   } catch {
     return Response.json({ error: "Weather service unreachable" }, { status: 502 });
   }

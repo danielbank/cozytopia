@@ -43,7 +43,7 @@ export function remarkLoneMathDisplays() {
     const walk = (n: Node) => {
       const kids = n.children?.filter((c) => !(c.type === "text" && !("value" in c && String(c.value).trim())));
       if (n.type === "paragraph" && kids?.length === 1 && kids[0].type === "inlineMath") {
-        const props = (kids[0].data ??= {}).hProperties ??= {};
+        const props = ((kids[0].data ??= {}).hProperties ??= {});
         props.className = ["language-math", "math-display"];
       }
       n.children?.forEach(walk);

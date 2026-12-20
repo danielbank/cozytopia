@@ -27,7 +27,17 @@ const ICONS = {
 } as const;
 
 const Icon = ({ d }: { d: string }) => (
-  <svg aria-hidden width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    aria-hidden
+    width="16"
+    height="16"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d={d} />
   </svg>
 );
@@ -106,7 +116,10 @@ export function AddStickyMenu({ className }: { className: string }) {
     if (step[e.key]) {
       e.preventDefault();
       const [dc, dr] = step[e.key]!;
-      setSize((s) => ({ cols: Math.min(TABLE_MAX_COLS, Math.max(1, s.cols + dc)), rows: Math.min(TABLE_MAX_ROWS, Math.max(1, s.rows + dr)) }));
+      setSize((s) => ({
+        cols: Math.min(TABLE_MAX_COLS, Math.max(1, s.cols + dc)),
+        rows: Math.min(TABLE_MAX_ROWS, Math.max(1, s.rows + dr)),
+      }));
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       makeTable();
@@ -118,7 +131,13 @@ export function AddStickyMenu({ className }: { className: string }) {
 
   return (
     <div ref={rootRef} className="relative">
-      <button ref={triggerRef} aria-haspopup="menu" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))} className={className}>
+      <button
+        ref={triggerRef}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => (open ? close() : setOpen(true))}
+        className={className}
+      >
         <StickiesIcon />
         <span className="pill-word">Manage stickies</span>
       </button>
@@ -128,81 +147,81 @@ export function AddStickyMenu({ className }: { className: string }) {
             <p className="paper-menu-title">Manage stickies</p>
           </div>
           <div className="add-menu-body">
-          {view === "menu" ? (
-            <div role="menu" aria-label="Manage stickies" onKeyDown={onMenuKey} className="flex flex-col">
-              <p className="add-group" aria-hidden>
-                Add a sticky
-              </p>
-              {ITEMS.map((it, i) => (
+            {view === "menu" ? (
+              <div role="menu" aria-label="Manage stickies" onKeyDown={onMenuKey} className="flex flex-col">
+                <p className="add-group" aria-hidden>
+                  Add a sticky
+                </p>
+                {ITEMS.map((it, i) => (
+                  <button
+                    key={it.id}
+                    ref={(el) => {
+                      itemsRef.current[i] = el;
+                    }}
+                    role="menuitem"
+                    onClick={() => choose(it.id)}
+                    className="add-item"
+                  >
+                    <Icon d={ICONS[it.id]} />
+                    <span className="flex flex-col items-start">
+                      <span className="add-label">{it.label}</span>
+                      <span className="add-hint">{it.hint}</span>
+                    </span>
+                  </button>
+                ))}
+                <hr className="add-sep" />
                 <button
-                  key={it.id}
                   ref={(el) => {
-                    itemsRef.current[i] = el;
+                    itemsRef.current[ITEMS.length] = el;
                   }}
                   role="menuitem"
-                  onClick={() => choose(it.id)}
+                  onClick={tidy}
                   className="add-item"
                 >
-                  <Icon d={ICONS[it.id]} />
+                  <Icon d={ICONS.tidy} />
                   <span className="flex flex-col items-start">
-                    <span className="add-label">{it.label}</span>
-                    <span className="add-hint">{it.hint}</span>
+                    <span className="add-label">Tidy the stickies</span>
+                    <span className="add-hint">Line them up neatly</span>
                   </span>
                 </button>
-              ))}
-              <hr className="add-sep" />
-              <button
-                ref={(el) => {
-                  itemsRef.current[ITEMS.length] = el;
-                }}
-                role="menuitem"
-                onClick={tidy}
-                className="add-item"
-              >
-                <Icon d={ICONS.tidy} />
-                <span className="flex flex-col items-start">
-                  <span className="add-label">Tidy the stickies</span>
-                  <span className="add-hint">Line them up neatly</span>
-                </span>
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2 p-1">
-              <div className="flex items-center gap-2">
-                <button onClick={() => setView("menu")} aria-label="Back to sticky kinds" className="add-back">
-                  <Icon d={ICONS.back} />
-                </button>
-                <span className="add-label">
-                  Table: {size.cols} × {size.rows}
-                </span>
               </div>
-              <div
-                ref={gridRef}
-                tabIndex={0}
-                role="slider"
-                aria-label="Table size"
-                aria-valuetext={`${size.cols} columns by ${size.rows} rows. Arrow keys change it; Enter makes the table.`}
-                aria-valuenow={size.cols * 10 + size.rows}
-                onKeyDown={onGridKey}
-                // A click anywhere on the grid makes the table at the size the pointer last hovered:
-                // the same as Enter, on the one control that owns both.
-                onClick={makeTable}
-                className="add-grid"
-                style={{ gridTemplateColumns: `repeat(${TABLE_MAX_COLS}, 22px)` }}
-              >
-                {Array.from({ length: TABLE_MAX_ROWS }, (_, r) =>
-                  Array.from({ length: TABLE_MAX_COLS }, (_, c) => (
-                    <span
-                      key={`${r}-${c}`}
-                      onPointerEnter={() => setSize({ cols: c + 1, rows: r + 1 })}
-                      className={`add-cell${c < size.cols && r < size.rows ? " is-on" : ""}${r === 0 ? " is-head" : ""}`}
-                    />
-                  )),
-                )}
+            ) : (
+              <div className="flex flex-col gap-2 p-1">
+                <div className="flex items-center gap-2">
+                  <button onClick={() => setView("menu")} aria-label="Back to sticky kinds" className="add-back">
+                    <Icon d={ICONS.back} />
+                  </button>
+                  <span className="add-label">
+                    Table: {size.cols} × {size.rows}
+                  </span>
+                </div>
+                <div
+                  ref={gridRef}
+                  tabIndex={0}
+                  role="slider"
+                  aria-label="Table size"
+                  aria-valuetext={`${size.cols} columns by ${size.rows} rows. Arrow keys change it; Enter makes the table.`}
+                  aria-valuenow={size.cols * 10 + size.rows}
+                  onKeyDown={onGridKey}
+                  // A click anywhere on the grid makes the table at the size the pointer last hovered:
+                  // the same as Enter, on the one control that owns both.
+                  onClick={makeTable}
+                  className="add-grid"
+                  style={{ gridTemplateColumns: `repeat(${TABLE_MAX_COLS}, 22px)` }}
+                >
+                  {Array.from({ length: TABLE_MAX_ROWS }, (_, r) =>
+                    Array.from({ length: TABLE_MAX_COLS }, (_, c) => (
+                      <span
+                        key={`${r}-${c}`}
+                        onPointerEnter={() => setSize({ cols: c + 1, rows: r + 1 })}
+                        className={`add-cell${c < size.cols && r < size.rows ? " is-on" : ""}${r === 0 ? " is-head" : ""}`}
+                      />
+                    )),
+                  )}
+                </div>
+                <p className="add-hint">The first row is the header.</p>
               </div>
-              <p className="add-hint">The first row is the header.</p>
-            </div>
-          )}
+            )}
           </div>
         </div>
       ) : null}

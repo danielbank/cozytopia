@@ -36,14 +36,16 @@ export type EdgeStart = Edge & { x0: number; y0: number; w0: number; h0: number;
  */
 export function edgeResize(s: EdgeStart, dx: number, dy: number, board: { width: number; height: number }, scale = 1, max = MAX_SIZE) {
   const a = (s.angle * Math.PI) / 180;
-  const cos = Math.cos(a), sin = Math.sin(a);
+  const cos = Math.cos(a),
+    sin = Math.sin(a);
   // The move in the sticky's own frame.
   const lx = dx * cos + dy * sin;
   const ly = -dx * sin + dy * cos;
   const w = s.ex ? Math.round(clamp(s.w0 + (s.ex * lx) / scale, MIN_SIZE, max)) : s.w0;
   const h = s.ey ? Math.round(clamp(s.h0 + (s.ey * ly) / scale, MIN_SIZE, max)) : s.h0;
   // The centre moves half the growth, toward the edge you pulled (turned with the sticky).
-  const gx = (s.ex * (w - s.w0) * scale) / 2, gy = (s.ey * (h - s.h0) * scale) / 2;
+  const gx = (s.ex * (w - s.w0) * scale) / 2,
+    gy = (s.ey * (h - s.h0) * scale) / 2;
   const cx = (s.x0 / 100) * board.width + (s.w0 * scale) / 2 + gx * cos - gy * sin;
   const cy = (s.y0 / 100) * board.height + (s.h0 * scale) / 2 + gx * sin + gy * cos;
   return { w, h, x: ((cx - (w * scale) / 2) / board.width) * 100, y: ((cy - (h * scale) / 2) / board.height) * 100 };

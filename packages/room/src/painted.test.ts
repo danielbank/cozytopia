@@ -23,7 +23,10 @@ const PAINTED = [
   'b = Suggest("dawn", @ToAssistant("Make it dawn"))',
 ].join("\n");
 
-const BUNDLED = PAINTED.replace("scene = Scene(still, 21, [lamp, rain], \"local\")", 'scene = Scene("kyiv-study-alcove", 21, [lamp, rain])').replace(/^still = .*\n/m, "");
+const BUNDLED = PAINTED.replace(
+  'scene = Scene(still, 21, [lamp, rain], "local")',
+  'scene = Scene("kyiv-study-alcove", 21, [lamp, rain])',
+).replace(/^still = .*\n/m, "");
 
 describe("the Painted statement in a program", () => {
   it("reads the Still a painted room's Scene refers to", () => {
@@ -44,7 +47,7 @@ describe("the Painted statement in a program", () => {
   it("swaps a streaming room in once the Scene and its Still are both written", () => {
     const upTo = (line: string) => PAINTED.slice(0, PAINTED.indexOf(line) + line.length);
     expect(sceneReady(upTo('scene = Scene(still, 21, [lamp, rain], "local")') + "\n")).toBe(false);
-    expect(sceneReady(upTo("still = Painted(") )).toBe(false);
+    expect(sceneReady(upTo("still = Painted("))).toBe(false);
     expect(sceneReady(upTo('"kyiv-study-alcove")') + "\n")).toBe(true);
     expect(sceneReady(BUNDLED.slice(0, BUNDLED.indexOf("lamp = ")))).toBe(true);
   });
@@ -141,7 +144,8 @@ describe("isNewRoom with painted rooms", () => {
   });
 
   it("a whole room that never paints is a Patch, so the room keeps its Still", () => {
-    const patch = 'root = Room("Gatsby\'s Office at 3am", scene, track, board, radio)\nscene = Scene(still, 3, [lamp, stars])\nlamp = Lamp("lamp", "warm", 0.4)\nstars = Clouds(0.2)';
+    const patch =
+      'root = Room("Gatsby\'s Office at 3am", scene, track, board, radio)\nscene = Scene(still, 3, [lamp, stars])\nlamp = Lamp("lamp", "warm", 0.4)\nstars = Clouds(0.2)';
     expect(isNewRoom(base, patch)).toBe(false);
     const merged = mergePatch(base, patch, false);
     expect(merged).toMatch(/^still = Painted\(/m);
@@ -149,7 +153,8 @@ describe("isNewRoom with painted rooms", () => {
   });
 
   it("a sticky added with the title re-declared is a Patch too, keeping the Scene and the band", () => {
-    const patch = 'root = Room("Gatsby\'s Study, 3am", scene, track, board, radio)\nboard = Board([ledger])\nledger = Sticky("## Ledger\\n| Item | Qty |\\n| :--- | :--- |\\n| Champagne | 100 |", "blush")';
+    const patch =
+      'root = Room("Gatsby\'s Study, 3am", scene, track, board, radio)\nboard = Board([ledger])\nledger = Sticky("## Ledger\\n| Item | Qty |\\n| :--- | :--- |\\n| Champagne | 100 |", "blush")';
     expect(isNewRoom(base, patch)).toBe(false);
     const merged = mergePatch(base, patch, false);
     expect(merged).toMatch(/^still = Painted\(/m);
@@ -159,8 +164,15 @@ describe("isNewRoom with painted rooms", () => {
   });
 
   it("a whole room that paints is a new place over a bundled room too, but a bundled room's look change isn't", () => {
-    expect(isNewRoom(BUNDLED, 'root = Room("Lighthouse", scene, track)\nscene = Scene(still, 20, [lamp])\nstill = Painted("a lighthouse room", "kyiv-study-alcove")')).toBe(true);
-    expect(isNewRoom(BUNDLED, 'scene = Scene(still, 21, [lamp, rain])\nstill = Painted("the alcove with a cat", "kyiv-study-alcove")')).toBe(false);
+    expect(
+      isNewRoom(
+        BUNDLED,
+        'root = Room("Lighthouse", scene, track)\nscene = Scene(still, 20, [lamp])\nstill = Painted("a lighthouse room", "kyiv-study-alcove")',
+      ),
+    ).toBe(true);
+    expect(
+      isNewRoom(BUNDLED, 'scene = Scene(still, 21, [lamp, rain])\nstill = Painted("the alcove with a cat", "kyiv-study-alcove")'),
+    ).toBe(false);
   });
 
   it("a painted room going to a listed room is a new place", () => {
@@ -175,17 +187,57 @@ const RECORD: StillRecord = {
   stars: 0.3,
   marking: {
     windows: [
-      { poly: [[0.1, 0.1], [0.3, 0.1], [0.3, 0.5], [0.1, 0.5]] },
-      { poly: [[0.6, 0.1], [0.8, 0.1], [0.8, 0.5], [0.6, 0.5]], open: true },
+      {
+        poly: [
+          [0.1, 0.1],
+          [0.3, 0.1],
+          [0.3, 0.5],
+          [0.1, 0.5],
+        ],
+      },
+      {
+        poly: [
+          [0.6, 0.1],
+          [0.8, 0.1],
+          [0.8, 0.5],
+          [0.6, 0.5],
+        ],
+        open: true,
+      },
     ],
     paintedSky: { look: "cloudy", cloud: 0.8 },
-    sky: [[[0.1, 0.1], [0.3, 0.1], [0.3, 0.3], [0.1, 0.3]]],
+    sky: [
+      [
+        [0.1, 0.1],
+        [0.3, 0.1],
+        [0.3, 0.3],
+        [0.1, 0.3],
+      ],
+    ],
     lamps: [
-      { name: "brass desk lamp", fixture: "desk", emitter: [0.4, 0.55], aim: [0.42, 0.7], shade: [[0.38, 0.5], [0.42, 0.5], [0.43, 0.56], [0.37, 0.56]] },
+      {
+        name: "brass desk lamp",
+        fixture: "desk",
+        emitter: [0.4, 0.55],
+        aim: [0.42, 0.7],
+        shade: [
+          [0.38, 0.5],
+          [0.42, 0.5],
+          [0.43, 0.56],
+          [0.37, 0.56],
+        ],
+      },
       { name: "paper lantern", fixture: "pendant", emitter: [0.7, 0.2] },
     ],
     cup: [0.45, 0.72],
-    front: [[[0.15, 0.4], [0.2, 0.4], [0.2, 0.5], [0.15, 0.5]]],
+    front: [
+      [
+        [0.15, 0.4],
+        [0.2, 0.4],
+        [0.2, 0.5],
+        [0.15, 0.5],
+      ],
+    ],
   },
 };
 
@@ -214,7 +266,9 @@ describe("a stored record as the Room canvas's Still", () => {
   });
 
   it("tells the Room model about it in the bundled room list's shape", () => {
-    expect(paintedContext({ words: WORDS }, a, "local")).toBe(`The room's painted Still: "${WORDS}". Lamps: "lamp" (desk), "lamp2" (pendant). Steam: "cup". Time zone: local.`);
+    expect(paintedContext({ words: WORDS }, a, "local")).toBe(
+      `The room's painted Still: "${WORDS}". Lamps: "lamp" (desk), "lamp2" (pendant). Steam: "cup". Time zone: local.`,
+    );
   });
 });
 

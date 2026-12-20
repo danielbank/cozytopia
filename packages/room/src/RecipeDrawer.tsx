@@ -27,23 +27,31 @@ import { PAPER } from "./paper";
 import { stillMaskPlacement, stillRect, useStillRect, type StillRect } from "./stillRect";
 import { completePrefix, type PatchStream } from "./patch";
 import { useRoomStore } from "./store";
-import {
-  decode,
-  foldLine,
-  groupStatements,
-  markPatch,
-  readProgram,
-  type PatchMark,
-  type Statement,
-  type Token,
-} from "./recipe";
+import { decode, foldLine, groupStatements, markPatch, readProgram, type PatchMark, type Statement, type Token } from "./recipe";
 import { RECIPE_LINES, focusRecipe } from "./recipeOpen";
 import { OPENUI_URL } from "./credits";
 
 /** The header's quiet toggle. On a phone it's just the icon, and the recipe opens as a full-screen sheet. */
-export function RecipeToggle({ open, onToggle, buttonRef, className }: { open: boolean; onToggle: () => void; buttonRef: RefObject<HTMLButtonElement | null>; className: string }) {
+export function RecipeToggle({
+  open,
+  onToggle,
+  buttonRef,
+  className,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  className: string;
+}) {
   return (
-    <button ref={buttonRef} type="button" aria-pressed={open} onClick={onToggle} className={`${className} recipe-toggle`} aria-label="How it's built">
+    <button
+      ref={buttonRef}
+      type="button"
+      aria-pressed={open}
+      onClick={onToggle}
+      className={`${className} recipe-toggle`}
+      aria-label="How it's built"
+    >
       <CardIcon />
       <span className="pill-word">How it&rsquo;s built</span>
     </button>
@@ -61,7 +69,17 @@ function CardIcon() {
 
 function Chevron() {
   return (
-    <svg aria-hidden width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      aria-hidden
+      width="10"
+      height="10"
+      viewBox="0 0 10 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="m3.5 2 3 3-3 3" />
     </svg>
   );
@@ -90,7 +108,13 @@ interface Anchors {
   slipRight: number | null;
 }
 
-const sameAnchors = (a: Anchors, b: Anchors) => a.vw === b.vw && a.vh === b.vh && a.radioLeft === b.radioLeft && a.barBottom === b.barBottom && a.slipTop === b.slipTop && a.slipRight === b.slipRight;
+const sameAnchors = (a: Anchors, b: Anchors) =>
+  a.vw === b.vw &&
+  a.vh === b.vh &&
+  a.radioLeft === b.radioLeft &&
+  a.barBottom === b.barBottom &&
+  a.slipTop === b.slipTop &&
+  a.slipRight === b.slipRight;
 
 /** Not a phone: the tape shows, and the drawer sits beside the slip rather than filling the screen. */
 const useWide = () => !useMediaQuery(PHONE);
@@ -229,7 +253,23 @@ function tokenIds(tokens: Token[]): string[] {
  * since Chrome breaks at a <wbr> even under nowrap and the line would climb
  * off the strip.
  */
-export function Tokens({ tokens, family, expandable, rowKey, expanded, onExpand, oneLine }: { tokens: Token[]; family: string | null; expandable?: boolean; rowKey?: string; expanded?: ReadonlySet<string>; onExpand?: (k: string) => void; oneLine?: boolean }) {
+export function Tokens({
+  tokens,
+  family,
+  expandable,
+  rowKey,
+  expanded,
+  onExpand,
+  oneLine,
+}: {
+  tokens: Token[];
+  family: string | null;
+  expandable?: boolean;
+  rowKey?: string;
+  expanded?: ReadonlySet<string>;
+  onExpand?: (k: string) => void;
+  oneLine?: boolean;
+}) {
   const ids = tokenIds(tokens);
   return (
     <>
@@ -243,7 +283,13 @@ export function Tokens({ tokens, family, expandable, rowKey, expanded, onExpand,
           const k = `${rowKey}:${id}`;
           const open = expanded?.has(k) ?? false;
           node = (
-            <button type="button" className={`tk tk-str tk-fold ${open ? "is-open" : ""}`} aria-expanded={open} title={open ? "Fold this text" : "Show all of this text"} onClick={() => onExpand(k)}>
+            <button
+              type="button"
+              className={`tk tk-str tk-fold ${open ? "is-open" : ""}`}
+              aria-expanded={open}
+              title={open ? "Fold this text" : "Show all of this text"}
+              onClick={() => onExpand(k)}
+            >
               {open ? t.full : t.text}
             </button>
           );
@@ -324,11 +370,15 @@ function useLineLinks({ statements, patch, patchStatements, marks, roomKey, stre
   const flashRows = (keys: string[]) => {
     if (!keys.length) return;
     setFlashing((f) => new Set([...f, ...keys]));
-    later(() => setFlashing((f) => {
-      const next = new Set(f);
-      for (const k of keys) next.delete(k);
-      return next;
-    }), 1250);
+    later(
+      () =>
+        setFlashing((f) => {
+          const next = new Set(f);
+          for (const k of keys) next.delete(k);
+          return next;
+        }),
+      1250,
+    );
   };
 
   /** Pulse what a statement made, once it has appeared (a sticky lands a moment after its line). */
@@ -398,7 +448,11 @@ function useLineLinks({ statements, patch, patchStatements, marks, roomKey, stre
 
   // A Patch: each of its lines pulses its thing as it finishes; when the
   // Patch is done, the rows it replaced flash in the full program.
-  const seenPatch = useRef<{ base: string | null; names: Set<string>; streaming: boolean }>({ base: null, names: new Set(), streaming: false });
+  const seenPatch = useRef<{ base: string | null; names: Set<string>; streaming: boolean }>({
+    base: null,
+    names: new Set(),
+    streaming: false,
+  });
   useEffect(() => {
     const st = seenPatch.current;
     if (!patch) {
@@ -459,7 +513,9 @@ function RecipeFx({ rings, glass }: { rings: Ring[]; glass: GlassFx | null }) {
       {rings.map((r) => (
         <span key={r.id} className={`recipe-ring ${r.hover ? "is-hover" : ""}`} style={{ left: r.x, top: r.y }} />
       ))}
-      {glass && scene ? <span key={glass.id} className={`recipe-glass ${glass.hover ? "is-hover" : ""}`} style={glassMask(scene, frame)} /> : null}
+      {glass && scene ? (
+        <span key={glass.id} className={`recipe-glass ${glass.hover ? "is-hover" : ""}`} style={glassMask(scene, frame)} />
+      ) : null}
     </div>
   );
 }
@@ -484,7 +540,12 @@ interface TapeProps {
 type TapeLine = { s: Statement; mark: PatchMark | null; index: number };
 
 /** The statement being written: the Patch's newest line while patching, else the program's. */
-function tapeLineOf(patching: boolean, statements: Statement[], patchStatements: Statement[], markOf: TapeProps["markOf"]): TapeLine | null {
+function tapeLineOf(
+  patching: boolean,
+  statements: Statement[],
+  patchStatements: Statement[],
+  markOf: TapeProps["markOf"],
+): TapeLine | null {
   if (patching) {
     const s = patchStatements.at(-1);
     // No mark until the name is written: "added" vs "changed" depends on it.
@@ -495,7 +556,19 @@ function tapeLineOf(patching: boolean, statements: Statement[], patchStatements:
 }
 
 /** The strip beside the request slip: the statement being written, then "Built from N lines", then a stub. */
-function RecipeTape({ phase, patching, statements, patchStatements, markOf, isPatch, changedCount, roomKey, left, width, onOpen }: TapeProps) {
+function RecipeTape({
+  phase,
+  patching,
+  statements,
+  patchStatements,
+  markOf,
+  isPatch,
+  changedCount,
+  roomKey,
+  left,
+  width,
+  onOpen,
+}: TapeProps) {
   const line = tapeLineOf(patching, statements, patchStatements, markOf);
   const lineCount = statements.length;
   // Folded: "Built from N lines" for a few seconds if there's room for it, then a stub.
@@ -579,10 +652,14 @@ function usePatchMarks(patch: PatchStream | null) {
   // Marks only change when a statement completes, not on every streamed chunk.
   const patchBase = patch?.base ?? null;
   const patchDone = patch ? (patch.streaming ? completePrefix(patch.text) : patch.text) : "";
-  const marks = useMemo(() => (patchBase !== null ? markPatch(patchBase, patchDone) : new Map<string, PatchMark>()), [patchBase, patchDone]);
+  const marks = useMemo(
+    () => (patchBase !== null ? markPatch(patchBase, patchDone) : new Map<string, PatchMark>()),
+    [patchBase, patchDone],
+  );
   const baseNames = useMemo(() => new Set(patchBase !== null ? readProgram(patchBase, false).map((s) => s.name) : []), [patchBase]);
   /** A patch statement's mark; one still being written is "changed" if the room already has it. */
-  const markOf = (name: string | null | undefined): PatchMark => (name ? (marks.get(name) ?? (baseNames.has(name) ? "changed" : "added")) : "added");
+  const markOf = (name: string | null | undefined): PatchMark =>
+    name ? (marks.get(name) ?? (baseNames.has(name) ? "changed" : "added")) : "added";
   const changedCount = [...marks.values()].filter((m) => m !== "same").length;
   return { patchStatements, marks, markOf, changedCount };
 }
@@ -595,7 +672,17 @@ function builtMessage(text: string, isPatch: boolean, changedCount: number): str
 }
 
 /** The tape's phases (writing, built for a moment, then a stub), and one announcement when a build finishes. */
-function useBuildPhase({ writing, text, isPatch, changedCount }: { writing: boolean; text: string; isPatch: boolean; changedCount: number }) {
+function useBuildPhase({
+  writing,
+  text,
+  isPatch,
+  changedCount,
+}: {
+  writing: boolean;
+  text: string;
+  isPatch: boolean;
+  changedCount: number;
+}) {
   const [phase, setPhase] = useState<Phase>(writing ? "writing" : "stub");
   const [wasWriting, setWasWriting] = useState(writing);
   const [announcement, setAnnouncement] = useState({ id: 0, text: "" });
@@ -673,7 +760,17 @@ function tapePlacement(anchors: Anchors): { left: number; width: number } {
 function LiveButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" className="recipe-live" onClick={onClick}>
-      <svg aria-hidden width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        aria-hidden
+        width="10"
+        height="10"
+        viewBox="0 0 10 10"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d="M5 1.5v7M2 5.5l3 3 3-3" />
       </svg>
       Live
@@ -715,8 +812,16 @@ function RecipeDrawer({ drawerRef, scrollRef, open, beside, style, onClose, onSc
     >
       <header className="recipe-head">
         <div className="recipe-head-row">
-          <h2 id="recipe-title" className="recipe-title">How it&rsquo;s built</h2>
-          <a className="recipe-badge" href={OPENUI_URL} target="_blank" rel="noopener noreferrer" title="OpenUI, by Thesys: the language this room is written in">
+          <h2 id="recipe-title" className="recipe-title">
+            How it&rsquo;s built
+          </h2>
+          <a
+            className="recipe-badge"
+            href={OPENUI_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="OpenUI, by Thesys: the language this room is written in"
+          >
             OpenUI Lang
           </a>
           <button type="button" className="recipe-close" onClick={onClose} aria-label="Close the recipe">
@@ -747,7 +852,8 @@ const SLIP_GAP = 8;
 function drawerPlacement(anchors: Anchors): { beside: boolean; style: CSSProperties } {
   const top = anchors.barBottom + 6;
   const above = anchors.slipTop !== null ? anchors.slipTop - SLIP_GAP - top : Infinity;
-  if (above < MIN_DRAWER_H && anchors.slipRight !== null) return { beside: true, style: { top, bottom: 22, left: anchors.slipRight + SLIP_GAP } };
+  if (above < MIN_DRAWER_H && anchors.slipRight !== null)
+    return { beside: true, style: { top, bottom: 22, left: anchors.slipRight + SLIP_GAP } };
   return { beside: false, style: { top, bottom: anchors.slipTop !== null ? Math.max(0, anchors.vh - anchors.slipTop + SLIP_GAP) : 0 } };
 }
 
@@ -779,7 +885,15 @@ export function Recipe({ text, streaming, patch, roomKey, open, onOpen, onClose,
   const { phase, announcement } = useBuildPhase({ writing, text, isPatch: !!patch, changedCount });
 
   // --- Linking lines to things ---
-  const { flashing, linkedRow, rings, glass, linkThing } = useLineLinks({ statements, patch, patchStatements, marks, roomKey, streaming, open });
+  const { flashing, linkedRow, rings, glass, linkThing } = useLineLinks({
+    statements,
+    patch,
+    patchStatements,
+    marks,
+    roomKey,
+    streaming,
+    open,
+  });
 
   // --- The drawer: focus, Esc, following the live line ---
   const drawerRef = useRef<HTMLElement>(null);
@@ -870,7 +984,17 @@ export function Recipe({ text, streaming, patch, roomKey, open, onOpen, onClose,
         />
       ) : null}
 
-      <RecipeDrawer drawerRef={drawerRef} scrollRef={scrollRef} open={open} beside={beside} style={drawerStyle} onClose={close} onScroll={onScroll} behind={behind} onCatchUp={catchUp}>
+      <RecipeDrawer
+        drawerRef={drawerRef}
+        scrollRef={scrollRef}
+        open={open}
+        beside={beside}
+        style={drawerStyle}
+        onClose={close}
+        onScroll={onScroll}
+        behind={behind}
+        onCatchUp={catchUp}
+      >
         {!text && !patching ? <p className="recipe-empty">The recipe appears here, line by line, as the AI writes the room.</p> : null}
 
         {patching ? (

@@ -58,7 +58,12 @@ function handlerFor(origin: string, caller: string) {
           description: descriptionFor(origin),
           inputSchema: z.object({
             snapshot: z.record(z.string(), z.unknown()).describe("The Snapshot JSON object"),
-            tidy: z.boolean().optional().describe("Lay the stickies out in tidy rows once the room opens, in the board's order, with no overlaps at the widget's real size. For \"organize my stickies\" when the widget has no tools."),
+            tidy: z
+              .boolean()
+              .optional()
+              .describe(
+                "Lay the stickies out in tidy rows once the room opens, in the board's order, with no overlaps at the widget's real size. For \"organize my stickies\" when the widget has no tools.",
+              ),
           }),
           _meta: { ui: { resourceUri: ROOM_URI } },
         },
@@ -72,7 +77,11 @@ function handlerFor(origin: string, caller: string) {
             };
           }
           const o = r.room.opened;
-          const plan = o.board ? `${o.board.filter((s) => s.kind !== "vibe").length} stickies` : o.system ? `a plan of ${o.system.plan.length} parts` : "its own stickies";
+          const plan = o.board
+            ? `${o.board.filter((s) => s.kind !== "vibe").length} stickies`
+            : o.system
+              ? `a plan of ${o.system.plan.length} parts`
+              : "its own stickies";
           const lamps = [...new Set([...r.room.program.matchAll(/Lamp\(\s*"([^"]+)"/g)].map((m) => m[1]!))];
           const text = [
             `Opened "${r.room.title}" with ${plan}${tidy ? ", laid out in tidy rows" : ""}. It's showing in the widget; the user taps it to start the music. Any earlier copy of the room in this chat stands down.`,
@@ -83,7 +92,10 @@ function handlerFor(origin: string, caller: string) {
             ...r.dropped.map((d) => `Note: ${d}.`),
           ].join("\n");
           const key = { openedAt: Date.now(), seq: ++opened };
-          return { content: [{ type: "text", text }], structuredContent: { ...r.room, ...key, ...(tidy ? { tidy: true } : {}) } as unknown as Record<string, unknown> };
+          return {
+            content: [{ type: "text", text }],
+            structuredContent: { ...r.room, ...key, ...(tidy ? { tidy: true } : {}) } as unknown as Record<string, unknown>,
+          };
         },
       );
       server.registerTool(
@@ -94,10 +106,16 @@ function handlerFor(origin: string, caller: string) {
 
 "room" is a quick scene id (listed at ${origin}/agents.md), a Cozytopia Room link or setup link (the URL), or a Snapshot object. Only the room, its settings and any stickies a Room link already carries travel; a Snapshot's board, System, plan level, Rough day and Liked Songs are left behind, and the reply says so. To build a new room from words, the sender makes it on ${origin} and shares its Room link.`,
           inputSchema: z.object({
-            room: z.union([z.string(), z.record(z.string(), z.unknown())]).describe("A quick scene id, a Cozytopia link URL, or a Snapshot object"),
+            room: z
+              .union([z.string(), z.record(z.string(), z.unknown())])
+              .describe("A quick scene id, a Cozytopia link URL, or a Snapshot object"),
             greeting: z.string().max(MAX_CHARS).describe("The greeting, as markdown: one sticky. Sign it; the link carries no name."),
             color: z.enum(PAPER_COLORS).optional().describe("The greeting sticky's paper (default butter)"),
-            stickies: z.array(z.string().max(MAX_CHARS)).max(MAX_EXTRA_STICKIES).optional().describe("Extra stickies' texts (markdown), placed after the greeting"),
+            stickies: z
+              .array(z.string().max(MAX_CHARS))
+              .max(MAX_EXTRA_STICKIES)
+              .optional()
+              .describe("Extra stickies' texts (markdown), placed after the greeting"),
             words: z
               .string()
               .max(MAX_WORDS_CHARS)
@@ -114,7 +132,10 @@ function handlerFor(origin: string, caller: string) {
               structuredContent: { ok: false, reason: r.reason },
             };
           }
-          const short = await makeShortLink({ snapshot: r.snapshot, words: input.words || input.greeting }, { origin, caller, by: "host" }).catch((e: unknown) => {
+          const short = await makeShortLink(
+            { snapshot: r.snapshot, words: input.words || input.greeting },
+            { origin, caller, by: "host" },
+          ).catch((e: unknown) => {
             console.warn(`[links] make_room_link's short link failed: ${(e as Error).name}`);
             return { ok: false as const, kind: "unchecked" as const, reason: "Couldn't make a short link just now." };
           });

@@ -206,7 +206,8 @@ export function startVibeBridge(): void {
   });
   // Lamps and steam need the Still's marks, which arrive with the Scene.
   useRoomStore.subscribe((r, prev) => {
-    if (r.scene !== prev.scene) useRoomStore.setState({ lamps: lampsFor(currentSettings(), r.scene?.marks), steam: steamFor(currentSettings(), r.scene?.props) });
+    if (r.scene !== prev.scene)
+      useRoomStore.setState({ lamps: lampsFor(currentSettings(), r.scene?.marks), steam: steamFor(currentSettings(), r.scene?.props) });
   });
   syncVibe();
 }

@@ -201,12 +201,29 @@ function SizeToggle() {
       data-keep-clear="hard"
       aria-label={label}
       title={label}
-      onClick={() => void app.requestDisplayMode({ mode: bigger ? "fullscreen" : "inline" })
-        .then(readDisplay)
-        .catch((e: unknown) => console.warn("[cozy-mcp] display mode", e))}
+      onClick={() =>
+        void app
+          .requestDisplayMode({ mode: bigger ? "fullscreen" : "inline" })
+          .then(readDisplay)
+          .catch((e: unknown) => console.warn("[cozy-mcp] display mode", e))
+      }
     >
-      <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-        {bigger ? <path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" /> : <path d="M13 7H9V3M9 7l4.5-4.5M3 9h4v4M7 9l-4.5 4.5" />}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        width="16"
+        height="16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {bigger ? (
+          <path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" />
+        ) : (
+          <path d="M13 7H9V3M9 7l4.5-4.5M3 9h4v4M7 9l-4.5 4.5" />
+        )}
       </svg>
     </button>
   );
@@ -236,9 +253,11 @@ function OverTheStill({ radioShown, children }: { radioShown: boolean; children:
   useEffect(() => boardBoxChanged(), [radioShown]);
   if (!rect) return <div className="absolute inset-0">{children}</div>;
   // data-board-box: the Board's own box, which the AI's sticky places are measured in.
-  const left = Math.max(0, rect.x), top = Math.max(0, rect.y);
+  const left = Math.max(0, rect.x),
+    top = Math.max(0, rect.y);
   // While the Radio shows, its height stays clear along the bottom, so no sticky is laid out under it.
-  const right = Math.min(frameW, rect.x + rect.w), bottom = Math.min(frameH - (radioShown ? RADIO_CLEAR : 0), rect.y + rect.h);
+  const right = Math.min(frameW, rect.x + rect.w),
+    bottom = Math.min(frameH - (radioShown ? RADIO_CLEAR : 0), rect.y + rect.h);
   return (
     <div data-board-box className="absolute" style={{ left, top, width: right - left, height: bottom - top }}>
       {children}
@@ -295,7 +314,10 @@ function Room({ r }: { r: EmbeddedRoom }) {
   // A replaced copy is frozen: no ⌘Z into its Board.
   useUndoShortcut(!superseded);
   return (
-    <main ref={ref} className={`cozy-room cozy-embed relative w-full overflow-clip bg-(--cozy-night) text-amber-50${held ? " cozy-held" : ""}`}>
+    <main
+      ref={ref}
+      className={`cozy-room cozy-embed relative w-full overflow-clip bg-(--cozy-night) text-amber-50${held ? " cozy-held" : ""}`}
+    >
       <style>{STICKY_CSS + PAPER_MENU_CSS + PINNED_CSS}</style>
       {/* First in the tab order (they're placed absolutely): starting the band, and the room's size. */}
       {superseded ? null : (
@@ -351,7 +373,9 @@ function Root() {
     return (
       <div className="cozy-quiet" role="alert">
         <p>This Snapshot didn&apos;t open.</p>
-        {result.reason && result.reason !== "error" && result.reason !== "no content" ? <p className="cozy-quiet-more">Why: {result.reason}</p> : null}
+        {result.reason && result.reason !== "error" && result.reason !== "no content" ? (
+          <p className="cozy-quiet-more">Why: {result.reason}</p>
+        ) : null}
         <p className="cozy-quiet-more">Ask your AI to fix the Snapshot and open the room again.</p>
       </div>
     );
