@@ -78,7 +78,14 @@ export function startAudio({ clock = "worker" }: { clock?: ClockSource } = {}): 
     if (raw || clock !== "worker") {
       const Tone = await import("tone");
       // Replaces (and closes) the context Tone made when it loaded.
-      Tone.setContext(new Tone.Context({ ...(raw ? { context: raw } : { latencyHint: "playback" as const }), clockSource: clock, ...(touch && raw ? { lookAhead: 0.25 } : {}) }), true);
+      Tone.setContext(
+        new Tone.Context({
+          ...(raw ? { context: raw } : { latencyHint: "playback" as const }),
+          clockSource: clock,
+          ...(touch && raw ? { lookAhead: 0.25 } : {}),
+        }),
+        true,
+      );
     }
     return create(touch && raw !== null);
   })();

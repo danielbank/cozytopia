@@ -15,7 +15,18 @@
  * <body> so an open row sits above the Board's stickies.
  */
 
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import type { EngineState, PartName } from "@cozytopia/music/engine";
 import type { BarChoice } from "@cozytopia/music/sections";
@@ -218,7 +229,15 @@ export function RadioPanel({ children }: { children?: ReactNode }) {
       {/* On a phone an open row has the screen: its chips wait until it closes. */}
       {children && !(phone && row) ? <RadioChips phone={phone}>{children}</RadioChips> : null}
       {playing ? (
-        <Strip band={band} row={row} toggle={toggle} queued={queued?.what ?? null} queue={queue} width={phone ? "100%" : Math.min(STRIP_W, dock.maxWidth)} phone={phone} />
+        <Strip
+          band={band}
+          row={row}
+          toggle={toggle}
+          queued={queued?.what ?? null}
+          queue={queue}
+          width={phone ? "100%" : Math.min(STRIP_W, dock.maxWidth)}
+          phone={phone}
+        />
       ) : null}
     </div>,
     document.body,
@@ -230,7 +249,9 @@ function RadioChips({ phone, children }: { phone: boolean; children: ReactNode }
   return (
     <div
       data-radio-chips
-      className={phone ? "flex gap-1.5 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none]" : "flex flex-wrap justify-end gap-1.5"}
+      className={
+        phone ? "flex gap-1.5 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none]" : "flex flex-wrap justify-end gap-1.5"
+      }
       role="group"
       aria-label="Suggestions for this room"
     >
@@ -367,10 +388,16 @@ function Strip({
             >
               <Whereabouts band={band} />
             </button>
-            <span aria-hidden className="ml-auto">·</span>
+            <span aria-hidden className="ml-auto">
+              ·
+            </span>
             <LineupButton band={band} open={row === "players"} toggle={toggle} />
           </div>
-          <span aria-hidden className="absolute bottom-0 left-0 h-0.5 bg-amber-300/70 transition-[width] duration-500" style={{ width: `${progress * 100}%` }} />
+          <span
+            aria-hidden
+            className="absolute bottom-0 left-0 h-0.5 bg-amber-300/70 transition-[width] duration-500"
+            style={{ width: `${progress * 100}%` }}
+          />
         </div>
         <LikeKey band={band} />
       </div>
@@ -503,7 +530,17 @@ function OpenRow({
 }
 
 /** Right now: volume, stay on this song, the band's moments, copy what's playing. Always the same controls, so it never changes size. */
-function Controls({ band, queued, queue, toggle }: { band: EngineState; queued: Queued | null; queue: (q: Queued) => void; toggle: Toggle }) {
+function Controls({
+  band,
+  queued,
+  queue,
+  toggle,
+}: {
+  band: EngineState;
+  queued: Queued | null;
+  queue: (q: Queued) => void;
+  toggle: Toggle;
+}) {
   return (
     <div role="group" aria-label="Band controls" className="flex flex-col gap-1 border-b border-white/10 px-3 py-2 text-xs">
       <div className="flex items-center gap-3">
@@ -597,7 +634,11 @@ function BandMoments({ band, queued, queue }: { band: EngineState; queued: Queue
             queue(m.kind);
           }}
           className={`min-h-7 ${TOUCH} underline underline-offset-2 ${
-            m.on ? "font-semibold text-amber-300 no-underline" : m.ok ? "decoration-amber-300/50 hover:text-amber-50" : "cursor-default text-amber-100/75 no-underline opacity-60"
+            m.on
+              ? "font-semibold text-amber-300 no-underline"
+              : m.ok
+                ? "decoration-amber-300/50 hover:text-amber-50"
+                : "cursor-default text-amber-100/75 no-underline opacity-60"
           }`}
         >
           {MOMENT_LABEL[m.kind]}
@@ -680,7 +721,9 @@ function Liked({ band, queue }: { band: EngineState; queue: (q: Queued) => void 
   return (
     <div role="group" aria-label="Liked songs" className="flex flex-col gap-1 border-b border-white/10 px-3 py-2 text-xs">
       {list.length === 0 ? (
-        <p className="text-amber-100/75">No liked songs yet. Tap ♥ while a song plays; it comes back now and then in rooms like this one.</p>
+        <p className="text-amber-100/75">
+          No liked songs yet. Tap ♥ while a song plays; it comes back now and then in rooms like this one.
+        </p>
       ) : (
         <ul className="flex max-h-40 flex-col gap-0.5 overflow-y-auto overscroll-contain">
           {list.map((l) => (
@@ -696,7 +739,10 @@ function Liked({ band, queue }: { band: EngineState; queue: (q: Queued) => void 
               </button>
               <span className="min-w-0 flex-1 truncate">
                 <b className="font-semibold text-amber-50">{l.sheet.title ?? getTitle(l)}</b>
-                <span className="text-amber-100/75"> · {getTitle(l)} · {Math.round(l.sheet.tempo)} BPM</span>
+                <span className="text-amber-100/75">
+                  {" "}
+                  · {getTitle(l)} · {Math.round(l.sheet.tempo)} BPM
+                </span>
               </span>
               <button
                 type="button"
@@ -723,7 +769,14 @@ const gridHeight = (bars: number) => (bars > 4 ? "h-14 pointer-coarse:h-22" : "h
 const BAR_OPTIONS_ID = "radio-bar-options";
 
 /** What each option of a bar is, after its chords. */
-const CHOICE_LABEL: Record<BarChoice, string> = { written: "as written", pick: "band's pick", tritone: "tritone sub", two: "ii–V", backdoor: "backdoor", leadin: "lead-in" };
+const CHOICE_LABEL: Record<BarChoice, string> = {
+  written: "as written",
+  pick: "band's pick",
+  tritone: "tritone sub",
+  two: "ii–V",
+  backdoor: "backdoor",
+  leadin: "lead-in",
+};
 
 /**
  * The playing Section's Vamp as the band plays it, four bars to a line like
@@ -793,7 +846,12 @@ function Changes({ band }: { band: EngineState }) {
         {band.sections.map((s, i) => {
           const on = inSong && i === band.section;
           return (
-            <li key={s.start} aria-current={on ? "true" : undefined} aria-label={`${s.label}, ${s.bars} bars${on ? ", playing now" : ""}`} className="flex items-baseline gap-x-1">
+            <li
+              key={s.start}
+              aria-current={on ? "true" : undefined}
+              aria-label={`${s.label}, ${s.bars} bars${on ? ", playing now" : ""}`}
+              className="flex items-baseline gap-x-1"
+            >
               {i > 0 ? <span aria-hidden>·</span> : null}
               <span className={on ? "font-semibold text-amber-300" : undefined}>{s.label}</span>
             </li>
@@ -827,12 +885,23 @@ function Changes({ band }: { band: EngineState }) {
         ))}
       </ol>
       {open !== null ? (
-        <BarMenu bar={band.chart[open]!} index={open} menuRef={menuRef} gridRef={gridRef} onPick={(c) => pick(open, c)} onClose={closeMenu} />
+        <BarMenu
+          bar={band.chart[open]!}
+          index={open}
+          menuRef={menuRef}
+          gridRef={gridRef}
+          onPick={(c) => pick(open, c)}
+          onClose={closeMenu}
+        />
       ) : (
         <p className="mt-2 text-xs leading-snug text-amber-100/75">
-          <span aria-hidden className="text-amber-300">•</span> the Hook plays here (no swaps).{" "}
+          <span aria-hidden className="text-amber-300">
+            •
+          </span>{" "}
+          the Hook plays here (no swaps).{" "}
           <span className="underline decoration-dotted decoration-amber-300/70 underline-offset-2">Dotted</span>: the band&apos;s swaps.{" "}
-          <span className="underline decoration-amber-300 decoration-2 underline-offset-2">Solid</span>: your pins. Tap a bar to pin its chords.
+          <span className="underline decoration-amber-300 decoration-2 underline-offset-2">Solid</span>: your pins. Tap a bar to pin its
+          chords.
         </p>
       )}
     </div>
@@ -1015,13 +1084,23 @@ function Players() {
     <div role="group" aria-label="Who plays" className="flex flex-col gap-1.5 border-b border-white/10 px-3 py-2 text-xs">
       <div className="flex flex-wrap items-center gap-1.5">
         {PART_NAMES.map((p) => (
-          <button key={p} type="button" aria-pressed={v.parts[p]} onClick={() => setHand({ parts: { [p]: !v.parts[p] } })} className={chip(v.parts[p])}>
+          <button
+            key={p}
+            type="button"
+            aria-pressed={v.parts[p]}
+            onClick={() => setHand({ parts: { [p]: !v.parts[p] } })}
+            className={chip(v.parts[p])}
+          >
             {PART_LABEL[p]}
           </button>
         ))}
         <span className="text-amber-100/75">join or rest from the next bar</span>
       </div>
-      <div role="group" aria-label={resting ? "The lead plays (the lead is resting)" : "The lead plays"} className="flex items-center gap-1.5">
+      <div
+        role="group"
+        aria-label={resting ? "The lead plays (the lead is resting)" : "The lead plays"}
+        className="flex items-center gap-1.5"
+      >
         <span className="text-amber-100/75">lead plays</span>
         {LEAD_VOICES.map((voice) => (
           <button

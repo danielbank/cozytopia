@@ -10,7 +10,8 @@ const EDGE = 0.3;
 
 /** The clear rows, in CSS pixels from the top: [top, bottom] (0 and vh when nothing is marked). */
 export function chromeBand(vh: number, gap = 0): { top: number; bottom: number } {
-  let top = 0, bottom = vh;
+  let top = 0,
+    bottom = vh;
   if (typeof document === "undefined") return { top, bottom };
   for (const el of document.querySelectorAll<HTMLElement>("[data-keep-clear]")) {
     const r = el.getBoundingClientRect();

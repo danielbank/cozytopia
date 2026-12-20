@@ -11,7 +11,19 @@
 
 import type { BedName } from "@cozytopia/music/beds";
 import type { PartName } from "@cozytopia/music/engine";
-import { BASS_SOUNDS, DEFAULT_BASS, DEFAULT_KEYS, DEFAULT_LEAD, KEYS_TONES, bassSoundOf, keysToneOf, leadVoiceOf, type BassSound, type KeysTone, type LeadVoice } from "@cozytopia/music/instruments";
+import {
+  BASS_SOUNDS,
+  DEFAULT_BASS,
+  DEFAULT_KEYS,
+  DEFAULT_LEAD,
+  KEYS_TONES,
+  bassSoundOf,
+  keysToneOf,
+  leadVoiceOf,
+  type BassSound,
+  type KeysTone,
+  type LeadVoice,
+} from "@cozytopia/music/instruments";
 import { KIT_CHOICES, type KitChoice } from "@cozytopia/music/beat";
 import { DEFAULT_BOUNCE, DEFAULT_SWING_STYLE, MAX_BOUNCE, grooveFor, isSwingStyle, type SwingStyle } from "@cozytopia/music/groove";
 import { EXPRESSION_DEFAULTS } from "@cozytopia/music/expression";
@@ -228,7 +240,27 @@ export function effectiveSettings(program: VibeSettings, hand: HandSettings): Vi
 /** The band's style dials, all 0–1. */
 const STYLE_DIALS = ["swing", "laidBack", "intensity", "leadTalk", "leadRoam", "room", "wobble", "focus"] as const;
 
-const SCALARS = ["hour", "rain", "snow", "cloud", "wind", "standard", "bpm", "warmth", "density", "colour", "leadVoice", "bassSound", "stay", ...STYLE_DIALS, "steady", "keysTone", "bounce", "swingStyle", "kit"] as const;
+const SCALARS = [
+  "hour",
+  "rain",
+  "snow",
+  "cloud",
+  "wind",
+  "standard",
+  "bpm",
+  "warmth",
+  "density",
+  "colour",
+  "leadVoice",
+  "bassSound",
+  "stay",
+  ...STYLE_DIALS,
+  "steady",
+  "keysTone",
+  "bounce",
+  "swingStyle",
+  "kit",
+] as const;
 const GROUPS = ["lamps", "steam", "parts", "mix", "beds"] as const;
 
 function pickScalars(h: HandSettings): Partial<VibeSettings> {
@@ -353,7 +385,9 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 export function vibeContext(v: VibeSettings, hand: HandSettings, cups: readonly string[] = Object.keys(v.steam ?? {})): string {
   const playing = PART_NAMES.filter((p) => v.parts[p]);
   const beds = BED_NAMES.filter((b) => v.beds[b] > 0.01).map((b) => `${b} ${pct(v.beds[b])}`);
-  const lamps = Object.entries(v.lamps).filter(([, l]) => l.level > 0.01).map(([n, l]) => `${n} (${l.bulb})`);
+  const lamps = Object.entries(v.lamps)
+    .filter(([, l]) => l.level > 0.01)
+    .map(([n, l]) => `${n} (${l.bulb})`);
   const steaming = cups.filter((n) => steamLevel(v, n) > 0.01);
   const lines = [
     "Current room settings:",

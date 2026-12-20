@@ -27,19 +27,70 @@ import * as Tone from "tone";
 import { KEY_NAMES, chordName, chordTones, type Bar } from "./chords";
 import { BED_NAMES, createBed, type Bed, type BedName, type BedStatus } from "./beds";
 import { planLeadSection, randomMotif, refitLead, sanitizeMotif, type LeadBar, type Motif } from "./motif";
-import { EXPRESSION_DEFAULTS, WOW, buildDepth, busLevelDb, calmness, drumFill, keysFillScale, sectionIntensity, turnaroundScale, laidBackMs, roomReturnDb, wobbleDepths } from "./expression";
+import {
+  EXPRESSION_DEFAULTS,
+  WOW,
+  buildDepth,
+  busLevelDb,
+  calmness,
+  drumFill,
+  keysFillScale,
+  sectionIntensity,
+  turnaroundScale,
+  laidBackMs,
+  roomReturnDb,
+  wobbleDepths,
+} from "./expression";
 import { createRotation, type Rotation } from "./rotation";
 import { createRng } from "./rng";
 import { createSong, type MomentKind, type Song } from "./song";
 import { SECTION_LABEL, hookBar, sectionLift, textureAt, songBars, type SectionName } from "./arrangement";
-import { pinBar, planSong, recolourSong, replaySong, sectionBars, sectionBarsFrom, sectionChart, sectionLeadBars, sectionVamp, sectionVampBar, songRecord, type BarChoice, type SongPlan, type SongRecord, type VampChartBar } from "./sections";
+import {
+  pinBar,
+  planSong,
+  recolourSong,
+  replaySong,
+  sectionBars,
+  sectionBarsFrom,
+  sectionChart,
+  sectionLeadBars,
+  sectionVamp,
+  sectionVampBar,
+  songRecord,
+  type BarChoice,
+  type SongPlan,
+  type SongRecord,
+  type VampChartBar,
+} from "./sections";
 import { bridgeGlide, followRoom, songSeed, songSheet, type RoomCentre, type SongSheet } from "./sheet";
 import { getStandard, standardsFor, type Mood, type Standard } from "./standards";
 import { endingEvents, SEGUE_CHORD, segueEvents, slotToSeconds, slotsToSeconds, type NoteEvent } from "./theory";
 import { BEAT_VOICES, kitFor, type BeatVoice, type KitChoice } from "./beat";
-import { DEFAULT_BOUNCE, DEFAULT_SWING_STYLE, eighthSwing, grooveBass, grooveDrums, grooveFor, grooveKeys, grooveSwing, stepSeconds, type StepEvent, type SwingStyle } from "./groove";
+import {
+  DEFAULT_BOUNCE,
+  DEFAULT_SWING_STYLE,
+  eighthSwing,
+  grooveBass,
+  grooveDrums,
+  grooveFor,
+  grooveKeys,
+  grooveSwing,
+  stepSeconds,
+  type StepEvent,
+  type SwingStyle,
+} from "./groove";
 import { DEFAULT_BASS, DEFAULT_KEYS, DEFAULT_LEAD } from "./instruments";
-import { createBass, createDrumKit, createKeys, createLead, type BassSound, type KeysTone, type KitName, type LeadVoice, type Voice } from "./voices";
+import {
+  createBass,
+  createDrumKit,
+  createKeys,
+  createLead,
+  type BassSound,
+  type KeysTone,
+  type KitName,
+  type LeadVoice,
+  type Voice,
+} from "./voices";
 import { createJam, type Jam, type JamSettings } from "./jam";
 
 export type { MomentKind } from "./song";
@@ -376,8 +427,7 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     const l = Math.min(1, Math.max(0, vibe.mix[p]));
     return l === 0 ? -Infinity : BASE_DB[p] + Tone.gainToDb(l / 0.75);
   };
-  const applyMix = () =>
-    (Object.keys(channels) as PartName[]).forEach((p) => channels[p].volume.rampTo(mixDb(p), 0.15));
+  const applyMix = () => (Object.keys(channels) as PartName[]).forEach((p) => channels[p].volume.rampTo(mixDb(p), 0.15));
   applyMix();
 
   // The pump: the keys and the Lead dip a few dB at each kick and swell back.
@@ -395,7 +445,9 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   const keysWowDepth = (w: number) => (lite ? wobbleDepths(w).mix : wobbleDepths(w).keys);
   const keysWobble = new Tone.Vibrato({ depth: keysWowDepth(vibe.wobble) }).connect(keysPump);
   keysWobble.wet.value = keysWowDepth(vibe.wobble) > 0 ? 1 : 0;
-  const keysWowRate = new Tone.LFO({ frequency: WOW.keys.drift, min: WOW.keys.min, max: WOW.keys.max }).connect(keysWobble.frequency).start();
+  const keysWowRate = new Tone.LFO({ frequency: WOW.keys.drift, min: WOW.keys.min, max: WOW.keys.max })
+    .connect(keysWobble.frequency)
+    .start();
   // The keys' EQ: out of the bass's way below, the harsh top rolled off.
   const keysLowpass = new Tone.Filter({ type: "lowpass", frequency: 6000, rolloff: -12 }).connect(keysWobble);
   const keysIn = new Tone.Filter({ type: "highpass", frequency: 150, rolloff: -12 }).connect(keysLowpass);
@@ -443,9 +495,11 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   let kitNow: KitName = "beat";
 
   // --- Beds -----------------------------------------------------------------
-  const beds = Object.fromEntries(BED_NAMES.map((n) => [n, createBed(n, n === "crackle" ? crackleWarmth : limiter)])) as Record<BedName, Bed>;
-  const bedStatuses = () =>
-    Object.fromEntries(BED_NAMES.map((n) => [n, beds[n].status()])) as Record<BedName, BedStatus>;
+  const beds = Object.fromEntries(BED_NAMES.map((n) => [n, createBed(n, n === "crackle" ? crackleWarmth : limiter)])) as Record<
+    BedName,
+    Bed
+  >;
+  const bedStatuses = () => Object.fromEntries(BED_NAMES.map((n) => [n, beds[n].status()])) as Record<BedName, BedStatus>;
 
   // --- song position --------------------------------------------------------
   const rng = createRng((Date.now() & 0xffff) ^ 0x5eed);
@@ -472,7 +526,8 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     const hook = sanitizeMotif(vibe.motif) ?? randomMotif(dice);
     return { standard: s, sheet: songSheet(s.id, centreOf(vibe), hook, dice), seed, written: true };
   };
-  const planFor = (p: Planned) => (p.replay ? replaySong(p.standard, p.replay) : planSong(p.standard, p.sheet, p.seed, vibe.focus, vibe.colour));
+  const planFor = (p: Planned) =>
+    p.replay ? replaySong(p.standard, p.replay) : planSong(p.standard, p.sheet, p.seed, vibe.focus, vibe.colour);
   /** A Song handed in from outside, or null if its Standard isn't known. */
   const plannedFrom = (pick: SongPick): Planned | null => {
     if (pick.replay) {
@@ -615,7 +670,9 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
   };
   const liveParts = () => ENTRY_ORDER.filter((p) => playing.has(p));
 
-  function snapshot(isPlaying: boolean): Omit<EngineState, "chord" | "section" | "bar" | "bars" | "songBar" | "chartBar" | "phase" | "moment" | "chordTones"> {
+  function snapshot(
+    isPlaying: boolean,
+  ): Omit<EngineState, "chord" | "section" | "bar" | "bars" | "songBar" | "chartBar" | "phase" | "moment" | "chordTones"> {
     const parts = liveParts();
     // The Song the listener hears names the state (the next may be scheduled already).
     const heard = heardPlan();
@@ -636,7 +693,14 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       motif: vibe.parts.lead ? sheet().hook : null,
       beds: bedStatuses(),
       soloSlot: song.soloSlot(vibe.stay),
-      upNext: next ? { id: next.standard.id, title: next.sheet.title ?? next.standard.title, tempo: Math.round(next.sheet.tempo), liked: !!next.replay } : null,
+      upNext: next
+        ? {
+            id: next.standard.id,
+            title: next.sheet.title ?? next.standard.title,
+            tempo: Math.round(next.sheet.tempo),
+            liked: !!next.replay,
+          }
+        : null,
       stay: vibe.stay,
       paused,
       volume,
@@ -675,7 +739,10 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     const all = songPlan.sections;
     const j = i + 1;
     if (j < all.length && !(vibe.stay && all[j]!.name === "outro")) return j;
-    return Math.max(0, all.findIndex((s) => s.name === "A"));
+    return Math.max(
+      0,
+      all.findIndex((s) => s.name === "A"),
+    );
   };
   const planLead = () => {
     const style = { talk: vibe.leadTalk, roam: vibe.leadRoam, turnaround: turnaroundScale(vibe.focus) };
@@ -740,7 +807,13 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     if (!voiceReady(part)) return;
     const swing = slotSwing();
     playAt(
-      events.map((e) => ({ at: barTime + slotToSeconds(e.slot, bpm, swing), dur: slotsToSeconds(e.length, bpm), notes: e.notes, velocity: e.velocity, strumMs: e.strumMs })),
+      events.map((e) => ({
+        at: barTime + slotToSeconds(e.slot, bpm, swing),
+        dur: slotsToSeconds(e.length, bpm),
+        notes: e.notes,
+        velocity: e.velocity,
+        strumMs: e.strumMs,
+      })),
       play,
       jitterMs,
       part,
@@ -751,13 +824,24 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     if (!voiceReady(part)) return;
     const swing = swingNow();
     playAt(
-      events.map((e) => ({ at: barTime + stepSeconds(e.step, bpm, swing, swingStyle()), dur: (e.steps * 60) / bpm / 4, notes: e.notes, velocity: e.velocity, strumMs: e.strumMs })),
+      events.map((e) => ({
+        at: barTime + stepSeconds(e.step, bpm, swing, swingStyle()),
+        dur: (e.steps * 60) / bpm / 4,
+        notes: e.notes,
+        velocity: e.velocity,
+        strumMs: e.strumMs,
+      })),
       play,
       jitterMs,
       part,
     );
   };
-  function playAt(notes: { at: number; dur: number; notes: number[]; velocity: number; strumMs?: number }[], play: Play, jitterMs: number, part: PartName) {
+  function playAt(
+    notes: { at: number; dur: number; notes: number[]; velocity: number; strumMs?: number }[],
+    play: Play,
+    jitterMs: number,
+    part: PartName,
+  ) {
     const behind = laidBackMs(part, vibe.laidBack) / 1000;
     for (const e of notes) {
       const base = e.at + behind + jitter(rng, jitterMs);
@@ -814,7 +898,8 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     if (playing.has("lead")) scheduleNotes(end.lead, time, bpm, lead.play, 0, "lead");
     if (playing.has("drums")) {
       for (const d of end.drums) {
-        const voice: BeatVoice = d.voice === "swish" ? "openhat" : BEAT_VOICES.includes(d.voice as BeatVoice) ? (d.voice as BeatVoice) : "ride";
+        const voice: BeatVoice =
+          d.voice === "swish" ? "openhat" : BEAT_VOICES.includes(d.voice as BeatVoice) ? (d.voice as BeatVoice) : "ride";
         drums.play(voice, kitNow, time + jitter(rng, 4), d.velocity);
       }
     }
@@ -849,108 +934,138 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     return events.map((e) => ({ ...e, notes: e.notes.map((n) => (n <= top ? n + 12 * Math.ceil((top + 1 - n) / 12) : n)) }));
   };
 
-  const loopId = transport.scheduleRepeat((time) => {
-    // Nobody playing: a new song starts at once, no ending needed.
-    if (queued && playing.size === 0) startSong(pickNext(), time);
-    let plan = song.step(vibe.stay || jamming);
-    if (plan.kind === "done") {
-      startSong(upNext ?? pickNext(), time, plan.segue);
-      plan = song.step(vibe.stay || jamming);
-    }
-    const bpm = transport.bpm.value;
-
-    if (plan.kind === "segue") {
-      advanceLineup();
-      const chord = playSegue(time, bpm);
-      Tone.getDraw().schedule(() => emit({ ...snapshot(true), phase: "segue", moment: null, chord, chartBar: -1 }), time);
-      return;
-    }
-    if (plan.kind === "ending") {
-      advanceLineup();
-      playEnding(plan.step, time, bpm);
-      Tone.getDraw().schedule(() => emit({ ...snapshot(true), phase: "ending", moment: null, chord: "", chartBar: -1 }), time);
-      return;
-    }
-    if (plan.kind !== "tune") return;
-    const section = songPlan.sections[plan.section]!;
-    // The whole band is in by the first Section after the Intro.
-    advanceLineup(plan.keysOnly, plan.bar === 0 && section.name !== "intro");
-    if (plan.bar === 0 || plan.section !== sectionNow) startSection(plan.section, plan.soloSpan);
-    else if (plan.soloSpan !== soloSpanNow) soloFrom(plan.soloSpan, plan.bar);
-    barNow = plan.bar;
-    chartBar = sectionVampBar(songPlan, plan.section, plan.bar);
-
-    const texture = textureAt(section, plan.bar, songPlan.introHat);
-    const sounding = (p: PartName) => playing.has(p) && !texture.out.includes(p);
-    const bar = secBars[plan.bar]!;
-    const nextBar = secBars[plan.bar + 1] ?? sectionBars(songPlan, sectionAfter(plan.section)).played[0]!;
-    const key = playKey();
-    const leadOn = sounding("lead") && !leadHeld;
-    // With no lead playing, the keys take the solo, and play the Hook an octave above their comp.
-    // A Jam has no Hook and no solo but the listener's, and the keys comp around a busy line.
-    const keysSolo = plan.solo && !leadOn && !leadHeld && sounding("keys");
-    const keysHook = !plan.solo && !leadOn && !leadHeld && sounding("keys") && hookBar(section, plan.bar);
-    const leadBusy = jamming || ((leadOn || keysSolo || keysHook) && (leadPlan?.leadBusy[plan.bar] ?? false));
-    // The intensity this bar: around the setting, shaped by the Section, lifted under a solo.
-    const energy = Math.min(1, sectionIntensity(vibe.intensity, sectionLift(section, plan.bar), vibe.steady, buildDepth(vibe.focus)) + (plan.solo ? 0.15 : 0));
-    bus.gain.rampTo(BUS_GAIN * Tone.dbToGain(busLevelDb(energy)), 0.6, time);
-
-    const groove = grooveNow();
-    const count = plan.count;
-    const line = leadPlan?.perBar[plan.bar] ?? [];
-    if (sounding("keys")) {
-      // Soloing keys comp themselves with shells under the line.
-      const k = grooveKeys(bar, nextBar, key, lastVoicing, groove, count, {
-        pushedIn,
-        density: vibe.density,
-        leadBusy,
-        energy: keysSolo ? 0.1 : energy,
-        fillScale: keysFillScale(vibe.focus),
-        rng,
-      });
-      lastVoicing = k.lastVoicing;
-      pushedIn = k.pushes;
-      const comp = texture.keysUp ? k.events.map((e) => ({ ...e, notes: e.notes.map((n) => n + texture.keysUp) })) : k.events;
-      scheduleSteps(comp, time, bpm, keys.play, 10, "keys");
-      if (keysSolo) scheduleNotes(line, time, bpm, keys.play, 12, "keys");
-      else if (keysHook) scheduleNotes(aboveComp(line), time, bpm, keys.play, 8, "keys");
-    } else {
-      pushedIn = false;
-    }
-    if (sounding("bass")) {
-      scheduleSteps(grooveBass(bar, nextBar, key, groove, count, { density: vibe.density, energy, rng }), time, bpm, playBassNotes, 6, "bass");
-    }
-    if (playing.has("drums") && texture.drums !== "none") {
-      const next = songPlan.sections[sectionAfter(plan.section)]!;
-      const lastBar = plan.bar === section.bars - 1;
-      // The Groove's drums: phrase ends fill (always into the Hook's return), and they settle before the Outro.
-      const intoHook = lastBar && section.name !== "intro" && (next.name === "A" || next.name === "A2");
-      // Phrases are counted from the Section's top, so fills end its 4-bar phrases whatever the Intro's length.
-      const fill = texture.drums === "full" && drumFill(plan.bar, intoHook, vibe.focus, rng());
-      const settle = next.name === "outro" && plan.bar >= section.bars - 4;
-      // The kit follows the intensity setting, not the Sections, so it never switches mid-song.
-      kitNow = kitFor(vibe.kit, feel(), vibe.intensity);
-      const swing = swingNow();
-      let hits = grooveDrums(groove, count, { energy, density: vibe.density, fill, settle, rng, calm: calmness(vibe.focus), built: section.name !== "intro" });
-      // The Intro's soft hat alone; a thin B's kick alone.
-      if (texture.drums === "hat") hits = hits.filter((h) => h.voice === "hat").map((h) => ({ ...h, velocity: h.velocity * 0.5 }));
-      if (texture.drums === "kick") hits = hits.filter((h) => h.voice === "kick");
-      for (const h of hits) {
-        const at = time + stepSeconds(h.step, bpm, swing, swingStyle()) + (h.lateMs ?? 0) / 1000 + jitter(rng, 6);
-        drums.play(h.voice, kitNow, at, h.velocity);
-        if (h.voice === "kick") pump(at);
+  const loopId = transport.scheduleRepeat(
+    (time) => {
+      // Nobody playing: a new song starts at once, no ending needed.
+      if (queued && playing.size === 0) startSong(pickNext(), time);
+      let plan = song.step(vibe.stay || jamming);
+      if (plan.kind === "done") {
+        startSong(upNext ?? pickNext(), time, plan.segue);
+        plan = song.step(vibe.stay || jamming);
       }
-    }
-    if (leadOn && leadPlan) scheduleNotes(line, time, bpm, lead.play, 14, "lead");
+      const bpm = transport.bpm.value;
 
-    const chord = bar.map((c) => chordName(c, key)).join(" · ");
-    const moment = plan.solo ? ("solo" as const) : plan.keysOnly ? ("keys-only" as const) : null;
-    const shown = { section: plan.section, bar: plan.bar + 1, bars: plan.bars, songBar: plan.songBar + 1, chartBar, phase: "tune" as const, moment };
-    const tones = bar.map((c) => chordTones(c, key));
-    Tone.getDraw().schedule(() => emit({ ...snapshot(true), ...shown, chord, chordTones: tones[0] ?? [] }), time);
-    // A two-chord bar changes on beat 3.
-    if (tones[1]) Tone.getDraw().schedule(() => emit({ chordTones: tones[1]! }), time + (2 * 60) / bpm);
-  }, "1m", 0);
+      if (plan.kind === "segue") {
+        advanceLineup();
+        const chord = playSegue(time, bpm);
+        Tone.getDraw().schedule(() => emit({ ...snapshot(true), phase: "segue", moment: null, chord, chartBar: -1 }), time);
+        return;
+      }
+      if (plan.kind === "ending") {
+        advanceLineup();
+        playEnding(plan.step, time, bpm);
+        Tone.getDraw().schedule(() => emit({ ...snapshot(true), phase: "ending", moment: null, chord: "", chartBar: -1 }), time);
+        return;
+      }
+      if (plan.kind !== "tune") return;
+      const section = songPlan.sections[plan.section]!;
+      // The whole band is in by the first Section after the Intro.
+      advanceLineup(plan.keysOnly, plan.bar === 0 && section.name !== "intro");
+      if (plan.bar === 0 || plan.section !== sectionNow) startSection(plan.section, plan.soloSpan);
+      else if (plan.soloSpan !== soloSpanNow) soloFrom(plan.soloSpan, plan.bar);
+      barNow = plan.bar;
+      chartBar = sectionVampBar(songPlan, plan.section, plan.bar);
+
+      const texture = textureAt(section, plan.bar, songPlan.introHat);
+      const sounding = (p: PartName) => playing.has(p) && !texture.out.includes(p);
+      const bar = secBars[plan.bar]!;
+      const nextBar = secBars[plan.bar + 1] ?? sectionBars(songPlan, sectionAfter(plan.section)).played[0]!;
+      const key = playKey();
+      const leadOn = sounding("lead") && !leadHeld;
+      // With no lead playing, the keys take the solo, and play the Hook an octave above their comp.
+      // A Jam has no Hook and no solo but the listener's, and the keys comp around a busy line.
+      const keysSolo = plan.solo && !leadOn && !leadHeld && sounding("keys");
+      const keysHook = !plan.solo && !leadOn && !leadHeld && sounding("keys") && hookBar(section, plan.bar);
+      const leadBusy = jamming || ((leadOn || keysSolo || keysHook) && (leadPlan?.leadBusy[plan.bar] ?? false));
+      // The intensity this bar: around the setting, shaped by the Section, lifted under a solo.
+      const energy = Math.min(
+        1,
+        sectionIntensity(vibe.intensity, sectionLift(section, plan.bar), vibe.steady, buildDepth(vibe.focus)) + (plan.solo ? 0.15 : 0),
+      );
+      bus.gain.rampTo(BUS_GAIN * Tone.dbToGain(busLevelDb(energy)), 0.6, time);
+
+      const groove = grooveNow();
+      const count = plan.count;
+      const line = leadPlan?.perBar[plan.bar] ?? [];
+      if (sounding("keys")) {
+        // Soloing keys comp themselves with shells under the line.
+        const k = grooveKeys(bar, nextBar, key, lastVoicing, groove, count, {
+          pushedIn,
+          density: vibe.density,
+          leadBusy,
+          energy: keysSolo ? 0.1 : energy,
+          fillScale: keysFillScale(vibe.focus),
+          rng,
+        });
+        lastVoicing = k.lastVoicing;
+        pushedIn = k.pushes;
+        const comp = texture.keysUp ? k.events.map((e) => ({ ...e, notes: e.notes.map((n) => n + texture.keysUp) })) : k.events;
+        scheduleSteps(comp, time, bpm, keys.play, 10, "keys");
+        if (keysSolo) scheduleNotes(line, time, bpm, keys.play, 12, "keys");
+        else if (keysHook) scheduleNotes(aboveComp(line), time, bpm, keys.play, 8, "keys");
+      } else {
+        pushedIn = false;
+      }
+      if (sounding("bass")) {
+        scheduleSteps(
+          grooveBass(bar, nextBar, key, groove, count, { density: vibe.density, energy, rng }),
+          time,
+          bpm,
+          playBassNotes,
+          6,
+          "bass",
+        );
+      }
+      if (playing.has("drums") && texture.drums !== "none") {
+        const next = songPlan.sections[sectionAfter(plan.section)]!;
+        const lastBar = plan.bar === section.bars - 1;
+        // The Groove's drums: phrase ends fill (always into the Hook's return), and they settle before the Outro.
+        const intoHook = lastBar && section.name !== "intro" && (next.name === "A" || next.name === "A2");
+        // Phrases are counted from the Section's top, so fills end its 4-bar phrases whatever the Intro's length.
+        const fill = texture.drums === "full" && drumFill(plan.bar, intoHook, vibe.focus, rng());
+        const settle = next.name === "outro" && plan.bar >= section.bars - 4;
+        // The kit follows the intensity setting, not the Sections, so it never switches mid-song.
+        kitNow = kitFor(vibe.kit, feel(), vibe.intensity);
+        const swing = swingNow();
+        let hits = grooveDrums(groove, count, {
+          energy,
+          density: vibe.density,
+          fill,
+          settle,
+          rng,
+          calm: calmness(vibe.focus),
+          built: section.name !== "intro",
+        });
+        // The Intro's soft hat alone; a thin B's kick alone.
+        if (texture.drums === "hat") hits = hits.filter((h) => h.voice === "hat").map((h) => ({ ...h, velocity: h.velocity * 0.5 }));
+        if (texture.drums === "kick") hits = hits.filter((h) => h.voice === "kick");
+        for (const h of hits) {
+          const at = time + stepSeconds(h.step, bpm, swing, swingStyle()) + (h.lateMs ?? 0) / 1000 + jitter(rng, 6);
+          drums.play(h.voice, kitNow, at, h.velocity);
+          if (h.voice === "kick") pump(at);
+        }
+      }
+      if (leadOn && leadPlan) scheduleNotes(line, time, bpm, lead.play, 14, "lead");
+
+      const chord = bar.map((c) => chordName(c, key)).join(" · ");
+      const moment = plan.solo ? ("solo" as const) : plan.keysOnly ? ("keys-only" as const) : null;
+      const shown = {
+        section: plan.section,
+        bar: plan.bar + 1,
+        bars: plan.bars,
+        songBar: plan.songBar + 1,
+        chartBar,
+        phase: "tune" as const,
+        moment,
+      };
+      const tones = bar.map((c) => chordTones(c, key));
+      Tone.getDraw().schedule(() => emit({ ...snapshot(true), ...shown, chord, chordTones: tones[0] ?? [] }), time);
+      // A two-chord bar changes on beat 3.
+      if (tones[1]) Tone.getDraw().schedule(() => emit({ chordTones: tones[1]! }), time + (2 * 60) / bpm);
+    },
+    "1m",
+    0,
+  );
 
   /**
    * Paused and silent, the audio context is suspended: otherwise every LFO,
@@ -1044,7 +1159,12 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       // A Liked Song played again keeps its exact sheet, as liked.
       const before = centreOf(prev);
       const after = centreOf(vibe);
-      if (before.bpm !== after.bpm || before.swing !== after.swing || before.swingStyle !== after.swingStyle || before.bounce !== after.bounce) {
+      if (
+        before.bpm !== after.bpm ||
+        before.swing !== after.swing ||
+        before.swingStyle !== after.swingStyle ||
+        before.bounce !== after.bounce
+      ) {
         const tempo = sheet().tempo;
         if (!replaying) songPlan = { ...songPlan, sheet: followRoom(songPlan.sheet, before, after) };
         const follow = (p: Planned): Planned => (p.replay ? p : { ...p, sheet: followRoom(p.sheet, before, after) });
@@ -1153,13 +1273,16 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       paused = true;
       pauseFade.gain.rampTo(0, PAUSE_FADE);
       // Once it's silent, hold the song's place and let the Beds go.
-      pauseTimer = setTimeout(() => {
-        pauseTimer = null;
-        if (!paused) return;
-        transport.pause();
-        BED_NAMES.forEach((n) => beds[n].stop());
-        rest();
-      }, PAUSE_FADE * 1000 + 50);
+      pauseTimer = setTimeout(
+        () => {
+          pauseTimer = null;
+          if (!paused) return;
+          transport.pause();
+          BED_NAMES.forEach((n) => beds[n].stop());
+          rest();
+        },
+        PAUSE_FADE * 1000 + 50,
+      );
       emit({ paused });
     },
     resume() {
@@ -1197,8 +1320,31 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
       bass.dispose();
       drums.dispose();
       [
-        keysIn, keysLowpass, keysWobble, keysWowRate, keysPump, leadClear, leadPump, bassLowpass, drumCrush, drumSaturation, ...Object.values(channels),
-        reverbSend, reverb, reverbReturn, bus, mixWobble, mixWowRate, flutter, crackleWarmth, warmth, tape, comp, limiter, pauseFade, master,
+        keysIn,
+        keysLowpass,
+        keysWobble,
+        keysWowRate,
+        keysPump,
+        leadClear,
+        leadPump,
+        bassLowpass,
+        drumCrush,
+        drumSaturation,
+        ...Object.values(channels),
+        reverbSend,
+        reverb,
+        reverbReturn,
+        bus,
+        mixWobble,
+        mixWowRate,
+        flutter,
+        crackleWarmth,
+        warmth,
+        tape,
+        comp,
+        limiter,
+        pauseFade,
+        master,
       ].forEach((n) => n.dispose());
     },
   };
@@ -1220,7 +1366,9 @@ const WARMTH_DEFAULT = 0.45;
 function warmthHz(w: number): number {
   const c = Math.min(1, Math.max(0, Number.isFinite(w) ? w : WARMTH_DEFAULT));
   const logLerp = (a: number, b: number, t: number) => Math.exp(Math.log(a) + t * (Math.log(b) - Math.log(a)));
-  return c <= WARMTH_DEFAULT ? logLerp(2500, 12000, c / WARMTH_DEFAULT) : logLerp(12000, 20000, (c - WARMTH_DEFAULT) / (1 - WARMTH_DEFAULT));
+  return c <= WARMTH_DEFAULT
+    ? logLerp(2500, 12000, c / WARMTH_DEFAULT)
+    : logLerp(12000, 20000, (c - WARMTH_DEFAULT) / (1 - WARMTH_DEFAULT));
 }
 
 /** 0–1 warmth → the crackle Bed's own low-pass, log-mapped 700 Hz–12 kHz. */

@@ -13,14 +13,30 @@ import { loadStill, registerRooms, sceneOf } from "./stills";
 import { useRoomStore } from "./store";
 import { lampMark } from "./throw";
 
-function Slider(props: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; fmt?: (v: number) => string }) {
+function Slider(props: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (v: number) => void;
+  fmt?: (v: number) => string;
+}) {
   return (
     <label className="flex flex-col gap-0.5">
       <span className="flex justify-between">
         <span>{props.label}</span>
         <span className="font-mono opacity-70">{(props.fmt ?? ((v) => v.toFixed(2)))(props.value)}</span>
       </span>
-      <input type="range" min={props.min} max={props.max} step={props.step} value={props.value} onChange={(e) => props.onChange(Number(e.target.value))} className="accent-amber-400" />
+      <input
+        type="range"
+        min={props.min}
+        max={props.max}
+        step={props.step}
+        value={props.value}
+        onChange={(e) => props.onChange(Number(e.target.value))}
+        className="accent-amber-400"
+      />
     </label>
   );
 }
@@ -80,7 +96,9 @@ export function RoomPreview({ rooms }: { rooms: RoomEntry[] }) {
   useEffect(() => {
     const st = useRoomStore.getState();
     // With the lamps, any cup the room marks steams.
-    useRoomStore.setState({ steam: lampsOn ? Object.fromEntries((entry?.manifest?.props ?? []).map((p) => [p.name, { x: p.x, y: p.y, level: 0.8 }])) : {} });
+    useRoomStore.setState({
+      steam: lampsOn ? Object.fromEntries((entry?.manifest?.props ?? []).map((p) => [p.name, { x: p.x, y: p.y, level: 0.8 }])) : {},
+    });
     for (const l of entry?.manifest?.lamps ?? []) st.setLamp(l.name, lampsOn ? { ...lampMark(l), level: 0.8 } : null);
     return () => {
       for (const l of entry?.manifest?.lamps ?? []) useRoomStore.getState().setLamp(l.name, null);
@@ -102,7 +120,11 @@ export function RoomPreview({ rooms }: { rooms: RoomEntry[] }) {
         ) : (
           <div className="flex flex-col gap-1">
             {rooms.map((r, i) => (
-              <button key={r.id} onClick={() => setIdx(i)} className={`rounded-md px-2 py-1 text-left ${i === idx ? "bg-amber-300 text-stone-900" : "border border-white/20"}`}>
+              <button
+                key={r.id}
+                onClick={() => setIdx(i)}
+                className={`rounded-md px-2 py-1 text-left ${i === idx ? "bg-amber-300 text-stone-900" : "border border-white/20"}`}
+              >
                 {r.manifest?.name ?? r.id}
                 {r.problems.length ? " ⚠" : ""}
               </button>

@@ -5,7 +5,20 @@ import { createBoardStore } from "./board/store";
 import { canUndoRoom, createRoomHistory, UNDO_ROOM_MS, type RoomSnapshot } from "./history";
 import { createVibeStore, engineVibe, lampsFor, steamFor } from "./vibe";
 import { lampMark } from "./throw";
-import { DEFAULT_STEAM, EMPTY_ROOM, cloudCover, effectiveSettings, isEmptyHand, lampToggled, mergeHand, reconcileHand, sanitizeHand, sanitizeLook, steamToggled, vibeContext } from "./vibeSettings";
+import {
+  DEFAULT_STEAM,
+  EMPTY_ROOM,
+  cloudCover,
+  effectiveSettings,
+  isEmptyHand,
+  lampToggled,
+  mergeHand,
+  reconcileHand,
+  sanitizeHand,
+  sanitizeLook,
+  steamToggled,
+  vibeContext,
+} from "./vibeSettings";
 
 vi.mock("./audio", () => ({ patchVibe: vi.fn() }));
 
@@ -25,7 +38,13 @@ describe("effective settings", () => {
 });
 
 describe("reconcileHand (new room vs patch)", () => {
-  const hand = { bpm: 60, rain: 0.8, beds: { fireplace: 0.6, wind: 0.2 }, parts: { lead: false }, lamps: { desk: { bulb: "flame" as const, level: 0.5 } } };
+  const hand = {
+    bpm: 60,
+    rain: 0.8,
+    beds: { fireplace: 0.6, wind: 0.2 },
+    parts: { lead: false },
+    lamps: { desk: { bulb: "flame" as const, level: 0.5 } },
+  };
 
   it("a new room clears every hand setting", () => {
     expect(reconcileHand(hand, { kind: "new-room" })).toEqual({});
@@ -85,7 +104,15 @@ describe("sanitizeHand", () => {
 
   it("keeps valid values, clamps numbers and drops the rest", () => {
     expect(
-      sanitizeHand({ bpm: 500, rain: -1, leadVoice: "kazoo", parts: { keys: true, cowbell: true }, beds: { rain: 2 }, lamps: { desk: { bulb: "warm", level: 0.5 }, dim: { bulb: "warm" }, junk: 3 }, x: 1 }),
+      sanitizeHand({
+        bpm: 500,
+        rain: -1,
+        leadVoice: "kazoo",
+        parts: { keys: true, cowbell: true },
+        beds: { rain: 2 },
+        lamps: { desk: { bulb: "warm", level: 0.5 }, dim: { bulb: "warm" }, junk: 3 },
+        x: 1,
+      }),
     ).toEqual({ bpm: 100, rain: 0, parts: { keys: true }, beds: { rain: 1 }, lamps: { desk: { bulb: "warm", level: 0.5 } } });
   });
 
@@ -98,8 +125,30 @@ describe("sanitizeHand", () => {
 
   it("keeps the band's style settings, clamped, and drops unknown keys sounds", () => {
     expect(
-      sanitizeHand({ swing: 2, laidBack: 0.4, intensity: -1, steady: true, leadTalk: 0.9, leadRoam: 0.1, room: 0.7, wobble: 3, keysTone: "rhodes", stay: true }),
-    ).toEqual({ swing: 1, laidBack: 0.4, intensity: 0, steady: true, leadTalk: 0.9, leadRoam: 0.1, room: 0.7, wobble: 1, keysTone: "rhodes", stay: true });
+      sanitizeHand({
+        swing: 2,
+        laidBack: 0.4,
+        intensity: -1,
+        steady: true,
+        leadTalk: 0.9,
+        leadRoam: 0.1,
+        room: 0.7,
+        wobble: 3,
+        keysTone: "rhodes",
+        stay: true,
+      }),
+    ).toEqual({
+      swing: 1,
+      laidBack: 0.4,
+      intensity: 0,
+      steady: true,
+      leadTalk: 0.9,
+      leadRoam: 0.1,
+      room: 0.7,
+      wobble: 1,
+      keysTone: "rhodes",
+      stay: true,
+    });
     expect(sanitizeHand({ keysTone: "harpsichord", steady: "yes" })).toEqual({});
   });
 
@@ -111,7 +160,11 @@ describe("sanitizeHand", () => {
   });
 
   it("a saved room naming a retired sound gets the nearest one the band has", () => {
-    expect(sanitizeHand({ keysTone: "felt", bassSound: "upright", leadVoice: "sax" })).toEqual({ keysTone: "osiris", bassSound: "sneakybass", leadVoice: "flute" });
+    expect(sanitizeHand({ keysTone: "felt", bassSound: "upright", leadVoice: "sax" })).toEqual({
+      keysTone: "osiris",
+      bassSound: "sneakybass",
+      leadVoice: "flute",
+    });
     expect(sanitizeHand({ leadVoice: "xylophone", bassSound: "pastabass" })).toEqual({ leadVoice: "vibes", bassSound: "electric" });
     // A streaming program's retired names map the same way.
     const store = createVibeStore();
@@ -125,7 +178,13 @@ describe("sanitizeHand", () => {
   });
 
   it("keeps the kit choice; an old hand-drawn drum grid is dropped", () => {
-    const beat = { bars: 1, rows: [{ voice: "kick", steps: [0, 8] }, { voice: "snare", steps: [4, 12], ghosts: [15] }] };
+    const beat = {
+      bars: 1,
+      rows: [
+        { voice: "kick", steps: [0, 8] },
+        { voice: "snare", steps: [4, 12], ghosts: [15] },
+      ],
+    };
     expect(sanitizeHand({ beat, kit: "brushes", bpm: 80 })).toEqual({ kit: "brushes", bpm: 80 });
     expect(sanitizeHand({ kit: "cowbell" })).toEqual({});
     const store = createVibeStore();
@@ -169,10 +228,12 @@ describe("sanitizeHand", () => {
 
   it("drops a stored lamp with a Bulb it can't draw (only a streaming program keeps it, as warm)", () => {
     expect(sanitizeHand({ lamps: { bad: { bulb: "laser", level: 1 } } })).toEqual({});
-    expect(sanitizeHand({ lamps: { lamp: { bulb: "wa", level: 0.8 } } }, { streaming: true })).toEqual({ lamps: { lamp: { bulb: "warm", level: 0.8 } } });
+    expect(sanitizeHand({ lamps: { lamp: { bulb: "wa", level: 0.8 } } }, { streaming: true })).toEqual({
+      lamps: { lamp: { bulb: "warm", level: 0.8 } },
+    });
   });
 
-  it("reads older settings' `kind` as the Bulb, and a \"candle\" as a flame, and writes them back as a Bulb", () => {
+  it('reads older settings\' `kind` as the Bulb, and a "candle" as a flame, and writes them back as a Bulb', () => {
     expect(sanitizeHand({ lamps: { desk: { kind: "candle", level: 0.5 }, shelf: { kind: "cool", level: 0.3 } } })).toEqual({
       lamps: { desk: { bulb: "flame", level: 0.5 }, shelf: { bulb: "cool", level: 0.3 } },
     });
@@ -208,7 +269,9 @@ describe("the Vibe store", () => {
   });
 
   it("shows only lit lamps the Still marks, with their marks' Throws and the Bulb they're set to", () => {
-    const v = effectiveSettings(EMPTY_ROOM, { lamps: { desk: { bulb: "flame", level: 0.7 }, shelf: { bulb: "warm", level: 0.8 }, off: { bulb: "warm", level: 0 } } });
+    const v = effectiveSettings(EMPTY_ROOM, {
+      lamps: { desk: { bulb: "flame", level: 0.7 }, shelf: { bulb: "warm", level: 0.8 }, off: { bulb: "warm", level: 0 } },
+    });
     const desk = lampMark({ x: 0.7, y: 0.6, fixture: "desk" });
     expect(lampsFor(v, { desk, off: lampMark({ x: 0.1, y: 0.1 }) })).toEqual({ desk: { ...desk, bulb: "flame", level: 0.7 } });
   });
@@ -224,7 +287,7 @@ describe("the Vibe store", () => {
     expect(Object.values(p.beds).every(Number.isFinite)).toBe(true);
   });
 
-  it("lights a lamp whose Bulb is still half-written (\"wa\" mid-stream) as a warm one, then takes its Bulb", () => {
+  it('lights a lamp whose Bulb is still half-written ("wa" mid-stream) as a warm one, then takes its Bulb', () => {
     const store = createVibeStore();
     store.getState().setProgram({ lamps: { lamp: { bulb: "wa" as never, level: 0.8 } } });
     expect(store.getState().program.lamps).toEqual({ lamp: { bulb: "warm", level: 0.8 } });
@@ -301,7 +364,10 @@ describe("Steam", () => {
 
   it("steams every cup the room marks by default, with no Steam statement", () => {
     const props = { teacup: { x: 0.67, y: 0.69, kind: "steam" as const }, mug: { x: 0.4, y: 0.8, kind: "steam" as const } };
-    expect(steamFor(EMPTY_ROOM, props)).toEqual({ teacup: { x: 0.67, y: 0.69, level: DEFAULT_STEAM }, mug: { x: 0.4, y: 0.8, level: DEFAULT_STEAM } });
+    expect(steamFor(EMPTY_ROOM, props)).toEqual({
+      teacup: { x: 0.67, y: 0.69, level: DEFAULT_STEAM },
+      mug: { x: 0.4, y: 0.8, level: DEFAULT_STEAM },
+    });
     expect(steamFor(EMPTY_ROOM, {})).toEqual({}); // a room with no cup never steams
   });
 
@@ -375,7 +441,17 @@ describe("Tidy and Clear", () => {
 });
 
 describe("Undo room change", () => {
-  const snap = (title: string): RoomSnapshot => ({ kind: "live", title, program: "root = Room()", generation: "g1", delivered: [], hand: { bpm: 60 }, slipText: title, saved: null, leftAt: 0 });
+  const snap = (title: string): RoomSnapshot => ({
+    kind: "live",
+    title,
+    program: "root = Room()",
+    generation: "g1",
+    delivered: [],
+    hand: { bpm: 60 },
+    slipText: title,
+    saved: null,
+    leftAt: 0,
+  });
 
   it("brings back the most recent room first", () => {
     const h = createRoomHistory();
@@ -452,4 +528,3 @@ describe("Cloud", () => {
     expect(store.getState().program.cloud).toBe(0);
   });
 });
-

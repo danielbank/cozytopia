@@ -8,10 +8,7 @@ import { create } from "zustand";
 import { isSpanId, type FeedbackLabel } from "../feedback";
 
 export type RequestStatus =
-  | { kind: "idle" }
-  | { kind: "building" }
-  | { kind: "built"; at: number }
-  | { kind: "error"; message: string; prompt: string };
+  { kind: "idle" } | { kind: "building" } | { kind: "built"; at: number } | { kind: "error"; message: string; prompt: string };
 
 interface RequestState {
   status: RequestStatus;
@@ -65,7 +62,12 @@ export function flushFeedback(): void {
   if (p.label === "taken-back" && !sent.has(p.span)) return;
   sent.set(p.span, p.label);
   // keepalive: it still goes if the tab is closing.
-  void fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p), keepalive: true }).catch(() => {});
+  void fetch("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(p),
+    keepalive: true,
+  }).catch(() => {});
 }
 
 /**

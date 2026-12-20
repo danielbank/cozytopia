@@ -86,4 +86,6 @@ for (const [name, { version }] of Object.entries(installed)) {
 writeFileSync(join(out, "provenance.json"), `${JSON.stringify(provenance, null, 2)}\n`);
 
 const mb = (f) => (statSync(f).size / 1e6).toFixed(1);
-console.log(`apps/mod/plugin/player: player.mjs ${mb(join(out, "player.mjs"))} MB, node-web-audio-api (darwin-arm64, darwin-x64), ${deps.join(", ")}`);
+console.log(
+  `apps/mod/plugin/player: player.mjs ${mb(join(out, "player.mjs"))} MB, node-web-audio-api (darwin-arm64, darwin-x64), ${deps.join(", ")}`,
+);

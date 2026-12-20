@@ -54,7 +54,17 @@ describe("the corner curl", () => {
   });
 
   it("writes CSS polygons, and an empty shape clips everything", () => {
-    expect(clipPath([[0, 0], [10, 0], [0, 10]], 5, 5)).toBe("polygon(5.0px 5.0px, 15.0px 5.0px, 5.0px 15.0px)");
+    expect(
+      clipPath(
+        [
+          [0, 0],
+          [10, 0],
+          [0, 10],
+        ],
+        5,
+        5,
+      ),
+    ).toBe("polygon(5.0px 5.0px, 15.0px 5.0px, 5.0px 15.0px)");
     expect(clipPath([])).toBe("polygon(0 0, 0 0, 0 0)");
   });
 });

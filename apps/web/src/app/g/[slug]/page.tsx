@@ -54,8 +54,14 @@ const SAY: Record<Outcome, { title: string; text: string }> = {
     title: "This card has gone",
     text: "Cozytopia keeps a card for about two months after it was last opened, and this one isn’t here any more. Ask whoever sent it for a new link.",
   },
-  busy: { title: "Too many cards at once", text: "This address has opened a lot of cards in the last few minutes. Wait a few minutes, then open the link again." },
-  failed: { title: "Couldn’t open this card just now", text: "Cozytopia couldn’t reach where it keeps cards. Open the link again in a minute." },
+  busy: {
+    title: "Too many cards at once",
+    text: "This address has opened a lot of cards in the last few minutes. Wait a few minutes, then open the link again.",
+  },
+  failed: {
+    title: "Couldn’t open this card just now",
+    text: "Cozytopia couldn’t reach where it keeps cards. Open the link again in a minute.",
+  },
 };
 
 function Note({ outcome }: { outcome: Outcome }) {

@@ -12,15 +12,22 @@
         // ro.disconnect() for the ResizeObserver in useDock). The detector
         // misses cleanups it can't match syntactically.
         "files": ["src/RecipeDrawer.tsx", "src/RadioPanel.tsx"],
-        "rules": ["react-doctor/effect-needs-cleanup"],
+        "rules": ["react-doctor/effect-needs-cleanup"]
       },
       {
         // Measured: every list searched is tiny (0-2 stickies fitting, a
         // handful of Vibe settings). Swapping in a Set changed nothing beyond
         // noise, so the simpler array stays.
         "files": ["src/board/Board.tsx", "src/vibeSettings.ts"],
-        "rules": ["react-doctor/js-set-map-lookups"],
+        "rules": ["react-doctor/js-set-map-lookups"]
       },
-    ],
-  },
+      {
+        // Size only: SlipBack (the slip's back, Fine-tune) crossed the line
+        // count when Prettier broke its long JSX lines, with no change to what
+        // it does. Splitting it into sections is a refactor for its own PR.
+        "files": ["src/board/SlipBack.tsx"],
+        "rules": ["react-doctor/no-giant-component"]
+      }
+    ]
+  }
 }

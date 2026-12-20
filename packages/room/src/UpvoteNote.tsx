@@ -23,7 +23,11 @@ const subscribe = (cb: () => void) => {
  * hydrating, so the deadline's words never disagree with the server's.
  */
 export function useVotingClock(): number | null {
-  return useSyncExternalStore(subscribe, () => Math.floor(Date.now() / TICK) * TICK, () => null);
+  return useSyncExternalStore(
+    subscribe,
+    () => Math.floor(Date.now() / TICK) * TICK,
+    () => null,
+  );
 }
 
 /** A small up arrow, drawn to sit on the tab's text line. */
@@ -71,7 +75,13 @@ export function UpvoteNote() {
     );
 
   return (
-    <section ref={note} data-keep-clear="hard" aria-label={closed ? "Burn The Chat" : "Upvote Cozytopia"} className={PINNED_NOTE} style={paperStyle(w.color)}>
+    <section
+      ref={note}
+      data-keep-clear="hard"
+      aria-label={closed ? "Burn The Chat" : "Upvote Cozytopia"}
+      className={PINNED_NOTE}
+      style={paperStyle(w.color)}
+    >
       <FoldButton label="Fold the upvote note" onFold={() => close(true)} />
       <p className="pr-6 text-[15px] font-semibold leading-tight tabular-nums">{w.title}</p>
       <p className="mt-1 text-[12px] leading-snug text-stone-800">{w.body}</p>

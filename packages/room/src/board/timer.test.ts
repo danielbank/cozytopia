@@ -119,7 +119,9 @@ describe("timer stickies on the Board", () => {
     expect(t.text).toBe("Focus");
     expect(t.timer).toEqual({ minutes: 25, endsAt: 5000 + 25 * MIN, leftMs: null, done: false, endedAt: null });
 
-    const junk = parseBoard(JSON.stringify({ stickies: [{ id: "t1", kind: "timer", timer: { minutes: "lots", endsAt: -4, leftMs: 1e12 } }] }))!;
+    const junk = parseBoard(
+      JSON.stringify({ stickies: [{ id: "t1", kind: "timer", timer: { minutes: "lots", endsAt: -4, leftMs: 1e12 } }] }),
+    )!;
     expect(junk.find((s) => s.id === "t1")?.timer).toEqual({ minutes: 25, endsAt: null, leftMs: 180 * MIN, done: false, endedAt: null });
   });
 
@@ -150,7 +152,11 @@ describe("timer stickies on the Board", () => {
 describe("Timer delivery", () => {
   const setup = () => {
     const board = createBoardStore([makeVibe()]);
-    const d = createDelivery(board, () => ({ w: 1440, h: 900 }), () => []);
+    const d = createDelivery(
+      board,
+      () => ({ w: 1440, h: 900 }),
+      () => [],
+    );
     return { board, d };
   };
 

@@ -9,7 +9,8 @@
 /** How long an Undo stays on offer after a change, anywhere in the room. */
 export const UNDO_MS = 5000;
 
-export const TOAST = "pointer-events-auto rounded-[22px] bg-stone-950/90 px-4 py-2 text-sm text-amber-50 shadow-xl backdrop-blur phone:backdrop-blur-none phone:px-3.5";
+export const TOAST =
+  "pointer-events-auto rounded-[22px] bg-stone-950/90 px-4 py-2 text-sm text-amber-50 shadow-xl backdrop-blur phone:backdrop-blur-none phone:px-3.5";
 
 /** A toast's action (Undo, What changed?): amber words, a touch-sized target on a phone that doesn't make the pill taller. */
 export const TOAST_ACTION =

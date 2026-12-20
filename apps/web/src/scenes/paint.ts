@@ -45,7 +45,16 @@ export async function markAndCheck(gw: Gateway, plate: Buffer, extra = ""): Prom
   } catch (e) {
     if ((e as { status?: number }).status) throw e;
     const empty: Marking = { windows: [], lamps: [], cup: null };
-    return { marking: empty, findings: [{ kind: "bad-json", fix: "remark" }], verdict: {}, marked: false, rejected: false, band: false, ms: { mark: 0, snap: 0, check: 0 }, cost: 0 };
+    return {
+      marking: empty,
+      findings: [{ kind: "bad-json", fix: "remark" }],
+      verdict: {},
+      marked: false,
+      rejected: false,
+      band: false,
+      ms: { mark: 0, snap: 0, check: 0 },
+      cost: 0,
+    };
   }
   const t1 = Date.now();
   const marking: Marking = { ...mk.marking, windows: await snapWindows(plate, mk.marking) };

@@ -37,7 +37,17 @@ type StickyOrigin = "user" | "model";
 
 /** Which part of a Planning session's System a sticky delivers (see `src/planning/system.ts`). */
 export type PlanPart = "today" | "deadline" | "breakdown" | "focus" | "focus-note" | "routine" | "reference" | "capture" | "reset";
-const PLAN_PARTS: readonly PlanPart[] = ["today", "deadline", "breakdown", "focus", "focus-note", "routine", "reference", "capture", "reset"];
+const PLAN_PARTS: readonly PlanPart[] = [
+  "today",
+  "deadline",
+  "breakdown",
+  "focus",
+  "focus-note",
+  "routine",
+  "reference",
+  "capture",
+  "reset",
+];
 
 /** How much a System carries for the student (see `src/planning/system.ts`). */
 export type PlanLevel = "Carried" | "Shared" | "Owned";
@@ -268,7 +278,9 @@ function sanitizePlan(raw: unknown): PlanMeta | null {
   const r = raw as Record<string, unknown>;
   if (!PLAN_PARTS.includes(r.part as PlanPart)) return null;
   const out: PlanMeta = { part: r.part as PlanPart };
-  const why = line(r.why), lowDay = line(r.lowDay), tomorrow = line(r.tomorrow);
+  const why = line(r.why),
+    lowDay = line(r.lowDay),
+    tomorrow = line(r.tomorrow);
   if (why) out.why = why;
   if (r.tucked === true) out.tucked = true;
   if (lowDay) out.lowDay = lowDay;
@@ -375,7 +387,8 @@ export function freeSpot(
       const oy = Math.max(0, Math.min(y + h, r.y + r.h) - Math.max(y, r.y));
       return sum + ox * oy;
     }, 0);
-  let best = { x: 30, y: 25 }, bestScore = Infinity;
+  let best = { x: 30, y: 25 },
+    bestScore = Infinity;
   for (const y of [14, 36, 58, 25, 47]) {
     for (const x of [24, 40, 56, 72, 8, 32, 48, 64, 80]) {
       if (x + fitW > 99 || y + fitH > 99) continue;
@@ -413,7 +426,10 @@ export function tidyLayout(
   const margin = 2;
   const step = 1;
   const clashes = (r: Rect) =>
-    (avoid?.(r) ?? 0) > 0 || placed.some((p) => r.x < p.x + p.w + gx * 0.5 && p.x < r.x + r.w + gx * 0.5 && r.y < p.y + p.h + gy * 0.5 && p.y < r.y + r.h + gy * 0.5);
+    (avoid?.(r) ?? 0) > 0 ||
+    placed.some(
+      (p) => r.x < p.x + p.w + gx * 0.5 && p.x < r.x + r.w + gx * 0.5 && r.y < p.y + p.h + gy * 0.5 && p.y < r.y + r.h + gy * 0.5,
+    );
   let x = margin;
   let y = margin;
   let rowH = 0;
@@ -462,7 +478,9 @@ const PART_LABEL: Record<PlanPart, string> = {
 };
 
 /** What a sticky is called, for its accessible label and the library. */
-export function stickyLabel(s: Pick<BoardSticky, "kind" | "origin" | "temporary" | "fromLink"> & { plan?: Pick<PlanMeta, "part"> }): string {
+export function stickyLabel(
+  s: Pick<BoardSticky, "kind" | "origin" | "temporary" | "fromLink"> & { plan?: Pick<PlanMeta, "part"> },
+): string {
   if (s.plan) return PART_LABEL[s.plan.part];
   if (s.kind === "vibe") return "vibe";
   if (s.kind === "timer" || s.kind === "countdown") return s.kind;
@@ -475,7 +493,13 @@ export function stickyLabel(s: Pick<BoardSticky, "kind" | "origin" | "temporary"
 export function stickyHeadline(s: BoardSticky): string {
   const first = s.text
     .split("\n")
-    .map((l) => l.replace(/^\s*#+\s*/, "").replace(/^\s*([-*+]|\d+[.)])\s+(\[[ xX]\]\s*)?/, "").replace(/[*_`]/g, "").trim())
+    .map((l) =>
+      l
+        .replace(/^\s*#+\s*/, "")
+        .replace(/^\s*([-*+]|\d+[.)])\s+(\[[ xX]\]\s*)?/, "")
+        .replace(/[*_`]/g, "")
+        .trim(),
+    )
     .find(Boolean);
   const words = first ?? stickyLabel(s);
   const short = words.length > 44 ? `${words.slice(0, 43)}…` : words;

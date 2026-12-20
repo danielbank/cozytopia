@@ -34,7 +34,8 @@ function givenDates(bits: readonly string[], boardDays: readonly string[], today
   return { days, months };
 }
 
-const LABEL_DATE = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\b\d{4}-\d{2}-\d{2}\b|\b(mon|tues?|wed|thur?s?|fri|sat|sun)(day)?\b/i;
+const LABEL_DATE =
+  /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|\b\d{4}-\d{2}-\d{2}\b|\b(mon|tues?|wed|thur?s?|fri|sat|sun)(day)?\b/i;
 
 /** Things in a plan the student never said, as "date: …", "date in label: …" or "payoff: …". */
 export function inventedFlags(plan: readonly Part[], bits: readonly string[], boardDays: readonly string[], today: string): string[] {
@@ -48,7 +49,10 @@ export function inventedFlags(plan: readonly Part[], bits: readonly string[], bo
   }
   const t = todayOf(plan);
   if (t?.payoff) {
-    const words = t.payoff.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4);
+    const words = t.payoff
+      .toLowerCase()
+      .split(/[^a-z]+/)
+      .filter((w) => w.length >= 4);
     if (!words.some((w) => said.includes(w))) out.push(`payoff: ${t.payoff}`);
   }
   return out;

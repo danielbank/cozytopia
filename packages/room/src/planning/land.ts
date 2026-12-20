@@ -51,7 +51,8 @@ export function stopLanding(): void {
  */
 function freeBand(vh: number): Band {
   const clear = chromeBand(vh, 8);
-  const top = Math.max(9, (clear.top / vh) * 100), bottom = Math.min(92, (clear.bottom / vh) * 100);
+  const top = Math.max(9, (clear.top / vh) * 100),
+    bottom = Math.min(92, (clear.bottom / vh) * 100);
   return { top, bottom: Math.max(bottom, top + 30) };
 }
 
@@ -60,10 +61,15 @@ function freeBand(vh: number): Band {
  * link's bar offers the Undo instead). `replaced`: what Recently deleted calls
  * the stickies this plan takes off the wall, all in one row.
  */
-export function landSystem(planned: readonly Planned[], board = boardStore, { notice = true, replaced = "Replaced by your new plan" } = {}): void {
+export function landSystem(
+  planned: readonly Planned[],
+  board = boardStore,
+  { notice = true, replaced = "Replaced by your new plan" } = {},
+): void {
   const mine = ++run;
   quietUntilTouched();
-  const vw = window.innerWidth, vh = window.innerHeight;
+  const vw = window.innerWidth,
+    vh = window.innerHeight;
   const placed = placeInZones(planned, vw, vh, { avoid: placementAvoid({ w: vw, h: vh }), band: freeBand(vh) });
   const before = board.getState().stickies;
   // The model's own notes gave the plan their to-dos; the notes go on the pile, not into the bin.
@@ -71,27 +77,39 @@ export function landSystem(planned: readonly Planned[], board = boardStore, { no
   putAway(away);
   asOneMove(replaced, () => board.setState({ stickies: before.filter((s) => s.kind === "vibe"), editing: null, notice: null }));
   placed.forEach((s: BoardSticky, i) => {
-    setTimeout(() => {
-      if (run !== mine) return;
-      board.setState((b) => ({ stickies: [...b.stickies, s] }));
-      board.getState().requestFit(s.id);
-    }, GAP_MS * (i + 1));
+    setTimeout(
+      () => {
+        if (run !== mine) return;
+        board.setState((b) => ({ stickies: [...b.stickies, s] }));
+        board.getState().requestFit(s.id);
+      },
+      GAP_MS * (i + 1),
+    );
   });
   if (!notice) return;
-  setTimeout(() => {
-    if (run !== mine) return;
-    const old = before.filter((s) => s.kind !== "vibe").length;
-    const n = away.length;
-    const msg = n
-      ? `Your plan is up. ${n === 1 ? "1 note is" : `${n} notes are`} put away: bring ${n === 1 ? "it" : "them"} back from Once a week.`
-      : old
-        ? "Your plan is up. Your old stickies are folded into it, and kept in Deleted."
-        : "Your plan is up.";
-    // A plan is a big change: its Undo stays a while (the old stickies also wait in Deleted).
-    board.getState().notify(msg, old ? () => {
-      run++;
-      takeOff(away.map((s) => s.id));
-      asOneMove("Your new plan, undone", () => board.setState({ stickies: before }));
-    } : undefined, old ? LANDED_UNDO_MS : undefined);
-  }, GAP_MS * (placed.length + 1));
+  setTimeout(
+    () => {
+      if (run !== mine) return;
+      const old = before.filter((s) => s.kind !== "vibe").length;
+      const n = away.length;
+      const msg = n
+        ? `Your plan is up. ${n === 1 ? "1 note is" : `${n} notes are`} put away: bring ${n === 1 ? "it" : "them"} back from Once a week.`
+        : old
+          ? "Your plan is up. Your old stickies are folded into it, and kept in Deleted."
+          : "Your plan is up.";
+      // A plan is a big change: its Undo stays a while (the old stickies also wait in Deleted).
+      board.getState().notify(
+        msg,
+        old
+          ? () => {
+              run++;
+              takeOff(away.map((s) => s.id));
+              asOneMove("Your new plan, undone", () => board.setState({ stickies: before }));
+            }
+          : undefined,
+        old ? LANDED_UNDO_MS : undefined,
+      );
+    },
+    GAP_MS * (placed.length + 1),
+  );
 }

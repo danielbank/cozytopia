@@ -41,7 +41,14 @@ export function currentSnapshot(now = new Date()): Snapshot {
 /** The room on screen and the stickies chosen for it (by default its own), never the rest of the Board. */
 function currentRoomLink(chosen?: readonly string[]): Snapshot {
   const board = boardStore.getState();
-  return writeRoomLink({ ...room(), hand: vibeStore.getState().hand, look: vibeStore.getState().look, stickies: board.stickies, roomKey: board.room, chosen });
+  return writeRoomLink({
+    ...room(),
+    hand: vibeStore.getState().hand,
+    look: vibeStore.getState().look,
+    stickies: board.stickies,
+    roomKey: board.room,
+    chosen,
+  });
 }
 
 /** This page's address, without any fragment. */

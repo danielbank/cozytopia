@@ -8,7 +8,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { localDate } from "../board/countdown";
 import { boardStore } from "../board/store";
 import { streamTurn } from "./client";
-import { answer as record, boardForPlanning, isDetailed, LEVEL_ROWS, messagesFor, modeFor, scoreLevel, shouldBuild, startSession, type Answer, type Energy, type LevelAnswer, type Mode, type SessionState } from "./session";
+import {
+  answer as record,
+  boardForPlanning,
+  isDetailed,
+  LEVEL_ROWS,
+  messagesFor,
+  modeFor,
+  scoreLevel,
+  shouldBuild,
+  startSession,
+  type Answer,
+  type Energy,
+  type LevelAnswer,
+  type Mode,
+  type SessionState,
+} from "./session";
 import { LEVELS, type Level } from "./system";
 import { overlayPlan, readTurn, type Part } from "./turn";
 
@@ -27,7 +42,9 @@ export function lastChoice(): LastChoice | null {
     const raw = localStorage.getItem(LAST_KEY);
     const r = raw ? (JSON.parse(raw) as Partial<LastChoice>) : null;
     if (!r || !LEVELS.includes(r.level as Level) || !Array.isArray(r.levelAnswers)) return null;
-    const answers = r.levelAnswers.filter((a): a is LevelAnswer => ["yes", "sort of", "not really", "skip"].includes(a as string)).slice(0, LEVEL_ROWS.length);
+    const answers = r.levelAnswers
+      .filter((a): a is LevelAnswer => ["yes", "sort of", "not really", "skip"].includes(a as string))
+      .slice(0, LEVEL_ROWS.length);
     return answers.length === LEVEL_ROWS.length ? { levelAnswers: answers, level: r.level as Level } : null;
   } catch {
     return null;
@@ -66,7 +83,21 @@ export interface Saved {
   undoChange: { at: number; answer: Answer; session: SessionState; turn: string; plan: Part[]; stage: Stage } | null;
 }
 
-const fresh = (): Saved => ({ stage: "energy", energy: null, levelAnswers: [], session: null, turn: "", plan: [], chosen: null, pendingMode: null, prefill: null, resume: null, roughOff: false, energySkipped: false, undoChange: null });
+const fresh = (): Saved => ({
+  stage: "energy",
+  energy: null,
+  levelAnswers: [],
+  session: null,
+  turn: "",
+  plan: [],
+  chosen: null,
+  pendingMode: null,
+  prefill: null,
+  resume: null,
+  roughOff: false,
+  energySkipped: false,
+  undoChange: null,
+});
 
 function load(): Saved {
   try {
@@ -124,7 +155,10 @@ export function usePlanningSession() {
   const today = useMemo(() => localDate(new Date()), []);
 
   const turn = useMemo(() => readTurn(st.turn, streaming), [st.turn, streaming]);
-  const plan = useMemo(() => (streaming ? overlayPlan(st.plan, turn.plan) : turn.plan.length ? turn.plan : st.plan), [streaming, st.plan, turn.plan]);
+  const plan = useMemo(
+    () => (streaming ? overlayPlan(st.plan, turn.plan) : turn.plan.length ? turn.plan : st.plan),
+    [streaming, st.plan, turn.plan],
+  );
 
   /** Ask the model for the next turn, from `session`. A turn that can't be read is asked again once. */
   const ask = useCallback(
@@ -249,7 +283,24 @@ export function usePlanningSession() {
     setSt(fresh());
   };
 
-  return { st, setSt, streaming, error, offerTyping, setOfferTyping, today, turn, plan, ask, answerTurn, keepWhatIHad, pickEnergy, submitLevels, goBack, startOver };
+  return {
+    st,
+    setSt,
+    streaming,
+    error,
+    offerTyping,
+    setOfferTyping,
+    today,
+    turn,
+    plan,
+    ask,
+    answerTurn,
+    keepWhatIHad,
+    pickEnergy,
+    submitLevels,
+    goBack,
+    startOver,
+  };
 }
 
 export type PlanningSession = ReturnType<typeof usePlanningSession>;

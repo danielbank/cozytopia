@@ -105,4 +105,6 @@ if (problems.length) {
   console.error(`apps/mod/plugin/player:\n- ${problems.join("\n- ")}`);
   process.exit(1);
 }
-console.log(`apps/mod/plugin/player: ${Object.keys(provenance).join(", ")} match pnpm-lock.yaml${releaseAt !== -1 ? "; the bundle matches its source" : ""}`);
+console.log(
+  `apps/mod/plugin/player: ${Object.keys(provenance).join(", ")} match pnpm-lock.yaml${releaseAt !== -1 ? "; the bundle matches its source" : ""}`,
+);

@@ -45,7 +45,11 @@ export async function openRoom(raw: unknown, now = Date.now()): Promise<OpenResu
   if (!read.ok) return { ok: false, reason: read.reason };
   const o = read.opened;
   if (o.room.kind === "prompt") {
-    return { ok: false, reason: "a {prompt} room needs the model, which this app doesn't call. Send room as {program} (OpenUI Lang, see /agents) or {scene} (a quick scene id)" };
+    return {
+      ok: false,
+      reason:
+        "a {prompt} room needs the model, which this app doesn't call. Send room as {program} (OpenUI Lang, see /agents) or {scene} (a quick scene id)",
+    };
   }
   const scene = o.room.kind === "scene" ? RECORDED_SCENES.find((s) => s.id === (o.room as { id: string }).id)! : null;
   const program = scene ? scene.program : (o.room as { program: string }).program;
@@ -58,6 +62,11 @@ export async function openRoom(raw: unknown, now = Date.now()): Promise<OpenResu
   if (o.planDropped) dropped.push("the board or System couldn't be read, so no stickies came");
   if (o.newer) dropped.push("it was written by a newer Cozytopia, so only its room opened");
   const stills = await paintedStills(program);
-  if ([...program.matchAll(/"([A-Za-z0-9_-]{22})"/g)].some((m) => isStillId(m[1]) && !stills[m[1]!])) dropped.push("a painted Still it names has expired, so that room shows unpainted");
-  return { ok: true, dropped, room: { ok: true, title: scene ? scene.title : titleOf(program), program, isScene: !!scene, opened: o, rooms, stills } };
+  if ([...program.matchAll(/"([A-Za-z0-9_-]{22})"/g)].some((m) => isStillId(m[1]) && !stills[m[1]!]))
+    dropped.push("a painted Still it names has expired, so that room shows unpainted");
+  return {
+    ok: true,
+    dropped,
+    room: { ok: true, title: scene ? scene.title : titleOf(program), program, isScene: !!scene, opened: o, rooms, stills },
+  };
 }

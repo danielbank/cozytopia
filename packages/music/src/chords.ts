@@ -117,8 +117,17 @@ export interface ChartBar {
  * inserted ii) rather than only extending the chords. `hook` marks the bars
  * the Hook plays over.
  */
-export function playedChart(played: readonly Bar[], original: readonly Bar[], key: number, hook: (i: number) => boolean = () => false): ChartBar[] {
-  return played.map((bar, i) => ({ chords: bar.map((c) => chordName(c, key)), reharmonized: substituted(bar, original[i]), hook: hook(i) }));
+export function playedChart(
+  played: readonly Bar[],
+  original: readonly Bar[],
+  key: number,
+  hook: (i: number) => boolean = () => false,
+): ChartBar[] {
+  return played.map((bar, i) => ({
+    chords: bar.map((c) => chordName(c, key)),
+    reharmonized: substituted(bar, original[i]),
+    hook: hook(i),
+  }));
 }
 
 /** Whether `played` moved any root of `original` (a Substitution), rather than only colouring its chords. */
@@ -183,8 +192,8 @@ const QUALITY_ALIASES: Record<string, Quality> = {
   "7sus4": "7sus",
   "9sus": "7sus",
   m7b5: "m7b5",
-  "ø": "m7b5",
-  "ø7": "m7b5",
+  ø: "m7b5",
+  ø7: "m7b5",
   dim7: "dim7",
   o7: "dim7",
   "°7": "dim7",

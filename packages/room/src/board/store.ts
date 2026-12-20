@@ -7,7 +7,24 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { isEmptyHand, type HandSettings, type Look } from "../vibeSettings";
-import { MAX_STORED, MAX_STICKIES, MIN_SIZE, clamp, ensureOneVibe, makeSticky, makeVibe, newId, normalizeAngle, sceneOf, tickedCount, toggleTask, truncate, untickAll, type BoardSticky, type PlanMeta } from "./model";
+import {
+  MAX_STORED,
+  MAX_STICKIES,
+  MIN_SIZE,
+  clamp,
+  ensureOneVibe,
+  makeSticky,
+  makeVibe,
+  newId,
+  normalizeAngle,
+  sceneOf,
+  tickedCount,
+  toggleTask,
+  truncate,
+  untickAll,
+  type BoardSticky,
+  type PlanMeta,
+} from "./model";
 import { makeCountdown, type CountdownState } from "./countdown";
 import { makeTimer, type TimerState } from "./timer";
 
@@ -132,7 +149,9 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
       if (landing.length) set((st) => ({ stickies: [...st.stickies, ...landing] }));
       if (fresh.length > landing.length) {
         const n = fresh.length - landing.length;
-        get().notify(`The board is full (${MAX_STICKIES} stickies), so ${n === 1 ? "1 sticky" : `${n} stickies`} from the link couldn't land.`);
+        get().notify(
+          `The board is full (${MAX_STICKIES} stickies), so ${n === 1 ? "1 sticky" : `${n} stickies`} from the link couldn't land.`,
+        );
       }
     },
 
@@ -227,14 +246,17 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
     },
 
     setPlan: (id, patch) =>
-      set((st) => ({ stickies: st.stickies.map((s) => (s.id === id && s.plan ? { ...s, plan: { ...s.plan, ...patch }, temporary: false } : s)) })),
-
+      set((st) => ({
+        stickies: st.stickies.map((s) => (s.id === id && s.plan ? { ...s, plan: { ...s.plan, ...patch }, temporary: false } : s)),
+      })),
 
     setTimer: (id, timer) =>
       set((st) => ({ stickies: st.stickies.map((s) => (s.id === id && s.kind === "timer" ? { ...s, timer, temporary: false } : s)) })),
 
     setCountdown: (id, countdown) =>
-      set((st) => ({ stickies: st.stickies.map((s) => (s.id === id && s.kind === "countdown" ? { ...s, countdown, temporary: false } : s)) })),
+      set((st) => ({
+        stickies: st.stickies.map((s) => (s.id === id && s.kind === "countdown" ? { ...s, countdown, temporary: false } : s)),
+      })),
 
     setVibeSettings: (settings) =>
       set((st) => ({
@@ -258,11 +280,9 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
         }),
       })),
 
-    setVibeText: (text) =>
-      set((st) => ({ stickies: st.stickies.map((s) => (s.kind === "vibe" ? { ...s, text: truncate(text) } : s)) })),
+    setVibeText: (text) => set((st) => ({ stickies: st.stickies.map((s) => (s.kind === "vibe" ? { ...s, text: truncate(text) } : s)) })),
 
-    sweepTemporary: () =>
-      set((st) => (st.stickies.some((s) => s.temporary) ? { stickies: st.stickies.filter((s) => !s.temporary) } : st)),
+    sweepTemporary: () => set((st) => (st.stickies.some((s) => s.temporary) ? { stickies: st.stickies.filter((s) => !s.temporary) } : st)),
     requestFit: (id) => set((st) => (st.fitting.includes(id) ? st : { fitting: [...st.fitting, id] })),
     fitted: (id) => set((st) => (st.fitting.includes(id) ? { fitting: st.fitting.filter((x) => x !== id) } : st)),
 

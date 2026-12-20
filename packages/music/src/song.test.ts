@@ -5,7 +5,16 @@ import { SECTION_PLANS, layoutSections, type PlanName } from "./arrangement";
 const songOf = (plan: PlanName) => createSong(layoutSections(SECTION_PLANS[plan], 2));
 /** Step a song `n` bars and return what each bar played. */
 const run = (song: ReturnType<typeof createSong>, n: number, stay = false): BarPlan[] => Array.from({ length: n }, () => song.step(stay));
-const label = (p: BarPlan) => (p.kind === "tune" ? `${p.name}.${p.bar}` : p.kind === "ending" ? `end${p.step}` : p.kind === "segue" ? "segue" : p.segue ? "done→" : "done");
+const label = (p: BarPlan) =>
+  p.kind === "tune"
+    ? `${p.name}.${p.bar}`
+    : p.kind === "ending"
+      ? `end${p.step}`
+      : p.kind === "segue"
+        ? "segue"
+        : p.segue
+          ? "done→"
+          : "done";
 const kinds = (plans: BarPlan[]) => plans.map(label);
 type Tune = Extract<BarPlan, { kind: "tune" }>;
 const tunes = (plans: BarPlan[]) => plans.filter((p): p is Tune => p.kind === "tune");

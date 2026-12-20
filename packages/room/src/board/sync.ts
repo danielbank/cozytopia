@@ -34,7 +34,13 @@ export function startBoardSync(): void {
     timer = null;
     const r = saveBoard(boardStore.getState().stickies);
     if (!r.ok) {
-      boardStore.getState().notify(r.reason === "too-big" ? "The board is too big to save. Trim or delete a sticky." : "Couldn't save: browser storage is unavailable.");
+      boardStore
+        .getState()
+        .notify(
+          r.reason === "too-big"
+            ? "The board is too big to save. Trim or delete a sticky."
+            : "Couldn't save: browser storage is unavailable.",
+        );
     }
   };
   boardStore.subscribe((s, prev) => {

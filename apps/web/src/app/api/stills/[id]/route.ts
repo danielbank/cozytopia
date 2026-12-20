@@ -14,7 +14,8 @@ import { isStillId, openStill } from "@cozytopia/server/store";
 
 const limiter = createRateLimiter(120, 10 * 60_000);
 
-const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!sameOrigin(req.headers)) return json(403, { error: "Only Cozytopia's own pages open Stills." });

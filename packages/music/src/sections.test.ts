@@ -37,7 +37,8 @@ describe("a Song's Sections as played", () => {
       p.sections.forEach((sec, i) => {
         const { written } = sectionBars(p, i);
         const vamp = s.vamps[sec.name === "B" ? 1 : 0]!.bars;
-        if (sec.name === "A" || sec.name === "A2" || sec.name === "B") written.forEach((bar, b) => expect(bar, `${s.id} ${sec.name} ${b}`).toEqual(vamp[b % vamp.length]));
+        if (sec.name === "A" || sec.name === "A2" || sec.name === "B")
+          written.forEach((bar, b) => expect(bar, `${s.id} ${sec.name} ${b}`).toEqual(vamp[b % vamp.length]));
       });
     }
   });
@@ -207,7 +208,15 @@ describe("the structural swaps that fit a Vamp bar", () => {
     // Dm7 is already in front of G7: no ii; Cmaj7 is a major tonic: a backdoor.
     expect(swapsFor(bars, 1).map((s) => s.kind)).toEqual(["tritone", "backdoor"]);
     // Cmaj7 into A7: a lead-in, its second half the V of A (E9).
-    expect(swapsFor(bars, 2)).toEqual([{ kind: "leadin", bar: [{ degree: 0, quality: "maj7" }, { degree: 4, quality: "9" }] }]);
+    expect(swapsFor(bars, 2)).toEqual([
+      {
+        kind: "leadin",
+        bar: [
+          { degree: 0, quality: "maj7" },
+          { degree: 4, quality: "9" },
+        ],
+      },
+    ]);
     // A7 resolves into Dm7 (the loop): a tritone and its ii, no backdoor into a minor chord.
     expect(swapsFor(bars, 3).map((s) => s.kind)).toEqual(["tritone", "two"]);
     // A dominant that doesn't resolve still takes a tritone and its ii (B♭7 into Cmaj7).
@@ -319,7 +328,8 @@ describe("pinning a Vamp bar", () => {
       if (vampBarAt(sec, at, len) !== b) expect(after[at + 1]).toEqual(swap.bar);
     }
   });
-  const pinned0Section = () => base.sections.findIndex((sec, i) => sectionVamp(base, i) === v && sec.name !== "intro" && sec.name !== "outro");
+  const pinned0Section = () =>
+    base.sections.findIndex((sec, i) => sectionVamp(base, i) === v && sec.name !== "intro" && sec.name !== "outro");
 
   it("keeps its pins through a Colour change; only the unpinned bars are picked again", () => {
     const pinned = pinBar(pinBar(base, v, b, swap.kind), 0, 0, "written");
@@ -329,7 +339,9 @@ describe("pinning a Vamp bar", () => {
       expect(re.vamps[v]![b]).toEqual(swap.bar);
       expect(re.vamps[0]![0]).toEqual(base.written[0]![0]);
       const plain = recolourSong(base, colour);
-      re.vamps.forEach((bars, w) => bars.forEach((bar, k) => re.pins[`${w}:${k}`] === undefined && expect(bar).toEqual(plain.vamps[w]![k])));
+      re.vamps.forEach((bars, w) =>
+        bars.forEach((bar, k) => re.pins[`${w}:${k}`] === undefined && expect(bar).toEqual(plain.vamps[w]![k])),
+      );
     }
   });
 

@@ -168,7 +168,12 @@ const SPOT = 6;
  * never (when anything else is free) hiding hard chrome like the Share tab.
  */
 export const placementPenalty = (vp: Viewport, chrome: KeepClear[], spots: readonly RoomSpot[] = roomSpots()) => {
-  const marks = spots.map((p) => ({ x: ((p.x - p.w / 2) / vp.w) * 100, y: ((p.y - p.h / 2) / vp.h) * 100, w: (p.w / vp.w) * 100, h: (p.h / vp.h) * 100 }));
+  const marks = spots.map((p) => ({
+    x: ((p.x - p.w / 2) / vp.w) * 100,
+    y: ((p.y - p.h / 2) / vp.h) * 100,
+    w: (p.w / vp.w) * 100,
+    h: (p.h / vp.h) * 100,
+  }));
   return (r: Rect) => {
     const g = getGlass();
     return (
@@ -197,7 +202,11 @@ export function placementAvoid(vp: Viewport = browserViewport()): (r: Rect) => n
   return placementPenalty(vp, domKeepClear(vp));
 }
 
-export function createDelivery(board: StoreApi<BoardState>, viewport: () => Viewport = browserViewport, keepClear: (vp: Viewport) => KeepClear[] = domKeepClear) {
+export function createDelivery(
+  board: StoreApi<BoardState>,
+  viewport: () => Viewport = browserViewport,
+  keepClear: (vp: Viewport) => KeepClear[] = domKeepClear,
+) {
   const store = createStore<DeliveryState>(() => ({
     generation: null,
     complete: new Set(),
@@ -245,12 +254,23 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
      * A new program run. The room changed, so temporary stickies are swept.
      * `alreadyDelivered` restores a saved room's ledger.
      */
-    startGeneration(g: Generation, alreadyDelivered: readonly string[] = [], ledger: Partial<Pick<SavedLedger, "signatures" | "landed">> = {}) {
+    startGeneration(
+      g: Generation,
+      alreadyDelivered: readonly string[] = [],
+      ledger: Partial<Pick<SavedLedger, "signatures" | "landed">> = {},
+    ) {
       board.getState().sweepTemporary();
       if (g.scene) {
         // Another scene's stickies you'd kept go too, with one Undo.
-        const others = board.getState().stickies.filter((s) => { const from = sceneOf(s.id); return from !== null && from !== g.scene; });
-        if (others.length) board.getState().removeMany(others.map((s) => s.id), (n) => (n === 1 ? "Put away 1 sticky from the last scene." : `Put away ${n} stickies from the last scene.`));
+        const others = board.getState().stickies.filter((s) => {
+          const from = sceneOf(s.id);
+          return from !== null && from !== g.scene;
+        });
+        if (others.length)
+          board.getState().removeMany(
+            others.map((s) => s.id),
+            (n) => (n === 1 ? "Put away 1 sticky from the last scene." : `Put away ${n} stickies from the last scene.`),
+          );
       }
       const st = store.getState();
       const delivered = new Set(st.delivered);
@@ -329,7 +349,12 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
       const existing = st.reservations[k];
       if (existing) return existing;
       const vp = viewport();
-      const others = Object.values(st.reservations).map((r) => ({ x: r.x, y: r.y, w: (DEFAULT_W / vp.w) * 100, h: (DEFAULT_H / vp.h) * 100 }));
+      const others = Object.values(st.reservations).map((r) => ({
+        x: r.x,
+        y: r.y,
+        w: (DEFAULT_W / vp.w) * 100,
+        h: (DEFAULT_H / vp.h) * 100,
+      }));
       const spot = freeSpot(board.getState().stickies, vp.w, vp.h, { others, avoid: placementPenalty(vp, keepClear(vp)) });
       const id = newId();
       const r: Reservation = { id, ...spot, rotation: Math.round(tiltFor(id) * 10) / 10 };
@@ -358,7 +383,9 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
         const id = store.getState().landed[k];
         const target = b.stickies.find((s) => s.id === id && s.kind === "study");
         if (!target || target.text !== landedText[k] || !text.trim()) return null;
-        board.setState({ stickies: b.stickies.map((s) => (s.id === target.id ? { ...s, text, color: d.color ? color(d.color) : s.color } : s)) });
+        board.setState({
+          stickies: b.stickies.map((s) => (s.id === target.id ? { ...s, text, color: d.color ? color(d.color) : s.color } : s)),
+        });
         b.requestFit(target.id);
         landedText[k] = text;
         markDelivered(k, props, target.id);
@@ -376,7 +403,9 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
         if (target) {
           board.setState({
             stickies: b.stickies.map((s) =>
-              s.id === target.id ? { ...s, text, color: d.color ? color(d.color) : s.color, origin: "model", temporary: g.temporary && s.temporary } : s,
+              s.id === target.id
+                ? { ...s, text, color: d.color ? color(d.color) : s.color, origin: "model", temporary: g.temporary && s.temporary }
+                : s,
             ),
           });
           b.requestFit(target.id);
@@ -398,10 +427,16 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
         return null;
       }
       const vp = viewport();
-      const spot: Reservation = reserved ?? (() => {
-        const id = newId();
-        return { id, ...freeSpot(b.stickies, vp.w, vp.h, { avoid: placementPenalty(vp, keepClear(vp)) }), rotation: Math.round(tiltFor(id) * 10) / 10 };
-      })();
+      const spot: Reservation =
+        reserved ??
+        (() => {
+          const id = newId();
+          return {
+            id,
+            ...freeSpot(b.stickies, vp.w, vp.h, { avoid: placementPenalty(vp, keepClear(vp)) }),
+            rotation: Math.round(tiltFor(id) * 10) / 10,
+          };
+        })();
       const sticky = {
         id: g.scene ? sceneStickyId(g.scene, statement) : spot.id,
         kind: "study" as const,
@@ -438,13 +473,20 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
       markDelivered(k, props);
       const b = board.getState();
       // A Patch rewrote this timer: relabel it, and change its length only if it isn't running.
-      const previous = stand === "rewritten" || stand === "late" ? b.stickies.find((s) => s.id === store.getState().landed[k] && s.kind === "timer") : undefined;
+      const previous =
+        stand === "rewritten" || stand === "late"
+          ? b.stickies.find((s) => s.id === store.getState().landed[k] && s.kind === "timer")
+          : undefined;
       if (previous) {
         const running = previous.timer?.endsAt != null;
         board.setState({
           stickies: b.stickies.map((s) =>
             s.id === previous.id
-              ? { ...s, text: truncate((d.label ?? "").trim()), ...(running || !Number.isFinite(d.minutes) ? {} : { timer: makeTimer(d.minutes) }) }
+              ? {
+                  ...s,
+                  text: truncate((d.label ?? "").trim()),
+                  ...(running || !Number.isFinite(d.minutes) ? {} : { timer: makeTimer(d.minutes) }),
+                }
               : s,
           ),
         });
@@ -463,7 +505,12 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
       const vp = viewport();
       const id = g.scene ? sceneStickyId(g.scene, statement) : newId();
       // Clear of stickies still streaming in (their reserved spots), too.
-      const others = Object.values(store.getState().reservations).map((r) => ({ x: r.x, y: r.y, w: (DEFAULT_W / vp.w) * 100, h: (DEFAULT_H / vp.h) * 100 }));
+      const others = Object.values(store.getState().reservations).map((r) => ({
+        x: r.x,
+        y: r.y,
+        w: (DEFAULT_W / vp.w) * 100,
+        h: (DEFAULT_H / vp.h) * 100,
+      }));
       const spot = freeSpot(b.stickies, vp.w, vp.h, { others, avoid: placementPenalty(vp, keepClear(vp)) });
       const sticky = {
         id,
@@ -503,13 +550,16 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
       if (stand === "same") return null;
       const b = board.getState();
       const isCountdown = (id: string | undefined) => (id ? b.stickies.find((s) => s.id === id && s.kind === "countdown") : undefined);
-      const target = isCountdown(d.replaces) ?? (stand === "rewritten" || stand === "late" ? isCountdown(store.getState().landed[k]) : undefined);
+      const target =
+        isCountdown(d.replaces) ?? (stand === "rewritten" || stand === "late" ? isCountdown(store.getState().landed[k]) : undefined);
       if (target) {
         markDelivered(k, props, target.id);
         if (!events.length) return null;
         board.setState({
           stickies: b.stickies.map((s) =>
-            s.id === target.id ? { ...s, text: title || s.text, countdown: makeCountdown(events), origin: "model", temporary: g.temporary && s.temporary } : s,
+            s.id === target.id
+              ? { ...s, text: title || s.text, countdown: makeCountdown(events), origin: "model", temporary: g.temporary && s.temporary }
+              : s,
           ),
         });
         b.requestFit(target.id);
@@ -529,7 +579,12 @@ export function createDelivery(board: StoreApi<BoardState>, viewport: () => View
       }
       const vp = viewport();
       const id = g.scene ? sceneStickyId(g.scene, statement) : newId();
-      const others = Object.values(store.getState().reservations).map((r) => ({ x: r.x, y: r.y, w: (DEFAULT_W / vp.w) * 100, h: (DEFAULT_H / vp.h) * 100 }));
+      const others = Object.values(store.getState().reservations).map((r) => ({
+        x: r.x,
+        y: r.y,
+        w: (DEFAULT_W / vp.w) * 100,
+        h: (DEFAULT_H / vp.h) * 100,
+      }));
       const spot = freeSpot(b.stickies, vp.w, vp.h, { others, avoid: placementPenalty(vp, keepClear(vp)) });
       const sticky = {
         id,
@@ -589,8 +644,14 @@ export function useDeliveryFeed(text: string, streaming: boolean): void {
  * next room).
  */
 export function boardContext(list = boardStore.getState().stickies, today = localDate(new Date())): string {
-  const PER_STICKY = 500, TOTAL = 6000;
-  const firstLine = (t: string) => t.split("\n").find((l) => l.trim())?.trim().slice(0, 80) ?? "";
+  const PER_STICKY = 500,
+    TOTAL = 6000;
+  const firstLine = (t: string) =>
+    t
+      .split("\n")
+      .find((l) => l.trim())
+      ?.trim()
+      .slice(0, 80) ?? "";
   const vibe = list.find((s) => s.kind === "vibe");
   const study = list.filter((s) => s.kind === "study" && !s.temporary && s.text.trim());
   const timers = list.filter((s) => s.kind === "timer" && !s.temporary);
@@ -598,8 +659,11 @@ export function boardContext(list = boardStore.getState().stickies, today = loca
   const lines = [`Today is ${today} (the user's own date).`, "Current board:"];
   if (vibe?.text.trim()) lines.push(`- Vibe sticky (the user's request; not yours to change): ${firstLine(vibe.text)}`);
   if (timers.length) {
-    lines.push("The user's timers (id, length, label). Leave them alone: never rewrite or Remove a timer unless the user explicitly asks to delete it.");
-    for (const t of timers) lines.push(`- ${t.id}: ${t.timer?.minutes ?? "?"} min${t.text.trim() ? `, ${JSON.stringify(t.text.trim())}` : ""}`);
+    lines.push(
+      "The user's timers (id, length, label). Leave them alone: never rewrite or Remove a timer unless the user explicitly asks to delete it.",
+    );
+    for (const t of timers)
+      lines.push(`- ${t.id}: ${t.timer?.minutes ?? "?"} min${t.text.trim() ? `, ${JSON.stringify(t.text.trim())}` : ""}`);
   }
   if (countdowns.length) {
     lines.push(

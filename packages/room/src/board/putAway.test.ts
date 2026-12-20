@@ -24,7 +24,12 @@ describe("landing a System", () => {
     landSystem([], board);
     vi.runAllTimers();
     expect(board.getState().stickies.map((s) => s.id)).toEqual(["vibe"]);
-    expect(putAwayStore.getState().notes.map((s) => s.id).sort()).toEqual(["mine", "orange"]);
+    expect(
+      putAwayStore
+        .getState()
+        .notes.map((s) => s.id)
+        .sort(),
+    ).toEqual(["mine", "orange"]);
     expect(board.getState().notice?.msg).toBe("Your plan is up. 2 notes are put away: bring them back from Once a week.");
   });
 
@@ -59,7 +64,9 @@ describe("bringBack", () => {
   it("stops at a full Board and keeps the rest put away", () => {
     const full: BoardSticky[] = [makeVibe(), ...Array.from({ length: MAX_STICKIES - 2 }, (_, i) => makeSticky({ id: `s${i}` }))];
     const board = createBoardStore(full);
-    putAwayStore.setState({ notes: [makeSticky({ id: "a", origin: "model", text: "a" }), makeSticky({ id: "b", origin: "model", text: "b" })] });
+    putAwayStore.setState({
+      notes: [makeSticky({ id: "a", origin: "model", text: "a" }), makeSticky({ id: "b", origin: "model", text: "b" })],
+    });
     expect(bringBack(board, { w: 1600, h: 1000 })).toBe(1);
     expect(board.getState().stickies).toHaveLength(MAX_STICKIES);
     expect(putAwayStore.getState().notes.map((s) => s.id)).toEqual(["b"]);

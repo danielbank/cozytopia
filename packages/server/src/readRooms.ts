@@ -77,7 +77,8 @@ export function readRooms(dir: string): RoomEntry[] {
           // Bundles don't always name their image: use the folder's.
           const image = readdirSync(folder).find((f) => /\.(jpe?g|png|webp)$/i.test(f));
           manifest = manifestFromSceneConfig(json("scene-config.json") as SceneConfig, overlay, image);
-          if (!manifest.files || !("still" in manifest.files) || !manifest.files.still) problems.push("No image found for this scene bundle.");
+          if (!manifest.files || !("still" in manifest.files) || !manifest.files.still)
+            problems.push("No image found for this scene bundle.");
           if (!manifest.windows?.length) problems.push("scene-config.json has no window panes, so no weather will show.");
         } catch (e) {
           problems.push(`scene-config.json (or room.json) isn't valid: ${(e as Error).message}`);
@@ -87,7 +88,11 @@ export function readRooms(dir: string): RoomEntry[] {
         try {
           manifest = json("room.json") as RoomManifest;
         } catch (e) {
-          problems.push(existsSync(path.join(folder, "room.json")) ? `room.json isn't valid JSON: ${(e as Error).message}` : "No room.json (or scene-config.json) in this folder.");
+          problems.push(
+            existsSync(path.join(folder, "room.json"))
+              ? `room.json isn't valid JSON: ${(e as Error).message}`
+              : "No room.json (or scene-config.json) in this folder.",
+          );
           return { id, manifest: null, problems, urls: {} };
         }
       }
@@ -100,15 +105,18 @@ export function readRooms(dir: string): RoomEntry[] {
       } else if (f?.still) {
         urls.still = file(f.still, "Still");
         urls.mask = file(f.mask, "Mask");
-        if (!f.mask && !manifest.windows?.length) problems.push("A single-image room needs a mask (white where the glass is) or window polygons.");
+        if (!f.mask && !manifest.windows?.length)
+          problems.push("A single-image room needs a mask (white where the glass is) or window polygons.");
       } else {
         problems.push('room.json needs "files": either {"room", "view"} or {"still", "mask"}.');
       }
       for (const l of manifest.lamps ?? []) {
-        if (!(l.x >= 0 && l.x <= 1 && l.y >= 0 && l.y <= 1)) problems.push(`Lamp "${l.name}" is outside 0–1. Positions are fractions of the image, not pixels.`);
+        if (!(l.x >= 0 && l.x <= 1 && l.y >= 0 && l.y <= 1))
+          problems.push(`Lamp "${l.name}" is outside 0–1. Positions are fractions of the image, not pixels.`);
         const bulb = l.bulb ?? l.kind;
         if (bulb !== undefined && !bulbOf(bulb)) problems.push(`Lamp "${l.name}" has bulb "${bulb}"; use warm, cool or flame.`);
-        if (l.fixture !== undefined && !FIXTURES.includes(l.fixture)) problems.push(`Lamp "${l.name}" has fixture "${l.fixture}"; use ${FIXTURES.join(", ")}.`);
+        if (l.fixture !== undefined && !FIXTURES.includes(l.fixture))
+          problems.push(`Lamp "${l.name}" has fixture "${l.fixture}"; use ${FIXTURES.join(", ")}.`);
       }
       if (manifest.timezone !== undefined) {
         let ok = typeof manifest.timezone === "string" && manifest.timezone.length > 0;
@@ -117,7 +125,8 @@ export function readRooms(dir: string): RoomEntry[] {
         } catch {
           ok = false;
         }
-        if (!ok) problems.push(`"timezone" isn't a time zone this browser knows. Use an IANA name like "Asia/Tokyo" or "America/Los_Angeles".`);
+        if (!ok)
+          problems.push(`"timezone" isn't a time zone this browser knows. Use an IANA name like "Asia/Tokyo" or "America/Los_Angeles".`);
       }
       if (!manifest.vibe) problems.push("No vibe card yet (name, words, colors, music).");
       const stillFile = f?.room ?? f?.still;

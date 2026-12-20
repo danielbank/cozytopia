@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { errorKind, promptVersion, readSession, spanAttributes, type CallInfo } from "./tracing";
 
-const call: CallInfo = { purpose: "planning", model: "anthropic/claude-sonnet-5.5", reasoning: "low", promptVersion: "abc1234-0123456789", session: "a1b2c3d4e5f6" };
+const call: CallInfo = {
+  purpose: "planning",
+  model: "anthropic/claude-sonnet-5.5",
+  reasoning: "low",
+  promptVersion: "abc1234-0123456789",
+  session: "a1b2c3d4e5f6",
+};
 
 describe("spanAttributes", () => {
   const attrs = spanAttributes(call, {
@@ -28,7 +34,13 @@ describe("spanAttributes", () => {
     expect(attrs["llm.token_count.prompt_details.cache_read"]).toBe(27_000);
     expect(attrs["llm.cost.total"]).toBe(0.012);
     expect(attrs["session.id"]).toBe("a1b2c3d4e5f6");
-    expect(JSON.parse(attrs.metadata as string)).toMatchObject({ purpose: "planning", prompt_version: "abc1234-0123456789", status: "ok", output_chars: 640, first_text_ms: 912 });
+    expect(JSON.parse(attrs.metadata as string)).toMatchObject({
+      purpose: "planning",
+      prompt_version: "abc1234-0123456789",
+      status: "ok",
+      output_chars: 640,
+      first_text_ms: 912,
+    });
   });
 
   it("leaves out what it doesn't know", () => {

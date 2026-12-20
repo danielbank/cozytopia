@@ -4,12 +4,21 @@ const annotateSpans = vi.fn();
 const later: (() => Promise<void> | void)[] = [];
 vi.mock("@arizeai/ax-client", () => ({ annotateSpans: (...a: unknown[]) => annotateSpans(...a), createClient: () => ({}) }));
 vi.mock("botid/server", () => ({ checkBotId: async () => ({ isBot: false, isVerifiedBot: false }) }));
-vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: (fn: () => Promise<void>) => later.push(fn) }));
+vi.mock("next/server", async (orig) => ({
+  ...(await orig<typeof import("next/server")>()),
+  after: (fn: () => Promise<void>) => later.push(fn),
+}));
 
 const { POST } = await import("./route");
 
 const post = (body: unknown, headers: Record<string, string> = { "sec-fetch-site": "same-origin" }) =>
-  POST(new Request("http://localhost/api/feedback", { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) }) as never);
+  POST(
+    new Request("http://localhost/api/feedback", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body: JSON.stringify(body),
+    }) as never,
+  );
 
 const runAfter = async () => {
   for (const fn of later.splice(0)) await fn();
@@ -29,7 +38,12 @@ describe("POST /api/feedback", () => {
     expect(res.status).toBe(202);
     expect(annotateSpans).not.toHaveBeenCalled();
     await runAfter();
-    expect(annotateSpans).toHaveBeenCalledWith(expect.objectContaining({ project: "cozytopia", annotations: [{ recordId: "0123456789abcdef", values: [{ name: "student-feedback", label: "music" }] }] }));
+    expect(annotateSpans).toHaveBeenCalledWith(
+      expect.objectContaining({
+        project: "cozytopia",
+        annotations: [{ recordId: "0123456789abcdef", values: [{ name: "student-feedback", label: "music" }] }],
+      }),
+    );
   });
 
   it("takes only a span id and one of the labels: never text", async () => {

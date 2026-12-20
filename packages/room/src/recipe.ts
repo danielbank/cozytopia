@@ -99,7 +99,10 @@ export function foldString(literal: string, max = FOLD): { text: string; folded:
 function foldSticky(literal: string): { text: string; folded: boolean } {
   const closed = literal.length > 1 && literal.endsWith('"') && !literal.endsWith('\\"');
   const text = decode(literal);
-  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const lines = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
   const first = lines.find((l) => /^#{1,6}\s/.test(l)) ?? lines[0] ?? "";
   const head = first.length > FOLD ? `${first.slice(0, FOLD).trimEnd()}` : first;
   const folded = lines.length > 1 || head !== first;
@@ -213,7 +216,9 @@ export interface Grouped {
 /** Statements under Scene · Band · Board · Radio, each group in streaming order; empty groups left out. */
 export function groupStatements(statements: readonly Statement[]): Grouped {
   const root = statements.filter((s) => s.family === "room");
-  const groups = GROUPS.map((g) => ({ ...g, statements: statements.filter((s) => s.family === g.family) })).filter((g) => g.statements.length > 0);
+  const groups = GROUPS.map((g) => ({ ...g, statements: statements.filter((s) => s.family === g.family) })).filter(
+    (g) => g.statements.length > 0,
+  );
   const pending = statements.filter((s) => s.family === null);
   return { root, groups, pending };
 }

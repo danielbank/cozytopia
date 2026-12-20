@@ -38,13 +38,27 @@ export function RoomTouch() {
   const spots = useMemo<Spot[]>(() => {
     const lamps = Object.entries(marks ?? {}).map(([name, m]) => {
       const on = (v.lamps[name]?.level ?? 0) > 0.01;
-      return { key: `lamp:${name}`, x: m.x, y: m.y, on, label: `Turn the ${lampLabel(name)} ${on ? "off" : "on"}`, flip: () => vibeStore.getState().setHand(lampToggled(v, name, m.bulb)) };
+      return {
+        key: `lamp:${name}`,
+        x: m.x,
+        y: m.y,
+        on,
+        label: `Turn the ${lampLabel(name)} ${on ? "off" : "on"}`,
+        flip: () => vibeStore.getState().setHand(lampToggled(v, name, m.bulb)),
+      };
     });
     const cups = Object.entries(props ?? {})
       .filter(([, p]) => p.kind === "steam")
       .map(([name, m]) => {
         const on = steamLevel(v, name) > 0.01;
-        return { key: `steam:${name}`, x: m.x, y: m.y, on, label: on ? `Stop the ${name} steaming` : `Let the ${name} steam`, flip: () => vibeStore.getState().setHand(steamToggled(v, name)) };
+        return {
+          key: `steam:${name}`,
+          x: m.x,
+          y: m.y,
+          on,
+          label: on ? `Stop the ${name} steaming` : `Let the ${name} steam`,
+          flip: () => vibeStore.getState().setHand(steamToggled(v, name)),
+        };
       });
     return [...lamps, ...cups];
   }, [marks, props, v]);
@@ -78,7 +92,16 @@ export function RoomTouch() {
     <div ref={layer} className="room-touch pointer-events-none absolute inset-0 z-[25]" hidden>
       <style>{ROOM_TOUCH_CSS}</style>
       {spots.map((s) => (
-        <button key={s.key} type="button" data-x={s.x} data-y={s.y} aria-label={s.label} title={s.label} aria-pressed={s.on} onClick={s.flip} />
+        <button
+          key={s.key}
+          type="button"
+          data-x={s.x}
+          data-y={s.y}
+          aria-label={s.label}
+          title={s.label}
+          aria-pressed={s.on}
+          onClick={s.flip}
+        />
       ))}
     </div>
   );

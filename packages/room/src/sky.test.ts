@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { skyLook, starField } from "./sky";
 
-const DAY = 0, NIGHT = 1;
+const DAY = 0,
+  NIGHT = 1;
 
 describe("what shows in the Sky", () => {
   it("a clear night is full of stars and no Veil; a clear day shows neither", () => {

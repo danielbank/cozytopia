@@ -5,7 +5,22 @@ import { makeTimer, startTimer } from "../board/timer";
 import { likedForSnapshot, likedFrom, loadLiked, mergeLiked, saveLiked, type LikedSong } from "../liked";
 import { barOptions, pinBar, planSong, recolourSong, replaySong, songRecord } from "@cozytopia/music/sections";
 import { getStandard } from "@cozytopia/music/standards";
-import { cardChoices, encodeSnapshot, withoutSceneSamples, hasSnapshot, linkFor, readFragment, readSnapshot, readSystem, readableProgram, roomOnly, stopTimers, writeRoomLink, writeSnapshot, type Snapshot } from "./snapshot";
+import {
+  cardChoices,
+  encodeSnapshot,
+  withoutSceneSamples,
+  hasSnapshot,
+  linkFor,
+  readFragment,
+  readSnapshot,
+  readSystem,
+  readableProgram,
+  roomOnly,
+  stopTimers,
+  writeRoomLink,
+  writeSnapshot,
+  type Snapshot,
+} from "./snapshot";
 
 const TODAY = "2026-12-12";
 const NOW = Date.parse("2026-12-12T15:00:00");
@@ -27,11 +42,21 @@ async function roundTrip(snap: Snapshot) {
 
 describe("writing a Snapshot", () => {
   it("names an unchanged quick scene by id, leaves temporary stickies out, and keeps Rough day only if it's today", () => {
-    const s = writeSnapshot({ scene: SCENE.id, program: SCENE.program, hand: { bpm: 70 }, stickies: board(), roughDay: TODAY, today: TODAY, now: NOW });
+    const s = writeSnapshot({
+      scene: SCENE.id,
+      program: SCENE.program,
+      hand: { bpm: 70 },
+      stickies: board(),
+      roughDay: TODAY,
+      today: TODAY,
+      now: NOW,
+    });
     expect(s.room).toEqual({ scene: SCENE.id, vibe: { bpm: 70 } });
     expect(s.board!.map((x) => x.id)).toEqual(["vibe", "a", "today"]);
     expect(s.roughDay).toBe(TODAY);
-    expect(writeSnapshot({ scene: SCENE.id, program: "", hand: {}, stickies: [], roughDay: "2026-12-11", today: TODAY, now: NOW }).roughDay).toBeUndefined();
+    expect(
+      writeSnapshot({ scene: SCENE.id, program: "", hand: {}, stickies: [], roughDay: "2026-12-11", today: TODAY, now: NOW }).roughDay,
+    ).toBeUndefined();
   });
 
   it("writes a live room as its program, without its stickies (the Board travels on its own)", () => {
@@ -58,7 +83,15 @@ describe("writing a Snapshot", () => {
 
 describe("a Snapshot round-trips through a setup link", () => {
   it("the whole Board and the room come back as written", async () => {
-    const snap = writeSnapshot({ scene: SCENE.id, program: SCENE.program, hand: { bpm: 70 }, stickies: board(), roughDay: TODAY, today: TODAY, now: NOW });
+    const snap = writeSnapshot({
+      scene: SCENE.id,
+      program: SCENE.program,
+      hand: { bpm: 70 },
+      stickies: board(),
+      roughDay: TODAY,
+      today: TODAY,
+      now: NOW,
+    });
     const r = await roundTrip(snap);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -70,7 +103,15 @@ describe("a Snapshot round-trips through a setup link", () => {
   });
 
   it("a live room's program comes back", async () => {
-    const snap = writeSnapshot({ scene: null, program: SCENE.program, hand: {}, stickies: [makeVibe()], roughDay: null, today: TODAY, now: NOW });
+    const snap = writeSnapshot({
+      scene: null,
+      program: SCENE.program,
+      hand: {},
+      stickies: [makeVibe()],
+      roughDay: null,
+      today: TODAY,
+      now: NOW,
+    });
     const r = await roundTrip(snap);
     expect(r.ok && r.opened.room).toEqual({ kind: "program", program: (snap.room as { program: string }).program });
   });
@@ -145,8 +186,14 @@ dump = Capture(["buy index cards"])`;
   });
 
   it("a prompt opens as Live generation; no room at all opens the default scene without complaint", () => {
-    expect(readSnapshot({ v: 1, room: { prompt: "  a rainy attic  " } }, OPTS)).toMatchObject({ ok: true, opened: { room: { kind: "prompt", prompt: "a rainy attic" } } });
-    expect(readSnapshot({ v: 1, system }, OPTS)).toMatchObject({ ok: true, opened: { room: { kind: "scene", id: OPTS.defaultScene }, fellBack: false } });
+    expect(readSnapshot({ v: 1, room: { prompt: "  a rainy attic  " } }, OPTS)).toMatchObject({
+      ok: true,
+      opened: { room: { kind: "prompt", prompt: "a rainy attic" } },
+    });
+    expect(readSnapshot({ v: 1, system }, OPTS)).toMatchObject({
+      ok: true,
+      opened: { room: { kind: "scene", id: OPTS.defaultScene }, fellBack: false },
+    });
   });
 
   it("if both a board and a System come, the board wins", () => {
@@ -227,7 +274,9 @@ describe("hostile or broken input", () => {
 
   it("a System that reads as nothing leaves the Board alone, and says so", () => {
     for (const system of ["", "rm -rf /", "root = Hacker()", 'System([Nope("x")])']) {
-      expect(readSnapshot({ v: 1, room: { scene: SCENE.id }, system }, OPTS)).toMatchObject({ opened: { roomOnly: true, planDropped: true } });
+      expect(readSnapshot({ v: 1, room: { scene: SCENE.id }, system }, OPTS)).toMatchObject({
+        opened: { roomOnly: true, planDropped: true },
+      });
     }
     expect(readSnapshot({ v: 1, board: "lots" }, OPTS)).toMatchObject({ opened: { roomOnly: true, planDropped: true } });
   });
@@ -243,13 +292,23 @@ describe("hostile or broken input", () => {
   });
 
   it("roomOnly drops a scene's stickies from a program, and keeps the rest", () => {
-    expect(roomOnly('root = Room("x", scene, track, board)\nboard = Board([a])\na = Sticky("hi")')).toBe('root = Room("x", scene, track, board)\nboard = Board([])');
+    expect(roomOnly('root = Room("x", scene, track, board)\nboard = Board([a])\na = Sticky("hi")')).toBe(
+      'root = Room("x", scene, track, board)\nboard = Board([])',
+    );
   });
 });
 
 describe("Liked Songs in a Snapshot", () => {
   const std = getStandard("autumn-leaves")!;
-  const sheet = { standard: std.id, hook: { degrees: [5, 3, 2, 1], durations: [1, 1, 2, 4] }, tempo: 80, swingStyle: "16th" as const, swing: 0.6, bounce: 2, title: "Steam on the Glass" };
+  const sheet = {
+    standard: std.id,
+    hook: { degrees: [5, 3, 2, 1], durations: [1, 1, 2, 4] },
+    tempo: 80,
+    swingStyle: "16th" as const,
+    swing: 0.6,
+    bounce: 2,
+    title: "Steam on the Glass",
+  };
   const kept = () => {
     const p = recolourSong(planSong(std, sheet, 1234, 0.3, 0.4), 0.9);
     return likedFrom(songRecord(p), NOW)!;
@@ -257,7 +316,16 @@ describe("Liked Songs in a Snapshot", () => {
 
   it("travel through a link and back, and still play the same Song", async () => {
     const l = kept();
-    const s = writeSnapshot({ scene: SCENE.id, program: "", hand: {}, stickies: board(), roughDay: null, today: TODAY, now: NOW, liked: [l] });
+    const s = writeSnapshot({
+      scene: SCENE.id,
+      program: "",
+      hand: {},
+      stickies: board(),
+      roughDay: null,
+      today: TODAY,
+      now: NOW,
+      liked: [l],
+    });
     const r = await roundTrip(s);
     expect(r.ok).toBe(true);
     const back = r.ok ? r.opened.liked! : [];
@@ -275,7 +343,9 @@ describe("Liked Songs in a Snapshot", () => {
     expect(Object.keys(p.pins)).toHaveLength(2);
     const l = likedFrom(songRecord(p), NOW)!;
     expect(l.pins).toEqual(p.pins);
-    const r = await roundTrip(writeSnapshot({ scene: SCENE.id, program: "", hand: {}, stickies: board(), roughDay: null, today: TODAY, now: NOW, liked: [l] }));
+    const r = await roundTrip(
+      writeSnapshot({ scene: SCENE.id, program: "", hand: {}, stickies: board(), roughDay: null, today: TODAY, now: NOW, liked: [l] }),
+    );
     const back = r.ok ? r.opened.liked! : [];
     expect(back).toEqual([l]);
     expect(replaySong(std, back[0]!).vamps).toEqual(p.vamps);
@@ -299,7 +369,15 @@ describe("Liked Songs in a Snapshot", () => {
 
   it("drops a Liked Song it can't play, and keeps the rest", () => {
     const good = likedForSnapshot(kept());
-    const r = readSnapshot({ v: 1, room: { scene: SCENE.id }, board: board(), liked: [good, { ...good, sheet: { ...good.sheet, standard: "nope" } }, { ...good, seed: -1 }, "♥"] }, OPTS);
+    const r = readSnapshot(
+      {
+        v: 1,
+        room: { scene: SCENE.id },
+        board: board(),
+        liked: [good, { ...good, sheet: { ...good.sheet, standard: "nope" } }, { ...good, seed: -1 }, "♥"],
+      },
+      OPTS,
+    );
     expect(r.ok && r.opened.liked?.map((l) => l.id)).toEqual(["autumn-leaves:1234"]);
     expect(readSnapshot({ v: 1, room: { scene: SCENE.id }, liked: "lots" }, OPTS).ok).toBe(true);
   });
@@ -339,24 +417,39 @@ describe("a Room link's stickies", () => {
   });
 
   it("are left out when no Room is on screen, or none of its stickies are there", () => {
-    expect(writeRoomLink({ scene: SCENE.id, program: "", hand: {}, stickies: stamped(), roomKey: null })).toEqual({ v: 1, room: { scene: SCENE.id } });
-    expect(writeRoomLink({ scene: SCENE.id, program: "", hand: {}, stickies: stamped(), roomKey: "g-empty" })).toEqual({ v: 1, room: { scene: SCENE.id } });
+    expect(writeRoomLink({ scene: SCENE.id, program: "", hand: {}, stickies: stamped(), roomKey: null })).toEqual({
+      v: 1,
+      room: { scene: SCENE.id },
+    });
+    expect(writeRoomLink({ scene: SCENE.id, program: "", hand: {}, stickies: stamped(), roomKey: "g-empty" })).toEqual({
+      v: 1,
+      room: { scene: SCENE.id },
+    });
   });
 
   it("open as stickies to add, while the Board is left alone", async () => {
     const r = await roundTrip(writeRoomLink({ scene: SCENE.id, program: "", hand: {}, stickies: stamped(), roomKey: ROOM, now: NOW }));
     expect(r.ok && r.opened).toMatchObject({ roomOnly: true, planDropped: false, room: { kind: "scene", id: SCENE.id } });
     expect(r.ok && r.opened.board).toBeUndefined();
-    expect(r.ok && r.opened.stickies!.map((s) => [s.id, s.text])).toEqual([["greet", "Merry Christmas, John!"], ["t", ""]]);
+    expect(r.ok && r.opened.stickies!.map((s) => [s.id, s.text])).toEqual([
+      ["greet", "Merry Christmas, John!"],
+      ["t", ""],
+    ]);
   });
 
   it("are offered to the sender with the Room's own first and ticked, the rest unticked, never the Vibe, a System's or a temporary one", () => {
-    expect(cardChoices(stamped(), ROOM).map((c) => [c.sticky.id, c.ticked])).toEqual([["greet", true], ["t", true], ["elsewhere", false], ["loose", false]]);
+    expect(cardChoices(stamped(), ROOM).map((c) => [c.sticky.id, c.ticked])).toEqual([
+      ["greet", true],
+      ["t", true],
+      ["elsewhere", false],
+      ["loose", false],
+    ]);
     expect(cardChoices(stamped(), null).every((c) => !c.ticked)).toBe(true);
   });
 
   it("carry exactly the ones the sender ticked, from this Room or not", () => {
-    const pick = (chosen: string[]) => writeRoomLink({ scene: SCENE.id, program: "", hand: {}, stickies: stamped(), roomKey: ROOM, chosen, now: NOW });
+    const pick = (chosen: string[]) =>
+      writeRoomLink({ scene: SCENE.id, program: "", hand: {}, stickies: stamped(), roomKey: ROOM, chosen, now: NOW });
     expect(pick(["loose", "greet"]).stickies!.map((s) => s.id)).toEqual(["greet", "loose"]);
     expect(pick(["elsewhere"]).stickies![0]).not.toHaveProperty("room");
     expect(pick([])).toEqual({ v: 1, room: { scene: SCENE.id } });
@@ -364,16 +457,32 @@ describe("a Room link's stickies", () => {
   });
 
   it("open the scene without its own samples, so the friend gets exactly what was ticked", async () => {
-    const opened = async (snap: Snapshot) => { const r = await roundTrip(snap); return r.ok ? r.opened : null; };
+    const opened = async (snap: Snapshot) => {
+      const r = await roundTrip(snap);
+      return r.ok ? r.opened : null;
+    };
     const room = { scene: SCENE.id, program: "", hand: {} };
     expect(withoutSceneSamples((await opened(writeRoomLink({ ...room, stickies: stamped(), roomKey: ROOM, now: NOW })))!)).toBe(true);
     expect(withoutSceneSamples((await opened(writeRoomLink(room)))!)).toBe(false);
     expect(withoutSceneSamples((await opened(writeRoomLink({ ...room, stickies: stamped(), roomKey: ROOM, chosen: [] })))!)).toBe(false);
-    expect(withoutSceneSamples((await opened(writeSnapshot({ ...room, stickies: board(), roughDay: null, today: TODAY, now: NOW })))!)).toBe(true);
+    expect(
+      withoutSceneSamples((await opened(writeSnapshot({ ...room, stickies: board(), roughDay: null, today: TODAY, now: NOW })))!),
+    ).toBe(true);
   });
 
   it("drop a Vibe, a System's, an unreadable or repeated sticky, and any stamp", () => {
-    const raw = { v: 1, room: { scene: SCENE.id }, stickies: [makeVibe(), makeSticky({ id: "p", plan: { part: "today" } }), "junk", { id: "" }, { ...makeSticky({ id: "x", text: "one" }), room: "g-1" }, makeSticky({ id: "x", text: "two" })] };
+    const raw = {
+      v: 1,
+      room: { scene: SCENE.id },
+      stickies: [
+        makeVibe(),
+        makeSticky({ id: "p", plan: { part: "today" } }),
+        "junk",
+        { id: "" },
+        { ...makeSticky({ id: "x", text: "one" }), room: "g-1" },
+        makeSticky({ id: "x", text: "two" }),
+      ],
+    };
     const r = readSnapshot(raw, OPTS);
     expect(r.ok && r.opened.stickies).toEqual([expect.objectContaining({ id: "x", text: "one" })]);
     expect(r.ok && r.opened.stickies![0]).not.toHaveProperty("room");

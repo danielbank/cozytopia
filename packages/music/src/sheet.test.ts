@@ -5,7 +5,8 @@ import { SONG_TEMPO, bridgeGlide, followRoom, songSheet, tempoRange, type RoomCe
 
 const room: RoomCentre = { bpm: 85, swing: 0.6, swingStyle: "16th", bounce: 2 };
 const hook = randomMotif(createRng(1));
-const sheets = (centre: RoomCentre, n = 400) => Array.from({ length: n }, (_, seed) => songSheet("misty", centre, hook, createRng(seed + 1)));
+const sheets = (centre: RoomCentre, n = 400) =>
+  Array.from({ length: n }, (_, seed) => songSheet("misty", centre, hook, createRng(seed + 1)));
 
 describe("a Song sheet from the seed", () => {
   it("keeps the tempo within 8 bpm of the room's and inside 70–92", () => {

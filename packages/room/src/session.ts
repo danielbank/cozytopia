@@ -46,7 +46,11 @@ export function loadRoom(storage: StorageLike | null = browserStorage()): SavedR
     const mine = (k: unknown): k is string => typeof k === "string" && k.startsWith(`${raw.generation}:`);
     const delivered = Array.isArray(raw.delivered) ? raw.delivered.filter(mine) : [];
     const record = (r: unknown) =>
-      r && typeof r === "object" ? Object.fromEntries(Object.entries(r as Record<string, unknown>).filter(([k, v]) => mine(k) && typeof v === "string" && v.length <= 4000)) as Record<string, string> : {};
+      r && typeof r === "object"
+        ? (Object.fromEntries(
+            Object.entries(r as Record<string, unknown>).filter(([k, v]) => mine(k) && typeof v === "string" && v.length <= 4000),
+          ) as Record<string, string>)
+        : {};
     return {
       v: 1,
       title: typeof raw.title === "string" ? raw.title.slice(0, 120) : "Your room",

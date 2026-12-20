@@ -13,7 +13,10 @@ export function splitRow(line: string): string[] {
   const cells: string[] = [];
   let cur = "";
   let code = false;
-  const s = line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+  const s = line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "");
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (c === "`") code = !code;
@@ -39,7 +42,18 @@ export function displayWidth(s: string): number {
   for (const ch of s) {
     const cp = ch.codePointAt(0)!;
     if (cp === 0xfe0f || cp === 0x200d || (cp >= 0x1f3fb && cp <= 0x1f3ff)) continue; // joiners, variation selectors, skin tones
-    if (/\p{Extended_Pictographic}/u.test(ch) || (cp >= 0x1100 && (cp <= 0x115f || (cp >= 0x2e80 && cp <= 0xa4cf) || (cp >= 0xac00 && cp <= 0xd7a3) || (cp >= 0xf900 && cp <= 0xfaff) || (cp >= 0xfe30 && cp <= 0xfe4f) || (cp >= 0xff00 && cp <= 0xff60) || (cp >= 0xffe0 && cp <= 0xffe6)))) w += 2;
+    if (
+      /\p{Extended_Pictographic}/u.test(ch) ||
+      (cp >= 0x1100 &&
+        (cp <= 0x115f ||
+          (cp >= 0x2e80 && cp <= 0xa4cf) ||
+          (cp >= 0xac00 && cp <= 0xd7a3) ||
+          (cp >= 0xf900 && cp <= 0xfaff) ||
+          (cp >= 0xfe30 && cp <= 0xfe4f) ||
+          (cp >= 0xff00 && cp <= 0xff60) ||
+          (cp >= 0xffe0 && cp <= 0xffe6)))
+    )
+      w += 2;
     else w += 1;
   }
   return w;
@@ -109,7 +123,13 @@ export function tidyTable(src: string, { pad }: { pad: boolean }): string {
   const rule = `| ${Array.from({ length: n }, (_, c) => {
     const w = pad ? width[c] : 3;
     const al = aligns[c] ?? "";
-    return al === "c" ? ":" + "-".repeat(w - 2) + ":" : al === "r" ? "-".repeat(w - 1) + ":" : al === "l" ? ":" + "-".repeat(w - 1) : "-".repeat(w);
+    return al === "c"
+      ? ":" + "-".repeat(w - 2) + ":"
+      : al === "r"
+        ? "-".repeat(w - 1) + ":"
+        : al === "l"
+          ? ":" + "-".repeat(w - 1)
+          : "-".repeat(w);
   }).join(" | ")} |`;
   const [head, ...rest] = body;
   return [line(head), rule, ...rest.map(line)].join("\n");

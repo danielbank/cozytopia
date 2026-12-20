@@ -49,13 +49,17 @@ export function glassMapFrom(mask: HTMLCanvasElement): GlassMap | null {
 /** Build a map from any alpha lookup (pure, for tests). */
 export function glassMapFromAlpha(alpha: (x: number, y: number) => number, iw: number, ih: number, grid = GRID): GlassMap {
   const cells = new Float32Array(grid * grid);
-  let mass = 0, moment = 0;
+  let mass = 0,
+    moment = 0;
   const step = Math.max(1, Math.floor(Math.min(iw, ih) / (grid * 6)));
   for (let r = 0; r < grid; r++) {
     for (let c = 0; c < grid; c++) {
-      const x0 = Math.floor((c / grid) * iw), x1 = Math.floor(((c + 1) / grid) * iw);
-      const y0 = Math.floor((r / grid) * ih), y1 = Math.floor(((r + 1) / grid) * ih);
-      let sum = 0, n = 0;
+      const x0 = Math.floor((c / grid) * iw),
+        x1 = Math.floor(((c + 1) / grid) * iw);
+      const y0 = Math.floor((r / grid) * ih),
+        y1 = Math.floor(((r + 1) / grid) * ih);
+      let sum = 0,
+        n = 0;
       for (let y = y0; y < y1; y += step) {
         for (let x = x0; x < x1; x += step) {
           sum += alpha(x, y);
@@ -75,7 +79,13 @@ export function glassMapFromAlpha(alpha: (x: number, y: number) => number, iw: n
  * Glass area under a screen rectangle given in % of the viewport, in the
  * same %² units the Board uses for overlap (so 0 = clear of the glass).
  */
-export function glassOverlap(g: GlassMap, rect: { x: number; y: number; w: number; h: number }, viewW: number, viewH: number, frame?: Frame | null): number {
+export function glassOverlap(
+  g: GlassMap,
+  rect: { x: number; y: number; w: number; h: number },
+  viewW: number,
+  viewH: number,
+  frame?: Frame | null,
+): number {
   const { x: ox, y: oy, w } = frame ?? frameStill(viewW, viewH, g.iw, g.ih, [], g.focusX);
   const sc = w / g.iw;
   // Walk a few sample points across the rectangle.
@@ -85,7 +95,8 @@ export function glassOverlap(g: GlassMap, rect: { x: number; y: number; w: numbe
     for (let j = 0; j < N; j++) {
       const sx = ((rect.x + (rect.w * (i + 0.5)) / N) / 100) * viewW;
       const sy = ((rect.y + (rect.h * (j + 0.5)) / N) / 100) * viewH;
-      const ix = (sx - ox) / sc, iy = (sy - oy) / sc;
+      const ix = (sx - ox) / sc,
+        iy = (sy - oy) / sc;
       if (ix < 0 || iy < 0 || ix >= g.iw || iy >= g.ih) continue;
       const c = Math.min(g.cols - 1, Math.floor((ix / g.iw) * g.cols));
       const r = Math.min(g.rows - 1, Math.floor((iy / g.ih) * g.rows));

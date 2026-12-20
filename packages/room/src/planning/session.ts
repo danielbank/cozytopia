@@ -102,14 +102,37 @@ interface TypedExamples {
 
 /** One subject each, so the three a student sees never cluster on maths and science. */
 const SOON_EXAMPLES = [
-  "maths sheet Tue", "read ch. 3 by Thu", "Spanish vocab quiz Fri", "English essay draft Wed", "chem lab write-up Thu",
-  "history reading Mon", "geography map Wed", "French oral Tue", "art sketchbook Fri", "coding exercise Thu",
-  "physics problems Wed", "bio diagram Tue", "book report Fri", "econ worksheet Thu", "music practice log Fri",
+  "maths sheet Tue",
+  "read ch. 3 by Thu",
+  "Spanish vocab quiz Fri",
+  "English essay draft Wed",
+  "chem lab write-up Thu",
+  "history reading Mon",
+  "geography map Wed",
+  "French oral Tue",
+  "art sketchbook Fri",
+  "coding exercise Thu",
+  "physics problems Wed",
+  "bio diagram Tue",
+  "book report Fri",
+  "econ worksheet Thu",
+  "music practice log Fri",
 ];
 const BIG_EXAMPLES = [
-  "history project mid-Jan", "science test", "English coursework", "art portfolio", "Spanish speaking exam",
-  "chemistry practical", "computer science project", "drama performance", "geography fieldwork report", "maths final",
-  "music recital", "biology exam", "French presentation", "economics essay",
+  "history project mid-Jan",
+  "science test",
+  "English coursework",
+  "art portfolio",
+  "Spanish speaking exam",
+  "chemistry practical",
+  "computer science project",
+  "drama performance",
+  "geography fieldwork report",
+  "maths final",
+  "music recital",
+  "biology exam",
+  "French presentation",
+  "economics essay",
 ];
 
 /** `n` different picks from `pool`. */
@@ -129,7 +152,15 @@ const CHECK_LIMIT = { today: 2, steps: 1 };
 
 export function startSession(energy: Energy, levelAnswers: LevelAnswer[], random: () => number = Math.random): SessionState {
   const level = scoreLevel(levelAnswers);
-  return { energy, levelAnswers, level, mode: modeFor(level, energy), path: energy === "low" ? "short" : "full", exchanges: [], examples: pickExamples(random) };
+  return {
+    energy,
+    levelAnswers,
+    level,
+    mode: modeFor(level, energy),
+    path: energy === "low" ? "short" : "full",
+    exchanges: [],
+    examples: pickExamples(random),
+  };
 }
 
 const vague = (a: Answer) => a.kind === "skip" || a.kind === "idk";
@@ -145,7 +176,11 @@ export function pathAfter(s: SessionState): Path {
 export function answerText(a: Answer): string {
   switch (a.kind) {
     case "chips":
-      return [a.picked.length ? `Picked: ${a.picked.join(", ")}.` : "", a.typed ? `Typed: ${JSON.stringify(a.typed)}` : ""].filter(Boolean).join(" ") || "Skipped.";
+      return (
+        [a.picked.length ? `Picked: ${a.picked.join(", ")}.` : "", a.typed ? `Typed: ${JSON.stringify(a.typed)}` : ""]
+          .filter(Boolean)
+          .join(" ") || "Skipped."
+      );
     case "text":
       return `Typed: ${JSON.stringify(a.text)}`;
     case "skip":
@@ -166,7 +201,8 @@ export const isDetailed = (text: string) => text.trim().length >= 60 || text.tri
 
 /** How many times each check has been asked so far. */
 function checksAsked(s: SessionState): { today: number; steps: number } {
-  let today = 0, steps = 0;
+  let today = 0,
+    steps = 0;
   for (const e of s.exchanges) {
     const n = readTurn(e.turn).next;
     if (n?.kind === "check-today") today++;
@@ -267,7 +303,12 @@ export function withBoardDates(plan: readonly Part[], board: readonly BoardStick
  * model dropped is added, last plan's "This week" dates carry over, and
  * whatever date nobody gave is marked unsure ("no date yet").
  */
-export function settleDates(plan: readonly Part[], s: SessionState | null, board: readonly BoardSticky[], today: string): { plan: Part[]; unsure: Set<string> } {
+export function settleDates(
+  plan: readonly Part[],
+  s: SessionState | null,
+  board: readonly BoardSticky[],
+  today: string,
+): { plan: Part[]; unsure: Set<string> } {
   const dated = withBoardDates(plan, board, today);
   const all = [...dated, ...missedDeadlines(dated, s, today), ...boardDeadlines(dated, board, today)];
   return { plan: all, unsure: unsureDeadlines(all, s, board, today) };
@@ -287,12 +328,19 @@ export function boardForPlanning(list: readonly BoardSticky[]): string {
   const study = list.filter((s) => s.kind === "study" && !s.temporary && s.text.trim());
   const events = list.filter((s) => s.kind === "countdown" && !s.temporary).flatMap((s) => s.countdown?.events ?? []);
   if (!study.length && !events.length) return "The student's board is empty.";
-  const lines = ["The student's board before this plan. Fold what's still open into the plan (into the Primitive it fits, else Capture); the app clears the old stickies after, with an Undo. Facts, tables and examples aren't things to do: never turn them into Brain dump items."];
-  const thisWeek = boardDates(list.filter((s) => s.kind === "study" && s.plan?.part === "today"), "2000-01-01");
+  const lines = [
+    "The student's board before this plan. Fold what's still open into the plan (into the Primitive it fits, else Capture); the app clears the old stickies after, with an Undo. Facts, tables and examples aren't things to do: never turn them into Brain dump items.",
+  ];
+  const thisWeek = boardDates(
+    list.filter((s) => s.kind === "study" && s.plan?.part === "today"),
+    "2000-01-01",
+  );
   if (events.length || thisWeek.length) {
     // A start row says both days, so its start is never read as the due date.
     const said = [
-      ...events.map((e) => (e.due && e.due !== e.date ? `${plainName(e.label)}: start ${e.date}, due ${e.due}` : `${e.label} ${e.date || "(no date)"}`)),
+      ...events.map((e) =>
+        e.due && e.due !== e.date ? `${plainName(e.label)}: start ${e.date}, due ${e.due}` : `${e.label} ${e.date || "(no date)"}`,
+      ),
       ...thisWeek.map((d) => `${d.label} ${d.due}`),
     ];
     lines.push(`Their dates (the app keeps these by itself; don't repeat them as Deadlines, and never change one): ${said.join("; ")}`);
@@ -330,7 +378,9 @@ function opening(s: SessionState, c: Context): string {
     `Level: ${s.level}. Mode: ${s.mode}. Path: ${s.path}.`,
     `Step cap: each Step at most ${stepCap(s.level, low)} minutes${s.mode === "tap" ? ` (tap mode: at most ${low ? 10 : 15})` : ""}.`,
     `Turn limit: ${TURN_LIMIT[s.mode]} turns.`,
-    ...(s.examples ? [`Typed examples: due soon ${JSON.stringify(s.examples.soon)}; before the semester ends ${JSON.stringify(s.examples.big)}.`] : []),
+    ...(s.examples
+      ? [`Typed examples: due soon ${JSON.stringify(s.examples.soon)}; before the semester ends ${JSON.stringify(s.examples.big)}.`]
+      : []),
     c.board,
     "Write your first turn.",
   ].join("\n");
@@ -340,7 +390,12 @@ function opening(s: SessionState, c: Context): string {
 function notesAfter(s: SessionState, before: Pick<SessionState, "path" | "mode">): string[] {
   const out: string[] = [];
   if (s.path !== before.path) out.push("Switch to the short path now: go straight to what's left of this week, then CheckToday.");
-  if (s.mode !== before.mode) out.push(s.mode === "typed" ? "The student chose to type: use AskText for the work questions." : "The student wants buttons: use Ask with chips from now on.");
+  if (s.mode !== before.mode)
+    out.push(
+      s.mode === "typed"
+        ? "The student chose to type: use AskText for the work questions."
+        : "The student wants buttons: use Ask with chips from now on.",
+    );
   const asked = checksAsked(s);
   if (asked.today >= CHECK_LIMIT.today) out.push("No more CheckToday: write Done() next with the final plan.");
   if (asked.steps >= CHECK_LIMIT.steps) out.push("No more CheckSteps.");
@@ -378,14 +433,16 @@ export function answer(s: SessionState, turn: string, a: Answer, mode?: Mode): S
 }
 
 /** Words that say when: a weekday, a month, a day number, or "tomorrow", "next week"… */
-const DATE_CUE = /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b|\b\d{1,2}(st|nd|rd|th)?\b|\b(today|tonight|tomorrow|week|weekend|month|holidays?)\b/i;
+const DATE_CUE =
+  /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b|\b\d{1,2}(st|nd|rd|th)?\b|\b(today|tonight|tomorrow|week|weekend|month|holidays?)\b/i;
 
 /** What the student said to each question, lowercase: the question (it may name the thing) and the answer. */
 function saidPairs(s: SessionState): { q: string; a: string }[] {
   return s.exchanges.map((e) => {
     const n = readTurn(e.turn).next;
     const q = n && (n.kind === "ask" || n.kind === "text") ? n.question.toLowerCase() : "";
-    const a = e.answer.kind === "chips" ? [...e.answer.picked, e.answer.typed ?? ""].join(", ") : e.answer.kind === "text" ? e.answer.text : "";
+    const a =
+      e.answer.kind === "chips" ? [...e.answer.picked, e.answer.typed ?? ""].join(", ") : e.answer.kind === "text" ? e.answer.text : "";
     return { q, a: a.toLowerCase() };
   });
 }
@@ -402,7 +459,12 @@ function saidText(s: SessionState): string {
  * and a when, and it isn't a date from their old Board. Lowercased labels, so
  * the preview can show "date?" instead of a guess.
  */
-export function unsureDeadlines(plan: readonly Part[], s: SessionState | null, board: readonly BoardSticky[], today = "2000-01-01"): Set<string> {
+export function unsureDeadlines(
+  plan: readonly Part[],
+  s: SessionState | null,
+  board: readonly BoardSticky[],
+  today = "2000-01-01",
+): Set<string> {
   const pairs = s ? saidPairs(s) : [];
   const said = pairs.map((p) => p.a).join(" \n ");
   const dates = boardDates(board, today);
@@ -422,7 +484,10 @@ export function unsureDeadlines(plan: readonly Part[], s: SessionState | null, b
     }
     // A date on the old wall for something else on the same day.
     if (oldDates.has(p.due)) continue;
-    const words = p.label.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+    const words = p.label
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 4);
     // The answer that mentions it (a line or a comma-separated bit) also says when;
     // or it answers a question that names it ("When is the test?" "next week").
     // One clause per thing: "maths sheet on tuesday and a bio quiz" dates only the sheet.
@@ -467,7 +532,10 @@ export function parseWhen(text: string, today: string): string | null {
   }
   // "next week" (with no day named): a week from today.
   if (/\bnext week\b/.test(t) && !/\b(mon|tue|wed|thu|fri|sat|sun)/.test(t)) return plus(7);
-  const md = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/.exec(t);
+  const md =
+    /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/.exec(
+      t,
+    );
   if (md) {
     const month = MONTHS.indexOf((md[1] ?? md[4])!);
     const day = Number(md[2] ?? md[3]);
@@ -486,7 +554,8 @@ export function parseWhen(text: string, today: string): string | null {
   return null;
 }
 
-const DATE_WORDS = /\b(due|by|on|is|this|next|the|tonight|today|tomorrow|(mon|tue|wed|thu|fri|sat|sun)[a-z]*|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?|\d{1,2}(st|nd|rd|th)?)\b/gi;
+const DATE_WORDS =
+  /\b(due|by|on|is|this|next|the|tonight|today|tomorrow|(mon|tue|wed|thu|fri|sat|sun)[a-z]*|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?|\d{1,2}(st|nd|rd|th)?)\b/gi;
 
 /**
  * Dated things the student said that the plan has no Deadline for (the model

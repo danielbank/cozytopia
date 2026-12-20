@@ -54,7 +54,8 @@ describe("edgeResize", () => {
     const f = edgeResize(at(1, 0, 90), 0, 50, board);
     expect(f.w).toBe(250);
     // Its left side (the far one) is where it was: the centre moved 25 px down the screen.
-    const cy0 = 0.2 * 500 + 80, cy = (f.y / 100) * 500 + 80;
+    const cy0 = 0.2 * 500 + 80,
+      cy = (f.y / 100) * 500 + 80;
     expect(cy - cy0).toBeCloseTo(25);
   });
 

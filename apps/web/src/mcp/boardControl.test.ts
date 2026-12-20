@@ -3,7 +3,19 @@ import type { BoardSticky } from "@cozytopia/room/board/model";
 import { applyMoves, arrange, boardView, offBoard, overlaps } from "./boardControl";
 
 const sticky = (id: string, x: number, y: number, extra: Partial<BoardSticky> = {}): BoardSticky =>
-  ({ id, kind: "study", origin: "user", text: `## ${id}\n- [ ] a thing`, color: "butter", x, y, w: 220, h: 200, rotation: 0, ...extra }) as BoardSticky;
+  ({
+    id,
+    kind: "study",
+    origin: "user",
+    text: `## ${id}\n- [ ] a thing`,
+    color: "butter",
+    x,
+    y,
+    w: 220,
+    h: 200,
+    rotation: 0,
+    ...extra,
+  }) as BoardSticky;
 const vibe = { id: "v", kind: "vibe", origin: "user", text: "", color: "butter", x: 0, y: 90, w: 220, h: 120, rotation: 0 } as BoardSticky;
 const desk = { w: 1440, h: 900, scale: 1 };
 const pane = { w: 560, h: 520, scale: 0.6 };
@@ -24,7 +36,13 @@ describe("the Board for the host's AI", () => {
   });
 
   it("moves only the fields given, and reports ids it doesn't know", () => {
-    const r = applyMoves([sticky("a", 10, 10, { rotation: 4 }), sticky("b", 50, 10)], [{ id: "a", x: 2 }, { id: "zz", y: 1 }]);
+    const r = applyMoves(
+      [sticky("a", 10, 10, { rotation: 4 }), sticky("b", 50, 10)],
+      [
+        { id: "a", x: 2 },
+        { id: "zz", y: 1 },
+      ],
+    );
     expect(r.stickies[0]).toMatchObject({ id: "a", x: 2, y: 10, rotation: 4 });
     expect(r.moved).toEqual(["a"]);
     expect(r.unknown).toEqual(["zz"]);
@@ -40,7 +58,8 @@ describe("the Board for the host's AI", () => {
     const r = arrange(list, pane, ["c", "a"]);
     expect(overlaps(r.stickies, pane)).toEqual([]);
     expect(offBoard(r.stickies, pane)).toEqual([]);
-    const c = r.stickies.find((s) => s.id === "c")!, a = r.stickies.find((s) => s.id === "a")!;
+    const c = r.stickies.find((s) => s.id === "c")!,
+      a = r.stickies.find((s) => s.id === "a")!;
     expect(c.y < a.y || (c.y === a.y && c.x < a.x)).toBe(true);
     expect(r.stickies.find((s) => s.id === "v")).toEqual(vibe);
   });

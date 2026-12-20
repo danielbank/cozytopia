@@ -89,7 +89,10 @@ export function parseTrash(json: string | null): Trashed[] | null {
       const s = sanitizeSticky(t?.sticky);
       const at = typeof t?.at === "number" && Number.isFinite(t.at) ? t.at : 0;
       const g = (r as { group?: { id?: unknown; label?: unknown } }).group;
-      const group = g && typeof g.id === "string" && typeof g.label === "string" ? { group: { id: g.id.slice(0, 80), label: g.label.slice(0, 120) } } : {};
+      const group =
+        g && typeof g.id === "string" && typeof g.label === "string"
+          ? { group: { id: g.id.slice(0, 80), label: g.label.slice(0, 120) } }
+          : {};
       return s && s.kind !== "vibe" ? [{ sticky: s, at, ...group }] : [];
     });
   } catch {
@@ -225,7 +228,14 @@ function preview(s: BoardSticky): string {
   const head = stickyHeadline(s);
   const lines = s.text
     .split("\n")
-    .map((l) => l.replace(/^\s*#+\s*/, "").replace(/^\s*([-*+]|\d+[.)])\s+(\[[ xX]\]\s*)?/, "").replace(/[*_`|]/g, " ").replace(/\s+/g, " ").trim())
+    .map((l) =>
+      l
+        .replace(/^\s*#+\s*/, "")
+        .replace(/^\s*([-*+]|\d+[.)])\s+(\[[ xX]\]\s*)?/, "")
+        .replace(/[*_`|]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
+    )
     .filter(Boolean);
   return lines.find((l) => !head.startsWith(l.slice(0, 20))) ?? "";
 }

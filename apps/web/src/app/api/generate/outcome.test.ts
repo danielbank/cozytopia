@@ -16,7 +16,15 @@ describe("roomOutcome", () => {
 
   it("names the kind of problem, never the names in it", () => {
     expect(roomOutcome("x", base.replace(trackLine, ghostTrack))).toEqual({ patch: false, valid: false, reason: "unresolved" });
-    expect(roomOutcome("x", base.split("\n").filter((l) => !/^scene\s*=/.test(l)).join("\n"))).toEqual({ patch: false, valid: false, reason: "no room" });
+    expect(
+      roomOutcome(
+        "x",
+        base
+          .split("\n")
+          .filter((l) => !/^scene\s*=/.test(l))
+          .join("\n"),
+      ),
+    ).toEqual({ patch: false, valid: false, reason: "no room" });
     expect(roomOutcome("x", "Sorry, I can't help with that.")).toEqual({ patch: false, valid: false, reason: "no room" });
   });
 
@@ -42,7 +50,12 @@ const tap = (): SessionState => ({ ...startSession("OK", ["yes", "sort of", "not
 describe("planningOutcome", () => {
   it("reads the mode from the conversation: AskText fails in tap mode, not typed", () => {
     const text = 'root = Turn(q)\nq = AskText("What\'s due?", ["maths sheet friday"])';
-    expect(planningOutcome(messagesFor(tap(), ctx), text)).toMatchObject({ parsed: true, next: "text", turn: 1, fails: ["AskText in tap mode"] });
+    expect(planningOutcome(messagesFor(tap(), ctx), text)).toMatchObject({
+      parsed: true,
+      next: "text",
+      turn: 1,
+      fails: ["AskText in tap mode"],
+    });
     expect(planningOutcome(messagesFor({ ...tap(), mode: "typed" }, ctx), text)).toMatchObject({ fails: [] });
   });
 
@@ -55,6 +68,10 @@ describe("planningOutcome", () => {
   });
 
   it("counts a turn that doesn't parse", () => {
-    expect(planningOutcome(messagesFor(tap(), ctx), "hello there")).toMatchObject({ parsed: false, next: "none", fails: ["a turn didn't parse"] });
+    expect(planningOutcome(messagesFor(tap(), ctx), "hello there")).toMatchObject({
+      parsed: false,
+      next: "none",
+      fails: ["a turn didn't parse"],
+    });
   });
 });

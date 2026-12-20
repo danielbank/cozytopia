@@ -31,18 +31,35 @@ const pick = (n: Next, ...want: string[]): Answer => {
 const VAGUE = ["maths sheet soon, a test sometime next week", "english essay before break", "a science project, end of term"];
 
 export const STUDENTS: Record<string, Student> = {
-  low: { energy: "low", level: ["sort of", "not really", "not really"], answer: (n) => (n.kind === "check-today" ? { kind: "check", choice: "too much" } : pick(n, "homework", "test", "nothing")) },
+  low: {
+    energy: "low",
+    level: ["sort of", "not really", "not really"],
+    answer: (n) => (n.kind === "check-today" ? { kind: "check", choice: "too much" } : pick(n, "homework", "test", "nothing")),
+  },
   idk: {
     energy: "OK",
     level: ["not really", "sort of", "not really"],
-    answer: (n, i) => (n.kind === "check-today" ? { kind: "check", choice: "steps too big" } : i < 1 ? { kind: "chips", picked: [], typed: "idk school stuff" } : i < 2 ? { kind: "idk" } : pick(n, "worksheet", "reading", "not sure")),
+    answer: (n, i) =>
+      n.kind === "check-today"
+        ? { kind: "check", choice: "steps too big" }
+        : i < 1
+          ? { kind: "chips", picked: [], typed: "idk school stuff" }
+          : i < 2
+            ? { kind: "idk" }
+            : pick(n, "worksheet", "reading", "not sure"),
   },
   typed: {
     energy: "good",
     level: ["yes", "yes", "sort of"],
     answer: (n, i) =>
       n.kind === "text"
-        ? { kind: "text", text: i === 0 ? "maths worksheet due Tue, read ch 3 of Of Mice and Men by Thu, spanish vocab quiz Wed" : "history project on the Silk Road due Jan 22, chem test Jan 15" }
+        ? {
+            kind: "text",
+            text:
+              i === 0
+                ? "maths worksheet due Tue, read ch 3 of Of Mice and Men by Thu, spanish vocab quiz Wed"
+                : "history project on the Silk Road due Jan 22, chem test Jan 15",
+          }
         : n.kind === "ask"
           ? pick(n, "no", "nope", "get going")
           : { kind: "check", choice: "looks good" },
@@ -51,7 +68,13 @@ export const STUDENTS: Record<string, Student> = {
     energy: "OK",
     level: ["yes", "sort of", "sort of"],
     answer: (n) =>
-      n.kind === "ask" ? pick(n, "project", "homework", "club", "sport", "put it off", "phone", "mid-jan") : n.kind === "check-steps" ? { kind: "check", choice: "smaller steps" } : n.kind === "check-today" ? { kind: "check", choice: "looks good" } : { kind: "text", text: "a project" },
+      n.kind === "ask"
+        ? pick(n, "project", "homework", "club", "sport", "put it off", "phone", "mid-jan")
+        : n.kind === "check-steps"
+          ? { kind: "check", choice: "smaller steps" }
+          : n.kind === "check-today"
+            ? { kind: "check", choice: "looks good" }
+            : { kind: "text", text: "a project" },
   },
   folder: {
     energy: "OK",

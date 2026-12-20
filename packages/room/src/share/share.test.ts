@@ -76,9 +76,16 @@ describe("a Snapshot from before the Grooves", () => {
     'drums = Player("drums")',
     'lead = Player("lead", "sax")',
     "board = Board([])",
-    'radio = Radio([])',
+    "radio = Radio([])",
   ].join("\n");
-  const vibe = { beat: { bars: 1, rows: [{ voice: "kick", steps: [0, 8] }] }, kit: "brushes", keysTone: "felt", leadVoice: "xylophone", bassSound: "upright", bpm: 72 };
+  const vibe = {
+    beat: { bars: 1, rows: [{ voice: "kick", steps: [0, 8] }] },
+    kit: "brushes",
+    keysTone: "felt",
+    leadVoice: "xylophone",
+    bassSound: "upright",
+    bpm: 72,
+  };
 
   it("opens its room as written, the grid dropped and retired sounds mapped to the nearest", () => {
     const r = readSnapshot({ v: 1, room: { program, vibe } }, OPTS);

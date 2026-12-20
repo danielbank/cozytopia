@@ -13,7 +13,19 @@
  * Nothing animates here: arrival animation is reserved for model writing.
  */
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type CSSProperties, type RefObject, type WheelEvent as ReactWheelEvent } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type CSSProperties,
+  type RefObject,
+  type WheelEvent as ReactWheelEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import { FormattingBar, LinkPopover, useNoteEditing } from "./NoteEditing";
 import { blurStaysInSticky } from "./textareaEdit";
@@ -21,7 +33,27 @@ import { BoardMarkdown } from "./BoardMarkdown";
 import { useStore } from "zustand";
 import { STICKY_CSS } from "../Sticky";
 import { PAPER, PAPER_COLORS, paperStyle } from "../paper";
-import { LEVEL_SAY, RESET_ROUGH, roughDayLead, soonOf, MAX_CHARS, MAX_SIZE, MAX_STICKIES, MAX_STORED, MIN_SIZE, DEFAULT_W, DEFAULT_H, clamp, nextTilt, normalizeAngle, snapAngle, stickyLabel, tickedCount, type BoardSticky, type PlanLevel } from "./model";
+import {
+  LEVEL_SAY,
+  RESET_ROUGH,
+  roughDayLead,
+  soonOf,
+  MAX_CHARS,
+  MAX_SIZE,
+  MAX_STICKIES,
+  MAX_STORED,
+  MIN_SIZE,
+  DEFAULT_W,
+  DEFAULT_H,
+  clamp,
+  nextTilt,
+  normalizeAngle,
+  snapAngle,
+  stickyLabel,
+  tickedCount,
+  type BoardSticky,
+  type PlanLevel,
+} from "./model";
 import { usePlanAgainHandler } from "./planAgain";
 import { RequestSlip, SLIP_CSS } from "./RequestSlip";
 import { countdownSummary, makeCountdown } from "./countdown";
@@ -62,7 +94,8 @@ function useBoardScale(ref: RefObject<HTMLDivElement | null>): { scale: number; 
     if (!el) return;
     const override = process.env.NODE_ENV === "production" ? 0 : Number(new URLSearchParams(window.location.search).get("boardScale"));
     const measure = () => {
-      const w = el.clientWidth, h = el.clientHeight;
+      const w = el.clientWidth,
+        h = el.clientHeight;
       const phone = window.matchMedia(PHONE).matches;
       const scale = override > 0 ? override : phone ? Math.min(1, Math.max(SCALE_MIN, Math.min(w, h) / SCALE_EDGE)) : 1;
       // Drawn smaller, a sticky may grow until it nearly fills the screen's width (stopping where there's visibly no room).
@@ -90,7 +123,12 @@ function stickyAria(s: BoardSticky, day: string): string {
   if (s.kind === "timer") return `Timer: ${s.text.trim() || "untitled"}, ${s.timer?.minutes ?? 25} minutes`;
   if (s.kind === "countdown") return countdownSummary(s.countdown ?? makeCountdown(), s.text, day);
   const first = s.text.split("\n").find((l) => l.trim()) ?? "";
-  return `${stickyLabel(s)}: ${first.replace(/[#*_`>\[\]-]/g, "").trim().slice(0, 60) || "empty"}`;
+  return `${stickyLabel(s)}: ${
+    first
+      .replace(/[#*_`>\[\]-]/g, "")
+      .trim()
+      .slice(0, 60) || "empty"
+  }`;
 }
 
 /** The angle while rotating, with a guide line when it snaps to a right angle. */
@@ -134,7 +172,12 @@ function PlanFooter({ s, rough }: { s: BoardSticky; rough: boolean }) {
       {plan.part === "reset" && plan.level ? <PlanLevelLine level={plan.level} /> : null}
       {plan.why ? (
         plan.tucked ? (
-          <button type="button" className="plan-why-tab" onClick={() => st.setPlan(s.id, { tucked: false })} aria-label={`Show why: ${plan.why}`}>
+          <button
+            type="button"
+            className="plan-why-tab"
+            onClick={() => st.setPlan(s.id, { tucked: false })}
+            aria-label={`Show why: ${plan.why}`}
+          >
             why?
           </button>
         ) : editing ? (
@@ -423,7 +466,10 @@ function TapHandles({ s, nudge }: { s: BoardSticky; nudge: (patch: Partial<Board
       swallowNextClick();
       const rect = board.getBoundingClientRect();
       const box = sticky.getBoundingClientRect();
-      nudge({ x: ((e.clientX - rect.left - box.width / 2) / rect.width) * 100, y: ((e.clientY - rect.top - box.height / 2) / rect.height) * 100 });
+      nudge({
+        x: ((e.clientX - rect.left - box.width / 2) / rect.width) * 100,
+        y: ((e.clientY - rect.top - box.height / 2) / rect.height) * 100,
+      });
       setMoving(false);
     };
     const key = (e: KeyboardEvent) => e.key === "Escape" && setMoving(false);
@@ -468,12 +514,23 @@ function TapHandles({ s, nudge }: { s: BoardSticky; nudge: (patch: Partial<Board
   );
 }
 const HandleIcon = ({ d }: { d: string }) => (
-  <svg aria-hidden width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    aria-hidden
+    width="12"
+    height="12"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d={d} />
   </svg>
 );
 /** Shown on hover or focus; always shown where there's no hover (touch). */
-const HANDLE = "sticky-handle absolute z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white text-stone-700 opacity-0 shadow ring-1 ring-black/10 transition-opacity focus:opacity-100 group-hover:opacity-100";
+const HANDLE =
+  "sticky-handle absolute z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white text-stone-700 opacity-0 shadow ring-1 ring-black/10 transition-opacity focus:opacity-100 group-hover:opacity-100";
 
 /** The hover handles: × delete (not on the vibe sticky), ✎ edit (✓ done while editing), ↻ rotate, and the resize grip. */
 function StickyHandles({
@@ -522,7 +579,13 @@ function StickyHandles({
       ) : (
         <button
           aria-label={s.kind === "timer" ? "Edit timer label" : s.kind === "countdown" ? "Edit countdown dates" : "Edit sticky"}
-          title={s.kind === "timer" ? "Edit the label (or double-click)" : s.kind === "countdown" ? "Edit the dates (or double-click)" : "Edit (or double-click)"}
+          title={
+            s.kind === "timer"
+              ? "Edit the label (or double-click)"
+              : s.kind === "countdown"
+                ? "Edit the dates (or double-click)"
+                : "Edit (or double-click)"
+          }
           onPointerDown={stop}
           onClick={() => st.setEditing(s.id)}
           className={`${HANDLE} sticky-handle-edit -top-3 right-5`}
@@ -554,19 +617,27 @@ function StickyHandles({
           if (!e.key.startsWith("Arrow")) return;
           e.preventDefault();
           e.stopPropagation();
-          nudge({ w: s.w + (e.key === "ArrowRight" ? 20 : e.key === "ArrowLeft" ? -20 : 0), h: s.h + (e.key === "ArrowDown" ? 20 : e.key === "ArrowUp" ? -20 : 0) });
+          nudge({
+            w: s.w + (e.key === "ArrowRight" ? 20 : e.key === "ArrowLeft" ? -20 : 0),
+            h: s.h + (e.key === "ArrowDown" ? 20 : e.key === "ArrowUp" ? -20 : 0),
+          });
         }}
         onPointerDown={(e) => {
           e.stopPropagation();
-          onGesture({ kind: "resize", id: s.id, px: e.clientX, py: e.clientY, w0: s.w, h0: s.h, angle: s.rotation, ex: 1, ey: 1, x0: s.x, y0: s.y }, e);
+          onGesture(
+            { kind: "resize", id: s.id, px: e.clientX, py: e.clientY, w0: s.w, h0: s.h, angle: s.rotation, ex: 1, ey: 1, x0: s.x, y0: s.y },
+            e,
+          );
         }}
         className="sticky-handle sticky-handle-fine absolute bottom-1 right-1 z-10 h-5 w-5 cursor-nwse-resize opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
-        style={{ background: "linear-gradient(135deg, transparent 50%, rgba(0,0,0,.28) 50%, rgba(0,0,0,.28) 58%, transparent 58%, transparent 70%, rgba(0,0,0,.28) 70%, rgba(0,0,0,.28) 78%, transparent 78%)" }}
+        style={{
+          background:
+            "linear-gradient(135deg, transparent 50%, rgba(0,0,0,.28) 50%, rgba(0,0,0,.28) 58%, transparent 58%, transparent 70%, rgba(0,0,0,.28) 70%, rgba(0,0,0,.28) 78%, transparent 78%)",
+        }}
       />
     </>
   );
 }
-
 
 /** Edit mode: a countdown's dates, or the markdown (a timer's label), plus the paper colours. */
 /** The widest a sticky grows to fit its table. */
@@ -666,10 +737,15 @@ function StickyViewImpl({
   useFitToText(s, { fit, editing, scale }, ref, contentRef);
 
   const nudge = (patch: Partial<BoardSticky>) =>
-    st.update(s.id, { ...patch, ...(patch.w !== undefined ? { w: clamp(patch.w, MIN_SIZE, maxSize) } : {}), ...(patch.h !== undefined ? { h: clamp(patch.h, MIN_SIZE, maxSize) } : {}) });
+    st.update(s.id, {
+      ...patch,
+      ...(patch.w !== undefined ? { w: clamp(patch.w, MIN_SIZE, maxSize) } : {}),
+      ...(patch.h !== undefined ? { h: clamp(patch.h, MIN_SIZE, maxSize) } : {}),
+    });
   const k = editing ? 1 : scale;
   // Drawn no bigger than this screen allows (a sticky grown wide on a phone, opened on a desktop); the stored size is kept.
-  const w = Math.min(s.w, maxSize), h = Math.min(s.h, maxSize);
+  const w = Math.min(s.w, maxSize),
+    h = Math.min(s.h, maxSize);
   // On a phone, a sticky grown past its usual size zooms its content with it (bigger words and
   // controls, still readable at the Board's small scale), by the smaller of the two growths so
   // nothing spills; one only made taller just shows more lines.
@@ -693,7 +769,8 @@ function StickyViewImpl({
     if (!el || editing || (e.pointerType === "touch" && !selected)) return null;
     const r = el.getBoundingClientRect();
     const a = (-s.rotation * Math.PI) / 180;
-    const vx = e.clientX - (r.left + r.width / 2), vy = e.clientY - (r.top + r.height / 2);
+    const vx = e.clientX - (r.left + r.width / 2),
+      vy = e.clientY - (r.top + r.height / 2);
     const x = vx * Math.cos(a) - vy * Math.sin(a) + el.offsetWidth / 2;
     const y = vx * Math.sin(a) + vy * Math.cos(a) + el.offsetHeight / 2;
     return edgeAt(x, y, el.offsetWidth, el.offsetHeight, e.pointerType === "touch" ? 16 : 8);
@@ -701,7 +778,8 @@ function StickyViewImpl({
 
   const startRotate = (e: ReactPointerEvent) => {
     const r = ref.current!.getBoundingClientRect();
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const cx = r.left + r.width / 2,
+      cy = r.top + r.height / 2;
     onGesture({ kind: "rotate", id: s.id, cx, cy, a0: (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI, r0: s.rotation }, e);
   };
 
@@ -725,14 +803,21 @@ function StickyViewImpl({
         } else if (e.key.startsWith("Arrow")) {
           e.preventDefault();
           const d = e.shiftKey ? 5 : 1;
-          nudge({ x: s.x + (e.key === "ArrowRight" ? d : e.key === "ArrowLeft" ? -d : 0), y: s.y + (e.key === "ArrowDown" ? d : e.key === "ArrowUp" ? -d : 0) });
+          nudge({
+            x: s.x + (e.key === "ArrowRight" ? d : e.key === "ArrowLeft" ? -d : 0),
+            y: s.y + (e.key === "ArrowDown" ? d : e.key === "ArrowUp" ? -d : 0),
+          });
         }
       }}
       onPointerDown={(e) => {
         if (editing || e.button !== 0) return;
         // Near a side or a bottom corner, a press resizes instead of moving it.
         const edge = edgeUnder(e);
-        if (edge) onGesture({ kind: "resize", id: s.id, px: e.clientX, py: e.clientY, w0: s.w, h0: s.h, angle: s.rotation, x0: s.x, y0: s.y, ...edge }, e);
+        if (edge)
+          onGesture(
+            { kind: "resize", id: s.id, px: e.clientX, py: e.clientY, w0: s.w, h0: s.h, angle: s.rotation, x0: s.x, y0: s.y, ...edge },
+            e,
+          );
         else onGesture({ kind: "drag", id: s.id, dx: e.clientX, dy: e.clientY }, e);
       }}
       // A mouse over an edge shows which way it resizes.
@@ -756,8 +841,18 @@ function StickyViewImpl({
       {editing || s.kind === "vibe" ? null : <TapHandles s={s} nudge={nudge} />}
 
       {/* Drawn smaller on a phone: the paper is laid out at its stored size, then scaled into the sticky's box. */}
-      <div className={z === 1 ? "contents" : "origin-top-left"} style={z === 1 ? undefined : ({ width: w / zoom, height: h / zoom, transform: `scale(${z})`, "--z": z } as CSSProperties)}>
-        <StickyPaper s={s} editing={editing} lifted={lifted} contentRef={contentRef} onDone={stopEditing} maxW={phoneEdit ? 0 : Math.min(TABLE_MAX_W, maxSize)} />
+      <div
+        className={z === 1 ? "contents" : "origin-top-left"}
+        style={z === 1 ? undefined : ({ width: w / zoom, height: h / zoom, transform: `scale(${z})`, "--z": z } as CSSProperties)}
+      >
+        <StickyPaper
+          s={s}
+          editing={editing}
+          lifted={lifted}
+          contentRef={contentRef}
+          onDone={stopEditing}
+          maxW={phoneEdit ? 0 : Math.min(TABLE_MAX_W, maxSize)}
+        />
       </div>
     </div>
   );
@@ -767,7 +862,21 @@ function StickyViewImpl({
 const StickyView = memo(StickyViewImpl);
 
 /** The paper: its kind in the corner, then the words, or the editor while you write. */
-function StickyPaper({ s, editing, lifted, contentRef, onDone, maxW }: { s: BoardSticky; editing: boolean; lifted: boolean; contentRef: RefObject<HTMLDivElement | null>; onDone: () => void; maxW: number }) {
+function StickyPaper({
+  s,
+  editing,
+  lifted,
+  contentRef,
+  onDone,
+  maxW,
+}: {
+  s: BoardSticky;
+  editing: boolean;
+  lifted: boolean;
+  contentRef: RefObject<HTMLDivElement | null>;
+  onDone: () => void;
+  maxW: number;
+}) {
   const ringing = s.kind === "timer" && s.timer?.done;
   return (
     <div
@@ -779,7 +888,11 @@ function StickyPaper({ s, editing, lifted, contentRef, onDone, maxW }: { s: Boar
       {editing ? (
         <StickyEditor s={s} onDone={onDone} maxW={maxW} />
       ) : (
-        <div ref={contentRef} className="sticky-scroll min-h-0 flex-1 overflow-y-auto pr-1" onWheel={(e) => !e.altKey && e.stopPropagation()}>
+        <div
+          ref={contentRef}
+          className="sticky-scroll min-h-0 flex-1 overflow-y-auto pr-1"
+          onWheel={(e) => !e.altKey && e.stopPropagation()}
+        >
           <StickyBody s={s} />
         </div>
       )}
@@ -839,7 +952,11 @@ function stickyFrame(s: BoardSticky, { w, h, k, editing }: { w: number; h: numbe
 }
 
 const sameGuides = (a: readonly Guide[], b: readonly Guide[]) =>
-  a.length === b.length && a.every((g, i) => g.axis === b[i].axis && Math.abs(g.at - b[i].at) < 0.5 && Math.abs(g.from - b[i].from) < 0.5 && Math.abs(g.to - b[i].to) < 0.5);
+  a.length === b.length &&
+  a.every(
+    (g, i) =>
+      g.axis === b[i].axis && Math.abs(g.at - b[i].at) < 0.5 && Math.abs(g.from - b[i].from) < 0.5 && Math.abs(g.to - b[i].to) < 0.5,
+  );
 
 /** Straight enough to line up with others: within a hair of 0°. */
 const isStraight = (r: number) => Math.abs(normalizeAngle(r)) < 0.05;
@@ -1030,7 +1147,8 @@ export const Board = memo(function Board() {
     const touch = e.pointerType === "touch";
     const wasSelected = selected === g.id;
     if (touch) setSelected(g.id);
-    const x0 = e.clientX, y0 = e.clientY;
+    const x0 = e.clientX,
+      y0 = e.clientY;
     let travel = 0;
     let lastX = g.kind === "drag" ? g.dx : 0;
     let lastY = g.kind === "drag" ? g.dy : 0;
@@ -1083,7 +1201,12 @@ export const Board = memo(function Board() {
         lastY = ev.clientY;
         // Straight stickies snap to the others' edges and centers (Alt turns it off).
         if (isStraight(s.rotation) && !ev.altKey) {
-          const box = { l: (rawX / 100) * rect.width, t: (rawY / 100) * rect.height, w: Math.min(s.w, maxSize) * boardScale, h: Math.min(s.h, maxSize) * boardScale };
+          const box = {
+            l: (rawX / 100) * rect.width,
+            t: (rawY / 100) * rect.height,
+            w: Math.min(s.w, maxSize) * boardScale,
+            h: Math.min(s.h, maxSize) * boardScale,
+          };
           const snap = snapMove(box, targets(rect));
           st.update(g.id, { x: (snap.box.l / rect.width) * 100, y: (snap.box.t / rect.height) * 100 });
           setGuides(snap.guides);
@@ -1163,27 +1286,33 @@ export const Board = memo(function Board() {
   return (
     <div ref={boardRef} className="pointer-events-none absolute inset-0 z-40">
       <style>{STICKY_CSS + BOARD_CSS + SLIP_CSS + TIMER_CSS + COUNTDOWN_CSS}</style>
-      {stickies.filter((s) => s.kind !== "vibe").map((s) => (
-        <StickyView
-          key={s.id}
-          s={s}
-          editing={editing === s.id}
-          selected={selected === s.id}
-          scale={boardScale}
-          maxSize={maxSize}
-          lifted={active === s.id}
-          fit={fitting.includes(s.id)}
-          readout={readout?.id === s.id ? readout : null}
-          onGesture={onGesture}
-          onWheel={onWheel}
-        />
-      ))}
+      {stickies
+        .filter((s) => s.kind !== "vibe")
+        .map((s) => (
+          <StickyView
+            key={s.id}
+            s={s}
+            editing={editing === s.id}
+            selected={selected === s.id}
+            scale={boardScale}
+            maxSize={maxSize}
+            lifted={active === s.id}
+            fit={fitting.includes(s.id)}
+            readout={readout?.id === s.id ? readout : null}
+            onGesture={onGesture}
+            onWheel={onWheel}
+          />
+        ))}
       {guides.map((gd, i) => (
         <span
           key={i}
           aria-hidden
           className="board-guide"
-          style={gd.axis === "v" ? { left: gd.at, top: gd.from, height: gd.to - gd.from, width: 1 } : { top: gd.at, left: gd.from, width: gd.to - gd.from, height: 1 }}
+          style={
+            gd.axis === "v"
+              ? { left: gd.at, top: gd.from, height: gd.to - gd.from, width: 1 }
+              : { top: gd.at, left: gd.from, width: gd.to - gd.from, height: 1 }
+          }
         />
       ))}
       {vibe ? <RequestSlip s={vibe} /> : null}

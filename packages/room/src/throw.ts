@@ -143,11 +143,14 @@ export interface PlacedThrow {
 
 /** A Throw on the Still as it's framed on screen. */
 export function placeThrow(t: Throw, r: Box): PlacedThrow {
-  const x = r.x + t.x * r.w, y = r.y + t.y * r.h;
+  const x = r.x + t.x * r.w,
+    y = r.y + t.y * r.h;
   const long = Math.max(r.w, r.h);
-  let aim = t.aim, reach = t.reach * long;
+  let aim = t.aim,
+    reach = t.reach * long;
   if (t.toward) {
-    const dx = r.x + t.toward[0] * r.w - x, dy = r.y + t.toward[1] * r.h - y;
+    const dx = r.x + t.toward[0] * r.w - x,
+      dy = r.y + t.toward[1] * r.h - y;
     const d = Math.hypot(dx, dy);
     // The marked spot is the heart of the pool; the light carries on past it.
     if (d > 1) {
@@ -181,7 +184,8 @@ const angleBetween = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - 
 
 /** How much of a Throw reaches a point on screen, 0–1. */
 export function throwAt(px: number, py: number, t: PlacedThrow): number {
-  const dx = px - t.x, dy = py - t.y;
+  const dx = px - t.x,
+    dy = py - t.y;
   const d = Math.hypot(dx, dy);
   if (d < 1e-6) return 1;
   const dir = Math.atan2(dy, dx);
@@ -195,7 +199,11 @@ export function throwAt(px: number, py: number, t: PlacedThrow): number {
  * their Bulbs' colours weighted by how much of each Throw reaches it, and
  * how much of that to use (0 where no Throw reaches).
  */
-export function lightAt(px: number, py: number, lamps: readonly { rgb: Rgb; power: number; throws: readonly PlacedThrow[] }[]): { rgb: Rgb; amount: number } {
+export function lightAt(
+  px: number,
+  py: number,
+  lamps: readonly { rgb: Rgb; power: number; throws: readonly PlacedThrow[] }[],
+): { rgb: Rgb; amount: number } {
   let sum = 0;
   const acc: Rgb = [0, 0, 0];
   for (const l of lamps) {

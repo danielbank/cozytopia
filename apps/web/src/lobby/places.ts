@@ -41,7 +41,9 @@ const byName = <S extends { id: string; title: string }>(a: S, b: S) => placeNam
 
 /** The scenes by region, in REGIONS order, A to Z within each; empty regions are left out. */
 export function placeGroups<S extends { id: string; title: string }>(scenes: readonly S[]): PlaceGroup<S>[] {
-  return REGIONS.map((r) => ({ ...r, scenes: scenes.filter((s) => regionOf(s.id) === r.id).sort(byName) })).filter((g) => g.scenes.length > 0);
+  return REGIONS.map((r) => ({ ...r, scenes: scenes.filter((s) => regionOf(s.id) === r.id).sort(byName) })).filter(
+    (g) => g.scenes.length > 0,
+  );
 }
 
 /** A lobby sticky's worth of places: a region, or one page of a region too big for one sticky. */
@@ -64,8 +66,17 @@ export function placePages<S>(groups: readonly PlaceGroup<S>[], per = PLACES_PER
 }
 
 /** Lowercase, without accents: "Çay" finds "cay", "koln" finds "Köln". */
-const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-const words = (s: string | undefined) => (s ? fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean) : []);
+const fold = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+const words = (s: string | undefined) =>
+  s
+    ? fold(s)
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(Boolean)
+    : [];
 
 /**
  * How well a scene matches what was typed: 0 if it doesn't. Every typed word
@@ -117,7 +128,11 @@ export function searchPlaces<S extends { id: string; title: string }>(scenes: re
 }
 
 /** Somewhere else: a random scene that isn't the one playing (`rand` is in [0, 1)). */
-export function anotherPlace<S extends { id: string }>(scenes: readonly S[], currentId: string | null, rand = Math.random()): S | undefined {
+export function anotherPlace<S extends { id: string }>(
+  scenes: readonly S[],
+  currentId: string | null,
+  rand = Math.random(),
+): S | undefined {
   const others = scenes.filter((s) => s.id !== currentId);
   return others[Math.min(others.length - 1, Math.floor(rand * others.length))];
 }

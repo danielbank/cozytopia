@@ -35,7 +35,15 @@ describe("delivering stickies", () => {
     const id = d.deliverSticky("plan", { text: "## Tonight\n- [ ] read", color: "mint" });
     const s = study(board)[0]!;
     expect(id).toBe(spot.id);
-    expect(s).toMatchObject({ id: spot.id, x: spot.x, y: spot.y, rotation: spot.rotation, origin: "model", color: "mint", text: "## Tonight\n- [ ] read" });
+    expect(s).toMatchObject({
+      id: spot.id,
+      x: spot.x,
+      y: spot.y,
+      rotation: spot.rotation,
+      origin: "model",
+      color: "mint",
+      text: "## Tonight\n- [ ] read",
+    });
     expect(s.temporary).toBeUndefined();
     expect(board.getState().fitting).toContain(s.id);
     expect(d.store.getState().reservations).toEqual({});
@@ -114,7 +122,12 @@ describe("delivering stickies", () => {
 });
 
 describe("Remove", () => {
-  const three = () => [makeVibe("my request"), makeSticky({ id: "a", text: "A" }), makeSticky({ id: "b", text: "B" }), makeSticky({ id: "c", text: "C" })];
+  const three = () => [
+    makeVibe("my request"),
+    makeSticky({ id: "a", text: "A" }),
+    makeSticky({ id: "b", text: "B" }),
+    makeSticky({ id: "c", text: "C" }),
+  ];
 
   it("removes the listed stickies, skipping the Vibe sticky and unknown ids, with one Undo", () => {
     const { board, d } = setup(three());
@@ -189,7 +202,10 @@ describe("quick-scene stickies", () => {
     d.startGeneration({ id: "rec2", temporary: true, scene: "paris-opera" });
     expect(d.deliverSticky("reading", { text: "- [ ] Chapter 5" })).toBeNull();
     d.deliverTimer("focus", { minutes: 25 }); // the untouched timer was swept, so it lands again
-    const ids = board.getState().stickies.filter((s) => s.kind !== "vibe").map((s) => s.id);
+    const ids = board
+      .getState()
+      .stickies.filter((s) => s.kind !== "vibe")
+      .map((s) => s.id);
     expect(ids).toEqual(["scene:paris-opera:reading", "scene:paris-opera:focus"]);
     expect(study(board)[0]!.text).toBe("- [x] Chapter 5");
   });
@@ -233,7 +249,8 @@ describe("placement", () => {
   it("reserves distinct spots for stickies streaming at once", () => {
     const { d } = setup();
     d.startGeneration({ id: "g1", temporary: false });
-    const a = d.reserve("a")!, b = d.reserve("b")!;
+    const a = d.reserve("a")!,
+      b = d.reserve("b")!;
     expect(d.reserve("a")).toEqual(a);
     const wPct = (DEFAULT_W / VP.w) * 100;
     expect(Math.abs(a.x - b.x) >= wPct || a.y !== b.y).toBe(true);
@@ -248,7 +265,9 @@ describe("saved room", () => {
 
   it("round-trips, keeping only its own generation's ledger", () => {
     const st = mem();
-    expect(saveRoom({ title: "t", prompt: "p", program: "root = Room()", generation: "g1", delivered: ["g1:a", "g0:b"], vibe: null }, st)).toBe(true);
+    expect(
+      saveRoom({ title: "t", prompt: "p", program: "root = Room()", generation: "g1", delivered: ["g1:a", "g0:b"], vibe: null }, st),
+    ).toBe(true);
     const r = loadRoom(st)!;
     expect(r).toMatchObject({ title: "t", program: "root = Room()", generation: "g1", delivered: ["g1:a"], vibe: null });
   });
@@ -424,7 +443,7 @@ describe("the Room on screen", () => {
     expect(study(board).map((s) => s.text)).toEqual(["## French words\n- joyeux Noël"]);
   });
 
-  it("labels what a link brought \"from a friend\", through edits and a reload, and nothing else", () => {
+  it('labels what a link brought "from a friend", through edits and a reload, and nothing else', () => {
     const { board, d } = setup();
     d.startGeneration({ id: "rec", temporary: true, scene: "paris-opera" });
     board.getState().arrive([makeSticky({ id: "greet", text: "hi John", origin: "user" })]);
@@ -438,7 +457,11 @@ describe("the Room on screen", () => {
 
   it("never loses a sticky to an arriving one: a taken id lands under a new one, the same sticky again is skipped", () => {
     const { board } = setup([makeVibe(), makeSticky({ id: "m0", text: "mine" }), makeSticky({ id: "same", text: "hello" })]);
-    const link = [makeSticky({ id: "m0", text: "theirs" }), makeSticky({ id: "same", text: "hello" }), makeSticky({ id: "greet", text: "hi" })];
+    const link = [
+      makeSticky({ id: "m0", text: "theirs" }),
+      makeSticky({ id: "same", text: "hello" }),
+      makeSticky({ id: "greet", text: "hi" }),
+    ];
     board.getState().arrive(link);
     expect(board.getState().stickies.find((s) => s.id === "m0")!.text).toBe("mine");
     expect(study(board).map((s) => s.text)).toEqual(["mine", "hello", "theirs", "hi"]);

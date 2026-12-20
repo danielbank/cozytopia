@@ -33,4 +33,8 @@ const subscribeReduced = (cb: () => void) => {
 
 /** Whether the viewer asked for reduced motion, kept current. False on the server. */
 export const useReducedMotion = () =>
-  useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED_MOTION_QUERY).matches, () => false);
+  useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );

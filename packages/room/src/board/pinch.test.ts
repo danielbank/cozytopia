@@ -32,7 +32,12 @@ describe("pinchFrame", () => {
     expect(pinchFrame(start, { x: 150, y: 50 }, { x: 150, y: 150 }, board).rotation).toBeCloseTo(110);
     // About 68° more lands within the snap of 90°.
     const t = (68 * Math.PI) / 180;
-    const f = pinchFrame(start, { x: 150 - 50 * Math.cos(t), y: 100 - 50 * Math.sin(t) }, { x: 150 + 50 * Math.cos(t), y: 100 + 50 * Math.sin(t) }, board);
+    const f = pinchFrame(
+      start,
+      { x: 150 - 50 * Math.cos(t), y: 100 - 50 * Math.sin(t) },
+      { x: 150 + 50 * Math.cos(t), y: 100 + 50 * Math.sin(t) },
+      board,
+    );
     expect(f).toMatchObject({ rotation: 90, snapped: true });
   });
 

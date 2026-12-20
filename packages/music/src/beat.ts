@@ -40,7 +40,11 @@ export function fillTail(hits: BeatHit[], voices: ReadonlySet<BeatVoice>, rng: (
     tail.push({ step: 15, voice: roll, velocity: 0.35 });
   } else {
     // A stutter: the backbeat, then two quick ghosts.
-    tail.push({ step: 12, voice: roll, velocity: 0.85 }, { step: 14, voice: roll, velocity: 0.3 }, { step: 15, voice: roll, velocity: 0.45 });
+    tail.push(
+      { step: 12, voice: roll, velocity: 0.85 },
+      { step: 14, voice: roll, velocity: 0.3 },
+      { step: 15, voice: roll, velocity: 0.45 },
+    );
     tail.push({ step: 13, voice: "kick", velocity: 0.6 });
   }
   return [...head, ...kept.filter((h) => !tail.some((t) => t.step === h.step && t.voice === h.voice)), ...tail];

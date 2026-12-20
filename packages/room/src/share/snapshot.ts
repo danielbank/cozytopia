@@ -26,7 +26,16 @@ import { createParser, type LibraryJSONSchema } from "@openuidev/lang-core";
 // The room language from its JSON schema (kept current by a test), not the client library, so a server route can read Snapshots too.
 import roomSchema from "../roomSchema.json";
 import { isRecord } from "../isRecord";
-import { MAX_BYTES, MAX_STICKIES, PLAN_LEVELS, byteLength, parseBoard, sanitizeSticky, type BoardSticky, type PlanLevel } from "../board/model";
+import {
+  MAX_BYTES,
+  MAX_STICKIES,
+  PLAN_LEVELS,
+  byteLength,
+  parseBoard,
+  sanitizeSticky,
+  type BoardSticky,
+  type PlanLevel,
+} from "../board/model";
 import { pauseTimer, resetTimer, timerPhase } from "../board/timer";
 import { isEmptyHand, sanitizeHand, sanitizeLook, type HandSettings, type Look } from "../vibeSettings";
 import { readTurn, unfence, type Part } from "../planning/turn";
@@ -165,7 +174,12 @@ function roomStickies(list: readonly BoardSticky[], room: string | null, now: nu
 
 /** A Room link's Snapshot: the room and the stickies chosen for it (by default its own), never the rest of the Board. */
 export function writeRoomLink(
-  input: Pick<WriteInput, "scene" | "program" | "hand" | "look"> & { stickies?: readonly BoardSticky[]; roomKey?: string | null; chosen?: readonly string[]; now?: number },
+  input: Pick<WriteInput, "scene" | "program" | "hand" | "look"> & {
+    stickies?: readonly BoardSticky[];
+    roomKey?: string | null;
+    chosen?: readonly string[];
+    now?: number;
+  },
 ): Snapshot {
   const room = roomOf(input);
   const stickies = roomStickies(input.stickies ?? [], input.roomKey ?? null, input.now ?? Date.now(), input.chosen);
@@ -199,7 +213,10 @@ function fromBase64url(s: string): Uint8Array | null {
 
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream, limit = Infinity): Promise<Uint8Array | null> {
   const writer = stream.writable.getWriter();
-  void writer.write(bytes as Uint8Array<ArrayBuffer>).then(() => writer.close()).catch(() => {});
+  void writer
+    .write(bytes as Uint8Array<ArrayBuffer>)
+    .then(() => writer.close())
+    .catch(() => {});
   const reader = stream.readable.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -312,7 +329,7 @@ export function readableProgram(program: string): boolean {
   if (!program.trim() || program.length > MAX_PROGRAM_CHARS) return false;
   try {
     const r = roomParser.parse(program) as { root: { typeName?: string } | null; meta: { errors?: unknown[] } };
-    return r.root?.typeName === "Room" && !(r.meta.errors?.length);
+    return r.root?.typeName === "Room" && !r.meta.errors?.length;
   } catch {
     return false;
   }
@@ -337,7 +354,6 @@ export function readSystem(text: string): Part[] {
     return [];
   }
 }
-
 
 /**
  * Older versions are upgraded forward here, one step at a time, before

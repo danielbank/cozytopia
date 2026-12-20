@@ -149,14 +149,20 @@ function lampsFrom(from: Anchors): ManifestLamp[] | null {
   const spread = angle(num(l.downConeSpread) ?? num(l.coneSpread) ?? num(from.lampConeSpread)) ?? base.spread;
   const upStrength = num(l.upConeStrength) ?? num(l.coneUpStrength) ?? num(l.upwardStrength);
   const downStrength = num(l.downConeStrength) ?? num(l.coneDownStrength) ?? num(l.downwardStrength) ?? 1;
-  const upLength = num(l.upConeLength), downLength = num(l.downConeLength);
+  const upLength = num(l.upConeLength),
+    downLength = num(l.downConeLength);
   const up =
-    upStrength !== undefined ? upStrength / Math.max(0.1, downStrength)
-    : upLength !== undefined && downLength ? upLength / downLength
-    : typeof l.upwardCone === "number" ? l.upwardCone
-    : l.upwardCone === true || l.hasUpwardSpill ? 0.4
-    : l.upwardCone === false ? 0
-    : base.up;
+    upStrength !== undefined
+      ? upStrength / Math.max(0.1, downStrength)
+      : upLength !== undefined && downLength
+        ? upLength / downLength
+        : typeof l.upwardCone === "number"
+          ? l.upwardCone
+          : l.upwardCone === true || l.hasUpwardSpill
+            ? 0.4
+            : l.upwardCone === false
+              ? 0
+              : base.up;
   const upSpread = angle(num(l.upConeSpread));
   const main: Throw = {
     ...base,
@@ -214,7 +220,7 @@ export function manifestFromSceneConfig(config: SceneConfig, overlay: Partial<Ro
   // beats the block.
   const block: Anchors = stripUndefined(config.anchors);
   const scene: Anchors = stripUndefined(config.scene);
-  const pick = <T,>(read: (from: Anchors) => T | null | undefined): T | null => read(block) ?? read(scene) ?? read(config) ?? null;
+  const pick = <T>(read: (from: Anchors) => T | null | undefined): T | null => read(block) ?? read(scene) ?? read(config) ?? null;
   const panes = (pick((from) => from.windowPanes) ?? [])
     .map((pane) => ({
       pts: (Array.isArray(pane) ? pane : (pane?.points ?? pane?.polygon ?? [])).map(xy),
@@ -231,7 +237,14 @@ export function manifestFromSceneConfig(config: SceneConfig, overlay: Partial<Ro
   });
   const teacup = steam?.teacup ?? null;
   const mug = steam?.mug ?? null;
-  const still = config.room?.baseImage ?? config.scene?.baseImage ?? config.scene?.imageFile ?? config.imageFileName ?? config.baseImage ?? folderImage ?? "";
+  const still =
+    config.room?.baseImage ??
+    config.scene?.baseImage ??
+    config.scene?.imageFile ??
+    config.imageFileName ??
+    config.baseImage ??
+    folderImage ??
+    "";
   const place = config.room?.subtitle ?? config.scene?.subtitle ?? config.location ?? config.vantageNote;
   const { files: _ignored, ...rest } = overlay;
   void _ignored; // the bundle's own image is the room's still

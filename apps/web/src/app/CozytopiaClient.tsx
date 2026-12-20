@@ -33,7 +33,15 @@ import { RadioPanel } from "@cozytopia/room/RadioPanel";
 import { useUndoShortcut } from "@cozytopia/room/undoShortcut";
 import { requestFromAction, useRadio } from "@cozytopia/room/radio";
 import { currentSettings, startVibeBridge, syncVibe, vibeStore } from "@cozytopia/room/vibe";
-import { setRoomWords, setlist, setlistAwaitRoom, setlistLeftRoom, setlistNewRoom, setlistPatched, startSetlistBridge } from "@cozytopia/room/setlistBridge";
+import {
+  setRoomWords,
+  setlist,
+  setlistAwaitRoom,
+  setlistLeftRoom,
+  setlistNewRoom,
+  setlistPatched,
+  startSetlistBridge,
+} from "@cozytopia/room/setlistBridge";
 import { isEmptyHand, sanitizeHand, vibeContext } from "@cozytopia/room/vibeSettings";
 import { roomTraceSession } from "@cozytopia/room/traceSession";
 import { boardContext, completeStatements, delivery, newGenerationId, useDeliveryFeed } from "@cozytopia/room/board/delivery";
@@ -72,7 +80,6 @@ import { forgetOpeningLink, useShareLinks } from "@cozytopia/room/share/useShare
 
 /** The clock, for events and effects (never read during render). */
 const now = () => Date.now();
-
 
 // --- Streaming: recorded replay and live generation share one text buffer ---
 
@@ -219,7 +226,13 @@ function useProgram(prompts: { full: string; patch: string }) {
    * sending never leaves you in a dark, silent room. `onNewRoom` runs as it
    * swaps in. If nothing reaches the room, the room is left as it was.
    */
-  const generate = async (prompt: string, request: string, base: string | null, opts: { stickies: boolean; save: boolean }, onNewRoom: () => void): Promise<RequestOutcome> => {
+  const generate = async (
+    prompt: string,
+    request: string,
+    base: string | null,
+    opts: { stickies: boolean; save: boolean },
+    onNewRoom: () => void,
+  ): Promise<RequestOutcome> => {
     halt();
     setError(null);
     newRequest();
@@ -296,8 +309,7 @@ function useProgram(prompts: { full: string; patch: string }) {
         if (mode === "patch") {
           // A whole room over a painted one isn't known for new until its Painted line: hold until it's decided.
           if (!placeUndecided(base!, program)) setText(mergePatch(base!, program, true));
-        }
-        else {
+        } else {
           // Swap rooms once the new Scene statement (and a painted room's Still) is complete.
           if (!swapped && sceneReady(program)) {
             void preloadRoom(program);
@@ -323,7 +335,9 @@ function useProgram(prompts: { full: string; patch: string }) {
       // A Room link's room is someone else's: "Continue your room" stays the student's own.
       // Saved with the paint edits: a Still painted while the room was still streaming has its id
       // already, and nothing writes it back again.
-      liveRoom.current = opts.save ? { title: roomTitle(final) ?? prompt.slice(0, 120), prompt, program: withPaintEdits(final), generation: g } : null;
+      liveRoom.current = opts.save
+        ? { title: roomTitle(final) ?? prompt.slice(0, 120), prompt, program: withPaintEdits(final), generation: g }
+        : null;
       if (liveRoom.current) saveRoom({ ...liveRoom.current, ...delivery.ledgerInGeneration(), vibe: vibeStore.getState().hand });
       return outcome;
     } catch (e) {
@@ -339,7 +353,9 @@ function useProgram(prompts: { full: string; patch: string }) {
           setText(applied);
           setPatch({ base, text: completePrefix(program), streaming: false });
           const g = delivery.store.getState().generation?.id ?? generation;
-          liveRoom.current = opts.save ? { title: roomTitle(applied) ?? prompt.slice(0, 120), prompt, program: withPaintEdits(applied), generation: g } : null;
+          liveRoom.current = opts.save
+            ? { title: roomTitle(applied) ?? prompt.slice(0, 120), prompt, program: withPaintEdits(applied), generation: g }
+            : null;
           if (liveRoom.current) saveRoom({ ...liveRoom.current, ...delivery.ledgerInGeneration(), vibe: vibeStore.getState().hand });
           return { kind: "patch", names: patchNames(base, completePrefix(program)) };
         }
@@ -387,7 +403,6 @@ function useProgram(prompts: { full: string; patch: string }) {
   useDeliveryFeed(text, streaming);
   return { text, patch, roomKey, streaming, pending, busy: pending || streaming, error, replay, resume, generate, clear };
 }
-
 
 // --- The window mask, made visible ---
 
@@ -471,13 +486,41 @@ interface RoomHeaderProps {
 }
 
 /** Top bar: home, where you are (and every other place), and the room's panels; the upvote note, the Tip jar and Share hang under its right end. */
-function RoomHeader({ title, currentScene, sceneChanged, busy, onHome, onPlayScene, onPlan, showMask, onToggleMask, recipeOpen, recipeToggle, onToggleRecipe }: RoomHeaderProps) {
+function RoomHeader({
+  title,
+  currentScene,
+  sceneChanged,
+  busy,
+  onHome,
+  onPlayScene,
+  onPlan,
+  showMask,
+  onToggleMask,
+  recipeOpen,
+  recipeToggle,
+  onToggleRecipe,
+}: RoomHeaderProps) {
   return (
-    <header data-keep-clear data-bar className="absolute inset-x-0 top-0 z-50 flex flex-wrap items-center gap-2 p-3 phone:flex-nowrap phone:gap-1.5">
-      <button onClick={onHome} className="mr-1 shrink-0 font-script text-2xl leading-none text-amber-50 drop-shadow phone:mr-0 phone:text-xl">
+    <header
+      data-keep-clear
+      data-bar
+      className="absolute inset-x-0 top-0 z-50 flex flex-wrap items-center gap-2 p-3 phone:flex-nowrap phone:gap-1.5"
+    >
+      <button
+        onClick={onHome}
+        className="mr-1 shrink-0 font-script text-2xl leading-none text-amber-50 drop-shadow phone:mr-0 phone:text-xl"
+      >
         Cozytopia
       </button>
-      <PlacePicker scenes={RECORDED_SCENES} currentId={currentScene} changed={sceneChanged} onPick={onPlayScene} onToSlip={toSlip} busy={busy} className={pill(false)} />
+      <PlacePicker
+        scenes={RECORDED_SCENES}
+        currentId={currentScene}
+        changed={sceneChanged}
+        onPick={onPlayScene}
+        onToSlip={toSlip}
+        busy={busy}
+        className={pill(false)}
+      />
       <div className="ml-auto flex shrink-0 flex-wrap gap-1.5 phone:flex-nowrap phone:gap-1">
         {/* On a phone the folded slip is this button, one tap away; the room's recipe takes its place. */}
         <button onClick={editRequest} className={`${pill(false)} phone:hidden`}>
@@ -506,7 +549,6 @@ function RoomHeader({ title, currentScene, sceneChanged, busy, onHome, onPlaySce
     </header>
   );
 }
-
 
 // --- The room on screen ---
 
@@ -547,7 +589,19 @@ function QuietWall() {
 }
 
 /** In a room: the program, the Board, the top bar, the recipe and the Radio. */
-function RoomView({ program, opening, currentScene, sceneChanged, planning, onHome, onPlayScene, onPlan, onLeavePlanning, onPlanBuilt, onStartMusic }: RoomViewProps) {
+function RoomView({
+  program,
+  opening,
+  currentScene,
+  sceneChanged,
+  planning,
+  onHome,
+  onPlayScene,
+  onPlan,
+  onLeavePlanning,
+  onPlanBuilt,
+  onStartMusic,
+}: RoomViewProps) {
   const [showMask, setShowMask] = useState(false);
   /** The recipe drawer: closed by default; `?judge=1` or the header's toggle opens it, remembered per browser. */
   const [recipeOpen, setRecipeOpen] = useRecipeOpen();
@@ -737,7 +791,11 @@ function useRoomOnScreen(program: Program) {
    * session's room, whose System hasn't landed yet). Over a System already on the Board,
    * a scene is always ambience only. `onStart`: runs once its Room has started (a Room link's stickies land then).
    */
-  const playScene = async (id: string, ambienceOnly = false, { force = false, onStart }: { force?: boolean; onStart?: () => void } = {}) => {
+  const playScene = async (
+    id: string,
+    ambienceOnly = false,
+    { force = false, onStart }: { force?: boolean; onStart?: () => void } = {},
+  ) => {
     const s = RECORDED_SCENES.find((x) => x.id === id)!;
     // `force`: a link takes over whatever was building (its `busy` is this render's, already stale).
     if (program.busy && !force) return;
@@ -747,7 +805,10 @@ function useRoomOnScreen(program: Program) {
     // Audio starts inside the click; the city's weather is usually in already (looked up as the page opened).
     const audio = ensureAudio("new-room");
     const got = await sceneNow(s);
-    const now = { ...got, program: ambienceOnly ? withoutStickies(got.program) : sceneProgramOver(got.program, boardStore.getState().stickies) };
+    const now = {
+      ...got,
+      program: ambienceOnly ? withoutStickies(got.program) : sceneProgramOver(got.program, boardStore.getState().stickies),
+    };
     setCurrentRoom({ kind: "saved", title: now.title, program: now.program, scene: s.id });
     setRoomWords(now.title);
     showScene(s.id, placeName(s));
@@ -771,7 +832,10 @@ function useRoomOnScreen(program: Program) {
    * "Continue your room" and the Vibe sticky takes its words; a friend's Room
    * link changes neither.
    */
-  const buildLive = async (prompt: string, { link = false, own = true, onStart }: { link?: boolean; own?: boolean; onStart?: () => void } = {}): Promise<RequestOutcome["kind"] | "busy"> => {
+  const buildLive = async (
+    prompt: string,
+    { link = false, own = true, onStart }: { link?: boolean; own?: boolean; onStart?: () => void } = {},
+  ): Promise<RequestOutcome["kind"] | "busy"> => {
     if (program.busy && !link) return "busy";
     lastPrompt.current = prompt;
     setOpening(null);
@@ -784,7 +848,8 @@ function useRoomOnScreen(program: Program) {
     // A painted room's Still, as the Room model sees a bundled one in its list: its words, Lamps and cup.
     const painted = base ? paintedIn(base) : null;
     const scene = useRoomStore.getState().scene;
-    const stillLine = painted && scene ? `\n${paintedContext(painted, { lamps: scene.marks, props: scene.props }, sceneTimezone(base!))}` : "";
+    const stillLine =
+      painted && scene ? `\n${paintedContext(painted, { lamps: scene.marks, props: scene.props }, sceneTimezone(base!))}` : "";
     const settings = vibeContext(currentSettings(), v.hand, cups) + stillLine;
     const request = link ? `${prompt}\n\n${settings}` : `${prompt}\n\n${boardContext()}\n\n${settings}`;
     // Remember this room, so the change can be undone.
@@ -821,7 +886,8 @@ function useRoomOnScreen(program: Program) {
     }
     const room = own ? loadRoom() : null;
     if (own) setSaved(room);
-    if (room) setCurrentRoom({ kind: "live", title: room.title, program: room.program, generation: room.generation, delivered: room.delivered });
+    if (room)
+      setCurrentRoom({ kind: "live", title: room.title, program: room.program, generation: room.generation, delivered: room.delivered });
     return outcome.kind;
   };
 
@@ -833,10 +899,26 @@ function useRoomOnScreen(program: Program) {
     useRequest.getState().setUndoRoom(null);
     useRequest.getState().setSaved(prev.saved);
     boardStore.getState().setVibeText(prev.slipText);
-    setCurrentRoom({ kind: prev.kind, title: prev.title, program: prev.program, generation: prev.generation, delivered: prev.delivered, scene: prev.scene });
+    setCurrentRoom({
+      kind: prev.kind,
+      title: prev.title,
+      program: prev.program,
+      generation: prev.generation,
+      delivered: prev.delivered,
+      scene: prev.scene,
+    });
     showScene(prev.kind === "saved" ? (prev.scene ?? null) : null);
     if (prev.kind === "live" && prev.generation) {
-      program.resume({ v: 1, title: prev.title, prompt: prev.slipText, program: prev.program, generation: prev.generation, delivered: prev.delivered ?? [], vibe: prev.hand, savedAt: now() });
+      program.resume({
+        v: 1,
+        title: prev.title,
+        prompt: prev.slipText,
+        program: prev.program,
+        generation: prev.generation,
+        delivered: prev.delivered ?? [],
+        vibe: prev.hand,
+        savedAt: now(),
+      });
     } else {
       program.replay(prev.program, prev.scene);
     }
@@ -868,7 +950,14 @@ function useRoomOnScreen(program: Program) {
    */
   const openProgram = (text: string, keep: boolean, onStart?: () => void) => {
     leaveRoom();
-    const room = { title: roomTitle(text) ?? "Your room", prompt: "", program: text, generation: newGenerationId(), delivered: [], vibe: null };
+    const room = {
+      title: roomTitle(text) ?? "Your room",
+      prompt: "",
+      program: text,
+      generation: newGenerationId(),
+      delivered: [],
+      vibe: null,
+    };
     setRoomWords(room.title);
     if (keep) {
       saveRoom(room);
@@ -891,7 +980,21 @@ function useRoomOnScreen(program: Program) {
     setEntered(false);
   };
 
-  return { entered, currentScene, sceneChanged, opening, lastScene, saved, lastFailure, ensureAudio, playScene, buildLive, continueRoom, openProgram, goHome };
+  return {
+    entered,
+    currentScene,
+    sceneChanged,
+    opening,
+    lastScene,
+    saved,
+    lastFailure,
+    ensureAudio,
+    playScene,
+    buildLive,
+    continueRoom,
+    openProgram,
+    goHome,
+  };
 }
 
 type RoomOnScreen = ReturnType<typeof useRoomOnScreen>;
@@ -937,7 +1040,8 @@ function useLinkLanding(program: Program, room: RoomOnScreen, planning: boolean,
     const onScreen =
       byApi &&
       room.entered &&
-      ((r.kind === "scene" && room.currentScene === r.id && !room.sceneChanged) || (r.kind === "program" && program.text !== "" && r.program === program.text));
+      ((r.kind === "scene" && room.currentScene === r.id && !room.sceneChanged) ||
+        (r.kind === "program" && program.text !== "" && r.program === program.text));
     // A Room link's own stickies join the Board in its Room: at once if it's on screen, else as it starts.
     // A start that's cancelled (Home, another room) takes them with it, so they never land in another Room.
     const stickies = o.stickies;
@@ -977,7 +1081,12 @@ function useLinkLanding(program: Program, room: RoomOnScreen, planning: boolean,
     return { outcome, error: outcome === "failed" ? room.lastFailure.current : null };
   });
   useEffect(() => {
-    setPageHandlers({ sceneIds: RECORDED_SCENES.map((s) => s.id), busy: () => apiBusy(), open: (o) => apiOpen(o), request: (t) => apiRequest(t) });
+    setPageHandlers({
+      sceneIds: RECORDED_SCENES.map((s) => s.id),
+      busy: () => apiBusy(),
+      open: (o) => apiOpen(o),
+      request: (t) => apiRequest(t),
+    });
     return () => setPageHandlers(null);
   }, []);
 
@@ -999,7 +1108,11 @@ export function CozytopiaClient({ rooms }: { rooms: RoomEntry[] }) {
   /** The Planning pad is open: over the lobby, or over the room ("Plan again"). */
   const [planning, setPlanning] = useState(false);
   // Opened once its code is here (it usually is, fetched while idle), so the Lobby never gives way to a blank page.
-  const openPlanning = () => void loadPlanningPad().then(() => setPlanning(true), () => setPlanning(true));
+  const openPlanning = () =>
+    void loadPlanningPad().then(
+      () => setPlanning(true),
+      () => setPlanning(true),
+    );
   usePageStartup();
   const room = useRoomOnScreen(program);
 
@@ -1040,7 +1153,14 @@ export function CozytopiaClient({ rooms }: { rooms: RoomEntry[] }) {
   }
 
   if (planning) {
-    return <PlanningPad inRoom={false} still="/welcome/kyiv-study-alcove.jpg" onLeave={() => setPlanning(false)} onBuilt={(b) => void planBuilt(b)} />;
+    return (
+      <PlanningPad
+        inRoom={false}
+        still="/welcome/kyiv-study-alcove.jpg"
+        onLeave={() => setPlanning(false)}
+        onBuilt={(b) => void planBuilt(b)}
+      />
+    );
   }
 
   return (

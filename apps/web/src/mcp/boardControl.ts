@@ -62,7 +62,8 @@ export function overlaps(list: readonly BoardSticky[], box: BoardBox): [string, 
   const out: [string, string][] = [];
   for (let i = 0; i < s.length; i++) {
     for (let j = i + 1; j < s.length; j++) {
-      const a = drawnRect(s[i]!, box), b = drawnRect(s[j]!, box);
+      const a = drawnRect(s[i]!, box),
+        b = drawnRect(s[j]!, box);
       const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
       const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
       if (ox > 0.5 && oy > 0.5) out.push([s[i]!.id, s[j]!.id]);
@@ -91,7 +92,10 @@ export interface Move {
 }
 
 /** Apply moves: only the fields given change. Unknown ids are reported, not guessed. */
-export function applyMoves(list: readonly BoardSticky[], moves: readonly Move[]): { stickies: BoardSticky[]; moved: string[]; unknown: string[] } {
+export function applyMoves(
+  list: readonly BoardSticky[],
+  moves: readonly Move[],
+): { stickies: BoardSticky[]; moved: string[]; unknown: string[] } {
   const byId = new Map(list.map((s) => [s.id, s]));
   let out = [...list];
   const moved: string[] = [];
@@ -124,7 +128,12 @@ export function applyMoves(list: readonly BoardSticky[], moves: readonly Move[])
  * every other sticky in its stacking order. Rows by real (drawn) size, straight,
  * stepping around `avoid` (the window glass). Returns the new list.
  */
-export function arrange(list: readonly BoardSticky[], box: BoardBox, order: readonly string[] = [], avoid?: (r: Rect) => number): { stickies: BoardSticky[]; unknown: string[] } {
+export function arrange(
+  list: readonly BoardSticky[],
+  box: BoardBox,
+  order: readonly string[] = [],
+  avoid?: (r: Rect) => number,
+): { stickies: BoardSticky[]; unknown: string[] } {
   const known = new Set(studyStickies(list).map((s) => s.id));
   const unknown = order.filter((id) => !known.has(id));
   const first = order.filter((id) => known.has(id));

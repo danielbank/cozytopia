@@ -160,7 +160,10 @@ const FIRE_CSS = `
 function Flame() {
   return (
     <svg aria-hidden width="26" height="26" viewBox="0 0 24 24" className="shrink-0 drop-shadow-[0_1px_1px_rgba(0,0,0,.35)]">
-      <path fill="#ffd166" d="M12.6 1.5c.6 3.6 4.9 5.7 4.9 11.2a5.5 5.5 0 0 1-11 0c0-2.6 1.3-4.4 2.6-5.5-.1 2.2.9 3.5 2.1 3.8-.4-3.6.1-6.6 1.4-9.5Z" />
+      <path
+        fill="#ffd166"
+        d="M12.6 1.5c.6 3.6 4.9 5.7 4.9 11.2a5.5 5.5 0 0 1-11 0c0-2.6 1.3-4.4 2.6-5.5-.1 2.2.9 3.5 2.1 3.8-.4-3.6.1-6.6 1.4-9.5Z"
+      />
       <path fill="#fff4d6" d="M12 12.2c1.6 1.4 3 2.7 3 4.6a3 3 0 0 1-6 0c0-1.2.6-2 1.4-2.7.1 1 .6 1.6 1.2 1.7-.2-1.3 0-2.5.4-3.6Z" />
     </svg>
   );
@@ -222,7 +225,14 @@ export function FireUpvote() {
   return (
     <>
       <style>{FIRE_CSS}</style>
-      <a ref={link} href={ENTRY_URL} target="_blank" rel="noopener noreferrer" className={burning ? "fire-up" : "fire-up is-resting"} style={{ "--heat": heat, "--flicker": `${flicker}s` } as CSSProperties}>
+      <a
+        ref={link}
+        href={ENTRY_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={burning ? "fire-up" : "fire-up is-resting"}
+        style={{ "--heat": heat, "--flicker": `${flicker}s` } as CSSProperties}
+      >
         <span aria-hidden className="fire-up-aura" />
         <span aria-hidden className="fire-up-flame outer" />
         <span aria-hidden className="fire-up-flame core" />

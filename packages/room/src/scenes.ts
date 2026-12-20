@@ -167,7 +167,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
       'lead = Suggest("add a flute", @ToAssistant("Add a flute lead to the band"))',
       'rain = Suggest("bring the rain", @ToAssistant("Start a light rain on the window"))',
     ),
-  },  {
+  },
+  {
     id: "istanbul-bosphorus",
     prompt: "a window bench in Istanbul 🫖 çay and simit, ferries on the Bosphorus, a slow minor groove",
     title: "Çay over the Bosphorus",
@@ -336,7 +337,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "chiangmai-lanna",
-    prompt: "a Lanna teak veranda in Chiang Mai 🛕 doors open to temple roofs and misty hills, coffee and mango sticky rice, a slow warm ballad",
+    prompt:
+      "a Lanna teak veranda in Chiang Mai 🛕 doors open to temple roofs and misty hills, coffee and mango sticky rice, a slow warm ballad",
     title: "Teak and temple roofs",
     emoji: "🛕",
     blurb: "A Chiang Mai teak veranda in the morning: golden chedis, misty hills, vibes over soft piano",
@@ -392,7 +394,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "marrakech-medina",
-    prompt: "a kilim banquette in Marrakech 🕌 arches over the medina roofs to the Koutoubia and the snowy Atlas, mint tea and a warm minor bossa",
+    prompt:
+      "a kilim banquette in Marrakech 🕌 arches over the medina roofs to the Koutoubia and the snowy Atlas, mint tea and a warm minor bossa",
     title: "Mint tea over the medina",
     emoji: "🕌",
     blurb: "A Marrakech banquette at golden hour: medina roofs, the Atlas, soft piano and flute",
@@ -446,7 +449,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "shanghai-french-concession",
-    prompt: "a rosewood corner desk in Shanghai 🥟 steel windows over plane trees and shikumen roofs to the Pudong skyline, green tea and a slow ballad",
+    prompt:
+      "a rosewood corner desk in Shanghai 🥟 steel windows over plane trees and shikumen roofs to the Pudong skyline, green tea and a slow ballad",
     title: "Plane trees and the Pudong skyline",
     emoji: "🥟",
     blurb: "A Shanghai corner desk at dusk: plane trees, shikumen roofs, soft piano and vibes",
@@ -501,7 +505,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "cdmx-condesa",
-    prompt: "a salon in Mexico City 🌵 balcony doors open on jacarandas along a Condesa promenade, café de olla and pan dulce, a lazy warm groove",
+    prompt:
+      "a salon in Mexico City 🌵 balcony doors open on jacarandas along a Condesa promenade, café de olla and pan dulce, a lazy warm groove",
     title: "Jacarandas on the promenade",
     emoji: "🌵",
     blurb: "A Mexico City salon in the late morning: jacarandas, art deco balconies, electric piano and vibes",
@@ -528,7 +533,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "copenhagen-nyhavn",
-    prompt: "a window bench over Nyhavn in Copenhagen 🚲 painted houses and wooden ships on the canal, coffee and cardamom buns, a slow soft ballad",
+    prompt:
+      "a window bench over Nyhavn in Copenhagen 🚲 painted houses and wooden ships on the canal, coffee and cardamom buns, a slow soft ballad",
     title: "Hygge over the canal",
     emoji: "🚲",
     blurb: "A Copenhagen window bench in the afternoon: Nyhavn's painted houses, old ships, soft piano and vibes",
@@ -556,7 +562,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "rio-santa-teresa",
-    prompt: "a veranda salon in Santa Teresa, Rio 🦜 doors open over tiled roofs and the bay to Sugarloaf, coffee and pão de queijo, a gentle bossa",
+    prompt:
+      "a veranda salon in Santa Teresa, Rio 🦜 doors open over tiled roofs and the bay to Sugarloaf, coffee and pão de queijo, a gentle bossa",
     title: "Sugarloaf from the veranda",
     emoji: "🦜",
     blurb: "A Rio salon in the morning: Santa Teresa's roofs, Guanabara Bay, Sugarloaf, soft piano and vibes",
@@ -583,7 +590,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "venice-canal-study",
-    prompt: "a study alcove in Venice 🛶 a Gothic window over a green canal and a leaning bell tower, espresso and biscotti, a slow tender ballad",
+    prompt:
+      "a study alcove in Venice 🛶 a Gothic window over a green canal and a leaning bell tower, espresso and biscotti, a slow tender ballad",
     title: "Books above the canal",
     emoji: "🛶",
     blurb: "A Venice study in the morning: a Gothic window, a green canal, soft piano and vibes",
@@ -639,7 +647,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "prague-mala-strana",
-    prompt: "an attic window bench in Prague 🏰 red roofs and St Nicholas's dome down to the Vltava and Charles Bridge, coffee and a slice of cake, an easy swing",
+    prompt:
+      "an attic window bench in Prague 🏰 red roofs and St Nicholas's dome down to the Vltava and Charles Bridge, coffee and a slice of cake, an easy swing",
     title: "Red roofs to the bridge",
     emoji: "🏰",
     blurb: "A Prague attic bench in the afternoon: Malá Strana's roofs, Charles Bridge, the castle, soft piano and vibes",
@@ -667,7 +676,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "jerusalem-yemin-moshe",
-    prompt: "a stone study alcove in Jerusalem 🏺 arched windows over tiled roofs and cypresses to the Old City walls, mint tea and rugelach, a gentle minor swing",
+    prompt:
+      "a stone study alcove in Jerusalem 🏺 arched windows over tiled roofs and cypresses to the Old City walls, mint tea and rugelach, a gentle minor swing",
     title: "Stone walls and mint tea",
     emoji: "🏺",
     blurb: "A Jerusalem study in the morning: Yemin Moshe's roofs, the Old City walls, electric piano and flute",
@@ -694,7 +704,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "addis-entoto",
-    prompt: "a villa parlor in Addis Ababa ☕ French doors onto a veranda, eucalyptus and the Entoto ridge, buna from the jebena and fresh dabo, a slow minor groove",
+    prompt:
+      "a villa parlor in Addis Ababa ☕ French doors onto a veranda, eucalyptus and the Entoto ridge, buna from the jebena and fresh dabo, a slow minor groove",
     title: "Buna on the veranda",
     emoji: "☕",
     blurb: "An Addis Ababa parlor in the morning: the veranda, eucalyptus, the Entoto ridge, electric piano and vibes",
@@ -722,7 +733,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "delhi-lodhi-garden",
-    prompt: "a bungalow parlor in New Delhi 🪷 arched French doors onto a pillared veranda, gulmohar and bougainvillea, a Lodhi Garden dome over the trees, chai and samosas, an easy swing",
+    prompt:
+      "a bungalow parlor in New Delhi 🪷 arched French doors onto a pillared veranda, gulmohar and bougainvillea, a Lodhi Garden dome over the trees, chai and samosas, an easy swing",
     title: "Chai under the gulmohar",
     emoji: "🪷",
     blurb: "A New Delhi bungalow in the morning: the veranda, gulmohar in bloom, a Lodhi dome, soft piano and flute",
@@ -749,7 +761,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "london-bankside",
-    prompt: "a warehouse loft on Bankside in London ☂️ black steel windows across the Thames to the Millennium Bridge and St Paul's, tea and biscuits by a green banker's lamp, a soft minor ballad",
+    prompt:
+      "a warehouse loft on Bankside in London ☂️ black steel windows across the Thames to the Millennium Bridge and St Paul's, tea and biscuits by a green banker's lamp, a soft minor ballad",
     title: "Tea by the Thames",
     emoji: "☂️",
     blurb: "A London loft at teatime: the Thames, the Millennium Bridge, St Paul's dome, soft piano and vibes",
@@ -777,7 +790,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "biscayne-stiltsville",
-    prompt: "a chart nook aboard a boat on Biscayne Bay 🧭 wrap-around windows on mangrove islets, turquoise flats and the Stiltsville houses on their pilings, a cafecito by the brass lamp, a breezy bossa",
+    prompt:
+      "a chart nook aboard a boat on Biscayne Bay 🧭 wrap-around windows on mangrove islets, turquoise flats and the Stiltsville houses on their pilings, a cafecito by the brass lamp, a breezy bossa",
     title: "Anchored off Stiltsville",
     emoji: "🧭",
     blurb: "Biscayne Bay late in the day: mangroves, turquoise flats, Stiltsville on its pilings, electric piano and vibes",
@@ -804,7 +818,8 @@ export const RECORDED_SCENES: RecordedScene[] = [
   },
   {
     id: "sedona-oak-creek",
-    prompt: "a covered adobe loggia in Sedona 🏜️ stucco arches over juniper and the red rock spires of Oak Creek Canyon, a copper lantern, coffee in a clay mug, a slow harp ballad",
+    prompt:
+      "a covered adobe loggia in Sedona 🏜️ stucco arches over juniper and the red rock spires of Oak Creek Canyon, a copper lantern, coffee in a clay mug, a slow harp ballad",
     title: "Red rock morning",
     emoji: "🏜️",
     blurb: "A Sedona loggia in the morning: stucco arches, juniper, the red rocks of Oak Creek Canyon, soft piano and harp",
@@ -879,27 +894,28 @@ export function roomPromptOptions(rooms: readonly RoomEntry[]): PromptOptions {
       "The person asking may be a child: keep every sticky friendly, encouraging and age-appropriate.",
     additionalRules: [
       "Write top-down in this order: root = Room(...), then scene, then its still, then its weather/lamps, then track, then its players and beds (interleave them), then board, then each sticky.",
-      "Every new room is painted for the request: the Scene's still is a Painted statement written right after the Scene, `scene = Scene(still, hour, [...])` then `still = Painted(\"<Scene words>\", \"<closest room id>\")`. The Scene words describe the room to paint in one short sentence (under 30 words): the place, what's in it and its mood, e.g. \"a treehouse room in a big oak, a window onto the branches, a desk with a lamp and a mug of cocoa, fairy lights\". Name what the user asked to see (an animal, a view, things in the room). Leave out the weather, the time of day, the music and the stickies: they're drawn live over the picture. Never write a Painted id: the app adds it.",
-      "The Painted statement's second argument is the closest of these rooms, matching the place and mood. It shows while the room is painted, and stays if it can't be:\n" + roomLines.join("\n"),
-      "A painted room has its main lamp named \"lamp\" (a second one \"lamp2\") and its cup named \"cup\": turn on Lamps by those names, e.g. `lamp = Lamp(\"lamp\", \"warm\", 0.8)`. In a listed room (a Scene that names a room id), only turn on Lamps by a name listed for that room.",
-      "A painted room's cup, and a listed room's Steam, already steam by default: you don't need a Steam statement for them. Add one to the Scene's overlays only to change how much it steams or to stop it, using \"cup\" in a painted room or the exact Steam name listed for a listed room, e.g. `steam = Steam(\"cup\", 0.9)` for a big cozy cloud or `steam = Steam(\"cup\", 0)` to stop it (a cold drink, a hot summer day).",
+      'Every new room is painted for the request: the Scene\'s still is a Painted statement written right after the Scene, `scene = Scene(still, hour, [...])` then `still = Painted("<Scene words>", "<closest room id>")`. The Scene words describe the room to paint in one short sentence (under 30 words): the place, what\'s in it and its mood, e.g. "a treehouse room in a big oak, a window onto the branches, a desk with a lamp and a mug of cocoa, fairy lights". Name what the user asked to see (an animal, a view, things in the room). Leave out the weather, the time of day, the music and the stickies: they\'re drawn live over the picture. Never write a Painted id: the app adds it.',
+      "The Painted statement's second argument is the closest of these rooms, matching the place and mood. It shows while the room is painted, and stays if it can't be:\n" +
+        roomLines.join("\n"),
+      'A painted room has its main lamp named "lamp" (a second one "lamp2") and its cup named "cup": turn on Lamps by those names, e.g. `lamp = Lamp("lamp", "warm", 0.8)`. In a listed room (a Scene that names a room id), only turn on Lamps by a name listed for that room.',
+      'A painted room\'s cup, and a listed room\'s Steam, already steam by default: you don\'t need a Steam statement for them. Add one to the Scene\'s overlays only to change how much it steams or to stop it, using "cup" in a painted room or the exact Steam name listed for a listed room, e.g. `steam = Steam("cup", 0.9)` for a big cozy cloud or `steam = Steam("cup", 0)` to stop it (a cold drink, a hot summer day).',
       "hour: 0–24. Night is 20–5, golden hour 17–19, morning 7–10.",
-      "Time: by default the room shows its place's current time, live. Give the Scene a time zone as its 4th argument and set `hour` to your best guess of the local hour there: a real city or country the user names gets its IANA time zone (e.g. \"Asia/Tokyo\" for Tokyo); any other painted room (a treehouse, an imagined or unnamed place) gets \"local\", the user's own clock. Never use the fallback room's time zone for a painted room. In a listed room, use the room's Time zone when the list gives one. Only when the user names a time of day (\"at 2am\", \"golden hour\", \"morning\") leave the time zone out and set `hour` to that time.",
+      'Time: by default the room shows its place\'s current time, live. Give the Scene a time zone as its 4th argument and set `hour` to your best guess of the local hour there: a real city or country the user names gets its IANA time zone (e.g. "Asia/Tokyo" for Tokyo); any other painted room (a treehouse, an imagined or unnamed place) gets "local", the user\'s own clock. Never use the fallback room\'s time zone for a painted room. In a listed room, use the room\'s Time zone when the list gives one. Only when the user names a time of day ("at 2am", "golden hour", "morning") leave the time zone out and set `hour` to that time.',
       "Use Rain or Snow (not both) when the request mentions weather; otherwise you may leave the window clear. Add Clouds(cover) for a cloudy or overcast sky without rain or snow (Rain and Snow bring their own cloud, so don't add Clouds beside them); leave it out for a clear sky or a starry night.",
       `Track standards: ${STANDARDS.map((s) => `${s.id} (${s.mood}, ${s.feel})`).join(", ")}.`,
       "The band is a radio: it plays the Track's standard first, then moves on every few minutes to other songs in the same style. Pick the standard that best fits the mood; to play a song the user names, change the Track's standard and the band ends its song gently and plays that one next.",
-      "Band moments: when the user asks for one, add a `Moment(kind)` to the Track's band list (re-declare the Track with it): \"solo\" (the lead, or the keys, stretches out over the song's next B section), \"keys-only\" (the others rest for a while, then come back) or \"end\" (end this song gently and move on; use it for \"play something else\" or \"next song\"). It plays once and the band goes back to normal by itself. E.g. `track = Track(\"misty\", 60, [keys, bass, drums, lead], [rainbed], [solo])` then `solo = Moment(\"solo\")`. Moments make good Radio chips: e.g. `Suggest(\"vibes take a solo\", @ToAssistant(\"Let the vibes take a solo\"))`, `Suggest(\"just the piano\", @ToAssistant(\"Drop to just the keys for a bit\"))`, `Suggest(\"next song\", @ToAssistant(\"Play something else\"))`.",
-      "How the band plays is optional, as the Track's 5th argument: a list of any of `Feel(swing, laidBack?, bounce?, swingStyle?)` (swing 0 near-straight … 1 lazy; laidBack 0–1 behind the beat; bounce and swingStyle below), `Intensity(level, steady?)` (0 hushed … 1 cooking; by default it builds and settles through each song, `true` holds it flat), `Focus(level)` (how often the band does something new: 0 lively … 1 deep focus; default 0.7, already focused) and `RoomSound(space, wobble?)` (0 dry … 1 roomy; tape wobble 0–1). E.g. `track = Track(\"misty\", 60, [keys, bass, drums, lead], [rainbed], [feel, energy])`, `feel = Feel(0.7, 0.5)`, `energy = Intensity(0.3)`. Words to settings: \"hush the band\" → Intensity(0.15); \"make it build\", \"more energy\" → Intensity(0.8); \"keep it steady\" → Intensity(level, true); \"lazier\" → Feel(0.9, 0.6); \"straight\" → Feel(0); \"drier\" → RoomSound(0.15); \"old tape\" → RoomSound(0.5, 0.8); \"deep work\", \"nothing distracting\" → `calm = Focus(0.95)` (name it something other than `focus`, which timers use; and keep the tempo at about 80 or under); \"livelier\", \"more going on\", a busy café → Focus(0.3). Focus is not Busy-ness: Busy-ness is how many notes each player plays. Omit what the user didn't ask about. The lead's style goes on its Player: `Player(\"lead\", \"vibes\", chatty, wandering)` (0–1 each); the keys' sound too: `Player(\"keys\", \"rhodes\")` (piano, osiris, rhodes, jrhodes or pad), the bass's (synth, electric or sneakybass) and the drums' kit: `Player(\"drums\", \"brushes\")` (brushes or beat, the lo-fi kit; leave it out to let the band pick).",
-      "The drums, keys and bass play one Groove together, so they hit together; Feel's 3rd and 4th arguments pick it: `Feel(swing, laidBack, bounce, swingStyle)`. bounce is a whole number: 0 straight-ahead (focus-y, good for brushes), 1 classic boom bap, 2 ghost snares with a keys push (the default), 3 a wandering kick, 4 a lazy late snare, 5 half-time (one snare a bar, the kick bouncing). swingStyle \"16th\" is the lo-fi head-nod (the default); \"8th\" is a jazz swing. E.g. `feel = Feel(0.6, 0.3, 4)` for a lazy, laid-back groove, `feel = Feel(0.2, 0.2, 0)` for something straight and calm. Words to settings: \"bouncier\", \"more groove\" → a higher bounce; \"simpler drums\", \"steadier\" → a lower one; \"jazzier swing\" → \"8th\". The drums fill phrase ends by themselves.",
+      'Band moments: when the user asks for one, add a `Moment(kind)` to the Track\'s band list (re-declare the Track with it): "solo" (the lead, or the keys, stretches out over the song\'s next B section), "keys-only" (the others rest for a while, then come back) or "end" (end this song gently and move on; use it for "play something else" or "next song"). It plays once and the band goes back to normal by itself. E.g. `track = Track("misty", 60, [keys, bass, drums, lead], [rainbed], [solo])` then `solo = Moment("solo")`. Moments make good Radio chips: e.g. `Suggest("vibes take a solo", @ToAssistant("Let the vibes take a solo"))`, `Suggest("just the piano", @ToAssistant("Drop to just the keys for a bit"))`, `Suggest("next song", @ToAssistant("Play something else"))`.',
+      'How the band plays is optional, as the Track\'s 5th argument: a list of any of `Feel(swing, laidBack?, bounce?, swingStyle?)` (swing 0 near-straight … 1 lazy; laidBack 0–1 behind the beat; bounce and swingStyle below), `Intensity(level, steady?)` (0 hushed … 1 cooking; by default it builds and settles through each song, `true` holds it flat), `Focus(level)` (how often the band does something new: 0 lively … 1 deep focus; default 0.7, already focused) and `RoomSound(space, wobble?)` (0 dry … 1 roomy; tape wobble 0–1). E.g. `track = Track("misty", 60, [keys, bass, drums, lead], [rainbed], [feel, energy])`, `feel = Feel(0.7, 0.5)`, `energy = Intensity(0.3)`. Words to settings: "hush the band" → Intensity(0.15); "make it build", "more energy" → Intensity(0.8); "keep it steady" → Intensity(level, true); "lazier" → Feel(0.9, 0.6); "straight" → Feel(0); "drier" → RoomSound(0.15); "old tape" → RoomSound(0.5, 0.8); "deep work", "nothing distracting" → `calm = Focus(0.95)` (name it something other than `focus`, which timers use; and keep the tempo at about 80 or under); "livelier", "more going on", a busy café → Focus(0.3). Focus is not Busy-ness: Busy-ness is how many notes each player plays. Omit what the user didn\'t ask about. The lead\'s style goes on its Player: `Player("lead", "vibes", chatty, wandering)` (0–1 each); the keys\' sound too: `Player("keys", "rhodes")` (piano, osiris, rhodes, jrhodes or pad), the bass\'s (synth, electric or sneakybass) and the drums\' kit: `Player("drums", "brushes")` (brushes or beat, the lo-fi kit; leave it out to let the band pick).',
+      'The drums, keys and bass play one Groove together, so they hit together; Feel\'s 3rd and 4th arguments pick it: `Feel(swing, laidBack, bounce, swingStyle)`. bounce is a whole number: 0 straight-ahead (focus-y, good for brushes), 1 classic boom bap, 2 ghost snares with a keys push (the default), 3 a wandering kick, 4 a lazy late snare, 5 half-time (one snare a bar, the kick bouncing). swingStyle "16th" is the lo-fi head-nod (the default); "8th" is a jazz swing. E.g. `feel = Feel(0.6, 0.3, 4)` for a lazy, laid-back groove, `feel = Feel(0.2, 0.2, 0)` for something straight and calm. Words to settings: "bouncier", "more groove" → a higher bounce; "simpler drums", "steadier" → a lower one; "jazzier swing" → "8th". The drums fill phrase ends by themselves.',
       "Each room in the list has a Vibe with a music line (a style, the lead, whether there are drums, two example songs). When the request doesn't say how the band should sound, take the chosen room's music line as the default: pick a standard in that style, use that lead and that lineup, and leave the drums out when it says no drums. Anything the user asks for about the music wins over it.",
       "Use 2–4 Players; a lead needs a voice (flute, vibes or harp). When the room's music line names a sound, keep it (a soft piano is osiris); otherwise vibes suit night and smoky moods, harp gentle mornings, flute bright and airy scenes, and piano a classic piano trio. Add 1–2 Beds that match the scene (rain with Rain, fireplace or wind with Snow, crackle for vinyl warmth).",
       "Board: list what this answer does to the user's board. A new room's board is empty, `board = Board([])`, unless the user asks for something on it (a checklist, a plan, words to learn, notes, help revising): then post 1–3 Stickies with just that, built from what they said (use different colors). Never add stickies they didn't ask for: no made-up facts, tips, quizzes or math problems about the room. Plus any rewrites or Remove. Don't restate the request: the app already shows it on the user's Vibe sticky, which you never write.",
       "The board is additive: every answer adds to what's already there. Never position stickies: the Board places them, and the user moves them.",
-      "The request ends with the user's current board. To change one of their study stickies (tick items, shorten it, add to it), post a Sticky with that sticky's id as its third argument `replaces`, e.g. `plan = Sticky(\"## Tonight\\n- [x] Read\", \"mint\", \"s-abc123\")`; it rewrites that sticky's text and color in place, so start from its current text in the summary and change only what was asked. Only use ids listed in the board summary; otherwise post a new Sticky. Never post a second copy of a sticky the user already has.",
-      "When the user asks for a timer, a study block, a pomodoro or a break, add a `Timer(minutes, label?)` to the Board, e.g. `focus = Timer(25, \"Focus block\")` or `rest = Timer(5, \"Break\")`. It lands stopped; the user starts it. Don't write a timer as a Sticky, and never Remove the user's existing timers to make room for a new one.",
-      "When the user mentions an upcoming exam, test or deadline with a date, add a `Countdown(title, [events])` to the Board, one `Event(label, \"YYYY-MM-DD\")` per date (up to 8), e.g. `exams = Countdown(\"Finals\", [bio, chem])` then `bio = Event(\"Bio exam\", \"2026-12-19\")` and `chem = Event(\"Chem\", \"2026-12-23\")`. Work dates out from today's date in the board summary (\"Friday\" means the coming Friday); only real calendar dates. Several dates go in one Countdown. To add a date to a countdown the user already has, rewrite it with its id as the third argument `replaces`, listing all its events plus the new one: `exams = Countdown(\"Finals\", [bio, chem, phys], \"s-abc123\")`. Never Remove a countdown unless the user asks.",
-      "Use `Remove([ids])` (listed in the Board like a sticky) ONLY when the user explicitly asks to remove, delete or clear stickies; \"clear the board\" means every study sticky id in the summary. Never remove anything otherwise, and never the Vibe sticky.",
-      "Always give the Room a Radio as its 5th argument: `radio = Radio([a, b, c])` with 2–3 Suggest chips that change something you can hear or see in THIS room, each `a = Suggest(\"short label\", @ToAssistant(\"the request\"))`, e.g. `heavy = Suggest(\"rain gets heavier\", @ToAssistant(\"Make the rain heavier\"))`. Keep labels short (2–4 words) and kid-friendly. In a Patch, re-declare the radio with fresh suggestions that fit the changed room.",
+      'The request ends with the user\'s current board. To change one of their study stickies (tick items, shorten it, add to it), post a Sticky with that sticky\'s id as its third argument `replaces`, e.g. `plan = Sticky("## Tonight\\n- [x] Read", "mint", "s-abc123")`; it rewrites that sticky\'s text and color in place, so start from its current text in the summary and change only what was asked. Only use ids listed in the board summary; otherwise post a new Sticky. Never post a second copy of a sticky the user already has.',
+      'When the user asks for a timer, a study block, a pomodoro or a break, add a `Timer(minutes, label?)` to the Board, e.g. `focus = Timer(25, "Focus block")` or `rest = Timer(5, "Break")`. It lands stopped; the user starts it. Don\'t write a timer as a Sticky, and never Remove the user\'s existing timers to make room for a new one.',
+      'When the user mentions an upcoming exam, test or deadline with a date, add a `Countdown(title, [events])` to the Board, one `Event(label, "YYYY-MM-DD")` per date (up to 8), e.g. `exams = Countdown("Finals", [bio, chem])` then `bio = Event("Bio exam", "2026-12-19")` and `chem = Event("Chem", "2026-12-23")`. Work dates out from today\'s date in the board summary ("Friday" means the coming Friday); only real calendar dates. Several dates go in one Countdown. To add a date to a countdown the user already has, rewrite it with its id as the third argument `replaces`, listing all its events plus the new one: `exams = Countdown("Finals", [bio, chem, phys], "s-abc123")`. Never Remove a countdown unless the user asks.',
+      'Use `Remove([ids])` (listed in the Board like a sticky) ONLY when the user explicitly asks to remove, delete or clear stickies; "clear the board" means every study sticky id in the summary. Never remove anything otherwise, and never the Vibe sticky.',
+      'Always give the Room a Radio as its 5th argument: `radio = Radio([a, b, c])` with 2–3 Suggest chips that change something you can hear or see in THIS room, each `a = Suggest("short label", @ToAssistant("the request"))`, e.g. `heavy = Suggest("rain gets heavier", @ToAssistant("Make the rain heavier"))`. Keep labels short (2–4 words) and kid-friendly. In a Patch, re-declare the radio with fresh suggestions that fit the changed room.',
       "Escape newlines inside strings as \\n. No comments, no code fences around the program.",
     ],
     // Two ends of the band: a full quartet with drums, and a drumless flute trio.
@@ -908,7 +924,12 @@ export function roomPromptOptions(rooms: readonly RoomEntry[]): PromptOptions {
 }
 
 /** A Patch that adds snow to the painted Rainy Tokyo room: the Scene re-declared with its new overlay, then the new statement. Its still stays as it is. */
-const SNOW_PATCH = ['scene = Scene(still, 2, [lamp, tea, snow])', "snow = Snow(0.6)", 'fire = Bed("fireplace", 0.4)', 'track = Track("autumn-leaves", 70, [keys, bass, drums, lead], [vinyl, fire], [feel, soft])'].join("\n");
+const SNOW_PATCH = [
+  "scene = Scene(still, 2, [lamp, tea, snow])",
+  "snow = Snow(0.6)",
+  'fire = Bed("fireplace", 0.4)',
+  'track = Track("autumn-leaves", 70, [keys, bass, drums, lead], [vinyl, fire], [feel, soft])',
+].join("\n");
 
 /**
  * System prompt options for a request to the room on screen: the model
@@ -925,9 +946,9 @@ export function patchPromptOptions(rooms: readonly RoomEntry[]): PromptOptions {
       "The request starts with the room's current program. Answer with a Patch: only the statements that are new or change. Don't repeat statements that stay the same; they keep playing.",
       "When you add or drop a child, re-declare its parent with the new list first (the Scene for weather and lamps, the Track for players, beds and its band list, the Board for stickies), then write the new children. Re-declaring the Track keeps every list it already had, its band list too.",
       "A new place is a new room: then write the whole room (root, scene, still, track, board and everything they use), with a new Painted still. Only a new place re-declares root.",
-      "A painted room keeps its picture through weather, hour, time zone, Lamps, steam, music and Board changes: don't re-declare its still for those (weather and lamps are drawn live, never written into the Scene words). Only when the user wants the room itself to look different in the same place (\"add a cat on the sill\", \"make it messier\", \"more plants\") re-declare just `still` with revised Scene words (the old words plus the change) and the same fallback, and leave the id out (an id belongs to the old words): it's painted again while the music and Board carry on. E.g. for \"add a cat\": `still = Painted(\"a small apartment nook high above Tokyo, a wide window over the city, a desk with a warm lamp, a cup of tea, books and a plant, a sleeping cat curled on the chair\", \"kachidoki-panoramic-nook\")`.",
+      'A painted room keeps its picture through weather, hour, time zone, Lamps, steam, music and Board changes: don\'t re-declare its still for those (weather and lamps are drawn live, never written into the Scene words). Only when the user wants the room itself to look different in the same place ("add a cat on the sill", "make it messier", "more plants") re-declare just `still` with revised Scene words (the old words plus the change) and the same fallback, and leave the id out (an id belongs to the old words): it\'s painted again while the music and Board carry on. E.g. for "add a cat": `still = Painted("a small apartment nook high above Tokyo, a wide window over the city, a desk with a warm lamp, a cup of tea, books and a plant, a sleeping cat curled on the chair", "kachidoki-panoramic-nook")`.',
       "Board changes in a Patch: re-declare `board = Board([...])` with the existing items plus the new ones; keep the user's timers untouched (countdowns change only when the user asks about their dates).",
-      "Example Patch for \"make it snow\" on the Rainy Tokyo room:\n" + SNOW_PATCH,
+      'Example Patch for "make it snow" on the Rainy Tokyo room:\n' + SNOW_PATCH,
     ],
   };
 }

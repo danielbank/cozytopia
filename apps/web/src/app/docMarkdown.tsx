@@ -14,8 +14,14 @@ export const md: Components = {
     </a>
   ),
   code: ({ className, children }) =>
-    className ? <code className={className}>{children}</code> : <code className="rounded bg-amber-900/10 px-1 py-px font-mono text-[0.88em]">{children}</code>,
-  pre: ({ children }) => <pre className="mt-3 overflow-x-auto rounded bg-stone-900 p-3 font-mono text-[13px] leading-snug text-amber-50">{children}</pre>,
+    className ? (
+      <code className={className}>{children}</code>
+    ) : (
+      <code className="rounded bg-amber-900/10 px-1 py-px font-mono text-[0.88em]">{children}</code>
+    ),
+  pre: ({ children }) => (
+    <pre className="mt-3 overflow-x-auto rounded bg-stone-900 p-3 font-mono text-[13px] leading-snug text-amber-50">{children}</pre>
+  ),
   table: ({ children }) => (
     <div className="mt-3 overflow-x-auto">
       <table className="w-full border-collapse text-sm">{children}</table>

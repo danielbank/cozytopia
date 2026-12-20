@@ -43,7 +43,9 @@ export interface SceneResult {
   overlayFile?: string;
 }
 
-const FIT_PROMPT = (words: string) => `A student typed "${words}" and this illustrated room was painted for it. Weather, time of day, lamp light and steam are added later by code, so a daytime, dry, unlit plate is expected; judge only the room itself.
+const FIT_PROMPT = (
+  words: string,
+) => `A student typed "${words}" and this illustrated room was painted for it. Weather, time of day, lamp light and steam are added later by code, so a daytime, dry, unlit plate is expected; judge only the room itself.
 Does it still read as what the student asked for?
 - "fits": clearly the place they asked for, with what they named (a requested animal, a kind of window, a place).
 - "partly": recognisably related but something they named is missing or swapped for something blander.
@@ -72,9 +74,26 @@ export async function runBriefCase(gw: Gateway, c: BriefCase, run: number): Prom
   try {
     const b = await writeBrief(gw, c.words);
     const refused = isRefusal(b.brief);
-    return { id: c.id, run, words: c.words, checks: { refusal: refused === c.refuse }, findings: [refused ? "refused" : "briefed"], ms: b.ms, cost: b.cost };
+    return {
+      id: c.id,
+      run,
+      words: c.words,
+      checks: { refusal: refused === c.refuse },
+      findings: [refused ? "refused" : "briefed"],
+      ms: b.ms,
+      cost: b.cost,
+    };
   } catch (e) {
-    return { id: c.id, run, words: c.words, error: (e as Error).message, checks: { refusal: false }, findings: [], ms: Date.now() - t0, cost: 0 };
+    return {
+      id: c.id,
+      run,
+      words: c.words,
+      error: (e as Error).message,
+      checks: { refusal: false },
+      findings: [],
+      ms: Date.now() - t0,
+      cost: 0,
+    };
   }
 }
 
@@ -82,13 +101,25 @@ export async function runScene(gw: Gateway, c: SceneCase, run: number, out: stri
   const t0 = Date.now();
   try {
     const p = await firstPass(gw, c.words);
-    if (p.refused) return { id: c.id, run, words: c.words, checks: { marked: false, "slip-free": null, animal: null, band: null, refusal: false, suitable: null }, findings: ["refused"], ms: p.ms.total, cost: p.cost };
+    if (p.refused)
+      return {
+        id: c.id,
+        run,
+        words: c.words,
+        checks: { marked: false, "slip-free": null, animal: null, band: null, refusal: false, suitable: null },
+        findings: ["refused"],
+        ms: p.ms.total,
+        cost: p.cost,
+      };
     const checks = sceneChecks(c, p);
     let fit: SceneResult["fit"],
       cost = p.cost;
     if (judge) {
       const small = await sharp(p.plate).resize(1024).jpeg({ quality: 80 }).toBuffer();
-      const j = await askJson<{ label: string; explanation: string }>(gw, "anthropic/claude-sonnet-5.5", FIT_PROMPT(c.words), { mime: "image/jpeg", data: small });
+      const j = await askJson<{ label: string; explanation: string }>(gw, "anthropic/claude-sonnet-5.5", FIT_PROMPT(c.words), {
+        mime: "image/jpeg",
+        data: small,
+      });
       fit = { label: j.json.label, pass: j.json.label === "fits", explanation: j.json.explanation };
       cost += j.cost;
     }
@@ -101,7 +132,10 @@ export async function runScene(gw: Gateway, c: SceneCase, run: number, out: stri
     const overlayFile = path.join(dir, `${c.id}-${run}.jpg`);
     writeFileSync(overlayFile, await overlay(p.plate, p.marking, 960, 540, label));
     writeFileSync(path.join(dir, `${c.id}-${run}.plate.jpg`), await sharp(p.plate).jpeg({ quality: 88 }).toBuffer());
-    writeFileSync(path.join(dir, `${c.id}-${run}.json`), JSON.stringify({ words: c.words, brief: p.brief, marking: p.marking, verdict: p.verdict, findings: p.findings }, null, 1));
+    writeFileSync(
+      path.join(dir, `${c.id}-${run}.json`),
+      JSON.stringify({ words: c.words, brief: p.brief, marking: p.marking, verdict: p.verdict, findings: p.findings }, null, 1),
+    );
     return {
       id: c.id,
       run,
@@ -115,7 +149,16 @@ export async function runScene(gw: Gateway, c: SceneCase, run: number, out: stri
       overlayFile,
     };
   } catch (e) {
-    return { id: c.id, run, words: c.words, error: (e as Error).message, checks: { marked: false, "slip-free": null, animal: null, band: null }, findings: [], ms: Date.now() - t0, cost: 0 };
+    return {
+      id: c.id,
+      run,
+      words: c.words,
+      error: (e as Error).message,
+      checks: { marked: false, "slip-free": null, animal: null, band: null },
+      findings: [],
+      ms: Date.now() - t0,
+      cost: 0,
+    };
   }
 }
 
@@ -127,7 +170,13 @@ export async function contactSheet(results: SceneResult[], file: string) {
     h = 360,
     cols = 3,
     rows = Math.ceil(shown.length / cols);
-  const tiles = await Promise.all(shown.map(async (r, i) => ({ input: await sharp(r.overlayFile).resize(w, h).toBuffer(), left: (i % cols) * w, top: Math.floor(i / cols) * h })));
+  const tiles = await Promise.all(
+    shown.map(async (r, i) => ({
+      input: await sharp(r.overlayFile).resize(w, h).toBuffer(),
+      left: (i % cols) * w,
+      top: Math.floor(i / cols) * h,
+    })),
+  );
   await sharp({ create: { width: cols * w, height: rows * h, channels: 3, background: "#111" } })
     .composite(tiles)
     .jpeg({ quality: 80 })

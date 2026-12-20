@@ -27,7 +27,11 @@ const reply = (value: Record<string, unknown>, isError = false) => ({
 
 /** A copy that isn't the one on screen, or hasn't opened, says where to go instead. */
 function unavailable() {
-  if (isSuperseded()) return reply({ ok: false, error: "This copy of the room was replaced by a newer one further down the chat. Use the newest copy's tools." }, true);
+  if (isSuperseded())
+    return reply(
+      { ok: false, error: "This copy of the room was replaced by a newer one further down the chat. Use the newest copy's tools." },
+      true,
+    );
   if (!roomOpen()) return reply({ ok: false, error: "The room hasn't opened yet. Try again in a moment." }, true);
   return null;
 }
@@ -60,15 +64,33 @@ const updateInput = z.object({
       }),
     )
     .optional(),
-  hour: z.number().min(0).max(24).optional().describe("Time of day in the room, 0–24 (13 is early afternoon, 21 is night). Sets the light outside and how dark the room is"),
+  hour: z
+    .number()
+    .min(0)
+    .max(24)
+    .optional()
+    .describe("Time of day in the room, 0–24 (13 is early afternoon, 21 is night). Sets the light outside and how dark the room is"),
   rain: level.optional().describe("Rain outside the window, 0 none … 1 downpour"),
   snow: level.optional().describe("Snow outside the window, 0–1"),
   cloud: level.optional().describe("Cloud cover, 0 clear … 1 overcast"),
   wind: z.number().min(-1).max(1).optional().describe("Wind slanting the rain and snow, −1 left … 1 right"),
   bpm: z.number().min(56).max(100).optional().describe("The band's tempo"),
-  players: z.object({ keys: z.boolean(), bass: z.boolean(), drums: z.boolean(), lead: z.boolean() }).partial().optional().describe("Who plays: false sits a player out, true brings them back"),
-  beds: z.object({ rain: level, crackle: level, fireplace: level, wind: level }).partial().optional().describe("Ambience under the music, each 0–1 (crackle is vinyl)"),
-  paused: z.boolean().optional().describe("true pauses the band (and the ambience), false plays it again. Only once the user has started the music here: browsers need their tap first"),
+  players: z
+    .object({ keys: z.boolean(), bass: z.boolean(), drums: z.boolean(), lead: z.boolean() })
+    .partial()
+    .optional()
+    .describe("Who plays: false sits a player out, true brings them back"),
+  beds: z
+    .object({ rain: level, crackle: level, fireplace: level, wind: level })
+    .partial()
+    .optional()
+    .describe("Ambience under the music, each 0–1 (crackle is vinyl)"),
+  paused: z
+    .boolean()
+    .optional()
+    .describe(
+      "true pauses the band (and the ambience), false plays it again. Only once the user has started the music here: browsers need their tap first",
+    ),
 });
 
 const moveInput = z.object({
@@ -89,7 +111,9 @@ const arrangeInput = z.object({
   order: z
     .array(z.string())
     .optional()
-    .describe("Sticky ids in the order to lay them out: left to right, then row by row. Put stickies that belong together next to each other. Stickies left out follow in their current order."),
+    .describe(
+      "Sticky ids in the order to lay them out: left to right, then row by row. Put stickies that belong together next to each other. Stickies left out follow in their current order.",
+    ),
 });
 
 /** Pause or play the band, which the user must have started here first (a browser needs their tap). */
@@ -180,11 +204,17 @@ x and y are the sticky's top-left corner in % of the board (get_room gives ids, 
       const no = unavailable();
       if (no) return no;
       const r = applyMoves(boardStore.getState().stickies, moves);
-      if (r.moved.length) moveWithUndo(r.stickies, r.moved.length === 1 ? "Your AI moved a sticky." : `Your AI moved ${r.moved.length} stickies.`);
+      if (r.moved.length)
+        moveWithUndo(r.stickies, r.moved.length === 1 ? "Your AI moved a sticky." : `Your AI moved ${r.moved.length} stickies.`);
       const box = boardBox();
       const after = boardStore.getState().stickies;
       return reply(
-        { ok: r.moved.length > 0, moved: r.moved, ...(r.unknown.length ? { unknownIds: r.unknown } : {}), board: { ...shownBoard(), overlapping: overlaps(after, box), offBoard: offBoard(after, box) } },
+        {
+          ok: r.moved.length > 0,
+          moved: r.moved,
+          ...(r.unknown.length ? { unknownIds: r.unknown } : {}),
+          board: { ...shownBoard(), overlapping: overlaps(after, box), offBoard: offBoard(after, box) },
+        },
         r.moved.length === 0,
       );
     },

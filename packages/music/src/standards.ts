@@ -57,7 +57,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "swing",
     tempo: [66, 84],
-    vamps: [[0, 8], [16, 4]],
+    vamps: [
+      [0, 8],
+      [16, 4],
+    ],
     chart: [
       "Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7b9 | Gm6 | Gm6",
       "Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7b9 | Gm6 | Gm6",
@@ -72,7 +75,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "bossa",
     tempo: [72, 90],
-    vamps: [[0, 8], [8, 4]],
+    vamps: [
+      [0, 8],
+      [8, 4],
+    ],
     chart: "Cm7 | Cm7 | Fm7 | Fm7 | Dm7b5 | G7b9 | Cm7 | Cm7 | Ebm7 | Ab7 | Dbmaj7 | Dbmaj7 | Dm7b5 | G7b9 | Cm7 | Dm7b5 G7b9",
   },
   {
@@ -82,7 +88,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "swing",
     tempo: [70, 88],
-    vamps: [[0, 4], [4, 4]],
+    vamps: [
+      [0, 4],
+      [4, 4],
+    ],
     chart: "Cmmaj7 | Cmmaj7 | Gm7 | C7 | Fmaj7 | Fmaj7 | Fm7 | Bb7 | Ebmaj7 | Ebm7 Ab7 | Dbmaj7 | Dm7b5 G7b9",
   },
   {
@@ -92,7 +101,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "swing",
     tempo: [68, 86],
-    vamps: [[0, 4], [16, 4]],
+    vamps: [
+      [0, 4],
+      [16, 4],
+    ],
     chart: [
       "Fm7 | Bbm7 | Eb7 | Abmaj7 | Dbmaj7 | Dm7 G7 | Cmaj7 | Cmaj7",
       "Cm7 | Fm7 | Bb7 | Ebmaj7 | Abmaj7 | Am7 D7 | Gmaj7 | Gmaj7",
@@ -107,7 +119,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "swing",
     tempo: [72, 90],
-    vamps: [[0, 8], [12, 4]],
+    vamps: [
+      [0, 8],
+      [12, 4],
+    ],
     chart: [
       "Ebmaj7 | Ebmaj7 | Dm7b5 | G7b9 | Cm7 | Cm7 | Bbm7 | Eb7",
       "Abmaj7 | Db7 | Ebmaj7 | Cm7 | F7 | F7 | Fm7 | Bb7",
@@ -122,7 +137,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "ballad",
     tempo: [60, 72],
-    vamps: [[0, 4], [16, 4]],
+    vamps: [
+      [0, 4],
+      [16, 4],
+    ],
     chart: [
       "Ebmaj7 | Bbm7 Eb7 | Abmaj7 | Abm7 Db7 | Ebmaj7 Cm7 | Fm7 Bb7 | Gm7 C7 | Fm7 Bb7",
       "Ebmaj7 | Bbm7 Eb7 | Abmaj7 | Abm7 Db7 | Ebmaj7 Cm7 | Fm7 Bb7 | Ebmaj7 | Bbm7 Eb7",
@@ -137,7 +155,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "swing",
     tempo: [72, 92],
-    vamps: [[0, 8], [8, 4]],
+    vamps: [
+      [0, 8],
+      [8, 4],
+    ],
     chart: [
       "Am7 | Dm7 | G7 | Cmaj7 | Fmaj7 | Bm7b5 | E7b9 | Am7 A7",
       "Dm7 | G7 | Cmaj7 | Am7 | Dm7 | G7 | Cmaj7 | Bm7b5 E7b9",
@@ -152,7 +173,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "swing",
     tempo: [74, 92],
-    vamps: [[0, 4], [16, 4]],
+    vamps: [
+      [0, 4],
+      [16, 4],
+    ],
     chart: [
       x("Dm7 G7 | Dm7 G7 | Em7 A7 | Em7 A7 | Am7 D7 | Abm7 Db7 | Cmaj7 | Cmaj7", 2),
       "Gm7 | C7 | Fmaj7 | Fmaj7 | Am7 | D7 | Dm7 | G7",
@@ -166,7 +190,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "swing",
     tempo: [78, 96],
-    vamps: [[0, 8], [16, 4]],
+    vamps: [
+      [0, 8],
+      [16, 4],
+    ],
     chart: [
       x("Cmaj7 | Cmaj7 | D7 | D7 | Dm7 | G7 | Cmaj7 | Dm7 G7", 2),
       "Fmaj7 | Fmaj7 | Fmaj7 | Fmaj7 | D7 | D7 | Dm7 | G7",
@@ -180,7 +207,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "blues",
     tempo: [70, 90],
-    vamps: [[0, 4], [8, 4]],
+    vamps: [
+      [0, 4],
+      [8, 4],
+    ],
     chart: "F7 | Bb7 | F7 | Cm7 F7 | Bb7 | Bdim7 | F7 | Am7b5 D7b9 | Gm7 | C7 | F7 D7b9 | Gm7 C7",
   },
   {
@@ -190,7 +220,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "blues",
     tempo: [66, 84],
-    vamps: [[0, 4], [4, 4]],
+    vamps: [
+      [0, 4],
+      [4, 4],
+    ],
     chart: "Cm7 | Cm7 | Cm7 | Cm7 | Fm7 | Fm7 | Cm7 | Cm7 | Ab7 | G7alt | Cm7 | Dm7b5 G7b9",
   },
   {
@@ -200,7 +233,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "swing",
     tempo: [76, 96],
-    vamps: [[0, 4], [16, 8]],
+    vamps: [
+      [0, 4],
+      [16, 8],
+    ],
     chart: [
       x("Bbmaj7 Gm7 | Cm7 F7 | Dm7 G7 | Cm7 F7 | Fm7 Bb7 | Ebmaj7 Edim7 | Dm7 G7 | Cm7 F7", 2),
       "D7 | D7 | G7 | G7 | C7 | C7 | F7 | F7",
@@ -214,7 +250,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "ballad",
     tempo: [64, 80],
-    vamps: [[8, 4], [2, 4]],
+    vamps: [
+      [8, 4],
+      [2, 4],
+    ],
     chart: [
       "Fmaj7 | Eb7 | Am7 | D7b9 | Gm7 | Gm7 | Bbm7 | Eb7",
       "Fmaj7 | D7b9 | Gm7 | C7 | Am7 | D7b9 | Gm7 | C7",
@@ -229,7 +268,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "swing",
     tempo: [66, 84],
-    vamps: [[0, 4], [8, 4]],
+    vamps: [
+      [0, 4],
+      [8, 4],
+    ],
     chart: [
       "Em7b5 | A7b9 | Dm7 | Dm7 | Gm7 | C7 | Fmaj7 | Em7b5 A7b9",
       "Dm7 | G7 | Bbmaj7 | A7b9 | Dm7 | Bb7 A7b9 | Dm7 | Em7b5 A7b9",
@@ -244,7 +286,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "ballad",
     tempo: [60, 76],
-    vamps: [[0, 4], [4, 8]],
+    vamps: [
+      [0, 4],
+      [4, 8],
+    ],
     chart: "Am6 | E7b9 | Am6 | Am6 | Dm7 | Dm7 | Bm7b5 | E7b9 | Am6 | E7b9 | Am6 | A7 | Dm7 | E7b9 | Am6 | Bm7b5 E7b9",
   },
   {
@@ -254,7 +299,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "swing",
     tempo: [70, 88],
-    vamps: [[0, 4], [4, 4]],
+    vamps: [
+      [0, 4],
+      [4, 4],
+    ],
     chart: "Cmaj7 | Cmaj7 | Fm7 | Bb7 | Cmaj7 | Cmaj7 | Bbm7 | Eb7 | Abmaj7 | Abmaj7 | Am7 | D7 | Dm7 | G7 | Cmaj7 Eb7 | Abmaj7 Db7",
   },
   {
@@ -264,7 +312,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "swing",
     tempo: [74, 92],
-    vamps: [[0, 4], [8, 4]],
+    vamps: [
+      [0, 4],
+      [8, 4],
+    ],
     chart: [
       "Cmaj7 | Cmaj7 | Cm7 | F7 | Gmaj7 | Gmaj7 | Bbm7 | Eb7",
       "Am7 | D7 | Bm7 | E7 | Am7 | D7 | Bm7 E7 | Am7 D7",
@@ -279,7 +330,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "ballad",
     tempo: [58, 70],
-    vamps: [[0, 4], [6, 4]],
+    vamps: [
+      [0, 4],
+      [6, 4],
+    ],
     chart: "Bbmaj7#11 | A7alt | Dm7 Db7 | Cm7 F7 | Bbmaj7 | A7alt | Dm7 | E7alt | Am7 | Dm7",
   },
   {
@@ -289,7 +343,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "ballad",
     tempo: [58, 72],
-    vamps: [[0, 4], [16, 4]],
+    vamps: [
+      [0, 4],
+      [16, 4],
+    ],
     chart: [
       "Dm Dmmaj7 | Dm7 Dm6 | Gm Gmmaj7 | Gm7 Gm6 | Em7b5 | A7b9 | Dm7 G7 | Gm7 C7",
       "Dm Dmmaj7 | Dm7 Dm6 | Gm Gmmaj7 | Gm7 Gm6 | Em7b5 | A7b9 | Dm7 G7 | Fmaj7",
@@ -304,7 +361,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "modal",
     tempo: [76, 92],
-    vamps: [[0, 4], [4, 8]],
+    vamps: [
+      [0, 4],
+      [4, 8],
+    ],
     chart: [x("Fm7", 4), x("Db7", 4), x("Dm7", 4), x("Fm7", 4)].join(" | "),
   },
   {
@@ -314,8 +374,13 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "modal",
     tempo: [64, 80],
-    vamps: [[0, 8], [16, 8]],
-    chart: [x("D7sus", 4), x("F7sus", 4), x("D7sus", 4), x("F7sus", 4), x("Eb7sus", 4), x("C#m", 4), x("D7sus", 4), x("F7sus", 4)].join(" | "),
+    vamps: [
+      [0, 8],
+      [16, 8],
+    ],
+    chart: [x("D7sus", 4), x("F7sus", 4), x("D7sus", 4), x("F7sus", 4), x("Eb7sus", 4), x("C#m", 4), x("D7sus", 4), x("F7sus", 4)].join(
+      " | ",
+    ),
   },
   {
     id: "girl-from-ipanema",
@@ -324,7 +389,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "bossa",
     tempo: [70, 88],
-    vamps: [[0, 8], [16, 4]],
+    vamps: [
+      [0, 8],
+      [16, 4],
+    ],
     chart: [
       "Fmaj7 | Fmaj7 | G7 | G7 | Gm7 | Gb7 | Fmaj7 | Gb7",
       "Fmaj7 | Fmaj7 | G7 | G7 | Gm7 | Gb7 | Fmaj7 | Fmaj7",
@@ -340,7 +408,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "bossa",
     tempo: [66, 82],
-    vamps: [[0, 8], [12, 4]],
+    vamps: [
+      [0, 8],
+      [12, 4],
+    ],
     chart: [
       "D7 | D7 | Abdim7 | Abdim7 | Gm7 | C7 | Fmaj7 | Fmaj7",
       "Fm7 | Bb7 | Em7 | A7 | Dm7 | G7 | Em7 A7 | Dm7 G7",
@@ -355,11 +426,11 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "bossa",
     tempo: [72, 90],
-    vamps: [[0, 8], [16, 4]],
-    chart: [
-      x("Fm7 | Fm7 | Eb7 | Eb7 | Db7 | C7 | Fm7 | Fm7", 2),
-      "Eb7 | Eb7 | Fm7 | Fm7 | Eb7 | Db7 C7 | Fm7 | Fm7",
-    ].join(" | "),
+    vamps: [
+      [0, 8],
+      [16, 4],
+    ],
+    chart: [x("Fm7 | Fm7 | Eb7 | Eb7 | Db7 | C7 | Fm7 | Fm7", 2), "Eb7 | Eb7 | Fm7 | Fm7 | Eb7 | Db7 C7 | Fm7 | Fm7"].join(" | "),
   },
   {
     id: "black-orpheus",
@@ -368,7 +439,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "bossa",
     tempo: [70, 86],
-    vamps: [[0, 4], [16, 4]],
+    vamps: [
+      [0, 4],
+      [16, 4],
+    ],
     chart: [
       "Am7 | Bm7b5 E7b9 | Am7 | Bm7b5 E7b9 | Am7 | Dm7 G7 | Cmaj7 | Fmaj7",
       "Bm7b5 | E7b9 | Am7 | Bm7b5 E7b9 | Am7 | Bm7b5 E7b9 | Em7b5 | A7b9",
@@ -383,7 +457,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "ballad",
     tempo: [58, 74],
-    vamps: [[4, 4], [16, 8]],
+    vamps: [
+      [4, 4],
+      [16, 8],
+    ],
     chart: [
       "Em7b5 | A7b9 | Cm7 | F7 | Fm7 | Bb7 | Ebmaj7 | Ab7",
       "Bbmaj7 | Em7b5 A7b9 | Dm7 | Bbm7 Eb7 | Fmaj7 | Em7b5 A7b9 | Am7b5 | D7b9",
@@ -398,7 +475,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "ballad",
     tempo: [56, 70],
-    vamps: [[0, 4], [16, 4]],
+    vamps: [
+      [0, 4],
+      [16, 4],
+    ],
     chart: [
       "Cm | Cmmaj7 | Cm7 | Cm6 | Abmaj7 | Fm7 | Dm7b5 | G7b9",
       "Cm | Cmmaj7 | Cm7 | Cm6 | Abmaj7 | Fm7 | Fm7 Bb7 | Ebmaj7",
@@ -413,7 +493,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "modal",
     tempo: [70, 90],
-    vamps: [[0, 8], [16, 8]],
+    vamps: [
+      [0, 8],
+      [16, 8],
+    ],
     chart: [x("Dm11", 16), x("Ebm11", 8), x("Dm11", 8)].join(" | "),
   },
   {
@@ -424,7 +507,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "modal",
     tempo: [68, 86],
-    vamps: [[0, 4], [4, 4]],
+    vamps: [
+      [0, 4],
+      [4, 4],
+    ],
     chart: [x("Cm11", 4), "Fm11 | Fm11 | Cm11 | Cm11", "F#m7b5 B7alt | E7alt A7alt | D7alt Db7#11 | Cm11"].join(" | "),
   },
   {
@@ -434,7 +520,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "modal",
     tempo: [66, 84],
-    vamps: [[0, 8], [8, 4]],
+    vamps: [
+      [0, 8],
+      [8, 4],
+    ],
     chart: x([x("Dm9", 8), x("Ebmaj7#11", 4), x("Dmaj7", 4)].join(" | "), 2),
   },
   {
@@ -445,7 +534,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "modal",
     tempo: [66, 84],
-    vamps: [[8, 8], [32, 8]],
+    vamps: [
+      [8, 8],
+      [32, 8],
+    ],
     chart: [
       x([x("C7b9", 12), x("Fm6", 4)].join(" | "), 2),
       x("F7", 4),
@@ -463,7 +555,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "blues",
     tempo: [74, 92],
-    vamps: [[0, 4], [8, 4]],
+    vamps: [
+      [0, 4],
+      [8, 4],
+    ],
     chart: "Fmaj7 | Em7b5 A7b9 | Dm7 G7 | Cm7 F7 | Bb7 | Bbm7 Eb7 | Am7 D7 | Abm7 Db7 | Gm7 | C7 | Fmaj7 D7 | Gm7 C7",
   },
   {
@@ -474,7 +569,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "blues",
     tempo: [66, 84],
-    vamps: [[0, 4], [4, 4]],
+    vamps: [
+      [0, 4],
+      [4, 4],
+    ],
     chart: [x("G7", 4), "Gm7 | Gm7 | G7 | G7 | D7#9 | Eb7#9 D7#9 | G7 | G7"].join(" | "),
   },
   {
@@ -484,7 +582,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "bossa",
     tempo: [72, 90],
-    vamps: [[0, 4], [24, 4]],
+    vamps: [
+      [0, 4],
+      [24, 4],
+    ],
     chart: [
       "Dmaj7 | Bbdim7 | Am7 | D7b9 | Gmaj7 | Gm6 | F#7b9 | B7b9 | E9 | Bb7 A7 | Dmaj7 | Em7 A7",
       "Dmaj7 | Bbdim7 | Am7 | D7b9 | Gmaj7 | Gm6 | F#7b9 | B7b9 | E9 | Bb7 A7 | Dmaj7 | Dmaj7",
@@ -499,7 +600,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "bossa",
     tempo: [72, 90],
-    vamps: [[0, 8], [8, 4]],
+    vamps: [
+      [0, 8],
+      [8, 4],
+    ],
     chart: "Am7 | Am7 | Cm7 | Cm7 | Bbmaj7#11 | Bbmaj7#11 | Am7 | Am7 | Bm7b5 | E7alt | Am7 | Am7 | Bbmaj7#11 | Bbmaj7#11 | Bm7b5 | E7alt",
   },
   {
@@ -509,7 +613,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "swing",
     tempo: [70, 88],
-    vamps: [[0, 8], [8, 4]],
+    vamps: [
+      [0, 8],
+      [8, 4],
+    ],
     chart: [
       "Ebmaj7 | Ebmaj7 | Ebm7 | Ebm7 | F7 | F7 | Emaj7 | Emaj7",
       "Fm7 Bb7 | Ebmaj7 | Bbm7 Eb7 | Abmaj7 | Dbm7 Gb7 | Bmaj7 | Fm7 | Bb7",
@@ -524,7 +631,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "swing",
     tempo: [66, 84],
-    vamps: [[0, 4], [4, 4]],
+    vamps: [
+      [0, 4],
+      [4, 4],
+    ],
     chart: [
       "Dm6 | Em7b5 A7b9 | Dm6 | Em7b5 A7b9 | Am7b5 | D7b9 | Gm7 | Gm7 | Gm7b5 | C7b9 | Fmaj7 | Em7b5 A7b9 | Dm6 | Em7b5 A7b9",
       "Dm6 | Em7b5 A7b9 | Dm6 | Em7b5 A7b9 | Am7b5 | D7b9 | Gm7 | Gm7 | Gm7b5 | C7b9 | Fmaj7 | Em7b5 A7b9 | Dm6 | Dm6",
@@ -539,7 +649,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "swing",
     tempo: [68, 86],
-    vamps: [[0, 4], [16, 8]],
+    vamps: [
+      [0, 4],
+      [16, 8],
+    ],
     chart: [
       x("Cm7 | Dm7b5 G7b9", 4),
       x("Cm7 | Dm7b5 G7b9", 4),
@@ -554,7 +667,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "ballad",
     tempo: [54, 68],
-    vamps: [[0, 4], [16, 4]],
+    vamps: [
+      [0, 4],
+      [16, 4],
+    ],
     chart: [
       "Ebm7 Cm7b5 | Fm7b5 Bb7b9 | Ebm7 Ab7 | Bbm7 Eb7 | Abm7 Db7 | Gbmaj7 B7 | Fm7b5 Bb7b9 | Ebm7 Bb7alt",
       "Ebm7 Cm7b5 | Fm7b5 Bb7b9 | Ebm7 Ab7 | Bbm7 Eb7 | Abm7 Db7 | Gbmaj7 B7 | Fm7b5 Bb7b9 | Ebm7",
@@ -569,7 +685,10 @@ const SPECS: Spec[] = [
     mood: "major",
     feel: "ballad",
     tempo: [52, 66],
-    vamps: [[0, 4], [16, 4]],
+    vamps: [
+      [0, 4],
+      [16, 4],
+    ],
     chart: [
       "Ebm7 Bb7 | Ebm7 Ab7 | Dbmaj7 Gb7 | Fm7b5 Bb7b9 | Ebm7 Ebmmaj7 | Ebm7 Ab7 | Fm7 E7 | Ebm7 Ab7",
       "Ebm7 Bb7 | Ebm7 Ab7 | Dbmaj7 Gb7 | Fm7b5 Bb7b9 | Ebm7 Ebmmaj7 | Ebm7 Ab7 | Dbmaj7 | Dbmaj7",
@@ -584,7 +703,10 @@ const SPECS: Spec[] = [
     mood: "minor",
     feel: "ballad",
     tempo: [56, 72],
-    vamps: [[0, 4], [8, 4]],
+    vamps: [
+      [0, 4],
+      [8, 4],
+    ],
     chart: [
       "Dm Dmmaj7 | Dm7 Dm6 | Em7b5 | A7b9 | Dm Dmmaj7 | Dm7 Dm6 | Gm7 | A7b9",
       "Gm Gmmaj7 | Gm7 Gm6 | Dm Dmmaj7 | Dm7 Dm6 | Bbmaj7 | Em7b5 A7b9 | Dm | Em7b5 A7b9",

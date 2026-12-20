@@ -84,7 +84,9 @@ function keepRunningTimers(board: BoardSticky[]): BoardSticky[] {
   const now = new Map(boardStore.getState().stickies.map((s) => [s.id, s]));
   return board.map((s) => {
     const was = now.get(s.id);
-    return s.kind === "timer" && was?.kind === "timer" && was.timer && s.timer?.minutes === was.timer.minutes ? { ...s, timer: was.timer } : s;
+    return s.kind === "timer" && was?.kind === "timer" && was.timer && s.timer?.minutes === was.timer.minutes
+      ? { ...s, timer: was.timer }
+      : s;
   });
 }
 
@@ -107,7 +109,12 @@ async function open(input: unknown): Promise<{ ok: true; changed: string[] } | R
   if (o.planDropped) return { ok: false, reason: "invalid", errors: ["the board or system couldn't be read"] };
   if (o.newer) return { ok: false, reason: "invalid", errors: ["written for a newer Cozytopia"] };
   // A link falls back to a default room quietly; an AI should hear that its room wasn't one.
-  if (o.fellBack) return { ok: false, reason: "invalid", errors: ['room: give { "scene": "<a quick scene id from /agents>" }, { "prompt": "..." } or { "program": "..." }'] };
+  if (o.fellBack)
+    return {
+      ok: false,
+      reason: "invalid",
+      errors: ['room: give { "scene": "<a quick scene id from /agents>" }, { "prompt": "..." } or { "program": "..." }'],
+    };
   page.open(o.board ? { ...o, board: keepRunningTimers(o.board) } : o);
   await settled();
   return { ok: true, changed: changeLines() };

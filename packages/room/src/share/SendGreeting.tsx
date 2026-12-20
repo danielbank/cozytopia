@@ -36,7 +36,17 @@ type CopyLater = (text: Promise<string>) => Promise<void>;
 /** The typed words the last short link was made under, by Room key (a Patch keeps the key). Never saved. */
 const keptFor = new Map<string, string>();
 
-export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { title: string; painting: boolean; copyLater: CopyLater; onCopyFailed: (text: string | null) => void }) {
+export function SendGreeting({
+  title,
+  painting,
+  copyLater,
+  onCopyFailed,
+}: {
+  title: string;
+  painting: boolean;
+  copyLater: CopyLater;
+  onCopyFailed: (text: string | null) => void;
+}) {
   const [choices] = useState(cardChoicesNow);
   const [ticked, setTicked] = useState(() => new Set(choices.filter((c) => c.ticked).map((c) => c.sticky.id)));
   const chosen = choices.filter((c) => ticked.has(c.sticky.id)).map((c) => c.sticky.id);
@@ -149,7 +159,12 @@ export function SendGreeting({ title, painting, copyLater, onCopyFailed }: { tit
             {choices.map(({ sticky }) => (
               <li key={sticky.id}>
                 <label className="flex cursor-pointer items-start gap-1.5 text-[12px] leading-snug pointer-coarse:min-h-11 pointer-coarse:items-center">
-                  <input type="checkbox" checked={ticked.has(sticky.id)} onChange={() => toggle(sticky.id)} className="mt-[3px] accent-stone-800 pointer-coarse:mt-0" />
+                  <input
+                    type="checkbox"
+                    checked={ticked.has(sticky.id)}
+                    onChange={() => toggle(sticky.id)}
+                    className="mt-[3px] accent-stone-800 pointer-coarse:mt-0"
+                  />
                   <span className="min-w-0 break-words">{stickyHeadline(sticky)}</span>
                 </label>
               </li>
@@ -235,7 +250,17 @@ function useShortLink(words: string, link: string | null, onMade: (words: string
 }
 
 /** The short link's words, between the site's address and the tail the server adds. */
-function LinkWords({ words, onType, onDone, onEnter }: { words: string; onType: (words: string) => void; onDone: () => void; onEnter: () => void }) {
+function LinkWords({
+  words,
+  onType,
+  onDone,
+  onEnter,
+}: {
+  words: string;
+  onType: (words: string) => void;
+  onDone: () => void;
+  onEnter: () => void;
+}) {
   return (
     <label className="mt-2 block text-[11.5px] leading-snug text-stone-700">
       Link words: <span className="font-mono text-[11px]">{`cozytopia.app${SHORT_LINK_PATH}…`}</span>
@@ -246,7 +271,14 @@ function LinkWords({ words, onType, onDone, onEnter }: { words: string; onType: 
           spellCheck={false}
           autoCapitalize="none"
           autoComplete="off"
-          onChange={(e) => onType(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, ""))}
+          onChange={(e) =>
+            onType(
+              e.target.value
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+/, ""),
+            )
+          }
           onBlur={onDone}
           onKeyDown={(e) => {
             // Not while an input method is still composing a word (Safari sends
@@ -266,7 +298,17 @@ function LinkWords({ words, onType, onDone, onEnter }: { words: string; onType: 
 }
 
 /** Under the buttons: the short link and what it means, or why there isn't one; and the QR code. */
-function LinkStatus({ current, showQr, qrLink, title }: { current: { url?: string; reason?: string } | null; showQr: boolean; qrLink: string | null; title: string }) {
+function LinkStatus({
+  current,
+  showQr,
+  qrLink,
+  title,
+}: {
+  current: { url?: string; reason?: string } | null;
+  showQr: boolean;
+  qrLink: string | null;
+  title: string;
+}) {
   const say = (text: string) => <p className="mt-1.5 text-[11.5px] leading-snug text-stone-700">{text}</p>;
   return (
     <>
@@ -305,7 +347,9 @@ function QrCode({ link, title }: { link: string; title: string }) {
     if (!drawn) return;
     // The PNG comes straight off the canvas, handed over as a promise so
     // Safari still counts the write as part of the click.
-    const blob = new Promise<Blob>((resolve, reject) => drawn.toBlob((b) => (b ? resolve(b) : reject(new Error("No picture"))), "image/png"));
+    const blob = new Promise<Blob>((resolve, reject) =>
+      drawn.toBlob((b) => (b ? resolve(b) : reject(new Error("No picture"))), "image/png"),
+    );
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       setPicture("copied");
@@ -327,7 +371,14 @@ function QrCode({ link, title }: { link: string; title: string }) {
       <QRCodeCanvas ref={canvas} value={link} size={512} level="L" marginSize={2} bgColor="#ffffff" fgColor="#1c1917" className="hidden" />
       {png ? (
         // eslint-disable-next-line @next/next/no-img-element -- a data: URL drawn here; an <img> is what a phone can press and hold to save
-        <img src={png} width={168} height={168} alt={`QR code for a link to ${title}`} className="block rounded-sm" style={{ imageRendering: "pixelated" }} />
+        <img
+          src={png}
+          width={168}
+          height={168}
+          alt={`QR code for a link to ${title}`}
+          className="block rounded-sm"
+          style={{ imageRendering: "pixelated" }}
+        />
       ) : (
         <div style={{ width: 168, height: 168 }} />
       )}
