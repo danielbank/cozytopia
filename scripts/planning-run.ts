@@ -7,8 +7,8 @@
  * gates the current model against a baseline); this compares setups.
  *
  *   set -a; source .env; set +a
- *   npx vite-node --config vitest.config.ts scripts/planning-run.ts -- --student busy --model google/gemini-3.1-flash-lite
- *   npx vite-node --config vitest.config.ts scripts/planning-run.ts -- --batch --runs 3 --out /tmp/planning-eval
+ *   pnpm exec vite-node --config vitest.config.ts scripts/planning-run.ts -- --student busy --model google/gemini-3.1-flash-lite
+ *   pnpm exec vite-node --config vitest.config.ts scripts/planning-run.ts -- --batch --runs 3 --out /tmp/planning-eval
  *
  * Students: low (low energy, short path), idk (vague, tap mode), typed (Owned,
  * typed mode), busy (a project and a club), folder (old stickies to fold in),

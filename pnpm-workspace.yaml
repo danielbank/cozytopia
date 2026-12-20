@@ -1,0 +1,14 @@
+# pnpm settings for the repo (pnpm 11+ reads only auth and registry settings
+# from .npmrc).
+
+# Pin exact versions when adding packages with `pnpm add <pkg>`.
+saveExact: true
+
+# Dependency install scripts run only when listed here as true. None are
+# needed: sharp, esbuild and the native resolvers ship prebuilt binaries.
+allowBuilds:
+  "@openuidev/lang-core": false
+  esbuild: false
+  fsevents: false
+  sharp: false
+  unrs-resolver: false

@@ -10,7 +10,7 @@
  * once merged into their base, and must (or must not) switch place.
  *
  *   set -a; source .env; set +a
- *   npx vite-node --config vitest.config.ts scripts/model-eval.ts -- \
+ *   pnpm exec vite-node --config vitest.config.ts scripts/model-eval.ts -- \
  *     --models google/gemini-3.7-flash,anthropic/claude-haiku-5.5 --runs 1 --out /tmp/eval
  *
  * Options: --models (comma list), --runs (per case), --only (case id prefix),

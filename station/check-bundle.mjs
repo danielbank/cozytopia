@@ -4,9 +4,9 @@
 //   node station/check-bundle.mjs --release <base>  a change that touches the bundle
 //
 // Every change: each package shipped under station/mod/player/node_modules is
-// byte for byte what `npm ci` installs at package-lock.json's version and
+// byte for byte what `pnpm install` installs at pnpm-lock.yaml's version and
 // integrity, and provenance.json says so. This never goes stale: the bundle is
-// frozen per release, but the packages are only ever npm's.
+// frozen per release, but the packages are only ever the npm registry's.
 //
 // --release: the bundle is exactly what `node station/release.mjs` builds from
 // this commit's source, and the plugin's version moved on from <base>'s (a
@@ -16,7 +16,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { listFiles, sha256 } from "./vendored.mjs";
+import { installedPackages, listFiles, lockedIntegrity, sha256 } from "./vendored.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..");
@@ -58,21 +58,22 @@ const provenance = parseJson(
     ),
   "a { version, integrity, files: { path: sha256 } } entry for every package",
 );
-const { packages: lock } = parseJson(
-  "package-lock.json",
-  readFileSync(join(repo, "package-lock.json"), "utf8"),
-  (l) => isObject(l) && isObject(l.packages),
-  "a packages object",
-);
+const installedAll = installedPackages(repo);
+const integrityOf = lockedIntegrity(repo);
 const shipped = readdirSync(join(bundle, "node_modules")).filter((n) => !n.startsWith("."));
 for (const name of shipped) if (!provenance[name]) problems.push(`${name} is shipped but missing from provenance.json`);
 
 for (const [name, { version, integrity, files }] of Object.entries(provenance)) {
-  const entry = lock[`node_modules/${name}`];
-  if (entry?.version !== version || entry?.integrity !== integrity) {
-    problems.push(`${name}: provenance.json has ${version} ${integrity}, package-lock.json has ${entry?.version} ${entry?.integrity}`);
+  const pkg = installedAll[name];
+  if (!pkg) {
+    problems.push(`${name} is in provenance.json but isn't node-web-audio-api or one of its dependencies in node_modules`);
+    continue;
   }
-  const installed = join(repo, "node_modules", name);
+  const locked = integrityOf(name, pkg.version);
+  if (pkg.version !== version || locked !== integrity) {
+    problems.push(`${name}: provenance.json has ${version} ${integrity}, pnpm-lock.yaml has ${pkg.version} ${locked}`);
+  }
+  const installed = pkg.dir;
   const ours = join(bundle, "node_modules", name);
   const listed = Object.keys(files).sort();
   const present = new Set(listFiles(ours));
@@ -80,8 +81,8 @@ for (const [name, { version, integrity, files }] of Object.entries(provenance)) 
   for (const f of listed) {
     if (!present.has(f)) problems.push(`${name}/${f} is in provenance.json but not shipped`);
     else if (sha256(join(ours, f)) !== files[f]) problems.push(`${name}/${f} doesn't match its sha256 in provenance.json`);
-    if (!existsSync(join(installed, f))) problems.push(`${name}/${f} isn't in npm's ${name}@${entry?.version}`);
-    else if (sha256(join(installed, f)) !== files[f]) problems.push(`${name}/${f} differs from npm's ${name}@${entry?.version}`);
+    if (!existsSync(join(installed, f))) problems.push(`${name}/${f} isn't in the installed ${name}@${pkg.version}`);
+    else if (sha256(join(installed, f)) !== files[f]) problems.push(`${name}/${f} differs from the installed ${name}@${pkg.version}`);
   }
 }
 
@@ -104,4 +105,4 @@ if (problems.length) {
   console.error(`station/mod/player:\n- ${problems.join("\n- ")}`);
   process.exit(1);
 }
-console.log(`station/mod/player: ${Object.keys(provenance).join(", ")} match npm${releaseAt !== -1 ? "; the bundle matches its source" : ""}`);
+console.log(`station/mod/player: ${Object.keys(provenance).join(", ")} match pnpm-lock.yaml${releaseAt !== -1 ? "; the bundle matches its source" : ""}`);
