@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_ROOM, effectiveSettings, type VibeSettings } from "@/room/vibeSettings";
+import { EMPTY_ROOM, effectiveSettings, type VibeSettings } from "@cozytopia/room/vibeSettings";
 import { planUpdate, roomState, type Marks } from "./roomControl";
 
 const marks: Marks = { lamps: { lamp: { bulb: "warm" }, sconce: { bulb: "cool" } }, cups: ["mug"] };

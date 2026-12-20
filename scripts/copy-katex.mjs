@@ -1,6 +1,6 @@
 // Copies KaTeX's stylesheet and woff2 fonts into public/katex/, so Stickies
 // (and the Embedded Room, which may load only from our origin) draw math
-// without a CDN. Runs before `npm run dev` and `npm run build`.
+// without a CDN. Runs before `pnpm run dev` and `pnpm run build`.
 import { cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
 

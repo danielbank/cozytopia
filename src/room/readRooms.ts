@@ -5,9 +5,9 @@
 
 import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import type { RoomEntry, RoomManifest } from "./rooms";
-import { manifestFromSceneConfig, type SceneConfig } from "./sceneBundle";
-import { FIXTURES, bulbOf } from "./throw";
+import type { RoomEntry, RoomManifest } from "@cozytopia/room/rooms";
+import { manifestFromSceneConfig, type SceneConfig } from "@cozytopia/room/sceneBundle";
+import { FIXTURES, bulbOf } from "@cozytopia/room/throw";
 
 /** An image's pixel size from its header (PNG or JPEG), or null. */
 export function imageSize(b: Buffer): [number, number] | null {

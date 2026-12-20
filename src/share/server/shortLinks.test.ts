@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { RECORDED_SCENES } from "@/room/scenes";
-import { makeSticky } from "@/room/board/model";
-import type { Snapshot } from "../snapshot";
+import { RECORDED_SCENES } from "@cozytopia/room/scenes";
+import { makeSticky } from "@cozytopia/room/board/model";
+import type { Snapshot } from "@cozytopia/room/share/snapshot";
 
 const blob = vi.hoisted(() => ({ files: new Map<string, string>(), puts: [] as { path: string; opts: Record<string, unknown> }[] }));
 vi.mock("@vercel/blob", () => {

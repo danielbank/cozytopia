@@ -2,17 +2,10 @@
   "$schema": "https://react.doctor/schema/config.json",
   "ignore": {
     // Reviewed findings we won't fix. Each override is scoped to the files that
-    // were checked, so the rule still guards the rest of the codebase.
+    // were checked, so the rule still guards the rest of the codebase. A React
+    // workspace is scanned as a project of its own and keeps its exceptions in
+    // its own doctor.config.json (packages/room).
     "overrides": [
-      {
-        // False positives: every effect here already returns a cleanup that
-        // releases what it starts (clearInterval on a conditional timer in
-        // useAnchors; off() for the engine subscription in useBand;
-        // ro.disconnect() for the ResizeObserver in useDock). The detector
-        // misses cleanups it can't match syntactically.
-        "files": ["src/room/RecipeDrawer.tsx", "src/room/RadioPanel.tsx"],
-        "rules": ["react-doctor/effect-needs-cleanup"],
-      },
       {
         // False positive: useBurning's idle timer is rescheduled from inside
         // check() and sign(), but at most one is ever pending and it always
@@ -31,8 +24,6 @@
           "packages/music/src/motif.ts",
           "packages/music/src/rotation.ts",
           "packages/music/src/theory.ts",
-          "src/room/board/Board.tsx",
-          "src/room/vibeSettings.ts",
         ],
         "rules": ["react-doctor/js-set-map-lookups"],
       },

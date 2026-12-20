@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BoardSticky } from "@/room/board/model";
+import type { BoardSticky } from "@cozytopia/room/board/model";
 import { applyMoves, arrange, boardView, offBoard, overlaps } from "./boardControl";
 
 const sticky = (id: string, x: number, y: number, extra: Partial<BoardSticky> = {}): BoardSticky =>

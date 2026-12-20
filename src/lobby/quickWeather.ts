@@ -9,10 +9,10 @@
 
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
-import { localHour } from "@/room/clock";
-import { QUICK_PLACES, fmtHour, localScene, weatherFrom, type LocalWeather } from "@/room/localWeather";
+import { localHour } from "@cozytopia/room/clock";
+import { QUICK_PLACES, fmtHour, localScene, weatherFrom, type LocalWeather } from "@cozytopia/room/localWeather";
 import { placeName } from "./places";
-import type { RecordedScene } from "@/room/scenes";
+import type { RecordedScene } from "@cozytopia/room/scenes";
 
 const FRESH_MS = 10 * 60_000;
 const WAIT_MS = 3000;

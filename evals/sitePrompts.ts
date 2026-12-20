@@ -5,8 +5,8 @@
  */
 
 import { promptHash, type PromptHashes } from "@/app/api/generate/prompts";
-import { planningPrompt } from "@/planning/prompt";
-import { roomLibrary } from "@/room/library";
+import { planningPrompt } from "@cozytopia/room/planning/prompt";
+import { roomLibrary } from "@cozytopia/room/library";
 import { roomSystems } from "./rooms";
 
 export function sitePromptHashes(): PromptHashes {
@@ -14,5 +14,5 @@ export function sitePromptHashes(): PromptHashes {
   return { room: [promptHash(room.full), promptHash(room.patch)], planning: [promptHash(planningPrompt())] };
 }
 
-/** The room language's JSON schema (src/room/roomSchema.json). */
+/** The room language's JSON schema (packages/room/src/roomSchema.json). */
 export const roomSchema = () => roomLibrary.toJSONSchema();

@@ -7,17 +7,17 @@
  */
 
 import OpenAI from "openai";
-import { RECORDED_SCENES, patchPromptOptions, roomPromptOptions } from "@/room/scenes";
-import { boardContext } from "@/room/board/delivery";
-import { makeSticky, makeVibe, type BoardSticky } from "@/room/board/model";
-import { roomLibrary } from "@/room/library";
-import { isNewRoom, mergePatch } from "@/room/patch";
-import { lampName, paintedIn, placeholderOf } from "@/room/painted";
+import { RECORDED_SCENES, patchPromptOptions, roomPromptOptions } from "@cozytopia/room/scenes";
+import { boardContext } from "@cozytopia/room/board/delivery";
+import { makeSticky, makeVibe, type BoardSticky } from "@cozytopia/room/board/model";
+import { roomLibrary } from "@cozytopia/room/library";
+import { isNewRoom, mergePatch } from "@cozytopia/room/patch";
+import { lampName, paintedIn, placeholderOf } from "@cozytopia/room/painted";
 import { siteRooms } from "@/room/readRooms";
-import { unfenceRoom, validateRoom, type Validity } from "@/room/validate";
-import { RAINY_TOKYO } from "@/room/streams";
-import { bulbOf } from "@/room/throw";
-import { EMPTY_ROOM, vibeContext, type VibeSettings } from "@/room/vibeSettings";
+import { unfenceRoom, validateRoom, type Validity } from "@cozytopia/room/validate";
+import { RAINY_TOKYO } from "@cozytopia/room/streams";
+import { bulbOf } from "@cozytopia/room/throw";
+import { EMPTY_ROOM, vibeContext, type VibeSettings } from "@cozytopia/room/vibeSettings";
 import { CASES, type Case } from "./datasets/rooms";
 import { median } from "./util";
 import { MAX_OUTPUT_TOKENS } from "@/app/api/generate/models";

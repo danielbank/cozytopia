@@ -156,4 +156,4 @@ export function failKind(fail: string): string {
   return fail;
 }
 
-export { flagKind } from "@/planning/flags";
+export { flagKind } from "@cozytopia/room/planning/flags";

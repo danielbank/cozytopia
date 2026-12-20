@@ -8,7 +8,7 @@
  * makes about one call per region every ten minutes.
  */
 
-import { QUICK_PLACES, conditionsFromOpenMeteo, type Conditions } from "@/room/localWeather";
+import { QUICK_PLACES, conditionsFromOpenMeteo, type Conditions } from "@cozytopia/room/localWeather";
 
 const FRESH_SECONDS = 600;
 

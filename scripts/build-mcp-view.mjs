@@ -23,7 +23,7 @@ const noZodLocales = {
 };
 
 /**
- * The Embedded Room leaves math in Stickies out (see src/room/board/math.ts):
+ * The Embedded Room leaves math in Stickies out (see packages/room/src/board/math.ts):
  * COZY_EMBED switches it off, and this keeps KaTeX (~94 KB gzipped) out of the bundle.
  */
 const noMath = {

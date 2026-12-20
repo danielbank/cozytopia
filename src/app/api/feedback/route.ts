@@ -3,7 +3,7 @@ import { checkBotId } from "botid/server";
 import { annotateSpans, createClient } from "@arizeai/ax-client";
 import { clientIp, createRateLimiter, sameOrigin } from "../generate/guard";
 import { arizeProject } from "../generate/tracing";
-import { FEEDBACK_ANNOTATION, isFeedbackLabel, isSpanId, type FeedbackLabel } from "@/room/feedback";
+import { FEEDBACK_ANNOTATION, isFeedbackLabel, isSpanId, type FeedbackLabel } from "@cozytopia/room/feedback";
 
 /**
  * A student's 👎 on a reply: POST { span, label } writes `label` (a 👎, a

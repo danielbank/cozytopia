@@ -23,7 +23,7 @@ The Application track is judged on usefulness, interface fit and polish. Here's 
 - **It gets shorter when things are hard.** A low-energy student starts on the short path: what's due this week, a check on today, and done. Two skips or "I don't know"s in a row switch them onto it mid-session. Every question has *skip*, *I don't know* and *build it now*. A vague answer gets one follow-up with concrete chips; if it's still vague, it goes into Loose ends, worded as the student wrote it.
 - **It holds outside the head what's hard to hold inside it.** The plan is built from ten jobs checked against executive-function research, following Barkley's advice to "externalize time, information and motivation". Countdowns make time visible. A project becomes 3–7 steps, and the first is an if-then starter: "When I get home Monday, I open the doc and write the title". Every must-do is a step you could start now, with its minutes, never "study" or "work on". A Focus block says how it ends and what comes next, which helps with transitions. A Routine is a default with a low-day version, not a rule.
 - **There's no shame on the wall.** No red, no "overdue", no streaks and no count of misses, and demands are worded as options. A must-do that gets trimmed moves to Loose ends; it's never dropped. A **Rough day** lightens Today, Routine and Focus block until midnight, leaves no record, and never lowers the level. The model never makes up a date, a task or a reward, and each sticky carries one line on why it helps.
-- **The student's own AI can keep it and drive it.** There are no accounts; the Board lives in the browser. **Copy for your AI** gives the student's assistant a Snapshot: a setup link, the same data as readable JSON, and a link to [`/agents`](src/share/agentsDoc.ts). That makes the AI the long-term memory. It can hand the room and plan back later, or write a new plan from a conversation as a setup link. `/agents`, `/agents.md` and `/llms.txt` document the format, generated from the planning library so they can't drift from what the app accepts. An AI working in the student's browser can use `window.cozytopia` (`snapshot()`, `summary()`, `open()`, `request()`), which goes through the same paths the student does. Every change it makes shows what changed, with Undo. **With a friend** shares just the room, never the plan.
+- **The student's own AI can keep it and drive it.** There are no accounts; the Board lives in the browser. **Copy for your AI** gives the student's assistant a Snapshot: a setup link, the same data as readable JSON, and a link to [`/agents`](packages/room/src/share/agentsDoc.ts). That makes the AI the long-term memory. It can hand the room and plan back later, or write a new plan from a conversation as a setup link. `/agents`, `/agents.md` and `/llms.txt` document the format, generated from the planning library so they can't drift from what the app accepts. An AI working in the student's browser can use `window.cozytopia` (`snapshot()`, `summary()`, `open()`, `request()`), which goes through the same paths the student does. Every change it makes shows what changed, with Undo. **With a friend** shares just the room, never the plan.
 
 The study room is part of the help too: sound, light and a timer make it easier to sit down and start.
 
@@ -115,13 +115,13 @@ Then `/cozy` starts or stops it. Its commands are in [`apps/mod/plugin/README.md
 
 | Area | Path |
 |---|---|
-| Planning component library (OpenUI) and session | [`src/planning/`](src/planning/) |
+| Planning component library (OpenUI) and session | [`packages/room/src/planning/`](packages/room/src/planning/) |
 | Welcome pad and place picker | [`src/lobby/`](src/lobby/) |
-| Board, stickies, request slip, Rough day | [`src/room/board/`](src/room/board/) |
-| Share, Snapshots, `window.cozytopia` | [`src/share/`](src/share/) |
-| Room component library (OpenUI) | [`src/room/library.tsx`](src/room/library.tsx) |
-| Room canvas (scene, light, masked weather) | [`src/room/RoomCanvas.tsx`](src/room/RoomCanvas.tsx) |
-| Recorded streams | [`src/room/streams.ts`](src/room/streams.ts) |
+| Board, stickies, request slip, Rough day | [`packages/room/src/board/`](packages/room/src/board/) |
+| Share, Snapshots, `window.cozytopia` | [`packages/room/src/share/`](packages/room/src/share/) |
+| Room component library (OpenUI) | [`packages/room/src/library.tsx`](packages/room/src/library.tsx) |
+| Room canvas (scene, light, masked weather) | [`packages/room/src/RoomCanvas.tsx`](packages/room/src/RoomCanvas.tsx) |
+| Recorded streams | [`packages/room/src/streams.ts`](packages/room/src/streams.ts) |
 | Music engine (Tone.js) | [`packages/music/`](packages/music/): standards, reharmonization, motif development, voices, ambience beds |
 | Ambience audio | [`public/ambience/`](public/ambience/) |
 

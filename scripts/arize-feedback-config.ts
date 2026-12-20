@@ -1,6 +1,6 @@
 /**
  * Creates the "student-feedback" annotation config in the Arize space, once:
- * a categorical label per 👎 choice (src/room/feedback.ts). /api/feedback
+ * a categorical label per 👎 choice (packages/room/src/feedback.ts). /api/feedback
  * writes these labels onto reply spans. Safe to run again: an existing
  * config is left as it is, and its labels are listed so a drift shows.
  *
@@ -11,7 +11,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { createCategoricalAnnotationConfig, createClient, listAnnotationConfigs } from "@arizeai/ax-client";
-import { FEEDBACK_ANNOTATION, FEEDBACK_LABELS } from "@/room/feedback";
+import { FEEDBACK_ANNOTATION, FEEDBACK_LABELS } from "@cozytopia/room/feedback";
 
 for (const file of [".env.local", ".env"]) {
   if (!existsSync(file)) continue;

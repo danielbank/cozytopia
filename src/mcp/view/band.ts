@@ -5,7 +5,7 @@
  * update_room, it tells the others, and they pause.
  */
 
-import { getEngine } from "@/room/audio";
+import { getEngine } from "@cozytopia/room/audio";
 
 const FRAME_ID = Math.random().toString(36).slice(2);
 const channel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("cozytopia-band");

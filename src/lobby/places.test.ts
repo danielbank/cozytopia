@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { QUICK_PLACES } from "@/room/localWeather";
-import { RECORDED_SCENES } from "@/room/scenes";
+import { QUICK_PLACES } from "@cozytopia/room/localWeather";
+import { RECORDED_SCENES } from "@cozytopia/room/scenes";
 import { anotherPlace, placeGroups, placeName, placePages, searchPlaces } from "./places";
 
 const scene = (id: string) => RECORDED_SCENES.find((s) => s.id === id)!;

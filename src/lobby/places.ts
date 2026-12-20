@@ -9,7 +9,7 @@
  * PlaceRegion and REGIONS and move its places there.
  */
 
-import { QUICK_PLACES, type PlaceRegion } from "@/room/localWeather";
+import { QUICK_PLACES, type PlaceRegion } from "@cozytopia/room/localWeather";
 import { jaroWinkler } from "./similarity";
 
 export type GroupId = PlaceRegion | "elsewhere";

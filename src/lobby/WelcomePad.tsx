@@ -14,11 +14,11 @@
  */
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { useReducedMotion } from "@/room/media";
-import { Paper, STICKY_CSS } from "@/room/Sticky";
-import { PAPER, tiltFor, type PaperColor } from "@/room/paper";
-import { clipPath, flapPart, foldAt, keptPart, peelAmount } from "@/room/peel";
-import { peelTo } from "@/room/peelTo";
+import { useReducedMotion } from "@cozytopia/room/media";
+import { Paper, STICKY_CSS } from "@cozytopia/room/Sticky";
+import { PAPER, tiltFor, type PaperColor } from "@cozytopia/room/paper";
+import { clipPath, flapPart, foldAt, keptPart, peelAmount } from "@cozytopia/room/peel";
+import { peelTo } from "@cozytopia/room/peelTo";
 
 export interface PadSticky {
   id: string;

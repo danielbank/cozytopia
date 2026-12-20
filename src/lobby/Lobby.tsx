@@ -8,18 +8,18 @@
  */
 
 import { useState } from "react";
-import type { PaperColor } from "@/room/paper";
-import type { SavedRoom } from "@/room/session";
+import type { PaperColor } from "@cozytopia/room/paper";
+import type { SavedRoom } from "@cozytopia/room/session";
 import { PAPER_FOCUS, PlaceButton, PlaceFinder, ScrollFade, TOUCH } from "./PlacePicker";
 import { useSceneCard } from "./quickWeather";
 import { placeGroups, placePages, type GroupId } from "./places";
-import { RECORDED_SCENES, LIVE_IDEAS } from "@/room/scenes";
-import { peelTo } from "@/room/peelTo";
+import { RECORDED_SCENES, LIVE_IDEAS } from "@cozytopia/room/scenes";
+import { peelTo } from "@cozytopia/room/peelTo";
 import { WelcomePad, type PadSticky } from "./WelcomePad";
-import { TIP_JAR_URL } from "@/room/TipJar";
-import { DEMO_VIDEO_URL, OPENUI_URL, REPO_URL, SAMPLE_ATTRIBUTIONS, SOUND_CREDITS, THESYS_URL } from "@/room/credits";
-import { ENTRY_URL, upvoteWords } from "@/room/upvote";
-import { useVotingClock } from "@/room/UpvoteNote";
+import { TIP_JAR_URL } from "@cozytopia/room/TipJar";
+import { DEMO_VIDEO_URL, OPENUI_URL, REPO_URL, SAMPLE_ATTRIBUTIONS, SOUND_CREDITS, THESYS_URL } from "@cozytopia/room/credits";
+import { ENTRY_URL, upvoteWords } from "@cozytopia/room/upvote";
+import { useVotingClock } from "@cozytopia/room/UpvoteNote";
 import { FireUpvote } from "./FireUpvote";
 
 const FEATURES = [

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://react.doctor/schema/config.json",
+  "ignore": {
+    // Reviewed findings we won't fix, as in the root doctor.config.json. React
+    // Doctor scans this package as a project of its own, so the paths here are
+    // relative to it.
+    "overrides": [
+      {
+        // False positives: every effect here already returns a cleanup that
+        // releases what it starts (clearInterval on a conditional timer in
+        // useAnchors; off() for the engine subscription in useBand;
+        // ro.disconnect() for the ResizeObserver in useDock). The detector
+        // misses cleanups it can't match syntactically.
+        "files": ["src/RecipeDrawer.tsx", "src/RadioPanel.tsx"],
+        "rules": ["react-doctor/effect-needs-cleanup"],
+      },
+      {
+        // Measured: every list searched is tiny (0-2 stickies fitting, a
+        // handful of Vibe settings). Swapping in a Set changed nothing beyond
+        // noise, so the simpler array stays.
+        "files": ["src/board/Board.tsx", "src/vibeSettings.ts"],
+        "rules": ["react-doctor/js-set-map-lookups"],
+      },
+    ],
+  },
+}

@@ -11,7 +11,7 @@
   --color-ink-blue: #2b4a8b;
 }
 
-/* Phones, held either way (the same query as PHONE in src/room/media.ts). */
+/* Phones, held either way (the same query as PHONE in packages/room/src/media.ts). */
 @custom-variant phone {
   @media (max-width: 767px), (max-height: 499px) and (pointer: coarse) {
     @slot;

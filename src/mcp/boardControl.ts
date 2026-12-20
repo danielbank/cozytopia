@@ -5,7 +5,7 @@
  * beyond what's asked. Pure, so it's unit-tested.
  */
 
-import { clamp, stickyHeadline, stickyLabel, tidyLayout, type BoardSticky, type Rect } from "@/room/board/model";
+import { clamp, stickyHeadline, stickyLabel, tidyLayout, type BoardSticky, type Rect } from "@cozytopia/room/board/model";
 
 export interface BoardBox {
   /** The Board's size on screen, in CSS px. */

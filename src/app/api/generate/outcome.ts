@@ -12,11 +12,11 @@
  * cap, and each answer follows a question.
  */
 
-import { inventedFlags, flagKind, toBits } from "@/planning/flags";
-import { TURN_LIMIT } from "@/planning/session";
-import { readTurn, todayOf } from "@/planning/turn";
-import { isNewRoom, mergePatch } from "@/room/patch";
-import { problemKind, unfenceRoom, validateRoom } from "@/room/validate";
+import { inventedFlags, flagKind, toBits } from "@cozytopia/room/planning/flags";
+import { TURN_LIMIT } from "@cozytopia/room/planning/session";
+import { readTurn, todayOf } from "@cozytopia/room/planning/turn";
+import { isNewRoom, mergePatch } from "@cozytopia/room/patch";
+import { problemKind, unfenceRoom, validateRoom } from "@cozytopia/room/validate";
 
 /** What goes on the span's metadata. Every value is a flag, a count or a kind. */
 export type Outcome = Record<string, boolean | number | string | string[]>;

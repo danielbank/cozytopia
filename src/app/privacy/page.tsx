@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { REPO_URL } from "@/room/credits";
+import { REPO_URL } from "@cozytopia/room/credits";
 import { md } from "../docMarkdown";
 
 export const metadata: Metadata = {

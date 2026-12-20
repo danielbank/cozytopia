@@ -16,8 +16,8 @@
  */
 
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
-import { ENTRY_URL, upvoteWords, type UpvoteStage } from "@/room/upvote";
-import { useVotingClock } from "@/room/UpvoteNote";
+import { ENTRY_URL, upvoteWords, type UpvoteStage } from "@cozytopia/room/upvote";
+import { useVotingClock } from "@cozytopia/room/UpvoteNote";
 
 /** How hot the fire burns at each stage: flame height and spread, and seconds per flicker. Even the calmest stage is a proper fire. */
 const HEAT: Record<Exclude<UpvoteStage, "closed">, { heat: number; flicker: number }> = {

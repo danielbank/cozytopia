@@ -5,9 +5,9 @@
  * place and the band and Board are untouched. Pure, so it's unit-tested.
  */
 
-import { DEFAULT_STEAM, LAMP_ON, effectiveSettings, mergeHand, sanitizeHand, steamLevel, type HandSettings, type VibeSettings } from "@/room/vibeSettings";
-import { darknessAt } from "@/room/ambience";
-import type { Bulb } from "@/room/throw";
+import { DEFAULT_STEAM, LAMP_ON, effectiveSettings, mergeHand, sanitizeHand, steamLevel, type HandSettings, type VibeSettings } from "@cozytopia/room/vibeSettings";
+import { darknessAt } from "@cozytopia/room/ambience";
+import type { Bulb } from "@cozytopia/room/throw";
 import type { PartName } from "@cozytopia/music/engine";
 import type { BedName } from "@cozytopia/music/beds";
 
