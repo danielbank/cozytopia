@@ -19,6 +19,12 @@
     "packages/music": {},
     // The Room: its canvas, Board, Planning and share links, for the site and the Embedded Room.
     "packages/room": {},
+    // Server-only code the site and the MCP server share: short links, the
+    // word check and its tracing, the Blob store, the bundled Rooms on disk.
+    "packages/server": {
+      // vitest.config.ts files alias server-only to it, which knip doesn't follow.
+      "entry": ["server-only.stub.ts"],
+    },
     // The Station's player and the scripts that release the mod.
     "apps/mod": {
       "entry": [

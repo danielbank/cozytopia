@@ -15,8 +15,8 @@ import { MAX_EXTRA_STICKIES, makeRoomLink } from "@cozytopia/room/makeRoomLink";
 import { MAX_CHARS } from "@cozytopia/room/board/model";
 import { PAPER_COLORS } from "@cozytopia/room/paper";
 import { ROOM_HTML } from "@/mcp/generated/roomHtml";
-import { clientIp } from "@/app/api/generate/guard";
-import { makeShortLink } from "@/share/server/shortLinks";
+import { clientIp } from "@cozytopia/server/guard";
+import { makeShortLink } from "@cozytopia/server/shortLinks";
 import { MAX_WORDS_CHARS } from "@cozytopia/room/share/shortLink";
 
 export const maxDuration = 60;

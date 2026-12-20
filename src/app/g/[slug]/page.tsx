@@ -13,8 +13,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { clientIp, createRateLimiter } from "@/app/api/generate/guard";
-import { openShortLink, type ShortLinkRecord } from "@/share/server/shortLinks";
+import { clientIp, createRateLimiter } from "@cozytopia/server/guard";
+import { openShortLink, type ShortLinkRecord } from "@cozytopia/server/shortLinks";
 import { isShortSlug } from "@cozytopia/room/share/shortLink";
 import { linkFor } from "@cozytopia/room/share/snapshot";
 

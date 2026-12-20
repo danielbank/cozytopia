@@ -13,14 +13,15 @@ import { makeSticky, makeVibe, type BoardSticky } from "@cozytopia/room/board/mo
 import { roomLibrary } from "@cozytopia/room/library";
 import { isNewRoom, mergePatch } from "@cozytopia/room/patch";
 import { lampName, paintedIn, placeholderOf } from "@cozytopia/room/painted";
-import { siteRooms } from "@/room/readRooms";
+import { siteRooms } from "@cozytopia/server/readRooms";
+import { PUBLIC_ROOMS } from "../src/publicRooms";
 import { unfenceRoom, validateRoom, type Validity } from "@cozytopia/room/validate";
 import { RAINY_TOKYO } from "@cozytopia/room/streams";
 import { bulbOf } from "@cozytopia/room/throw";
 import { EMPTY_ROOM, vibeContext, type VibeSettings } from "@cozytopia/room/vibeSettings";
 import { CASES, type Case } from "./datasets/rooms";
 import { median } from "./util";
-import { MAX_OUTPUT_TOKENS } from "@/app/api/generate/models";
+import { MAX_OUTPUT_TOKENS } from "@cozytopia/server/models";
 
 export { CASES, type Case };
 
@@ -223,7 +224,7 @@ export interface Result extends Score {
 
 /** The two system prompts (new room, Patch) from the room library and the rooms on disk; registers each still's lamps. */
 export function roomSystems(): Record<Built["system"], string> {
-  const rooms = siteRooms();
+  const rooms = siteRooms(PUBLIC_ROOMS);
   registerLamps(rooms);
   return { full: roomLibrary.prompt(roomPromptOptions(rooms)), patch: roomLibrary.prompt(patchPromptOptions(rooms)) };
 }

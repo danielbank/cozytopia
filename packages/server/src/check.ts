@@ -20,6 +20,7 @@
  * the painter have their own guards, and an outage shouldn't close the site.
  */
 
+import "server-only";
 import OpenAI from "openai";
 import { CHECK_MODEL } from "./models";
 import { errorKind, promptVersion, traceCall } from "./tracing";

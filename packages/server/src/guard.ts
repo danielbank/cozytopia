@@ -8,6 +8,8 @@
  * brake on one visitor hammering the route, not a hard cap across the fleet.
  */
 
+import "server-only";
+
 /** Requests one visitor (one IP) may make in a window. Generous: a classroom can share one IP. */
 const LIMIT = 60;
 const WINDOW_MS = 10 * 60_000;

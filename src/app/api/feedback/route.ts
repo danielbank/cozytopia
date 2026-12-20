@@ -1,8 +1,8 @@
 import { after, NextRequest } from "next/server";
 import { checkBotId } from "botid/server";
 import { annotateSpans, createClient } from "@arizeai/ax-client";
-import { clientIp, createRateLimiter, sameOrigin } from "../generate/guard";
-import { arizeProject } from "../generate/tracing";
+import { clientIp, createRateLimiter, sameOrigin } from "@cozytopia/server/guard";
+import { arizeProject } from "@cozytopia/server/tracing";
 import { FEEDBACK_ANNOTATION, isFeedbackLabel, isSpanId, type FeedbackLabel } from "@cozytopia/room/feedback";
 
 /**

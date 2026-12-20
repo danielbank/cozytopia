@@ -1,0 +1,6 @@
+{
+  "extends": "@cozytopia/config/tsconfig/base.json",
+  // The Room modules this package imports are typed against the browser too.
+  "compilerOptions": { "lib": ["dom", "dom.iterable", "esnext"], "jsx": "react-jsx" },
+  "include": ["src/**/*.ts"]
+}
