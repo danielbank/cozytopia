@@ -36,3 +36,6 @@ src/mcp/generated/
 
 # KaTeX stylesheet and fonts, copied from node_modules by scripts/copy-katex.mjs
 /public/katex/
+
+# Turborepo
+.turbo/

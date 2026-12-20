@@ -1,0 +1,22 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "tasks": {
+    // Every workspace's checks. CI runs each one across the repo with
+    // `pnpm turbo run <check>`. A workspace takes part by having the script.
+    "lint": {},
+    "typecheck": { "dependsOn": ["^typecheck"] },
+    "test": {},
+    "build": { "dependsOn": ["^build"], "outputs": [".next/**", "!.next/cache/**"] },
+
+    // The site at the repo root (until it moves to apps/web). Root tasks run
+    // only when listed here with "//#".
+    "//#lint": {},
+    "//#test": {},
+    // src/app/api/mcp/route.ts imports the Embedded Room page, which is
+    // generated and gitignored, so typechecking needs it made first.
+    "//#build:mcp-view": { "outputs": ["src/mcp/generated/**"] },
+    "//#typecheck": { "dependsOn": ["//#build:mcp-view"] },
+    // `pnpm run build` makes the Embedded Room in prebuild, as Vercel runs it.
+    "//#build": { "outputs": [".next/**", "!.next/cache/**", "public/katex/**"] }
+  }
+}

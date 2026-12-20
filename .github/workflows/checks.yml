@@ -1,7 +1,9 @@
 # The checks every change must pass: lint, typecheck, tests, and Knip (unused
 # files, exports, types and dependencies, and imports of packages missing from
 # package.json; config in knip.jsonc). Each runs as its own job, in parallel,
-# so a failure names the check that broke.
+# so a failure names the check that broke. Lint, typecheck and tests run
+# through Turborepo in every workspace (turbo.json); Knip runs once at the root
+# and reads the workspaces itself.
 
 name: Checks
 
@@ -40,12 +42,11 @@ jobs:
       # like): the native packages they load ship prebuilt.
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
-      # src/app/api/mcp/route.ts imports the Embedded Room page, which is
-      # generated and gitignored; `pnpm run build` makes it in prebuild.
-      - if: matrix.check == 'typecheck'
-        run: pnpm run build:mcp-view
+      - if: matrix.check == 'knip'
+        run: pnpm knip
 
-      - run: pnpm run ${{ matrix.check }}
+      - if: matrix.check != 'knip'
+        run: pnpm turbo run ${{ matrix.check }}
 
   # The Station's release bundle (station/check-bundle.mjs). Every change: the
   # packages it ships, macOS binaries included, are the npm registry's own at

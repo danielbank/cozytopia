@@ -1,6 +1,10 @@
 # pnpm settings for the repo (pnpm 11+ reads only auth and registry settings
 # from .npmrc).
 
+# Shared code: each folder in packages/ is a workspace package.
+packages:
+  - packages/*
+
 # Pin exact versions when adding packages with `pnpm add <pkg>`.
 saveExact: true
 
