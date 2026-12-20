@@ -1,6 +1,6 @@
 {
   "name": "cozytopia",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "/cozy plays Cozytopia's lo-fi Track through your speakers while Claude works, with a now-playing row above the prompt. macOS, Node 22+.",
   "author": { "name": "Daniel Bank", "url": "https://github.com/danielbank" },
   "homepage": "https://cozytopia.app",

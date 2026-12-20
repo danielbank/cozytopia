@@ -10,8 +10,8 @@ import type { ClientModule, ClientKeyEvent } from "claude-code";
 
 export type JamProps = {
   keyPc: number;
-  minor: boolean;
-  chordTones: number[];
+  /** How each note above the tonic lights, from the player: `lights[semis mod 12]`. */
+  lights: ("chord" | "scale" | "out")[];
   chord: string | null;
   keyName: string;
   jamming: boolean;
@@ -21,7 +21,7 @@ export type JamProps = {
   voice: string;
   level: number;
   lit: string;
-  /** The keys, from the hooks module: [letter, semitones above the tonic]. */
+  /** The keys, from the player: [letter, semitones above the tonic]. */
   white: [string, number][];
   /** [letter, semitones, index of the white key to its left]. */
   black: [string, number, number][];
@@ -31,11 +31,8 @@ type Sent = { seq: number; key: string; shift?: true };
 type State = { seq: number; outbox: Sent[] };
 
 const NAMES = ["C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B"];
-const PENTA_MAJOR = [0, 2, 4, 7, 9];
-const PENTA_MINOR = [0, 3, 5, 7, 10];
 const CELL = 4;
-// The white row starts one cell and a column in, leaving room for the black key left of `a`.
-const INDENT = CELL + 1;
+const INDENT = 1;
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 
@@ -56,16 +53,14 @@ const Jam: ClientModule<JamProps, State> = (props, surface) => {
   const s = props;
 
   const pc = (semis: number) => mod12(props.keyPc + semis);
-  const penta = props.minor ? PENTA_MINOR : PENTA_MAJOR;
   const look = (semis: number, letter: string) => {
-    const p = pc(semis);
-    const chordTone = props.chordTones.includes(p);
-    const inScale = penta.includes(mod12(semis));
+    const light = props.lights[mod12(semis)];
+    const chordTone = light === "chord";
     const pressed = s.lit === letter;
     return {
       color: pressed ? "warning" : chordTone ? "claude" : undefined,
       bold: chordTone || pressed,
-      dimColor: !chordTone && !inScale && !pressed,
+      dimColor: light === "out" && !pressed,
     };
   };
   const cell = (letter: string, semis: number, label: string, key: string) => (

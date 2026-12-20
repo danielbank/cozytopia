@@ -1,7 +1,7 @@
 // Checks the mod's release bundle, apps/mod/plugin/player/, in CI:
 //
 //   node apps/mod/check-bundle.mjs                   every change
-//   node apps/mod/check-bundle.mjs --release <base>  a change that touches the bundle
+//   node apps/mod/check-bundle.mjs --release <base>  a change to anything the plugin ships
 //
 // Every change: each package shipped under apps/mod/plugin/player/node_modules is
 // byte for byte what `pnpm install` installs at pnpm-lock.yaml's version and
@@ -98,7 +98,7 @@ if (releaseAt !== -1) {
   const hasVersion = (p) => isObject(p) && typeof p.version === "string";
   const { version: now } = parseJson(plugin, readFileSync(join(repo, plugin), "utf8"), hasVersion, "a version");
   const { version: before } = parseJson(`${base}:${plugin}`, git("show", `${base}:${plugin}`), hasVersion, "a version");
-  if (now === before) problems.push(`the bundle changed but ${plugin} is still ${now}; bump it with the release`);
+  if (now === before) problems.push(`the plugin changed but ${plugin} is still ${now}; bump it with the release`);
 }
 
 if (problems.length) {

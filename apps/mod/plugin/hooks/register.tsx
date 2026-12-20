@@ -436,17 +436,29 @@ async function jam($: $): Promise<string> {
   jamSeen = 0;
   jamTiming = { sent: 0, lags: [] };
   jamLast = { key: "", at: 0 };
-  await update($, jamPlay, (): CozyJamPlay => ({ octave: 0, pedal: false, wobble: false, voice: keep.voice, level: keep.level, lit: "" }));
   const r = await send(
     $,
     JSON.stringify({ cmd: "jam", on: true, patch: { voice: keep.voice, level: keep.level, pedal: false, wobble: false } }),
   );
-  if (!r?.ok) {
-    await update($, jamPlay, () => null);
-    return `Station: ${r?.error ?? "no answer from the player"}`;
+  if (!r?.ok) return `Station: ${r?.error ?? "no answer from the player"}`;
+  // The player names the keys (packages/music/src/jam-keys.ts). One older than
+  // this session doesn't, and is replaced within a second or so.
+  const layout = jamLayout(r.layout);
+  if (!layout) {
+    await send($, JSON.stringify({ cmd: "jam", on: false }));
+    return "The Station is updating. Try /cozy jam again in a moment.";
   }
   jamAt = { pid: r.pid, seq: r.seq };
   if (Array.isArray(r.voices) && r.voices.length) jamVoices = r.voices.map(String);
+  await update($, jamPlay, (): CozyJamPlay => ({
+    octave: 0,
+    pedal: false,
+    wobble: false,
+    voice: keep.voice,
+    level: keep.level,
+    lit: "",
+    ...layout,
+  }));
   const opened = await $.ui.open({ id: JAM_PANE, title: "Jam", focus: true, closeOnEscape: true, rows: 12 });
   if (!opened.isPlaced) {
     // No pane, so no ui.close to end the Jam: end it here.
@@ -486,40 +498,16 @@ async function onJamPost($: $, data: unknown) {
   }
 }
 
-// Semitones above the tonic, as on a piano: white keys on the home row,
-// black keys on the row above, each between the white key to its left
-// (an index into JAM_WHITE) and the next. `a` is the Song's tonic. The
-// keyboard picture gets these as props, so it draws the keys that sound.
-const JAM_WHITE: [string, number][] = [
-  ["a", 0],
-  ["s", 2],
-  ["d", 4],
-  ["f", 5],
-  ["g", 7],
-  ["h", 9],
-  ["j", 11],
-  ["k", 12],
-  ["l", 14],
-  [";", 16],
-  ["'", 17],
-];
-const JAM_BLACK: [string, number, number][] = [
-  ["q", -1, -1],
-  ["w", 1, 0],
-  ["e", 3, 1],
-  ["t", 6, 3],
-  ["y", 8, 4],
-  ["u", 10, 5],
-  ["o", 13, 7],
-  ["p", 15, 8],
-];
-const JAM_OFFSET = new Map<string, number>([...JAM_WHITE, ...JAM_BLACK.map(([k, semis]) => [k, semis] as [string, number])]);
-const JAM_SHIFTED: Record<string, string> = { ":": ";", '"': "'" };
+// The keys, as the player sends them when the Jam starts: which play notes,
+// and where the keyboard picture draws them. Null: a player too old to say.
+function jamLayout(v: any): Pick<CozyJamPlay, "white" | "black" | "shifted"> | null {
+  const pairs = (a: unknown, n: number) =>
+    Array.isArray(a) && a.every((k) => Array.isArray(k) && k.length === n && typeof k[0] === "string");
+  if (!v || !pairs(v.white, 2) || !pairs(v.black, 3) || typeof v.shifted !== "object" || !v.shifted) return null;
+  return { white: v.white, black: v.black, shifted: v.shifted };
+}
 // The player names its voices when the Jam starts (packages/music/src/jam.ts).
 let jamVoices = ["rhodes", "piano", "vibes", "harp"];
-// The player drops notes outside the piano's range (apps/mod/player/player.mjs).
-const MIDI_LOW = 24;
-const MIDI_HIGH = 108;
 let jamOpen = false;
 let jamMoved = false;
 // The player and state number the Jam began at: later states are about it.
@@ -546,25 +534,19 @@ function jamKey($: $, raw: string, shiftHeld: boolean): Promise<boolean> {
 }
 
 async function playJamKey($: $, raw: string, shiftHeld: boolean, t: number): Promise<boolean> {
-  const [s, n] = await Promise.all([read($, jamPlay), read($, now)]);
-  if (!s || !n) return false;
+  const s = await read($, jamPlay);
+  if (!s) return false;
   const key = raw === "space" ? " " : raw;
-  const lower = JAM_SHIFTED[key] ?? key.toLowerCase();
-  const shifted = shiftHeld || key !== lower;
+  const lower = s.shifted[key] ?? key.toLowerCase();
   const set = (patch: Partial<CozyJamPlay>) => update($, jamPlay, (p) => (p ? { ...p, ...patch } : p));
 
-  const semis = JAM_OFFSET.get(lower);
-  if (semis !== undefined) {
+  if (s.white.some(([k]) => k === lower) || s.black.some(([k]) => k === lower)) {
     // A held key repeats every ~30 ms: one press, not a machine gun.
     const repeat = lower === jamLast.key && t - jamLast.at < 60;
     jamLast = { key: lower, at: t };
     if (repeat) return true;
-    const base = 60 - ((12 - n.keyPc) % 12);
-    let midi = base + semis + 12 * s.octave + (shifted ? 12 : 0);
-    // Past the piano's ends, the same note an octave in: what lights sounds.
-    while (midi > MIDI_HIGH) midi -= 12;
-    while (midi < MIDI_LOW) midi += 12;
-    await send($, JSON.stringify({ cmd: "notes", midi: [midi], sent: t }));
+    // The player works out the note from the Song's key, and keeps it on the piano.
+    await send($, JSON.stringify({ cmd: "notes", key, shift: shiftHeld, octave: s.octave, sent: t }));
     await set({ lit: lower });
     return true;
   }
@@ -813,13 +795,10 @@ export const register: Register = (on) => {
           module="./jam-surface.tsx"
           props={{
             keyPc: n.keyPc,
-            minor: n.minor,
-            chordTones: n.chordTones,
+            lights: n.lights ?? [],
             chord: n.chord,
             keyName: n.key,
             jamming: n.jamming,
-            white: JAM_WHITE,
-            black: JAM_BLACK,
             ...play,
           }}
         />

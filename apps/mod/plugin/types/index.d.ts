@@ -17,6 +17,8 @@ export type CozyNow = {
   minor: boolean;
   chordTones: number[];
   jamming: boolean;
+  /** How each note above the tonic lights, while a Jam is on (packages/music/src/jam-keys.ts). */
+  lights?: ("chord" | "scale" | "out")[];
 };
 
 // PROTOTYPE (Jam): what carries over between Jams in a session.
@@ -30,6 +32,12 @@ export type CozyJamPlay = {
   voice: string;
   level: number;
   lit: string;
+  /** The keys, from the player when the Jam starts: [key, semitones above the tonic]. */
+  white: [string, number][];
+  /** [key, semitones, index of the white key to its left]. */
+  black: [string, number, number][];
+  /** A key typed with Shift → the key unshifted, where lowercasing doesn't say. */
+  shifted: Record<string, string>;
 };
 
 // What every session's row shows of the machine's one player. off: none
