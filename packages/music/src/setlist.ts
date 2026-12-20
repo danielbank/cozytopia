@@ -8,7 +8,7 @@
  * sheet to the room's centre before it plays). Pure.
  */
 
-import { isRecord } from "@/isRecord";
+import { isRecord } from "./isRecord";
 import { swingRatio } from "./expression";
 import { MAX_BOUNCE, isSwingStyle } from "./groove";
 import { sanitizeMotif } from "./motif";

@@ -122,7 +122,7 @@ Then `/cozy` starts or stops it. Its commands are in [`station/mod/README.md`](s
 | Room component library (OpenUI) | [`src/room/library.tsx`](src/room/library.tsx) |
 | Room canvas (scene, light, masked weather) | [`src/room/RoomCanvas.tsx`](src/room/RoomCanvas.tsx) |
 | Recorded streams | [`src/room/streams.ts`](src/room/streams.ts) |
-| Music engine (Tone.js) | [`src/music/`](src/music/): standards, reharmonization, motif development, voices, ambience beds |
+| Music engine (Tone.js) | [`packages/music/`](packages/music/): standards, reharmonization, motif development, voices, ambience beds |
 | Ambience audio | [`public/ambience/`](public/ambience/) |
 
 The home page opens on the Welcome pad: plan your work first, or go straight to a room. Everything then lives on one page: the Planning pad, recorded scenes, live rooms written on the request slip, the slip's back ("Fine-tune") for the band, ambience, weather, time of day and lamps, a toggle that shows the window mask, and stickies you add and arrange yourself: notes, checklists, tables and timers. Live rooms use the server's key from `.env` when the browser sends none.

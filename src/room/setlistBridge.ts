@@ -4,10 +4,10 @@
  * generate route, and hands the band its next Song.
  */
 
-import type { SongPick } from "@/music/engine";
-import { swingRatio } from "@/music/expression";
-import { readSheets, roomPool, type SetlistRoom } from "@/music/setlist";
-import { getStandard } from "@/music/standards";
+import type { SongPick } from "@cozytopia/music/engine";
+import { swingRatio } from "@cozytopia/music/expression";
+import { readSheets, roomPool, type SetlistRoom } from "@cozytopia/music/setlist";
+import { getStandard } from "@cozytopia/music/standards";
 import { setSongSource } from "./audio";
 import { browserStorage } from "./board/persist";
 import { failureMessage } from "./resting";

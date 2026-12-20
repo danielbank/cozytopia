@@ -23,11 +23,11 @@
  */
 
 import { createStore } from "zustand/vanilla";
-import type { SongPick } from "@/music/engine";
-import type { SongRecord } from "@/music/sections";
-import { SHEETS_PER_CALL, clampSheet, type SetlistRoom, type StyleKey } from "@/music/setlist";
-import type { SongSheet } from "@/music/sheet";
-import { getStandard } from "@/music/standards";
+import type { SongPick } from "@cozytopia/music/engine";
+import type { SongRecord } from "@cozytopia/music/sections";
+import { SHEETS_PER_CALL, clampSheet, type SetlistRoom, type StyleKey } from "@cozytopia/music/setlist";
+import type { SongSheet } from "@cozytopia/music/sheet";
+import { getStandard } from "@cozytopia/music/standards";
 import type { StorageLike } from "./board/persist";
 import { CACHE_KEY, LIKED_KEY, addToCache, likedFrom, loadLiked, mergeLiked, saveCache, saveLiked, sheetKey, songId, storedCache, storedLiked, type LikedSong, type SheetCache } from "./liked";
 import { isResting } from "./resting";

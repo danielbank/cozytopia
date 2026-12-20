@@ -24,6 +24,8 @@
     },
     // Shared tsconfig bases and the eslint config.
     "packages/config": {},
+    // The music engine, imported by the site and the Station player.
+    "packages/music": {},
   },
   "ignoreDependencies": [
     // Loaded with createRequire in src/scenes/snap.ts, which knip can't trace.

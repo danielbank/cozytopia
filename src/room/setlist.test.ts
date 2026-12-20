@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { createRng } from "@/music/rng";
-import { planSong, replaySong, songRecord } from "@/music/sections";
-import type { SetlistRoom } from "@/music/setlist";
-import type { SongSheet } from "@/music/sheet";
-import { getStandard } from "@/music/standards";
+import { createRng } from "@cozytopia/music/rng";
+import { planSong, replaySong, songRecord } from "@cozytopia/music/sections";
+import type { SetlistRoom } from "@cozytopia/music/setlist";
+import type { SongSheet } from "@cozytopia/music/sheet";
+import { getStandard } from "@cozytopia/music/standards";
 import { CACHE_KEY, CACHE_PER_STYLE, LIKED_KEY, MAX_LIKED, addToCache, loadCache, sheetKey } from "./liked";
 import { FAILED_PAUSE_MS, REFILL_AT, RESTING_PAUSE_MS, createSetlist, type SetlistDeps } from "./setlist";
 import { changesMusic } from "./setlistBridge";

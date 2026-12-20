@@ -6,7 +6,7 @@
  * jRhodes3d by Jeff Learman, credited in the README), folds it to mono, trims the lead-in
  * silence and the tail, levels every note to the same loudness (the source
  * recordings vary by up to 20 dB note to note) and encodes Opus (`.webm`) plus an AAC (`.m4a`) fallback,
- * like the Beds. It also writes `src/music/sampleMaps.ts`, which maps each
+ * like the Beds. It also writes `packages/music/src/sampleMaps.ts`, which maps each
  * Instrument's real pitches to its files.
  *
  *   node scripts/instrument-samples.ts            # all Instruments
@@ -97,7 +97,7 @@ const SOURCES: Record<string, Source> = {
 
 const CACHE = join(tmpdir(), "cozytopia-instrument-samples");
 const OUT = join(import.meta.dirname, "..", "public", "instruments");
-const MAPS = join(import.meta.dirname, "..", "src", "music", "sampleMaps.ts");
+const MAPS = join(import.meta.dirname, "..", "packages", "music", "src", "sampleMaps.ts");
 
 async function download(url: string): Promise<string> {
   const file = join(CACHE, encodeURIComponent(url));

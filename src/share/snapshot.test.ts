@@ -3,8 +3,8 @@ import { RECORDED_SCENES } from "@/room/scenes";
 import { makeSticky, makeVibe, type BoardSticky } from "@/room/board/model";
 import { makeTimer, startTimer } from "@/room/board/timer";
 import { likedForSnapshot, likedFrom, loadLiked, mergeLiked, saveLiked, type LikedSong } from "@/room/liked";
-import { barOptions, pinBar, planSong, recolourSong, replaySong, songRecord } from "@/music/sections";
-import { getStandard } from "@/music/standards";
+import { barOptions, pinBar, planSong, recolourSong, replaySong, songRecord } from "@cozytopia/music/sections";
+import { getStandard } from "@cozytopia/music/standards";
 import { cardChoices, encodeSnapshot, withoutSceneSamples, hasSnapshot, linkFor, readFragment, readSnapshot, readSystem, readableProgram, roomOnly, stopTimers, writeRoomLink, writeSnapshot, type Snapshot } from "./snapshot";
 
 const TODAY = "2026-12-12";

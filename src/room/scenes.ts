@@ -8,7 +8,7 @@
  */
 
 import type { PromptOptions } from "@openuidev/react-lang";
-import { STANDARDS } from "@/music/standards";
+import { STANDARDS } from "@cozytopia/music/standards";
 import { RAINY_TOKYO, type RecordedStream } from "./streams";
 import type { RoomEntry } from "./rooms";
 import { lampMark } from "./throw";

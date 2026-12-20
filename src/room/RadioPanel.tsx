@@ -17,14 +17,14 @@
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import type { EngineState, PartName } from "@/music/engine";
-import type { BarChoice } from "@/music/sections";
+import type { EngineState, PartName } from "@cozytopia/music/engine";
+import type { BarChoice } from "@cozytopia/music/sections";
 import { getEngine, setMasterVolume } from "./audio";
 import { useVibe, vibeStore } from "./vibe";
 import { PART_NAMES, effectiveSettings, type HandSettings } from "./vibeSettings";
 import { PHONE, useMediaQuery } from "./media";
-import { getStandard } from "@/music/standards";
-import { LEAD_VOICES, type LeadVoice } from "@/music/instruments";
+import { getStandard } from "@cozytopia/music/standards";
+import { LEAD_VOICES, type LeadVoice } from "@cozytopia/music/instruments";
 import { useStore } from "zustand";
 import { setlist } from "./setlistBridge";
 import { songId, type LikedSong } from "./liked";

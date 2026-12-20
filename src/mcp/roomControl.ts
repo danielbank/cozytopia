@@ -8,8 +8,8 @@
 import { DEFAULT_STEAM, LAMP_ON, effectiveSettings, mergeHand, sanitizeHand, steamLevel, type HandSettings, type VibeSettings } from "@/room/vibeSettings";
 import { darknessAt } from "@/room/ambience";
 import type { Bulb } from "@/room/throw";
-import type { PartName } from "@/music/engine";
-import type { BedName } from "@/music/beds";
+import type { PartName } from "@cozytopia/music/engine";
+import type { BedName } from "@cozytopia/music/beds";
 
 /** What the Still marks: its lamps (with their own Bulb) and its steaming cups. */
 export interface Marks {

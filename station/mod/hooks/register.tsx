@@ -478,7 +478,7 @@ const JAM_BLACK: [string, number, number][] = [
 ]
 const JAM_OFFSET = new Map<string, number>([...JAM_WHITE, ...JAM_BLACK.map(([k, semis]) => [k, semis] as [string, number])])
 const JAM_SHIFTED: Record<string, string> = { ':': ';', '"': "'" }
-// The player names its voices when the Jam starts (src/music/jam.ts).
+// The player names its voices when the Jam starts (packages/music/src/jam.ts).
 let jamVoices = ['rhodes', 'piano', 'vibes', 'harp']
 // The player drops notes outside the piano's range (station/player/player.mjs).
 const MIDI_LOW = 24

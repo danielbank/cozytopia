@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { SETLIST_SYSTEM } from "@/music/setlist";
+import { SETLIST_SYSTEM } from "@cozytopia/music/setlist";
 import { writeSheets } from "./setlist";
 
 const room = { mood: "minor", feel: "swing", pool: ["autumn-leaves", "misty"], centre: { bpm: 82, swing: 0.6, swingStyle: "16th", bounce: 2 }, words: "a loft in the rain" };

@@ -8,9 +8,9 @@
  */
 
 import { useMemo, type ReactNode, type Ref } from "react";
-import { KIT_CHOICES } from "@/music/beat";
-import { MAX_BOUNCE, SWING_STYLES, grooveFor } from "@/music/groove";
-import { STANDARDS } from "@/music/standards";
+import { KIT_CHOICES } from "@cozytopia/music/beat";
+import { MAX_BOUNCE, SWING_STYLES, grooveFor } from "@cozytopia/music/groove";
+import { STANDARDS } from "@cozytopia/music/standards";
 import { getEngine } from "../audio";
 import { fmtHour } from "../localWeather";
 import { useBand } from "../RadioPanel";

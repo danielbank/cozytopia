@@ -27,10 +27,10 @@
         // nothing beyond noise (6.7µs vs 6.6µs at the worst case), so the
         // simpler array stays.
         "files": [
-          "src/music/beat.ts",
-          "src/music/motif.ts",
-          "src/music/rotation.ts",
-          "src/music/theory.ts",
+          "packages/music/src/beat.ts",
+          "packages/music/src/motif.ts",
+          "packages/music/src/rotation.ts",
+          "packages/music/src/theory.ts",
           "src/room/board/Board.tsx",
           "src/room/vibeSettings.ts",
         ],

@@ -9,12 +9,12 @@
  * Pure data and functions (no React, no audio), so all of it is unit-tested.
  */
 
-import type { BedName } from "@/music/beds";
-import type { PartName } from "@/music/engine";
-import { BASS_SOUNDS, DEFAULT_BASS, DEFAULT_KEYS, DEFAULT_LEAD, KEYS_TONES, bassSoundOf, keysToneOf, leadVoiceOf, type BassSound, type KeysTone, type LeadVoice } from "@/music/instruments";
-import { KIT_CHOICES, type KitChoice } from "@/music/beat";
-import { DEFAULT_BOUNCE, DEFAULT_SWING_STYLE, MAX_BOUNCE, grooveFor, isSwingStyle, type SwingStyle } from "@/music/groove";
-import { EXPRESSION_DEFAULTS } from "@/music/expression";
+import type { BedName } from "@cozytopia/music/beds";
+import type { PartName } from "@cozytopia/music/engine";
+import { BASS_SOUNDS, DEFAULT_BASS, DEFAULT_KEYS, DEFAULT_LEAD, KEYS_TONES, bassSoundOf, keysToneOf, leadVoiceOf, type BassSound, type KeysTone, type LeadVoice } from "@cozytopia/music/instruments";
+import { KIT_CHOICES, type KitChoice } from "@cozytopia/music/beat";
+import { DEFAULT_BOUNCE, DEFAULT_SWING_STYLE, MAX_BOUNCE, grooveFor, isSwingStyle, type SwingStyle } from "@cozytopia/music/groove";
+import { EXPRESSION_DEFAULTS } from "@cozytopia/music/expression";
 import { BULBS, bulbOf, type Bulb } from "./throw";
 
 export const PART_NAMES: readonly PartName[] = ["keys", "bass", "drums", "lead"];
