@@ -1,0 +1,6 @@
+{
+  "extends": "@cozytopia/config/tsconfig/base.json",
+  // The engine plays in the browser (window, AudioContext, Audio).
+  "compilerOptions": { "lib": ["dom", "esnext"] },
+  "include": ["src/**/*.ts"]
+}

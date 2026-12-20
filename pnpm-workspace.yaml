@@ -5,6 +5,15 @@
 packages:
   - packages/*
 
+# One exact version for each dependency more than one workspace declares;
+# a package.json asks for it with "catalog:".
+catalog:
+  "@types/node": 20.19.43
+  eslint: 9.39.4
+  tone: 15.1.22
+  typescript: 5.9.3
+  vitest: 3.2.6
+
 # Pin exact versions when adding packages with `pnpm add <pkg>`.
 saveExact: true
 

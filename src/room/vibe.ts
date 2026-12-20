@@ -10,9 +10,9 @@
 
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import type { Vibe } from "@/music/engine";
-import { swingRatio } from "@/music/expression";
-import { STANDARDS } from "@/music/standards";
+import type { Vibe } from "@cozytopia/music/engine";
+import { swingRatio } from "@cozytopia/music/expression";
+import { STANDARDS } from "@cozytopia/music/standards";
 import { patchVibe } from "./audio";
 import { boardStore } from "./board/store";
 import { useRoomStore, type LampState, type SteamState } from "./store";

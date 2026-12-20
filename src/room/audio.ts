@@ -8,8 +8,8 @@
  * arrive, and the engine brings parts in on the next bar line.
  */
 
-import type { SongSource, TrackEngine, Vibe } from "@/music/engine";
-import { DEFAULT_KEYS } from "@/music/instruments";
+import type { SongSource, TrackEngine, Vibe } from "@cozytopia/music/engine";
+import { DEFAULT_KEYS } from "@cozytopia/music/instruments";
 import { loadVolume, resumesAfterPause, saveVolume, type AudioCause } from "./volume";
 
 type ClockSource = "worker" | "timeout";
@@ -92,7 +92,7 @@ export function startAudio({ clock = "worker" }: { clock?: ClockSource } = {}): 
 
 /** Build the engine on whichever audio context Tone has now, and start it. */
 async function create(lite: boolean): Promise<TrackEngine> {
-  const { createTrackEngine } = await import("@/music/engine");
+  const { createTrackEngine } = await import("@cozytopia/music/engine");
   const e = createTrackEngine(merge(SILENT, pending), { lite });
   pending = {};
   e.setSongSource(songSource);

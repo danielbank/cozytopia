@@ -3,7 +3,7 @@
  * listener changes the Lead by hand: "flute instead of vibes" while the harp
  * plays. Swap chips for the Lead are read against what's playing now.
  */
-import type { LeadVoice } from "@/music/instruments";
+import type { LeadVoice } from "@cozytopia/music/instruments";
 
 const VOICE_WORDS: Record<string, LeadVoice> = { flute: "flute", vibes: "vibes", vibe: "vibes", vibraphone: "vibes", harp: "harp" };
 /** Retired voices, read as the sound that replaced them, and named by it. */

@@ -5,8 +5,8 @@
  * the page clamps each sheet to the room's centre again before it plays.
  */
 
-import { SETLIST_SYSTEM, readSetlistRoom, readSheets, setlistPrompt } from "@/music/setlist";
-import type { SongSheet } from "@/music/sheet";
+import { SETLIST_SYSTEM, readSetlistRoom, readSheets, setlistPrompt } from "@cozytopia/music/setlist";
+import type { SongSheet } from "@cozytopia/music/sheet";
 
 /** The model call: system and user messages in, the reply's text out. */
 export type Complete = (system: string, user: string) => Promise<string>;

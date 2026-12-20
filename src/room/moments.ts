@@ -7,7 +7,7 @@
 
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
-import type { MomentKind } from "@/music/engine";
+import type { MomentKind } from "@cozytopia/music/engine";
 import { getEngine } from "./audio";
 
 interface LiveStream {

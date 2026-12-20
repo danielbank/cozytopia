@@ -16,11 +16,11 @@
 import { lazy, Suspense, useEffect, useMemo } from "react";
 import { action, createLibrary, defineComponent, useTriggerAction, type ComponentRenderProps } from "@openuidev/react-lang";
 import { z } from "zod/v4";
-import { KIT_CHOICES, type KitChoice } from "@/music/beat";
-import { EXPRESSION_DEFAULTS } from "@/music/expression";
-import { DEFAULT_BOUNCE, DEFAULT_SWING_STYLE, GROOVES, MAX_BOUNCE, SWING_STYLES, isSwingStyle } from "@/music/groove";
-import { DEFAULT_BASS, DEFAULT_KEYS, bassSoundOf, keysToneOf, leadVoiceOf } from "@/music/instruments";
-import { STANDARDS } from "@/music/standards";
+import { KIT_CHOICES, type KitChoice } from "@cozytopia/music/beat";
+import { EXPRESSION_DEFAULTS } from "@cozytopia/music/expression";
+import { DEFAULT_BOUNCE, DEFAULT_SWING_STYLE, GROOVES, MAX_BOUNCE, SWING_STYLES, isSwingStyle } from "@cozytopia/music/groove";
+import { DEFAULT_BASS, DEFAULT_KEYS, bassSoundOf, keysToneOf, leadVoiceOf } from "@cozytopia/music/instruments";
+import { STANDARDS } from "@cozytopia/music/standards";
 import { fireMoment, useWrittenLive } from "./moments";
 import { RadioPanel, SuggestionChip } from "./RadioPanel";
 import { useRadio } from "./radio";

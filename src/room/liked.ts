@@ -14,10 +14,10 @@
  */
 
 import { isRecord } from "@/isRecord";
-import { readPins, type SongRecord } from "@/music/sections";
-import { readSheet, styleOf, type StyleKey } from "@/music/setlist";
-import type { SongSheet } from "@/music/sheet";
-import { getStandard } from "@/music/standards";
+import { readPins, type SongRecord } from "@cozytopia/music/sections";
+import { readSheet, styleOf, type StyleKey } from "@cozytopia/music/setlist";
+import type { SongSheet } from "@cozytopia/music/sheet";
+import { getStandard } from "@cozytopia/music/standards";
 import { browserStorage, type StorageLike } from "./board/persist";
 
 export const LIKED_KEY = "cozytopia.liked.v1";

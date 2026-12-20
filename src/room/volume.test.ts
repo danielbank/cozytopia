@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { volumeGain } from "@/music/engine";
+import { volumeGain } from "@cozytopia/music/engine";
 import { DEFAULT_VOLUME, VOLUME_KEY, loadVolume, resumesAfterPause, saveVolume } from "./volume";
 
 const memory = () => {
