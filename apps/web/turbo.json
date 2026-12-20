@@ -7,6 +7,18 @@
     "build:mcp-view": { "outputs": ["src/mcp/generated/**"] },
     "typecheck": { "dependsOn": ["^typecheck", "build:mcp-view"] },
     // `pnpm run build` makes the Embedded Room in prebuild, as Vercel runs it.
-    "build": { "outputs": [".next/**", "!.next/cache/**", "public/katex/**"] }
+    // Turborepo hides variables it isn't told about; these are read at run
+    // time, so they pass through without changing the cache key.
+    "build": {
+      "outputs": [".next/**", "!.next/cache/**", "public/katex/**"],
+      "passThroughEnv": [
+        "AI_GATEWAY_*",
+        "OPENAI_*",
+        "PLANNING_*",
+        "ARIZE_*",
+        "BLOB_*",
+        "VERCEL_OIDC_TOKEN"
+      ]
+    }
   }
 }
