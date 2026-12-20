@@ -1,5 +1,7 @@
-# dependencies
-/node_modules
+# dependencies, in every workspace; the mod's release bundle ships its own
+# (apps/mod/release.mjs)
+node_modules/
+!/station/mod/player/node_modules/
 
 # next.js
 /.next/
@@ -32,7 +34,7 @@ next-env.d.ts
 src/mcp/generated/
 
 # Station player bundle
-/station/player/dist/
+/apps/mod/player/dist/
 
 # KaTeX stylesheet and fonts, copied from node_modules by scripts/copy-katex.mjs
 /public/katex/

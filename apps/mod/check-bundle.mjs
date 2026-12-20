@@ -1,14 +1,14 @@
 // Checks the mod's release bundle, station/mod/player/, in CI:
 //
-//   node station/check-bundle.mjs                   every change
-//   node station/check-bundle.mjs --release <base>  a change that touches the bundle
+//   node apps/mod/check-bundle.mjs                   every change
+//   node apps/mod/check-bundle.mjs --release <base>  a change that touches the bundle
 //
 // Every change: each package shipped under station/mod/player/node_modules is
 // byte for byte what `pnpm install` installs at pnpm-lock.yaml's version and
 // integrity, and provenance.json says so. This never goes stale: the bundle is
 // frozen per release, but the packages are only ever the npm registry's.
 //
-// --release: the bundle is exactly what `node station/release.mjs` builds from
+// --release: the bundle is exactly what `node apps/mod/release.mjs` builds from
 // this commit's source, and the plugin's version moved on from <base>'s (a
 // player of an older version is replaced by it). Run on a clean tree.
 
@@ -19,8 +19,8 @@ import { fileURLToPath } from "node:url";
 import { installedPackages, listFiles, lockedIntegrity, sha256 } from "./vendored.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const repo = join(here, "..");
-const bundle = join(here, "mod/player");
+const repo = join(here, "../..");
+const bundle = join(repo, "station/mod/player");
 const problems = [];
 
 /** Stops the check with a plain message, in the same shape as its other problems. */
@@ -58,7 +58,7 @@ const provenance = parseJson(
     ),
   "a { version, integrity, files: { path: sha256 } } entry for every package",
 );
-const installedAll = installedPackages(repo);
+const installedAll = installedPackages(here);
 const integrityOf = lockedIntegrity(repo);
 const shipped = readdirSync(join(bundle, "node_modules")).filter((n) => !n.startsWith("."));
 for (const name of shipped) if (!provenance[name]) problems.push(`${name} is shipped but missing from provenance.json`);
@@ -93,7 +93,7 @@ if (releaseAt !== -1) {
   const git = (...args) => execFileSync("git", args, { cwd: repo, encoding: "utf8" });
   execFileSync(process.execPath, [join(here, "release.mjs")], { cwd: repo, stdio: "inherit" });
   const drift = git("status", "--porcelain", "--", "station/mod/player").trim();
-  if (drift) problems.push(`station/mod/player/ isn't what station/release.mjs builds from this commit:\n${drift}`);
+  if (drift) problems.push(`station/mod/player/ isn't what apps/mod/release.mjs builds from this commit:\n${drift}`);
   const plugin = "station/mod/.claude-plugin/plugin.json";
   const hasVersion = (p) => isObject(p) && typeof p.version === "string";
   const { version: now } = parseJson(plugin, readFileSync(join(repo, plugin), "utf8"), hasVersion, "a version");

@@ -1,14 +1,16 @@
 # pnpm settings for the repo (pnpm 11+ reads only auth and registry settings
 # from .npmrc).
 
-# Shared code: each folder in packages/ is a workspace package.
+# Each folder in apps/ (what ships) and packages/ (shared code) is a workspace.
 packages:
+  - apps/*
   - packages/*
 
 # One exact version for each dependency more than one workspace declares;
 # a package.json asks for it with "catalog:".
 catalog:
   "@types/node": 20.19.43
+  esbuild: 0.27.7
   eslint: 9.39.4
   tone: 15.1.22
   typescript: 5.9.3

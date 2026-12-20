@@ -1,4 +1,4 @@
-import { VIBE_NAMES } from "../mod/hooks/vibe-names.mjs";
+import { VIBE_NAMES } from "../../../station/mod/hooks/vibe-names.mjs";
 
 // The Station's named Vibes, the settings a Vibe written from words may
 // change, and checking such a patch before the engine takes it.

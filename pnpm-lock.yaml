@@ -176,6 +176,9 @@ catalogs:
     '@types/node':
       specifier: 20.19.43
       version: 20.19.43
+    esbuild:
+      specifier: 0.27.7
+      version: 0.27.7
     eslint:
       specifier: 9.39.4
       version: 9.39.4
@@ -303,7 +306,7 @@ importers:
         specifier: 19.2.3
         version: 19.2.3(@types/react@19.2.17)
       esbuild:
-        specifier: 0.27.7
+        specifier: 'catalog:'
         version: 0.27.7
       eslint:
         specifier: 'catalog:'
@@ -311,9 +314,6 @@ importers:
       knip:
         specifier: 6.56.2
         version: 6.56.2
-      node-web-audio-api:
-        specifier: 2.3.0
-        version: 2.3.0
       postcss:
         specifier: 8.5.15
         version: 8.5.15
@@ -344,6 +344,34 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 3.2.6(@types/debug@4.1.13)(@types/node@20.19.43)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@7.2.0)(yaml@2.9.1)
+
+  apps/mod:
+    dependencies:
+      '@cozytopia/music':
+        specifier: workspace:*
+        version: link:../../packages/music
+      node-web-audio-api:
+        specifier: 2.3.0
+        version: 2.3.0
+      tone:
+        specifier: 'catalog:'
+        version: 15.1.22
+    devDependencies:
+      '@cozytopia/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 20.19.43
+      esbuild:
+        specifier: 'catalog:'
+        version: 0.27.7
+      eslint:
+        specifier: 'catalog:'
+        version: 9.39.4(jiti@2.7.0)(supports-color@7.2.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
       yaml:
         specifier: 2.9.1
         version: 2.9.1
