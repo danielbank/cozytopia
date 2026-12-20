@@ -173,24 +173,78 @@ settings:
 
 catalogs:
   default:
+    '@openuidev/lang-core':
+      specifier: 1.3.0
+      version: 1.3.0
+    '@openuidev/react-lang':
+      specifier: 1.3.0
+      version: 1.3.0
     '@types/node':
       specifier: 20.19.43
       version: 20.19.43
+    '@types/react':
+      specifier: 19.2.17
+      version: 19.2.17
+    '@types/react-dom':
+      specifier: 19.2.3
+      version: 19.2.3
     esbuild:
       specifier: 0.27.7
       version: 0.27.7
     eslint:
       specifier: 9.39.4
       version: 9.39.4
+    katex:
+      specifier: 0.16.47
+      version: 0.16.47
+    next:
+      specifier: 16.2.12
+      version: 16.2.12
+    qrcode.react:
+      specifier: 4.2.0
+      version: 4.2.0
+    react:
+      specifier: 19.2.3
+      version: 19.2.3
+    react-dom:
+      specifier: 19.2.3
+      version: 19.2.3
+    react-markdown:
+      specifier: 10.1.0
+      version: 10.1.0
+    rehype-katex:
+      specifier: 7.0.1
+      version: 7.0.1
+    remark-gfm:
+      specifier: 4.0.1
+      version: 4.0.1
+    remark-math:
+      specifier: 6.0.0
+      version: 6.0.0
+    remark-parse:
+      specifier: 11.0.0
+      version: 11.0.0
+    remark-rehype:
+      specifier: 11.1.2
+      version: 11.1.2
     tone:
       specifier: 15.1.22
       version: 15.1.22
     typescript:
       specifier: 5.9.3
       version: 5.9.3
+    unified:
+      specifier: 11.0.5
+      version: 11.0.5
     vitest:
       specifier: 3.2.6
       version: 3.2.6
+    zod:
+      specifier: 4.6.7
+      version: 4.6.7
+    zustand:
+      specifier: 5.0.14
+      version: 5.0.14
 
 importers:
 
@@ -202,6 +256,9 @@ importers:
       '@cozytopia/music':
         specifier: workspace:*
         version: link:packages/music
+      '@cozytopia/room':
+        specifier: workspace:*
+        version: link:packages/room
       '@modelcontextprotocol/client':
         specifier: 2.4.0
         version: 2.4.0
@@ -226,11 +283,8 @@ importers:
       '@opentelemetry/sdk-trace':
         specifier: 3.1.1
         version: 3.1.1(@opentelemetry/api@1.10.0)
-      '@openuidev/lang-core':
-        specifier: 1.3.0
-        version: 1.3.0(zod@4.6.7)
       '@openuidev/react-lang':
-        specifier: 1.3.0
+        specifier: 'catalog:'
         version: 1.3.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(zod@4.6.7)
       '@techstark/opencv-js':
         specifier: 5.0.0-release.1
@@ -242,49 +296,37 @@ importers:
         specifier: 1.5.14
         version: 1.5.14(next@16.2.12(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react@19.2.3)
       katex:
-        specifier: 0.16.47
+        specifier: 'catalog:'
         version: 0.16.47
       mcp-handler:
         specifier: 2.5.0
         version: 2.5.0(@modelcontextprotocol/server@2.4.0)(@opentelemetry/api@1.10.0)(next@16.2.12(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))
       next:
-        specifier: 16.2.12
+        specifier: 'catalog:'
         version: 16.2.12(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       openai:
         specifier: 6.42.0
         version: 6.42.0(zod@4.6.7)
-      qrcode.react:
-        specifier: 4.2.0
-        version: 4.2.0(react@19.2.3)
       react:
-        specifier: 19.2.3
+        specifier: 'catalog:'
         version: 19.2.3
       react-dom:
-        specifier: 19.2.3
+        specifier: 'catalog:'
         version: 19.2.3(react@19.2.3)
       react-markdown:
-        specifier: 10.1.0
+        specifier: 'catalog:'
         version: 10.1.0(@types/react@19.2.17)(react@19.2.3)(supports-color@7.2.0)
-      rehype-katex:
-        specifier: 7.0.1
-        version: 7.0.1
       remark-gfm:
-        specifier: 4.0.1
+        specifier: 'catalog:'
         version: 4.0.1(supports-color@7.2.0)
-      remark-math:
-        specifier: 6.0.0
-        version: 6.0.0(supports-color@7.2.0)
       sharp:
         specifier: 0.34.5
         version: 0.34.5
-      tone:
-        specifier: 'catalog:'
-        version: 15.1.22
       zod:
-        specifier: 4.6.7
+        specifier: 'catalog:'
         version: 4.6.7
       zustand:
-        specifier: 5.0.14
+        specifier: 'catalog:'
         version: 5.0.14(@types/react@19.2.17)(react@19.2.3)
     devDependencies:
       '@arizeai/phoenix-client':
@@ -300,10 +342,10 @@ importers:
         specifier: 'catalog:'
         version: 20.19.43
       '@types/react':
-        specifier: 19.2.17
+        specifier: 'catalog:'
         version: 19.2.17
       '@types/react-dom':
-        specifier: 19.2.3
+        specifier: 'catalog:'
         version: 19.2.3(@types/react@19.2.17)
       esbuild:
         specifier: 'catalog:'
@@ -320,12 +362,6 @@ importers:
       react-doctor:
         specifier: 0.9.23
         version: 0.9.23(@opentelemetry/core@2.12.1(@opentelemetry/api@1.10.0))(eslint@9.39.4(jiti@2.7.0)(supports-color@7.2.0))(react@19.2.3)(supports-color@7.2.0)
-      remark-parse:
-        specifier: 11.0.0
-        version: 11.0.0(supports-color@7.2.0)
-      remark-rehype:
-        specifier: 11.1.2
-        version: 11.1.2
       tailwindcss:
         specifier: 4.3.1
         version: 4.3.1
@@ -335,9 +371,6 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
-      unified:
-        specifier: 11.0.5
-        version: 11.0.5
       vite-node:
         specifier: 3.2.4
         version: 3.2.4(@types/node@20.19.43)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@7.2.0)(yaml@2.9.1)
@@ -400,6 +433,85 @@ importers:
       eslint:
         specifier: 'catalog:'
         version: 9.39.4(jiti@2.7.0)(supports-color@7.2.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      vitest:
+        specifier: 'catalog:'
+        version: 3.2.6(@types/debug@4.1.13)(@types/node@20.19.43)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@7.2.0)(yaml@2.9.1)
+
+  packages/room:
+    dependencies:
+      '@cozytopia/music':
+        specifier: workspace:*
+        version: link:../music
+      '@openuidev/lang-core':
+        specifier: 'catalog:'
+        version: 1.3.0(zod@4.6.7)
+      '@openuidev/react-lang':
+        specifier: 'catalog:'
+        version: 1.3.0(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(zod@4.6.7)
+      katex:
+        specifier: 'catalog:'
+        version: 0.16.47
+      qrcode.react:
+        specifier: 'catalog:'
+        version: 4.2.0(react@19.2.3)
+      react-markdown:
+        specifier: 'catalog:'
+        version: 10.1.0(@types/react@19.2.17)(react@19.2.3)(supports-color@7.2.0)
+      rehype-katex:
+        specifier: 'catalog:'
+        version: 7.0.1
+      remark-gfm:
+        specifier: 'catalog:'
+        version: 4.0.1(supports-color@7.2.0)
+      remark-math:
+        specifier: 'catalog:'
+        version: 6.0.0(supports-color@7.2.0)
+      remark-parse:
+        specifier: 'catalog:'
+        version: 11.0.0(supports-color@7.2.0)
+      remark-rehype:
+        specifier: 'catalog:'
+        version: 11.1.2
+      tone:
+        specifier: 'catalog:'
+        version: 15.1.22
+      unified:
+        specifier: 'catalog:'
+        version: 11.0.5
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+      zustand:
+        specifier: 'catalog:'
+        version: 5.0.14(@types/react@19.2.17)(react@19.2.3)
+    devDependencies:
+      '@cozytopia/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 20.19.43
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.2.17
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.2.3(@types/react@19.2.17)
+      eslint:
+        specifier: 'catalog:'
+        version: 9.39.4(jiti@2.7.0)(supports-color@7.2.0)
+      next:
+        specifier: 'catalog:'
+        version: 16.2.12(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      react:
+        specifier: 'catalog:'
+        version: 19.2.3
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.2.3(react@19.2.3)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3

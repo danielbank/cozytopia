@@ -15,7 +15,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useSceneCard, type SceneCard } from "./quickWeather";
 import { anotherPlace, placeGroups, searchPlaces, type PlaceGroup } from "./places";
-import type { RecordedScene } from "@/room/scenes";
+import type { RecordedScene } from "@cozytopia/room/scenes";
 
 /** The focus ring on paper: one colour everywhere on the stickies and the picker. */
 export const PAPER_FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-blue focus-visible:ring-offset-1 focus-visible:ring-offset-transparent";

@@ -3,12 +3,12 @@
  * Read with the same `readSnapshot` a setup link goes through; nothing new is invented.
  */
 
-import { readSnapshot } from "@/share/snapshot";
-import { RECORDED_SCENES } from "@/room/scenes";
+import { readSnapshot } from "@cozytopia/room/share/snapshot";
+import { RECORDED_SCENES } from "@cozytopia/room/scenes";
 import { siteRooms } from "@/room/readRooms";
-import { localDate } from "@/room/board/countdown";
+import { localDate } from "@cozytopia/room/board/countdown";
 import { openStill, type StillRecord } from "@/scenes/store";
-import { isStillId } from "@/room/painted";
+import { isStillId } from "@cozytopia/room/painted";
 import type { EmbeddedRoom } from "./view/main";
 
 const DEFAULT_SCENE = "kyiv-podil";

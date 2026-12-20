@@ -43,7 +43,7 @@ describe("textToCheck", () => {
 
 describe("REFUSALS", () => {
   it("never reads as resting (the page would say the AI is resting instead)", async () => {
-    const { isResting } = await import("@/room/resting");
+    const { isResting } = await import("@cozytopia/room/resting");
     for (const m of Object.values(REFUSALS)) expect(isResting(m)).toBe(false);
   });
 });

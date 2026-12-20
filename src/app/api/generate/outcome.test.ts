@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { answer, messagesFor, startSession, type SessionState } from "@/planning/session";
-import { RECORDED_SCENES } from "@/room/scenes";
+import { answer, messagesFor, startSession, type SessionState } from "@cozytopia/room/planning/session";
+import { RECORDED_SCENES } from "@cozytopia/room/scenes";
 import { planningOutcome, roomOutcome } from "./outcome";
 
 const base = RECORDED_SCENES[0]!.program;

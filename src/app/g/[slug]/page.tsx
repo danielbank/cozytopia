@@ -15,8 +15,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { clientIp, createRateLimiter } from "@/app/api/generate/guard";
 import { openShortLink, type ShortLinkRecord } from "@/share/server/shortLinks";
-import { isShortSlug } from "@/share/shortLink";
-import { linkFor } from "@/share/snapshot";
+import { isShortSlug } from "@cozytopia/room/share/shortLink";
+import { linkFor } from "@cozytopia/room/share/snapshot";
 
 export const dynamic = "force-dynamic";
 

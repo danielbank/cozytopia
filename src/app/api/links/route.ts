@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { checkBotId } from "botid/server";
 import { clientIp, sameOrigin } from "../generate/guard";
 import { makeShortLink, roomLinkOf, type ShortLinkResult } from "@/share/server/shortLinks";
-import { readFragment } from "@/share/snapshot";
+import { readFragment } from "@cozytopia/room/share/snapshot";
 
 /**
  * Makes a short Room link (`/g/<words>-<tail>`) for a long one.

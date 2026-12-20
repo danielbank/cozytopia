@@ -9,18 +9,9 @@ import { askJson, type Gateway } from "./gateway";
 
 export const MARK_MODEL = "anthropic/claude-sonnet-5.5";
 
-type Pt = [number, number];
-export type Poly = Pt[];
-
-export interface Marking {
-  windows: { poly: Poly; open?: boolean; snapped?: number }[];
-  paintedSky?: { look: string; cloud: number };
-  sky?: Poly[];
-  lamps: { name?: string; fixture: string; emitter: Pt; aim?: Pt; shade?: Poly }[];
-  cup: Pt | null;
-  /** Objects standing in front of the glass (a chair, a café table), outlined on a re-mark; kept dry like a shade. */
-  front?: Poly[];
-}
+// The Marking's shape lives with the Room, which reads it.
+import type { Marking } from "@cozytopia/room/still";
+export type { Marking, Poly } from "@cozytopia/room/still";
 
 /** The size plates are marked and checked at. */
 export const MARK_W = 1376;

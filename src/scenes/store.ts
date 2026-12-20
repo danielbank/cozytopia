@@ -18,7 +18,7 @@
 import { randomBytes } from "node:crypto";
 import { BlobNotFoundError, get, head, put, setTtl } from "@vercel/blob";
 import sharp from "sharp";
-import type { Marking } from "./marking";
+import type { Marking, StillRecord } from "@cozytopia/room/still";
 
 export const TTL_DAYS = 60;
 /** When fewer days than this remain, an open pushes the TTL out. */
@@ -37,17 +37,7 @@ export const isStillId = (s: unknown): s is string => typeof s === "string" && /
 const imagePath = (id: string) => `stills/${id}/still.webp`;
 const recordPath = (id: string) => `stills/${id}/still.json`;
 
-/** What `still.json` holds: everything the Room canvas needs beside the image. */
-export interface StillRecord {
-  v: 1;
-  /** The plate's public URL. */
-  image: string;
-  size: [number, number];
-  /** Windows (snapped, with `front` outlines), Painted sky, Sky, Lamps and the cup, as fractions. */
-  marking: Marking;
-  /** How many stars its clear night shows, 0–1 (the brief's). */
-  stars: number;
-}
+export type { StillRecord } from "@cozytopia/room/still";
 
 // --- The quota guard -----------------------------------------------------------------
 

@@ -10,11 +10,15 @@
       "project": ["src/**", "evals/**", "scripts/**"],
       // Read as text by scripts/build-mcp-view.mjs, never imported.
       "ignore": ["src/mcp/view/room.css"],
+      // scripts/copy-katex.mjs copies its stylesheet and fonts from node_modules by path.
+      "ignoreDependencies": ["katex"],
     },
     // Shared tsconfig bases and the eslint config.
     "packages/config": {},
     // The music engine, imported by the site and the Station player.
     "packages/music": {},
+    // The Room: its canvas, Board, Planning and share links, for the site and the Embedded Room.
+    "packages/room": {},
     // The Station's player and the scripts that release the mod.
     "apps/mod": {
       "entry": [

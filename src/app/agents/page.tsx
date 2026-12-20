@@ -7,9 +7,9 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { agentsDoc } from "@/share/agentsDoc";
+import { agentsDoc } from "@cozytopia/room/share/agentsDoc";
 import { md } from "../docMarkdown";
-import { originOf } from "@/share/origin";
+import { originOf } from "@cozytopia/room/share/origin";
 
 export const metadata: Metadata = {
   title: "Cozytopia for AIs",

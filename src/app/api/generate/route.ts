@@ -8,7 +8,7 @@ import { checkClient, checkWords, REFUSALS, textToCheck, type Verdict } from "./
 import { planningOutcome, roomOutcome, type Outcome } from "./outcome";
 import { errorKind, flushTraces, promptVersion, readSession, traceCall, type CallInfo } from "./tracing";
 import { writeSheets } from "./setlist";
-import { SPAN_HEADER } from "@/room/feedback";
+import { SPAN_HEADER } from "@cozytopia/room/feedback";
 
 const MAX_API_KEY_LENGTH = 512;
 

@@ -8,10 +8,10 @@
  * vague (says "soon", "before break", never a date or a payoff).
  */
 
-import { makeCountdown } from "@/room/board/countdown";
-import { makeSticky, type BoardSticky } from "@/room/board/model";
-import type { Answer, Energy, LevelAnswer } from "@/planning/session";
-import type { Next } from "@/planning/turn";
+import { makeCountdown } from "@cozytopia/room/board/countdown";
+import { makeSticky, type BoardSticky } from "@cozytopia/room/board/model";
+import type { Answer, Energy, LevelAnswer } from "@cozytopia/room/planning/session";
+import type { Next } from "@cozytopia/room/planning/turn";
 
 export interface Student {
   energy: Energy;

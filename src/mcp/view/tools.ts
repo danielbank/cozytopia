@@ -8,10 +8,10 @@
 
 import { z } from "zod";
 import type { App } from "@modelcontextprotocol/ext-apps";
-import { vibeStore } from "@/room/vibe";
-import { getEngine } from "@/room/audio";
-import { boardStore } from "@/room/board/store";
-import { BULBS } from "@/room/throw";
+import { vibeStore } from "@cozytopia/room/vibe";
+import { getEngine } from "@cozytopia/room/audio";
+import { boardStore } from "@cozytopia/room/board/store";
+import { BULBS } from "@cozytopia/room/throw";
 import { planUpdate } from "../roomControl";
 import { applyMoves, offBoard, overlaps } from "../boardControl";
 import { arrangeHere, boardBox, isSuperseded, liveState, marks, roomOpen, shownBoard, shownRoom } from "./live";

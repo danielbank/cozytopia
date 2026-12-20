@@ -5,8 +5,8 @@
  * - src/app/api/generate/promptHashes.json: the hashes of the system prompts
  *   the page sends (a new room, a Patch, a Planning turn). The route answers
  *   only these on the server's key (see ../src/app/api/generate/prompts.ts).
- * - src/room/roomSchema.json: the room language, so the route can check a
- *   reply (src/room/validate.ts) without the client-only library.
+ * - packages/room/src/roomSchema.json: the room language, so the route can check a
+ *   reply (packages/room/src/validate.ts) without the client-only library.
  *
  *   npm run prompts   (also runs before `npm run build`)
  */
@@ -22,4 +22,4 @@ const write = (file: string, value: unknown) => {
 };
 
 write("src/app/api/generate/promptHashes.json", sitePromptHashes());
-write("src/room/roomSchema.json", roomSchema());
+write("packages/room/src/roomSchema.json", roomSchema());

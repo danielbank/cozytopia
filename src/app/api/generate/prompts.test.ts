@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { roomSchema, sitePromptHashes } from "../../../../evals/sitePrompts";
-import schema from "@/room/roomSchema.json";
+import schema from "@cozytopia/room/roomSchema.json";
 import { isSitePrompt, promptHash } from "./prompts";
 import hashes from "./promptHashes.json";
 
 describe("the site's own prompts", () => {
-  it("promptHashes.json is current (else run npm run prompts)", () => {
+  it("promptHashes.json is current (else run pnpm run prompts)", () => {
     expect(hashes).toEqual(sitePromptHashes());
   });
 
-  it("src/room/roomSchema.json is current (else run npm run prompts)", () => {
+  it("packages/room/src/roomSchema.json is current (else run pnpm run prompts)", () => {
     expect(schema).toEqual(roomSchema());
   });
 

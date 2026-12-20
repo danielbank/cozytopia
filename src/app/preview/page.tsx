@@ -4,7 +4,7 @@
  * Read at request time, so new rooms appear on refresh with the dev server running.
  */
 
-import { RoomPreview } from "@/room/RoomPreview";
+import { RoomPreview } from "@cozytopia/room/RoomPreview";
 import { readRooms } from "@/room/readRooms";
 
 export const dynamic = "force-dynamic";

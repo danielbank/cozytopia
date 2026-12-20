@@ -16,11 +16,11 @@ import { randomBytes } from "node:crypto";
 import { put } from "@vercel/blob";
 import { checkClient, checkWords } from "@/app/api/generate/check";
 import { createRateLimiter, roomGatewayKey } from "@/app/api/generate/guard";
-import { localDate } from "@/room/board/countdown";
-import { DEFAULT_SCENE, sceneIds } from "@/mcp/makeRoomLink";
+import { localDate } from "@cozytopia/room/board/countdown";
+import { DEFAULT_SCENE, sceneIds } from "@cozytopia/room/makeRoomLink";
 import { TTL_DAYS, count, extendOnOpen, linksAllowed, openRecord, writeOps } from "@/scenes/store";
-import { SHORT_LINK_PATH, hasOutsideLink, isShortSlug, slugWords, tailFrom } from "../shortLink";
-import { readSnapshot, roomLinkFrom, type Snapshot } from "../snapshot";
+import { SHORT_LINK_PATH, hasOutsideLink, isShortSlug, slugWords, tailFrom } from "@cozytopia/room/share/shortLink";
+import { readSnapshot, roomLinkFrom, type Snapshot } from "@cozytopia/room/share/snapshot";
 
 export const LINK_CHECK_PROMPT = `You check a greeting card before Cozytopia keeps it and serves it from its own address, cozytopia.app, to anyone who has the link. People make these cards for friends and family: a cozy room with a few sticky notes, usually a holiday or birthday greeting.
 

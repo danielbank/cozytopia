@@ -4,7 +4,7 @@
  * (suite "rooms") and by scripts/model-eval.ts.
  */
 
-import type { BoardSticky } from "@/room/board/model";
+import type { BoardSticky } from "@cozytopia/room/board/model";
 
 interface NewCase {
   id: string;

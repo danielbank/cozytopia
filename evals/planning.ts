@@ -11,8 +11,8 @@
  */
 
 import OpenAI from "openai";
-import type { BoardSticky } from "@/room/board/model";
-import { planningPrompt } from "@/planning/prompt";
+import type { BoardSticky } from "@cozytopia/room/board/model";
+import { planningPrompt } from "@cozytopia/room/planning/prompt";
 import {
   answer,
   boardForPlanning,
@@ -25,10 +25,10 @@ import {
   TURN_LIMIT,
   type Answer,
   type SessionState,
-} from "@/planning/session";
-import { buildSystem, stepCap } from "@/planning/system";
-import { readTurn, todayOf, type Next, type Part } from "@/planning/turn";
-import { inventedFlags as flagsOf, toBits } from "@/planning/flags";
+} from "@cozytopia/room/planning/session";
+import { buildSystem, stepCap } from "@cozytopia/room/planning/system";
+import { readTurn, todayOf, type Next, type Part } from "@cozytopia/room/planning/turn";
+import { inventedFlags as flagsOf, toBits } from "@cozytopia/room/planning/flags";
 import { STUDENTS } from "./datasets/planning-students";
 import { median } from "./util";
 import { MAX_OUTPUT_TOKENS } from "@/app/api/generate/models";
@@ -54,7 +54,7 @@ function answerBits(s: SessionState): string[] {
 /** The dates on the student's old Board: its Countdowns' days. */
 const boardDays = (board: readonly BoardSticky[]) => board.flatMap((x) => (x.kind === "countdown" ? (x.countdown?.events ?? []).map((e) => e.date) : []));
 
-/** Things in a plan the student never said: due dates and payoffs (see src/planning/flags). */
+/** Things in a plan the student never said: due dates and payoffs (see packages/room/src/planning/flags). */
 const inventedFlags = (plan: readonly Part[], s: SessionState, board: readonly BoardSticky[], today: string) => flagsOf(plan, answerBits(s), boardDays(board), today);
 
 // --- One session ----------------------------------------------------------------

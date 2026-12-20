@@ -11,18 +11,18 @@
  */
 
 import type { App } from "@modelcontextprotocol/ext-apps";
-import { currentSettings, vibeStore } from "@/room/vibe";
-import { useRoomStore } from "@/room/store";
-import { boardStore } from "@/room/board/store";
-import { localDate } from "@/room/board/countdown";
-import { roughDayStore } from "@/room/board/roughDay";
-import { getEngine } from "@/room/audio";
-import { linkFor, writeSnapshot, type Snapshot } from "@/share/snapshot";
+import { currentSettings, vibeStore } from "@cozytopia/room/vibe";
+import { useRoomStore } from "@cozytopia/room/store";
+import { boardStore } from "@cozytopia/room/board/store";
+import { localDate } from "@cozytopia/room/board/countdown";
+import { roughDayStore } from "@cozytopia/room/board/roughDay";
+import { getEngine } from "@cozytopia/room/audio";
+import { linkFor, writeSnapshot, type Snapshot } from "@cozytopia/room/share/snapshot";
 import { roomState, type Marks } from "../roomControl";
 import { arrange, boardView, offBoard, overlaps, studyStickies, type BoardBox } from "../boardControl";
-import { onStillRect } from "@/room/stillRect";
-import type { BoardSticky, Rect } from "@/room/board/model";
-import { placementAvoid } from "@/room/board/delivery";
+import { onStillRect } from "@cozytopia/room/stillRect";
+import type { BoardSticky, Rect } from "@cozytopia/room/board/model";
+import { placementAvoid } from "@cozytopia/room/board/delivery";
 
 // --- The room this frame opened ---------------------------------------------------
 
