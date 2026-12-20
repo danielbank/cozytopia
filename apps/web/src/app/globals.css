@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Tailwind scans apps/web by itself; the Room's components live in packages/room. */
+@source "../../../../packages/room/src";
 
 /*
  * The paper-and-ink palette the menus, slip, recipe and place picker share.

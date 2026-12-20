@@ -1,8 +1,5 @@
 /* PROTOTYPE (mcp-app branch): the Embedded Room's styles, compiled with Tailwind by scripts/build-mcp-view.mjs. */
 @import "../../app/globals.css";
-@source "../../room";
-@source "../../share";
-@source "../../planning";
 @source "./";
 
 /* The frame's own colours: the room at night behind the Still, and the paper and ink of its few controls. */
