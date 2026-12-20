@@ -25,6 +25,9 @@
       "ignore": ["src/mcp/view/room.css"],
       // Imported by that stylesheet, which knip doesn't read.
       "ignoreDependencies": ["tailwindcss"],
+      // Written by `pnpm run build:mcp-view` before typecheck and build; gitignored,
+      // so it's missing when knip runs in CI.
+      "ignoreUnresolved": ["@/mcp/generated/roomHtml"],
     },
     // Shared tsconfig bases and the eslint config.
     "packages/config": {},
