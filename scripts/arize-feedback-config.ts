@@ -4,7 +4,7 @@
  * writes these labels onto reply spans. Safe to run again: an existing
  * config is left as it is, and its labels are listed so a drift shows.
  *
- *   npx vite-node --config vitest.config.ts scripts/arize-feedback-config.ts
+ *   pnpm exec vite-node --config vitest.config.ts scripts/arize-feedback-config.ts
  *
  * Reads ARIZE_API_KEY and ARIZE_SPACE_ID from .env.local (the environment wins).
  */

@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
+  "packageManager": "pnpm@12.21.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -13,7 +14,7 @@
     "doctor": "react-doctor",
     "eval": "vite-node --config vitest.config.ts evals/run.ts --",
     "prompts": "vite-node --config vitest.config.ts scripts/prompt-hashes.ts",
-    "prebuild": "node scripts/copy-katex.mjs && npm run prompts && npm run build:mcp-view",
+    "prebuild": "node scripts/copy-katex.mjs && pnpm run prompts && pnpm run build:mcp-view",
     "build:mcp-view": "node scripts/build-mcp-view.mjs",
     "predev": "node scripts/copy-katex.mjs",
     "station:player": "node station/player/build.mjs && node station/player/player.mjs",
@@ -69,6 +70,7 @@
     "typescript": "5.9.3",
     "unified": "11.0.5",
     "vite-node": "3.2.4",
-    "vitest": "3.2.6"
+    "vitest": "3.2.6",
+    "yaml": "2.9.1"
   }
 }

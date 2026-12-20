@@ -17,12 +17,12 @@ import { build } from "esbuild";
 import { cpSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { listFiles, sha256 } from "./vendored.mjs";
+import { installedPackages, listFiles, lockedIntegrity, sha256 } from "./vendored.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..");
 const out = join(here, "mod/player");
-const modules = join(repo, "node_modules");
+const installed = installedPackages(repo);
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
@@ -47,7 +47,7 @@ await build({
 cpSync(join(here, "player/launch.mjs"), join(out, "launch.mjs"));
 
 // node-web-audio-api: its JS, its licence and the macOS binaries only.
-const nwaa = join(modules, "node-web-audio-api");
+const nwaa = installed["node-web-audio-api"].dir;
 const nwaaOut = join(out, "node_modules/node-web-audio-api");
 for (const f of [
   "package.json",
@@ -61,26 +61,27 @@ for (const f of [
 ]) {
   cpSync(join(nwaa, f), join(nwaaOut, f), { recursive: true });
 }
-const deps = Object.keys(JSON.parse(readFileSync(join(nwaa, "package.json"), "utf8")).dependencies ?? {});
+const deps = Object.keys(installed).filter((name) => name !== "node-web-audio-api");
 for (const dep of deps) {
-  const from = join(modules, dep);
+  const from = installed[dep].dir;
   const own = JSON.parse(readFileSync(join(from, "package.json"), "utf8")).dependencies ?? {};
   if (Object.keys(own).length) throw new Error(`${dep} has dependencies of its own; ship them too`);
   cpSync(from, join(out, "node_modules", dep), { recursive: true });
 }
 
-// provenance.json: each shipped package's version and package-lock integrity,
+// provenance.json: each shipped package's version and pnpm-lock.yaml integrity,
 // and the sha256 of every file shipped from it. station/check-bundle.mjs holds
-// these against what `npm ci` installs, so the binaries are provably npm's.
-const lock = JSON.parse(readFileSync(join(repo, "package-lock.json"), "utf8")).packages;
+// these against what `pnpm install` installs, so the binaries are provably the
+// npm registry's.
+const integrityOf = lockedIntegrity(repo);
 const provenance = {};
-for (const name of ["node-web-audio-api", ...deps]) {
-  const entry = lock[`node_modules/${name}`];
-  if (!entry?.integrity) throw new Error(`${name} isn't in package-lock.json with an integrity hash`);
+for (const [name, { version }] of Object.entries(installed)) {
+  const integrity = integrityOf(name, version);
+  if (!integrity) throw new Error(`${name}@${version} isn't in pnpm-lock.yaml with an integrity hash`);
   const dir = join(out, "node_modules", name);
   const files = {};
   for (const f of listFiles(dir)) files[f] = sha256(join(dir, f));
-  provenance[name] = { version: entry.version, integrity: entry.integrity, files };
+  provenance[name] = { version, integrity, files };
 }
 writeFileSync(join(out, "provenance.json"), `${JSON.stringify(provenance, null, 2)}\n`);
 

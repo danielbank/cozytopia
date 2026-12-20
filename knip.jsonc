@@ -24,7 +24,7 @@
     // The mod's host module, provided by Claude Code at runtime.
     "claude-code",
   ],
-  // Written by `npm run build:mcp-view` before each build; gitignored.
+  // Written by `pnpm run build:mcp-view` before each build; gitignored.
   "ignoreUnresolved": ["@/mcp/generated/roomHtml"],
   // A system tool that scripts/instrument-samples.ts shells out to.
   "ignoreBinaries": ["ffmpeg"],
