@@ -31,7 +31,7 @@ import { readTurn, todayOf, type Next, type Part } from "@cozytopia/room/plannin
 import { inventedFlags as flagsOf, toBits } from "@cozytopia/room/planning/flags";
 import { STUDENTS } from "./datasets/planning-students";
 import { median } from "./util";
-import { MAX_OUTPUT_TOKENS } from "@/app/api/generate/models";
+import { MAX_OUTPUT_TOKENS } from "@cozytopia/server/models";
 
 export { STUDENTS };
 

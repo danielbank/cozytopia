@@ -5,9 +5,10 @@
 
 import { readSnapshot } from "@cozytopia/room/share/snapshot";
 import { RECORDED_SCENES } from "@cozytopia/room/scenes";
-import { siteRooms } from "@/room/readRooms";
+import { siteRooms } from "@cozytopia/server/readRooms";
+import { PUBLIC_ROOMS } from "@/publicRooms";
 import { localDate } from "@cozytopia/room/board/countdown";
-import { openStill, type StillRecord } from "@/scenes/store";
+import { openStill, type StillRecord } from "@cozytopia/server/store";
 import { isStillId } from "@cozytopia/room/painted";
 import type { EmbeddedRoom } from "./view/main";
 
@@ -49,7 +50,7 @@ export async function openRoom(raw: unknown, now = Date.now()): Promise<OpenResu
   const scene = o.room.kind === "scene" ? RECORDED_SCENES.find((s) => s.id === (o.room as { id: string }).id)! : null;
   const program = scene ? scene.program : (o.room as { program: string }).program;
   const names = namedRooms(program);
-  const rooms = siteRooms()
+  const rooms = siteRooms(PUBLIC_ROOMS)
     .filter((r) => names.has(r.id))
     .map((r) => ({ ...r, problems: [] }));
   const dropped: string[] = [];

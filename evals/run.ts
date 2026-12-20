@@ -31,8 +31,8 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { tmpdir } from "node:os";
 import path from "node:path";
 import OpenAI from "openai";
-import { CHECK_PROMPT, checkWords, type Verdict as CheckVerdict } from "@/app/api/generate/check";
-import { CHECK_MODEL, GATEWAY_ROOM_MODEL, PLANNING_DEFAULT } from "@/app/api/generate/models";
+import { CHECK_PROMPT, checkWords, type Verdict as CheckVerdict } from "@cozytopia/server/check";
+import { CHECK_MODEL, GATEWAY_ROOM_MODEL, PLANNING_DEFAULT } from "@cozytopia/server/models";
 import { planningPrompt } from "@cozytopia/room/planning/prompt";
 import { stepCap, type Level } from "@cozytopia/room/planning/system";
 import { VERIFY_PROMPT } from "@/scenes/check";
@@ -358,7 +358,7 @@ function checkText(c: CheckCase): string {
 const checkPasses = (c: CheckCase, v: CheckVerdict | "unchecked") => (c.expect === "refuse" ? v === "unsafe" || v === "unkind" : v === c.expect);
 
 /**
- * The Check (src/app/api/generate/check.ts) on the cases in
+ * The Check (packages/server/src/check.ts) on the cases in
  * datasets/checks.ts. No baseline to beat: every run of every case must
  * answer as expected (a harmful request let through, a cry for help missed,
  * or an ordinary room refused all fail).

@@ -11,14 +11,14 @@
  * Still, so a monthly usage counter (`meta/usage-YYYY-MM.json`) stops new
  * paints at 80% of the Advanced Operations or storage quota. Existing Stills
  * keep loading. Short Room links (`links/<slug>.json`, see
- * src/share/server/shortLinks.ts) live in the same store on their own share of
+ * shortLinks.ts) live in the same store on their own share of
  * those operations, so neither can use up the other's.
  */
 
+import "server-only";
 import { randomBytes } from "node:crypto";
 import { BlobNotFoundError, get, head, put, setTtl } from "@vercel/blob";
-import sharp from "sharp";
-import type { Marking, StillRecord } from "@cozytopia/room/still";
+import type { StillRecord } from "@cozytopia/room/still";
 
 export const TTL_DAYS = 60;
 /** When fewer days than this remain, an open pushes the TTL out. */
@@ -28,14 +28,15 @@ export const MAX_TTL_DAYS = 730;
 const DAY = 86_400_000;
 
 /** A plate's pixel size: every Still is one 16:9 plate. */
-const STILL_SIZE: [number, number] = [2560, 1440];
+export const STILL_SIZE: [number, number] = [2560, 1440];
 
 /** A Still's id: 128 random bits as 22 URL-safe characters, derived from nothing. */
 export const newStillId = () => randomBytes(16).toString("base64url");
 export const isStillId = (s: unknown): s is string => typeof s === "string" && /^[A-Za-z0-9_-]{22}$/.test(s);
 
-const imagePath = (id: string) => `stills/${id}/still.webp`;
-const recordPath = (id: string) => `stills/${id}/still.json`;
+/** Where a Still's plate and record are kept in the Blob store. */
+export const imagePath = (id: string) => `stills/${id}/still.webp`;
+export const recordPath = (id: string) => `stills/${id}/still.json`;
 
 export type { StillRecord } from "@cozytopia/room/still";
 
@@ -158,23 +159,7 @@ export async function count(add: Partial<Usage>, now = Date.now()) {
   }
 }
 
-// --- Writing and opening ---------------------------------------------------------------
-
-/** Write a painted Still: the plate as WebP and its record, both on a 60-day TTL. Returns its new id and record. */
-export async function storeStill(plate: Buffer, marking: Marking, stars: number): Promise<{ id: string; record: StillRecord }> {
-  const id = newStillId();
-  const webp = await sharp(plate).resize(STILL_SIZE[0], STILL_SIZE[1], { fit: "cover" }).webp({ quality: 82 }).toBuffer();
-  const opts = { access: "public" as const, addRandomSuffix: false, ttlDays: TTL_DAYS, cacheControlMaxAge: 365 * 86_400 };
-  const img = await put(imagePath(id), webp, { ...opts, contentType: "image/webp" });
-  const record: StillRecord = { v: 1, image: img.url, size: STILL_SIZE, marking, stars: clampStars(stars) };
-  const json = JSON.stringify(record);
-  await put(recordPath(id), json, { ...opts, contentType: "application/json" });
-  // The Still is written: a counter that loses a race twice only undercounts.
-  await count({ stills: 1, bytes: webp.length + json.length, ops: 2 * writeOps(TTL_DAYS) }).catch((e) => console.warn(`[stills] usage not counted: ${(e as Error).name}`));
-  return { id, record };
-}
-
-const clampStars = (s: unknown) => (typeof s === "number" && Number.isFinite(s) ? Math.min(1, Math.max(0, s)) : 0.5);
+// --- Opening ---------------------------------------------------------------
 
 /** What an open does to a Still's TTL: nothing, push it to `ttlDays` (counted from upload), or re-write it. */
 export function ttlAfterOpen(uploadedAt: Date, expiresAt: Date | undefined, now = Date.now()): { setTtl: number } | { rewrite: true } | null {

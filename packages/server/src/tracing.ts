@@ -9,6 +9,7 @@
  * own key are never traced (the route doesn't call this for them).
  */
 
+import "server-only";
 import { createHash } from "node:crypto";
 import { SpanStatusCode, type Attributes } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";

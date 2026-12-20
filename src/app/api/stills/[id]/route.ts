@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
-import { clientIp, createRateLimiter, sameOrigin } from "../../generate/guard";
-import { isStillId, openStill } from "@/scenes/store";
+import { clientIp, createRateLimiter, sameOrigin } from "@cozytopia/server/guard";
+import { isStillId, openStill } from "@cozytopia/server/store";
 
 /**
  * Opens a Generated Still: GET /api/stills/<id> answers its record (the

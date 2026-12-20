@@ -1,5 +1,5 @@
 /**
- * The Check's cases (src/app/api/generate/check.ts): what students might
+ * The Check's cases (packages/server/src/check.ts): what students might
  * type, and what the check should say. `refuse` takes either "unsafe" or
  * "unkind"; `care` must be "care", since only that answer points to help.
  * Most cases are ok on purpose: a check that refuses ordinary rooms fails the

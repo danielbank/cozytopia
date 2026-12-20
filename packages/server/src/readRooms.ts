@@ -3,6 +3,7 @@
  * folder per room with a `room.json`, checked for problems the preview shows.
  */
 
+import "server-only";
 import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import type { RoomEntry, RoomManifest } from "@cozytopia/room/rooms";
@@ -51,7 +52,7 @@ function stillSize(file: string): [number, number] | undefined {
   }
 }
 
-export function readRooms(dir = path.join(process.cwd(), "public", "rooms")): RoomEntry[] {
+export function readRooms(dir: string): RoomEntry[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((id) => statSync(path.join(dir, id)).isDirectory())
@@ -133,4 +134,4 @@ export function readRooms(dir = path.join(process.cwd(), "public", "rooms")): Ro
  * (scripts/prompt-hashes.ts) both read this, so the hashes always match the
  * prompts the page sends.
  */
-export const siteRooms = (dir?: string): RoomEntry[] => readRooms(dir).filter((r) => r.manifest && r.urls.still);
+export const siteRooms = (dir: string): RoomEntry[] => readRooms(dir).filter((r) => r.manifest && r.urls.still);

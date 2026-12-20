@@ -3,6 +3,8 @@
  * suite (`npm run eval`), so the suite gates what production actually uses.
  */
 
+import "server-only";
+
 /**
  * The Check model (./check): one word on whether what someone typed is safe
  * and kind, read beside every room and Planning answer. Fast and cheap.

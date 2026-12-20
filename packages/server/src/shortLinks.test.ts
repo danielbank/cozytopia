@@ -28,13 +28,13 @@ vi.mock("node:crypto", async (orig) => ({
   randomBytes: (n: number) => Buffer.alloc(n, rand.next++),
 }));
 const guard = vi.hoisted(() => ({ allowed: true, counted: [] as unknown[] }));
-vi.mock("@/scenes/store", async (orig) => ({
-  ...(await orig<typeof import("@/scenes/store")>()),
+vi.mock("./store", async (orig) => ({
+  ...(await orig<typeof import("./store")>()),
   linksAllowed: async () => guard.allowed,
   count: async (add: unknown) => void guard.counted.push(add),
 }));
 const check = vi.hoisted(() => ({ verdict: "ok" as string, seen: [] as string[] }));
-vi.mock("@/app/api/generate/check", () => ({
+vi.mock("./check", () => ({
   checkClient: () => ({}),
   checkWords: async (_c: unknown, words: string) => {
     check.seen.push(words);

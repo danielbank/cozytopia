@@ -3,7 +3,7 @@
  * as `links/<slug>.json`.
  * Written once and never changed; it lives as a Generated Still does (a 60-day
  * TTL, pushed out when it's opened with under 30 days left), on short links'
- * own share of the store's operations (see src/scenes/store.ts).
+ * own share of the store's operations (see store.ts).
  *
  * Before one is kept, its words, its stickies and its room go through the
  * short-link Check (narrower than the room requests' one: it's about what
@@ -12,13 +12,14 @@
  * still has the long link.
  */
 
+import "server-only";
 import { randomBytes } from "node:crypto";
 import { put } from "@vercel/blob";
-import { checkClient, checkWords } from "@/app/api/generate/check";
-import { createRateLimiter, roomGatewayKey } from "@/app/api/generate/guard";
+import { checkClient, checkWords } from "./check";
+import { createRateLimiter, roomGatewayKey } from "./guard";
 import { localDate } from "@cozytopia/room/board/countdown";
 import { DEFAULT_SCENE, sceneIds } from "@cozytopia/room/makeRoomLink";
-import { TTL_DAYS, count, extendOnOpen, linksAllowed, openRecord, writeOps } from "@/scenes/store";
+import { TTL_DAYS, count, extendOnOpen, linksAllowed, openRecord, writeOps } from "./store";
 import { SHORT_LINK_PATH, hasOutsideLink, isShortSlug, slugWords, tailFrom } from "@cozytopia/room/share/shortLink";
 import { readSnapshot, roomLinkFrom, type Snapshot } from "@cozytopia/room/share/snapshot";
 

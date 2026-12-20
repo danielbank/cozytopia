@@ -5,10 +5,11 @@
  */
 
 import { RoomPreview } from "@cozytopia/room/RoomPreview";
-import { readRooms } from "@/room/readRooms";
+import { readRooms } from "@cozytopia/server/readRooms";
+import { PUBLIC_ROOMS } from "@/publicRooms";
 
 export const dynamic = "force-dynamic";
 
 export default function PreviewPage() {
-  return <RoomPreview rooms={readRooms()} />;
+  return <RoomPreview rooms={readRooms(PUBLIC_ROOMS)} />;
 }

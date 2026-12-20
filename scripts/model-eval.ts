@@ -26,7 +26,8 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os";
 import path from "node:path";
 import OpenAI from "openai";
-import { readRooms } from "@/room/readRooms";
+import { readRooms } from "@cozytopia/server/readRooms";
+import { PUBLIC_ROOMS } from "../src/publicRooms";
 import { CASES, issues, registerLamps, roomSystems, runOne, score, secs, summarize, type Result } from "../evals/rooms";
 import { pool } from "../evals/util";
 
@@ -48,7 +49,7 @@ const DEFAULT_MODELS = [
 
 /** Re-score saved results with the current checks (no model calls). */
 function rescore(file: string) {
-  registerLamps(readRooms());
+  registerLamps(readRooms(PUBLIC_ROOMS));
   const results = readFileSync(file, "utf8")
     .split("\n")
     .filter(Boolean)

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { checkBotId } from "botid/server";
-import { clientIp, sameOrigin } from "../generate/guard";
-import { makeShortLink, roomLinkOf, type ShortLinkResult } from "@/share/server/shortLinks";
+import { clientIp, sameOrigin } from "@cozytopia/server/guard";
+import { makeShortLink, roomLinkOf, type ShortLinkResult } from "@cozytopia/server/shortLinks";
 import { readFragment } from "@cozytopia/room/share/snapshot";
 
 /**

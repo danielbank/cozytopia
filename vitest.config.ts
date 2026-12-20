@@ -10,6 +10,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      // The real one throws outside Next's server bundles (see the stub).
+      "server-only": path.resolve(__dirname, "packages/server/server-only.stub.ts"),
     },
   },
 });

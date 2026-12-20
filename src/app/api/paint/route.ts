@@ -1,17 +1,18 @@
 import { after, NextRequest } from "next/server";
 import { checkBotId } from "botid/server";
-import { clientIp, createRateLimiter, sameOrigin } from "../generate/guard";
-import { errorKind, flushTraces, promptVersion, readSession, traceCall } from "../generate/tracing";
+import { clientIp, createRateLimiter, sameOrigin } from "@cozytopia/server/guard";
+import { errorKind, flushTraces, promptVersion, readSession, traceCall } from "@cozytopia/server/tracing";
 import { MARK_PROMPT } from "@/scenes/marking";
 import { VERIFY_PROMPT } from "@/scenes/check";
 import { PLATE_MODEL } from "@/scenes/gateway";
 import { paint } from "@/scenes/paint";
 import { briefPrompt } from "@/scenes/prompts";
-import { paintsAllowed, storeStill, type StillRecord } from "@/scenes/store";
+import { paintsAllowed, type StillRecord } from "@cozytopia/server/store";
+import { storeStill } from "@/scenes/storeStill";
 
 /**
  * Paints a Generated Still from Scene words: brief → plate → Marking → check
- * (with its retry ladder, src/scenes/paint) → Blob (src/scenes/store).
+ * (with its retry ladder, src/scenes/paint) → Blob (src/scenes/storeStill).
  *
  * POST { words, session? } answers JSON with an `outcome`:
  * - "painted" (200): `id` and the Still's record (`still`);
