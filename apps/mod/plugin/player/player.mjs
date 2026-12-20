@@ -32,17 +32,17 @@ var __toESM = (mod3, isNodeMode, target) => (target = mod3 != null ? __create(__
   mod3
 ));
 
-// node_modules/tone/build/esm/version.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/version.js
 var version;
 var init_version = __esm({
-  "node_modules/tone/build/esm/version.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/version.js"() {
     version = "15.1.22";
   }
 });
 
-// node_modules/automation-events/build/node/functions/create-extended-exponential-ramp-to-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-extended-exponential-ramp-to-value-automation-event.js
 var require_create_extended_exponential_ramp_to_value_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/functions/create-extended-exponential-ramp-to-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-extended-exponential-ramp-to-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -60,9 +60,9 @@ var require_create_extended_exponential_ramp_to_value_automation_event = __commo
   }
 });
 
-// node_modules/automation-events/build/node/functions/create-extended-linear-ramp-to-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-extended-linear-ramp-to-value-automation-event.js
 var require_create_extended_linear_ramp_to_value_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/functions/create-extended-linear-ramp-to-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-extended-linear-ramp-to-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -80,9 +80,9 @@ var require_create_extended_linear_ramp_to_value_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/create-set-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-set-value-automation-event.js
 var require_create_set_value_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/functions/create-set-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-set-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -99,9 +99,9 @@ var require_create_set_value_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/create-set-value-curve-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-set-value-curve-automation-event.js
 var require_create_set_value_curve_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/functions/create-set-value-curve-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-set-value-curve-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -119,9 +119,9 @@ var require_create_set_value_curve_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/get-target-value-at-time.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-target-value-at-time.js
 var require_get_target_value_at_time = __commonJS({
-  "node_modules/automation-events/build/node/functions/get-target-value-at-time.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-target-value-at-time.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -138,9 +138,9 @@ var require_get_target_value_at_time = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/guards/exponential-ramp-to-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/exponential-ramp-to-value-automation-event.js
 var require_exponential_ramp_to_value_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/guards/exponential-ramp-to-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/exponential-ramp-to-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -153,9 +153,9 @@ var require_exponential_ramp_to_value_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/guards/linear-ramp-to-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/linear-ramp-to-value-automation-event.js
 var require_linear_ramp_to_value_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/guards/linear-ramp-to-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/linear-ramp-to-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -168,9 +168,9 @@ var require_linear_ramp_to_value_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/guards/any-ramp-to-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/any-ramp-to-value-automation-event.js
 var require_any_ramp_to_value_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/guards/any-ramp-to-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/any-ramp-to-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -185,9 +185,9 @@ var require_any_ramp_to_value_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/guards/set-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/set-value-automation-event.js
 var require_set_value_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/guards/set-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/set-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -200,9 +200,9 @@ var require_set_value_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/guards/set-value-curve-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/set-value-curve-automation-event.js
 var require_set_value_curve_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/guards/set-value-curve-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/set-value-curve-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -215,9 +215,9 @@ var require_set_value_curve_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/get-value-of-automation-event-at-index-at-time.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-value-of-automation-event-at-index-at-time.js
 var require_get_value_of_automation_event_at_index_at_time = __commonJS({
-  "node_modules/automation-events/build/node/functions/get-value-of-automation-event-at-index-at-time.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-value-of-automation-event-at-index-at-time.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -235,9 +235,9 @@ var require_get_value_of_automation_event_at_index_at_time = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/get-end-time-and-value-of-previous-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-end-time-and-value-of-previous-automation-event.js
 var require_get_end_time_and_value_of_previous_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/functions/get-end-time-and-value-of-previous-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-end-time-and-value-of-previous-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -254,9 +254,9 @@ var require_get_end_time_and_value_of_previous_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/guards/cancel-and-hold-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/cancel-and-hold-automation-event.js
 var require_cancel_and_hold_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/guards/cancel-and-hold-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/cancel-and-hold-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -269,9 +269,9 @@ var require_cancel_and_hold_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/guards/cancel-scheduled-values-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/cancel-scheduled-values-automation-event.js
 var require_cancel_scheduled_values_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/guards/cancel-scheduled-values-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/cancel-scheduled-values-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -284,9 +284,9 @@ var require_cancel_scheduled_values_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/get-event-time.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-event-time.js
 var require_get_event_time = __commonJS({
-  "node_modules/automation-events/build/node/functions/get-event-time.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-event-time.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -309,9 +309,9 @@ var require_get_event_time = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/get-exponential-ramp-value-at-time.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-exponential-ramp-value-at-time.js
 var require_get_exponential_ramp_value_at_time = __commonJS({
-  "node_modules/automation-events/build/node/functions/get-exponential-ramp-value-at-time.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-exponential-ramp-value-at-time.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -333,9 +333,9 @@ var require_get_exponential_ramp_value_at_time = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/get-linear-ramp-value-at-time.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-linear-ramp-value-at-time.js
 var require_get_linear_ramp_value_at_time = __commonJS({
-  "node_modules/automation-events/build/node/functions/get-linear-ramp-value-at-time.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-linear-ramp-value-at-time.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -351,9 +351,9 @@ var require_get_linear_ramp_value_at_time = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/interpolate-value.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/interpolate-value.js
 var require_interpolate_value = __commonJS({
-  "node_modules/automation-events/build/node/functions/interpolate-value.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/interpolate-value.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -371,9 +371,9 @@ var require_interpolate_value = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/get-value-curve-value-at-time.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-value-curve-value-at-time.js
 var require_get_value_curve_value_at_time = __commonJS({
-  "node_modules/automation-events/build/node/functions/get-value-curve-value-at-time.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/get-value-curve-value-at-time.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -392,9 +392,9 @@ var require_get_value_curve_value_at_time = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/truncate-value-curve.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/truncate-value-curve.js
 var require_truncate_value_curve = __commonJS({
-  "node_modules/automation-events/build/node/functions/truncate-value-curve.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/truncate-value-curve.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -416,9 +416,9 @@ var require_truncate_value_curve = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/guards/set-target-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/set-target-automation-event.js
 var require_set_target_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/guards/set-target-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/guards/set-target-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -431,9 +431,9 @@ var require_set_target_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/classes/automation-event-list.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/classes/automation-event-list.js
 var require_automation_event_list = __commonJS({
-  "node_modules/automation-events/build/node/classes/automation-event-list.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/classes/automation-event-list.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -568,9 +568,9 @@ var require_automation_event_list = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/create-cancel-and-hold-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-cancel-and-hold-automation-event.js
 var require_create_cancel_and_hold_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/functions/create-cancel-and-hold-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-cancel-and-hold-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -586,9 +586,9 @@ var require_create_cancel_and_hold_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/create-cancel-scheduled-values-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-cancel-scheduled-values-automation-event.js
 var require_create_cancel_scheduled_values_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/functions/create-cancel-scheduled-values-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-cancel-scheduled-values-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -604,9 +604,9 @@ var require_create_cancel_scheduled_values_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/create-exponential-ramp-to-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-exponential-ramp-to-value-automation-event.js
 var require_create_exponential_ramp_to_value_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/functions/create-exponential-ramp-to-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-exponential-ramp-to-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -623,9 +623,9 @@ var require_create_exponential_ramp_to_value_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/create-linear-ramp-to-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-linear-ramp-to-value-automation-event.js
 var require_create_linear_ramp_to_value_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/functions/create-linear-ramp-to-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-linear-ramp-to-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -642,9 +642,9 @@ var require_create_linear_ramp_to_value_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/functions/create-set-target-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-set-target-automation-event.js
 var require_create_set_target_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/functions/create-set-target-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/functions/create-set-target-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -662,9 +662,9 @@ var require_create_set_target_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/interfaces/cancel-and-hold-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/cancel-and-hold-automation-event.js
 var require_cancel_and_hold_automation_event2 = __commonJS({
-  "node_modules/automation-events/build/node/interfaces/cancel-and-hold-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/cancel-and-hold-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -672,9 +672,9 @@ var require_cancel_and_hold_automation_event2 = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/interfaces/cancel-scheduled-values-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/cancel-scheduled-values-automation-event.js
 var require_cancel_scheduled_values_automation_event2 = __commonJS({
-  "node_modules/automation-events/build/node/interfaces/cancel-scheduled-values-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/cancel-scheduled-values-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -682,9 +682,9 @@ var require_cancel_scheduled_values_automation_event2 = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/interfaces/exponential-ramp-to-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/exponential-ramp-to-value-automation-event.js
 var require_exponential_ramp_to_value_automation_event2 = __commonJS({
-  "node_modules/automation-events/build/node/interfaces/exponential-ramp-to-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/exponential-ramp-to-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -692,9 +692,9 @@ var require_exponential_ramp_to_value_automation_event2 = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/interfaces/extended-exponential-ramp-to-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/extended-exponential-ramp-to-value-automation-event.js
 var require_extended_exponential_ramp_to_value_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/interfaces/extended-exponential-ramp-to-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/extended-exponential-ramp-to-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -702,9 +702,9 @@ var require_extended_exponential_ramp_to_value_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/interfaces/extended-linear-ramp-to-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/extended-linear-ramp-to-value-automation-event.js
 var require_extended_linear_ramp_to_value_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/interfaces/extended-linear-ramp-to-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/extended-linear-ramp-to-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -712,9 +712,9 @@ var require_extended_linear_ramp_to_value_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/interfaces/linear-ramp-to-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/linear-ramp-to-value-automation-event.js
 var require_linear_ramp_to_value_automation_event2 = __commonJS({
-  "node_modules/automation-events/build/node/interfaces/linear-ramp-to-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/linear-ramp-to-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -722,9 +722,9 @@ var require_linear_ramp_to_value_automation_event2 = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/interfaces/set-value-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/set-value-automation-event.js
 var require_set_value_automation_event2 = __commonJS({
-  "node_modules/automation-events/build/node/interfaces/set-value-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/set-value-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -732,9 +732,9 @@ var require_set_value_automation_event2 = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/interfaces/set-target-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/set-target-automation-event.js
 var require_set_target_automation_event2 = __commonJS({
-  "node_modules/automation-events/build/node/interfaces/set-target-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/set-target-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -742,9 +742,9 @@ var require_set_target_automation_event2 = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/interfaces/set-value-curve-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/set-value-curve-automation-event.js
 var require_set_value_curve_automation_event2 = __commonJS({
-  "node_modules/automation-events/build/node/interfaces/set-value-curve-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/set-value-curve-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -752,9 +752,9 @@ var require_set_value_curve_automation_event2 = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/interfaces/index.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/index.js
 var require_interfaces = __commonJS({
-  "node_modules/automation-events/build/node/interfaces/index.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/interfaces/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -861,9 +861,9 @@ var require_interfaces = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/types/automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/types/automation-event.js
 var require_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/types/automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/types/automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -871,9 +871,9 @@ var require_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/types/persistent-automation-event.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/types/persistent-automation-event.js
 var require_persistent_automation_event = __commonJS({
-  "node_modules/automation-events/build/node/types/persistent-automation-event.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/types/persistent-automation-event.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -881,9 +881,9 @@ var require_persistent_automation_event = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/types/index.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/types/index.js
 var require_types = __commonJS({
-  "node_modules/automation-events/build/node/types/index.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/types/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -913,9 +913,9 @@ var require_types = __commonJS({
   }
 });
 
-// node_modules/automation-events/build/node/module.js
+// node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/module.js
 var require_module = __commonJS({
-  "node_modules/automation-events/build/node/module.js"(exports) {
+  "node_modules/.pnpm/automation-events@7.1.19/node_modules/automation-events/build/node/module.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", {
       value: true
@@ -1013,9 +1013,9 @@ var require_module = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/arrayWithHoles.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/arrayWithHoles.js
 var require_arrayWithHoles = __commonJS({
-  "node_modules/@babel/runtime/helpers/arrayWithHoles.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/arrayWithHoles.js"(exports, module) {
     function _arrayWithHoles(r) {
       if (Array.isArray(r)) return r;
     }
@@ -1023,9 +1023,9 @@ var require_arrayWithHoles = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/iterableToArrayLimit.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/iterableToArrayLimit.js
 var require_iterableToArrayLimit = __commonJS({
-  "node_modules/@babel/runtime/helpers/iterableToArrayLimit.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/iterableToArrayLimit.js"(exports, module) {
     function _iterableToArrayLimit(r, l) {
       var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
       if (null != t) {
@@ -1051,9 +1051,9 @@ var require_iterableToArrayLimit = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/arrayLikeToArray.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/arrayLikeToArray.js
 var require_arrayLikeToArray = __commonJS({
-  "node_modules/@babel/runtime/helpers/arrayLikeToArray.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/arrayLikeToArray.js"(exports, module) {
     function _arrayLikeToArray(r, a) {
       (null == a || a > r.length) && (a = r.length);
       for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
@@ -1063,9 +1063,9 @@ var require_arrayLikeToArray = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/unsupportedIterableToArray.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/unsupportedIterableToArray.js
 var require_unsupportedIterableToArray = __commonJS({
-  "node_modules/@babel/runtime/helpers/unsupportedIterableToArray.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/unsupportedIterableToArray.js"(exports, module) {
     var arrayLikeToArray = require_arrayLikeToArray();
     function _unsupportedIterableToArray(r, a) {
       if (r) {
@@ -1078,9 +1078,9 @@ var require_unsupportedIterableToArray = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/nonIterableRest.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/nonIterableRest.js
 var require_nonIterableRest = __commonJS({
-  "node_modules/@babel/runtime/helpers/nonIterableRest.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/nonIterableRest.js"(exports, module) {
     function _nonIterableRest() {
       throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
     }
@@ -1088,9 +1088,9 @@ var require_nonIterableRest = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/slicedToArray.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/slicedToArray.js
 var require_slicedToArray = __commonJS({
-  "node_modules/@babel/runtime/helpers/slicedToArray.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/slicedToArray.js"(exports, module) {
     var arrayWithHoles = require_arrayWithHoles();
     var iterableToArrayLimit = require_iterableToArrayLimit();
     var unsupportedIterableToArray = require_unsupportedIterableToArray();
@@ -1102,9 +1102,9 @@ var require_slicedToArray = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/typeof.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/typeof.js
 var require_typeof = __commonJS({
-  "node_modules/@babel/runtime/helpers/typeof.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/typeof.js"(exports, module) {
     function _typeof(o) {
       "@babel/helpers - typeof";
       return module.exports = _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o2) {
@@ -1117,9 +1117,9 @@ var require_typeof = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/toPrimitive.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/toPrimitive.js
 var require_toPrimitive = __commonJS({
-  "node_modules/@babel/runtime/helpers/toPrimitive.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/toPrimitive.js"(exports, module) {
     var _typeof = require_typeof()["default"];
     function toPrimitive(t, r) {
       if ("object" != _typeof(t) || !t) return t;
@@ -1135,9 +1135,9 @@ var require_toPrimitive = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/toPropertyKey.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/toPropertyKey.js
 var require_toPropertyKey = __commonJS({
-  "node_modules/@babel/runtime/helpers/toPropertyKey.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/toPropertyKey.js"(exports, module) {
     var _typeof = require_typeof()["default"];
     var toPrimitive = require_toPrimitive();
     function toPropertyKey(t) {
@@ -1148,9 +1148,9 @@ var require_toPropertyKey = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/createClass.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/createClass.js
 var require_createClass = __commonJS({
-  "node_modules/@babel/runtime/helpers/createClass.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/createClass.js"(exports, module) {
     var toPropertyKey = require_toPropertyKey();
     function _defineProperties(e, r) {
       for (var t = 0; t < r.length; t++) {
@@ -1167,9 +1167,9 @@ var require_createClass = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/classCallCheck.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/classCallCheck.js
 var require_classCallCheck = __commonJS({
-  "node_modules/@babel/runtime/helpers/classCallCheck.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/classCallCheck.js"(exports, module) {
     function _classCallCheck(a, n) {
       if (!(a instanceof n)) throw new TypeError("Cannot call a class as a function");
     }
@@ -1177,9 +1177,9 @@ var require_classCallCheck = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/defineProperty.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/defineProperty.js
 var require_defineProperty = __commonJS({
-  "node_modules/@babel/runtime/helpers/defineProperty.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/defineProperty.js"(exports, module) {
     var toPropertyKey = require_toPropertyKey();
     function _defineProperty(e, r, t) {
       return (r = toPropertyKey(r)) in e ? Object.defineProperty(e, r, {
@@ -1193,9 +1193,9 @@ var require_defineProperty = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/assertThisInitialized.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/assertThisInitialized.js
 var require_assertThisInitialized = __commonJS({
-  "node_modules/@babel/runtime/helpers/assertThisInitialized.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/assertThisInitialized.js"(exports, module) {
     function _assertThisInitialized(e) {
       if (void 0 === e) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
       return e;
@@ -1204,9 +1204,9 @@ var require_assertThisInitialized = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/possibleConstructorReturn.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/possibleConstructorReturn.js
 var require_possibleConstructorReturn = __commonJS({
-  "node_modules/@babel/runtime/helpers/possibleConstructorReturn.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/possibleConstructorReturn.js"(exports, module) {
     var _typeof = require_typeof()["default"];
     var assertThisInitialized = require_assertThisInitialized();
     function _possibleConstructorReturn(t, e) {
@@ -1218,9 +1218,9 @@ var require_possibleConstructorReturn = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/getPrototypeOf.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/getPrototypeOf.js
 var require_getPrototypeOf = __commonJS({
-  "node_modules/@babel/runtime/helpers/getPrototypeOf.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/getPrototypeOf.js"(exports, module) {
     function _getPrototypeOf(t) {
       return module.exports = _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function(t2) {
         return t2.__proto__ || Object.getPrototypeOf(t2);
@@ -1230,9 +1230,9 @@ var require_getPrototypeOf = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/setPrototypeOf.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/setPrototypeOf.js
 var require_setPrototypeOf = __commonJS({
-  "node_modules/@babel/runtime/helpers/setPrototypeOf.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/setPrototypeOf.js"(exports, module) {
     function _setPrototypeOf(t, e) {
       return module.exports = _setPrototypeOf = Object.setPrototypeOf ? Object.setPrototypeOf.bind() : function(t2, e2) {
         return t2.__proto__ = e2, t2;
@@ -1242,9 +1242,9 @@ var require_setPrototypeOf = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/inherits.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/inherits.js
 var require_inherits = __commonJS({
-  "node_modules/@babel/runtime/helpers/inherits.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/inherits.js"(exports, module) {
     var setPrototypeOf = require_setPrototypeOf();
     function _inherits(t, e) {
       if ("function" != typeof e && null !== e) throw new TypeError("Super expression must either be null or a function");
@@ -1262,9 +1262,9 @@ var require_inherits = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/asyncToGenerator.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/asyncToGenerator.js
 var require_asyncToGenerator = __commonJS({
-  "node_modules/@babel/runtime/helpers/asyncToGenerator.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/asyncToGenerator.js"(exports, module) {
     function asyncGeneratorStep(n, t, e, r, o, a, c) {
       try {
         var i = n[a](c), u = i.value;
@@ -1292,9 +1292,9 @@ var require_asyncToGenerator = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/OverloadYield.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/OverloadYield.js
 var require_OverloadYield = __commonJS({
-  "node_modules/@babel/runtime/helpers/OverloadYield.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/OverloadYield.js"(exports, module) {
     function _OverloadYield(e, d) {
       this.v = e, this.k = d;
     }
@@ -1302,9 +1302,9 @@ var require_OverloadYield = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/regeneratorDefine.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorDefine.js
 var require_regeneratorDefine = __commonJS({
-  "node_modules/@babel/runtime/helpers/regeneratorDefine.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorDefine.js"(exports, module) {
     function _regeneratorDefine(e, r, n, t) {
       var i = Object.defineProperty;
       try {
@@ -1330,9 +1330,9 @@ var require_regeneratorDefine = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/regenerator.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regenerator.js
 var require_regenerator = __commonJS({
-  "node_modules/@babel/runtime/helpers/regenerator.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regenerator.js"(exports, module) {
     var regeneratorDefine = require_regeneratorDefine();
     function _regenerator() {
       var e, t, r = "function" == typeof Symbol ? Symbol : {}, n = r.iterator || "@@iterator", o = r.toStringTag || "@@toStringTag";
@@ -1412,9 +1412,9 @@ var require_regenerator = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/regeneratorAsyncIterator.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorAsyncIterator.js
 var require_regeneratorAsyncIterator = __commonJS({
-  "node_modules/@babel/runtime/helpers/regeneratorAsyncIterator.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorAsyncIterator.js"(exports, module) {
     var OverloadYield = require_OverloadYield();
     var regeneratorDefine = require_regeneratorDefine();
     function AsyncIterator2(t, e) {
@@ -1450,9 +1450,9 @@ var require_regeneratorAsyncIterator = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/regeneratorAsyncGen.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorAsyncGen.js
 var require_regeneratorAsyncGen = __commonJS({
-  "node_modules/@babel/runtime/helpers/regeneratorAsyncGen.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorAsyncGen.js"(exports, module) {
     var regenerator = require_regenerator();
     var regeneratorAsyncIterator = require_regeneratorAsyncIterator();
     function _regeneratorAsyncGen(r, e, t, o, n) {
@@ -1462,9 +1462,9 @@ var require_regeneratorAsyncGen = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/regeneratorAsync.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorAsync.js
 var require_regeneratorAsync = __commonJS({
-  "node_modules/@babel/runtime/helpers/regeneratorAsync.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorAsync.js"(exports, module) {
     var regeneratorAsyncGen = require_regeneratorAsyncGen();
     function _regeneratorAsync(n, e, r, t, o) {
       var a = regeneratorAsyncGen(n, e, r, t, o);
@@ -1476,9 +1476,9 @@ var require_regeneratorAsync = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/regeneratorKeys.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorKeys.js
 var require_regeneratorKeys = __commonJS({
-  "node_modules/@babel/runtime/helpers/regeneratorKeys.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorKeys.js"(exports, module) {
     function _regeneratorKeys(e) {
       var n = Object(e), r = [];
       for (var t in n) r.unshift(t);
@@ -1491,9 +1491,9 @@ var require_regeneratorKeys = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/regeneratorValues.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorValues.js
 var require_regeneratorValues = __commonJS({
-  "node_modules/@babel/runtime/helpers/regeneratorValues.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorValues.js"(exports, module) {
     var _typeof = require_typeof()["default"];
     function _regeneratorValues(e) {
       if (null != e) {
@@ -1515,9 +1515,9 @@ var require_regeneratorValues = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/regeneratorRuntime.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorRuntime.js
 var require_regeneratorRuntime = __commonJS({
-  "node_modules/@babel/runtime/helpers/regeneratorRuntime.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/regeneratorRuntime.js"(exports, module) {
     var OverloadYield = require_OverloadYield();
     var regenerator = require_regenerator();
     var regeneratorAsync = require_regeneratorAsync();
@@ -1595,9 +1595,9 @@ var require_regeneratorRuntime = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/regenerator/index.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/regenerator/index.js
 var require_regenerator2 = __commonJS({
-  "node_modules/@babel/runtime/regenerator/index.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/regenerator/index.js"(exports, module) {
     var runtime = require_regeneratorRuntime()();
     module.exports = runtime;
     try {
@@ -1612,9 +1612,9 @@ var require_regenerator2 = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/arrayWithoutHoles.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/arrayWithoutHoles.js
 var require_arrayWithoutHoles = __commonJS({
-  "node_modules/@babel/runtime/helpers/arrayWithoutHoles.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/arrayWithoutHoles.js"(exports, module) {
     var arrayLikeToArray = require_arrayLikeToArray();
     function _arrayWithoutHoles(r) {
       if (Array.isArray(r)) return arrayLikeToArray(r);
@@ -1623,9 +1623,9 @@ var require_arrayWithoutHoles = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/iterableToArray.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/iterableToArray.js
 var require_iterableToArray = __commonJS({
-  "node_modules/@babel/runtime/helpers/iterableToArray.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/iterableToArray.js"(exports, module) {
     function _iterableToArray(r) {
       if ("undefined" != typeof Symbol && null != r[Symbol.iterator] || null != r["@@iterator"]) return Array.from(r);
     }
@@ -1633,9 +1633,9 @@ var require_iterableToArray = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/nonIterableSpread.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/nonIterableSpread.js
 var require_nonIterableSpread = __commonJS({
-  "node_modules/@babel/runtime/helpers/nonIterableSpread.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/nonIterableSpread.js"(exports, module) {
     function _nonIterableSpread() {
       throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
     }
@@ -1643,9 +1643,9 @@ var require_nonIterableSpread = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/toConsumableArray.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/toConsumableArray.js
 var require_toConsumableArray = __commonJS({
-  "node_modules/@babel/runtime/helpers/toConsumableArray.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/toConsumableArray.js"(exports, module) {
     var arrayWithoutHoles = require_arrayWithoutHoles();
     var iterableToArray = require_iterableToArray();
     var unsupportedIterableToArray = require_unsupportedIterableToArray();
@@ -1657,9 +1657,9 @@ var require_toConsumableArray = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/objectWithoutPropertiesLoose.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/objectWithoutPropertiesLoose.js
 var require_objectWithoutPropertiesLoose = __commonJS({
-  "node_modules/@babel/runtime/helpers/objectWithoutPropertiesLoose.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/objectWithoutPropertiesLoose.js"(exports, module) {
     function _objectWithoutPropertiesLoose(r, e) {
       if (null == r) return {};
       var t = {};
@@ -1673,9 +1673,9 @@ var require_objectWithoutPropertiesLoose = __commonJS({
   }
 });
 
-// node_modules/@babel/runtime/helpers/objectWithoutProperties.js
+// node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/objectWithoutProperties.js
 var require_objectWithoutProperties = __commonJS({
-  "node_modules/@babel/runtime/helpers/objectWithoutProperties.js"(exports, module) {
+  "node_modules/.pnpm/@babel+runtime@7.29.7/node_modules/@babel/runtime/helpers/objectWithoutProperties.js"(exports, module) {
     var objectWithoutPropertiesLoose = require_objectWithoutPropertiesLoose();
     function _objectWithoutProperties(e, t) {
       if (null == e) return {};
@@ -1690,9 +1690,9 @@ var require_objectWithoutProperties = __commonJS({
   }
 });
 
-// node_modules/standardized-audio-context/build/es5/bundle.js
+// node_modules/.pnpm/standardized-audio-context@25.3.77/node_modules/standardized-audio-context/build/es5/bundle.js
 var require_bundle = __commonJS({
-  "node_modules/standardized-audio-context/build/es5/bundle.js"(exports, module) {
+  "node_modules/.pnpm/standardized-audio-context@25.3.77/node_modules/standardized-audio-context/build/es5/bundle.js"(exports, module) {
     (function(global, factory) {
       typeof exports === "object" && typeof module !== "undefined" ? factory(exports, require_module(), require_slicedToArray(), require_createClass(), require_classCallCheck(), require_typeof(), require_defineProperty(), require_possibleConstructorReturn(), require_getPrototypeOf(), require_inherits(), require_asyncToGenerator(), require_regenerator2(), require_toConsumableArray(), require_objectWithoutProperties()) : typeof define === "function" && define.amd ? define(["exports", "automation-events", "@babel/runtime/helpers/slicedToArray", "@babel/runtime/helpers/createClass", "@babel/runtime/helpers/classCallCheck", "@babel/runtime/helpers/typeof", "@babel/runtime/helpers/defineProperty", "@babel/runtime/helpers/possibleConstructorReturn", "@babel/runtime/helpers/getPrototypeOf", "@babel/runtime/helpers/inherits", "@babel/runtime/helpers/asyncToGenerator", "@babel/runtime/regenerator", "@babel/runtime/helpers/toConsumableArray", "@babel/runtime/helpers/objectWithoutProperties"], factory) : (global = typeof globalThis !== "undefined" ? globalThis : global || self, factory(global.standardizedAudioContext = {}, global.automationEvents, global._slicedToArray, global._createClass, global._classCallCheck, global._typeof, global._defineProperty, global._possibleConstructorReturn, global._getPrototypeOf, global._inherits, global._asyncToGenerator, global._regeneratorRuntime, global._toConsumableArray, global._objectWithoutProperties));
     })(exports, (function(exports2, automationEvents, _slicedToArray, _createClass, _classCallCheck, _typeof, _defineProperty, _possibleConstructorReturn, _getPrototypeOf, _inherits, _asyncToGenerator, _regeneratorRuntime, _toConsumableArray, _objectWithoutProperties) {
@@ -12409,7 +12409,7 @@ var require_bundle = __commonJS({
   }
 });
 
-// node_modules/tone/build/esm/core/util/TypeCheck.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/TypeCheck.js
 function isUndef(arg) {
   return arg === void 0;
 }
@@ -12438,11 +12438,11 @@ function isNote(arg) {
   return isString(arg) && /^([a-g]{1}(?:b|#|x|bb)?)(-?[0-9]+)/i.test(arg);
 }
 var init_TypeCheck = __esm({
-  "node_modules/tone/build/esm/core/util/TypeCheck.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/TypeCheck.js"() {
   }
 });
 
-// node_modules/tone/build/esm/core/util/Debug.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Debug.js
 var Debug_exports = {};
 __export(Debug_exports, {
   assert: () => assert,
@@ -12489,7 +12489,7 @@ function warn(...args) {
 }
 var isInsideScheduledCallback, printedScheduledWarning, defaultLogger;
 var init_Debug = __esm({
-  "node_modules/tone/build/esm/core/util/Debug.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Debug.js"() {
     init_TypeCheck();
     isInsideScheduledCallback = false;
     printedScheduledWarning = false;
@@ -12497,7 +12497,7 @@ var init_Debug = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/AudioContext.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/AudioContext.js
 function createAudioContext(options) {
   return new import_standardized_audio_context.AudioContext(options);
 }
@@ -12510,7 +12510,7 @@ function createAudioWorkletNode(context2, name, options) {
 }
 var import_standardized_audio_context, import_standardized_audio_context2, theWindow, hasAudioContext;
 var init_AudioContext = __esm({
-  "node_modules/tone/build/esm/core/context/AudioContext.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/AudioContext.js"() {
     import_standardized_audio_context = __toESM(require_bundle(), 1);
     init_Debug();
     init_TypeCheck();
@@ -12520,7 +12520,7 @@ var init_AudioContext = __esm({
   }
 });
 
-// node_modules/tslib/tslib.es6.mjs
+// node_modules/.pnpm/tslib@2.8.1/node_modules/tslib/tslib.es6.mjs
 function __decorate(decorators, target, key, desc) {
   var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
   if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
@@ -12555,14 +12555,14 @@ function __awaiter(thisArg, _arguments, P, generator) {
   });
 }
 var init_tslib_es6 = __esm({
-  "node_modules/tslib/tslib.es6.mjs"() {
+  "node_modules/.pnpm/tslib@2.8.1/node_modules/tslib/tslib.es6.mjs"() {
   }
 });
 
-// node_modules/tone/build/esm/core/clock/Ticker.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/Ticker.js
 var Ticker;
 var init_Ticker = __esm({
-  "node_modules/tone/build/esm/core/clock/Ticker.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/Ticker.js"() {
     Ticker = class {
       constructor(callback, type, updateInterval, contextSampleRate) {
         this._callback = callback;
@@ -12669,7 +12669,7 @@ var init_Ticker = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/util/AdvancedTypeCheck.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/AdvancedTypeCheck.js
 function isAudioParam(arg) {
   return (0, import_standardized_audio_context3.isAnyAudioParam)(arg);
 }
@@ -12687,12 +12687,12 @@ function isAudioBuffer(arg) {
 }
 var import_standardized_audio_context3;
 var init_AdvancedTypeCheck = __esm({
-  "node_modules/tone/build/esm/core/util/AdvancedTypeCheck.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/AdvancedTypeCheck.js"() {
     import_standardized_audio_context3 = __toESM(require_bundle(), 1);
   }
 });
 
-// node_modules/tone/build/esm/core/util/Defaults.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Defaults.js
 function noCopy(key, arg) {
   return key === "value" || isAudioParam(arg) || isAudioNode(arg) || isAudioBuffer(arg);
 }
@@ -12761,16 +12761,16 @@ function omitFromObject(obj, omit) {
   return obj;
 }
 var init_Defaults = __esm({
-  "node_modules/tone/build/esm/core/util/Defaults.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Defaults.js"() {
     init_AdvancedTypeCheck();
     init_TypeCheck();
   }
 });
 
-// node_modules/tone/build/esm/core/Tone.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/Tone.js
 var Tone;
 var init_Tone = __esm({
-  "node_modules/tone/build/esm/core/Tone.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/Tone.js"() {
     init_version();
     init_AudioContext();
     init_Debug();
@@ -12831,7 +12831,7 @@ var init_Tone = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/util/Math.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Math.js
 function GT(a, b) {
   return a > b + EPSILON;
 }
@@ -12849,15 +12849,15 @@ function clamp(value, min, max) {
 }
 var EPSILON;
 var init_Math = __esm({
-  "node_modules/tone/build/esm/core/util/Math.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Math.js"() {
     EPSILON = 1e-6;
   }
 });
 
-// node_modules/tone/build/esm/core/util/Timeline.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Timeline.js
 var Timeline;
 var init_Timeline = __esm({
-  "node_modules/tone/build/esm/core/util/Timeline.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Timeline.js"() {
     init_Tone();
     init_Defaults();
     init_Debug();
@@ -13174,7 +13174,7 @@ var init_Timeline = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/ContextInitialization.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/ContextInitialization.js
 function onContextInit(cb) {
   notifyNewContext.push(cb);
 }
@@ -13189,16 +13189,16 @@ function closeContext(ctx2) {
 }
 var notifyNewContext, notifyCloseContext;
 var init_ContextInitialization = __esm({
-  "node_modules/tone/build/esm/core/context/ContextInitialization.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/ContextInitialization.js"() {
     notifyNewContext = [];
     notifyCloseContext = [];
   }
 });
 
-// node_modules/tone/build/esm/core/util/Emitter.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Emitter.js
 var Emitter;
 var init_Emitter = __esm({
-  "node_modules/tone/build/esm/core/util/Emitter.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Emitter.js"() {
     init_Tone();
     init_TypeCheck();
     Emitter = class _Emitter extends Tone {
@@ -13302,10 +13302,10 @@ var init_Emitter = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/BaseContext.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/BaseContext.js
 var BaseContext;
 var init_BaseContext = __esm({
-  "node_modules/tone/build/esm/core/context/BaseContext.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/BaseContext.js"() {
     init_Emitter();
     BaseContext = class extends Emitter {
       constructor() {
@@ -13324,10 +13324,10 @@ var init_BaseContext = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/Context.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Context.js
 var Context;
 var init_Context = __esm({
-  "node_modules/tone/build/esm/core/context/Context.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Context.js"() {
     init_tslib_es6();
     init_Ticker();
     init_AdvancedTypeCheck();
@@ -13764,10 +13764,10 @@ var init_Context = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/DummyContext.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/DummyContext.js
 var DummyContext;
 var init_DummyContext = __esm({
-  "node_modules/tone/build/esm/core/context/DummyContext.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/DummyContext.js"() {
     init_tslib_es6();
     init_BaseContext();
     DummyContext = class extends BaseContext {
@@ -13910,7 +13910,7 @@ var init_DummyContext = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/util/Interface.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Interface.js
 function readOnly(target, property) {
   if (isArray(property)) {
     property.forEach((str) => readOnly(target, str));
@@ -13932,17 +13932,17 @@ function writable(target, property) {
 }
 var noOp;
 var init_Interface = __esm({
-  "node_modules/tone/build/esm/core/util/Interface.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Interface.js"() {
     init_TypeCheck();
     noOp = () => {
     };
   }
 });
 
-// node_modules/tone/build/esm/core/context/ToneAudioBuffer.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/ToneAudioBuffer.js
 var ToneAudioBuffer;
 var init_ToneAudioBuffer = __esm({
-  "node_modules/tone/build/esm/core/context/ToneAudioBuffer.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/ToneAudioBuffer.js"() {
     init_tslib_es6();
     init_Global();
     init_Tone();
@@ -14251,10 +14251,10 @@ var init_ToneAudioBuffer = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/OfflineContext.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/OfflineContext.js
 var OfflineContext;
 var init_OfflineContext = __esm({
-  "node_modules/tone/build/esm/core/context/OfflineContext.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/OfflineContext.js"() {
     init_tslib_es6();
     init_AudioContext();
     init_Context();
@@ -14324,7 +14324,7 @@ var init_OfflineContext = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/Global.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/Global.js
 function getContext() {
   if (globalContext === dummyContext && hasAudioContext) {
     setContext(new Context());
@@ -14348,7 +14348,7 @@ function start() {
 }
 var dummyContext, globalContext;
 var init_Global = __esm({
-  "node_modules/tone/build/esm/core/Global.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/Global.js"() {
     init_version();
     init_AudioContext();
     init_Context();
@@ -14368,7 +14368,7 @@ var init_Global = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/type/Conversions.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/Conversions.js
 function dbToGain(db) {
   return Math.pow(10, db / 20);
 }
@@ -14395,15 +14395,15 @@ function mtof(midi) {
 }
 var A4;
 var init_Conversions = __esm({
-  "node_modules/tone/build/esm/core/type/Conversions.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/Conversions.js"() {
     A4 = 440;
   }
 });
 
-// node_modules/tone/build/esm/core/type/TimeBase.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/TimeBase.js
 var TimeBaseClass;
 var init_TimeBase = __esm({
-  "node_modules/tone/build/esm/core/type/TimeBase.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/TimeBase.js"() {
     init_Tone();
     init_TypeCheck();
     TimeBaseClass = class _TimeBaseClass extends Tone {
@@ -14647,13 +14647,13 @@ var init_TimeBase = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/type/Time.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/Time.js
 function Time(value, units) {
   return new TimeClass(getContext(), value, units);
 }
 var TimeClass;
 var init_Time = __esm({
-  "node_modules/tone/build/esm/core/type/Time.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/Time.js"() {
     init_Global();
     init_Conversions();
     init_TimeBase();
@@ -14773,13 +14773,13 @@ var init_Time = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/type/Frequency.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/Frequency.js
 function Frequency(value, units) {
   return new FrequencyClass(getContext(), value, units);
 }
 var FrequencyClass, noteToScaleIndex, scaleIndexToNote;
 var init_Frequency = __esm({
-  "node_modules/tone/build/esm/core/type/Frequency.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/Frequency.js"() {
     init_Global();
     init_Conversions();
     init_Conversions();
@@ -15048,13 +15048,13 @@ var init_Frequency = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/type/TransportTime.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/TransportTime.js
 function TransportTime(value, units) {
   return new TransportTimeClass(getContext(), value, units);
 }
 var TransportTimeClass;
 var init_TransportTime = __esm({
-  "node_modules/tone/build/esm/core/type/TransportTime.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/TransportTime.js"() {
     init_Global();
     init_Time();
     TransportTimeClass = class extends TimeClass {
@@ -15072,10 +15072,10 @@ var init_TransportTime = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/ToneWithContext.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/ToneWithContext.js
 var ToneWithContext;
 var init_ToneWithContext = __esm({
-  "node_modules/tone/build/esm/core/context/ToneWithContext.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/ToneWithContext.js"() {
     init_Global();
     init_Tone();
     init_Frequency();
@@ -15235,10 +15235,10 @@ var init_ToneWithContext = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/util/StateTimeline.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/StateTimeline.js
 var StateTimeline;
 var init_StateTimeline = __esm({
-  "node_modules/tone/build/esm/core/util/StateTimeline.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/StateTimeline.js"() {
     init_Timeline();
     init_Debug();
     StateTimeline = class extends Timeline {
@@ -15312,10 +15312,10 @@ var init_StateTimeline = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/Param.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Param.js
 var Param;
 var init_Param = __esm({
-  "node_modules/tone/build/esm/core/context/Param.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Param.js"() {
     init_Conversions();
     init_AdvancedTypeCheck();
     init_Defaults();
@@ -15708,7 +15708,7 @@ var init_Param = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/ToneAudioNode.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/ToneAudioNode.js
 function connectSeries(...nodes) {
   const first = nodes.shift();
   nodes.reduce((prev, current) => {
@@ -15770,7 +15770,7 @@ function fanIn(...nodes) {
 }
 var ToneAudioNode;
 var init_ToneAudioNode = __esm({
-  "node_modules/tone/build/esm/core/context/ToneAudioNode.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/ToneAudioNode.js"() {
     init_AdvancedTypeCheck();
     init_TypeCheck();
     init_Param();
@@ -15996,10 +15996,10 @@ var init_ToneAudioNode = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/Gain.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Gain.js
 var Gain;
 var init_Gain = __esm({
-  "node_modules/tone/build/esm/core/context/Gain.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Gain.js"() {
     init_Param();
     init_Defaults();
     init_Interface();
@@ -16046,10 +16046,10 @@ var init_Gain = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/OneShotSource.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/OneShotSource.js
 var OneShotSource;
 var init_OneShotSource = __esm({
-  "node_modules/tone/build/esm/source/OneShotSource.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/OneShotSource.js"() {
     init_Gain();
     init_ToneAudioNode();
     init_Interface();
@@ -16190,10 +16190,10 @@ var init_OneShotSource = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/ToneConstantSource.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/ToneConstantSource.js
 var ToneConstantSource;
 var init_ToneConstantSource = __esm({
-  "node_modules/tone/build/esm/signal/ToneConstantSource.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/ToneConstantSource.js"() {
     init_ToneAudioNode();
     init_Param();
     init_Defaults();
@@ -16249,7 +16249,7 @@ var init_ToneConstantSource = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/Signal.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Signal.js
 function connectSignal(signal, destination, outputNum, inputNum) {
   if (destination instanceof Param || isAudioParam(destination) || destination instanceof Signal && destination.override) {
     destination.cancelScheduledValues(0);
@@ -16262,7 +16262,7 @@ function connectSignal(signal, destination, outputNum, inputNum) {
 }
 var Signal;
 var init_Signal = __esm({
-  "node_modules/tone/build/esm/signal/Signal.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Signal.js"() {
     init_Param();
     init_ToneAudioNode();
     init_ToneAudioNode();
@@ -16404,10 +16404,10 @@ var init_Signal = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/clock/TickParam.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/TickParam.js
 var TickParam;
 var init_TickParam = __esm({
-  "node_modules/tone/build/esm/core/clock/TickParam.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/TickParam.js"() {
     init_Param();
     init_Defaults();
     init_Timeline();
@@ -16616,10 +16616,10 @@ var init_TickParam = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/clock/TickSignal.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/TickSignal.js
 var TickSignal;
 var init_TickSignal = __esm({
-  "node_modules/tone/build/esm/core/clock/TickSignal.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/TickSignal.js"() {
     init_Signal();
     init_Defaults();
     init_TickParam();
@@ -16677,10 +16677,10 @@ var init_TickSignal = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/clock/TickSource.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/TickSource.js
 var TickSource;
 var init_TickSource = __esm({
-  "node_modules/tone/build/esm/core/clock/TickSource.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/TickSource.js"() {
     init_ToneWithContext();
     init_Defaults();
     init_Interface();
@@ -16980,10 +16980,10 @@ var init_TickSource = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/clock/Clock.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/Clock.js
 var Clock;
 var init_Clock = __esm({
-  "node_modules/tone/build/esm/core/clock/Clock.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/Clock.js"() {
     init_ToneWithContext();
     init_Defaults();
     init_Emitter();
@@ -17206,10 +17206,10 @@ var init_Clock = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/Delay.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Delay.js
 var Delay;
 var init_Delay = __esm({
-  "node_modules/tone/build/esm/core/context/Delay.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Delay.js"() {
     init_Param();
     init_Defaults();
     init_Interface();
@@ -17261,10 +17261,10 @@ var init_Delay = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/Volume.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Volume.js
 var Volume;
 var init_Volume = __esm({
-  "node_modules/tone/build/esm/component/channel/Volume.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Volume.js"() {
     init_Gain();
     init_ToneAudioNode();
     init_Defaults();
@@ -17324,10 +17324,10 @@ var init_Volume = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/Destination.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Destination.js
 var DestinationClass;
 var init_Destination = __esm({
-  "node_modules/tone/build/esm/core/context/Destination.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Destination.js"() {
     init_Volume();
     init_Defaults();
     init_ContextInitialization();
@@ -17413,10 +17413,10 @@ var init_Destination = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/Listener.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Listener.js
 var ListenerClass;
 var init_Listener = __esm({
-  "node_modules/tone/build/esm/core/context/Listener.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Listener.js"() {
     init_ToneAudioNode();
     init_Param();
     init_ContextInitialization();
@@ -17497,7 +17497,7 @@ var init_Listener = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/Offline.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Offline.js
 function Offline(callback_1, duration_1) {
   return __awaiter(this, arguments, void 0, function* (callback, duration, channels = 2, sampleRate = getContext().sampleRate) {
     const originalContext = getContext();
@@ -17511,7 +17511,7 @@ function Offline(callback_1, duration_1) {
   });
 }
 var init_Offline = __esm({
-  "node_modules/tone/build/esm/core/context/Offline.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/Offline.js"() {
     init_tslib_es6();
     init_Global();
     init_OfflineContext();
@@ -17521,10 +17521,10 @@ var init_Offline = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/context/ToneAudioBuffers.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/ToneAudioBuffers.js
 var ToneAudioBuffers;
 var init_ToneAudioBuffers = __esm({
-  "node_modules/tone/build/esm/core/context/ToneAudioBuffers.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/context/ToneAudioBuffers.js"() {
     init_Tone();
     init_Defaults();
     init_Interface();
@@ -17612,13 +17612,13 @@ var init_ToneAudioBuffers = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/type/Midi.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/Midi.js
 function Midi(value, units) {
   return new MidiClass(getContext(), value, units);
 }
 var MidiClass;
 var init_Midi = __esm({
-  "node_modules/tone/build/esm/core/type/Midi.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/Midi.js"() {
     init_Global();
     init_Conversions();
     init_Frequency();
@@ -17681,13 +17681,13 @@ var init_Midi = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/type/Ticks.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/Ticks.js
 function Ticks(value, units) {
   return new TicksClass(getContext(), value, units);
 }
 var TicksClass;
 var init_Ticks = __esm({
-  "node_modules/tone/build/esm/core/type/Ticks.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/Ticks.js"() {
     init_Global();
     init_TransportTime();
     TicksClass = class extends TransportTimeClass {
@@ -17736,10 +17736,10 @@ var init_Ticks = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/util/Draw.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Draw.js
 var DrawClass;
 var init_Draw = __esm({
-  "node_modules/tone/build/esm/core/util/Draw.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Draw.js"() {
     init_ToneWithContext();
     init_Timeline();
     init_ContextInitialization();
@@ -17813,10 +17813,10 @@ var init_Draw = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/util/IntervalTimeline.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/IntervalTimeline.js
 var IntervalTimeline, IntervalNode;
 var init_IntervalTimeline = __esm({
-  "node_modules/tone/build/esm/core/util/IntervalTimeline.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/IntervalTimeline.js"() {
     init_Tone();
     init_TypeCheck();
     init_Debug();
@@ -18286,23 +18286,23 @@ var init_IntervalTimeline = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/type/NoteUnits.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/NoteUnits.js
 var init_NoteUnits = __esm({
-  "node_modules/tone/build/esm/core/type/NoteUnits.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/NoteUnits.js"() {
   }
 });
 
-// node_modules/tone/build/esm/core/type/Units.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/Units.js
 var Units_exports = {};
 var init_Units = __esm({
-  "node_modules/tone/build/esm/core/type/Units.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/type/Units.js"() {
     init_NoteUnits();
   }
 });
 
-// node_modules/tone/build/esm/core/index.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/index.js
 var init_core = __esm({
-  "node_modules/tone/build/esm/core/index.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/index.js"() {
     init_Clock();
     init_Context();
     init_BaseContext();
@@ -18332,10 +18332,10 @@ var init_core = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/util/TimelineValue.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/TimelineValue.js
 var TimelineValue;
 var init_TimelineValue = __esm({
-  "node_modules/tone/build/esm/core/util/TimelineValue.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/TimelineValue.js"() {
     init_Timeline();
     init_Tone();
     TimelineValue = class extends Tone {
@@ -18375,10 +18375,10 @@ var init_TimelineValue = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/SignalOperator.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/SignalOperator.js
 var SignalOperator;
 var init_SignalOperator = __esm({
-  "node_modules/tone/build/esm/signal/SignalOperator.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/SignalOperator.js"() {
     init_Defaults();
     init_ToneAudioNode();
     init_Signal();
@@ -18396,10 +18396,10 @@ var init_SignalOperator = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/WaveShaper.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/WaveShaper.js
 var WaveShaper;
 var init_WaveShaper = __esm({
-  "node_modules/tone/build/esm/signal/WaveShaper.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/WaveShaper.js"() {
     init_Defaults();
     init_TypeCheck();
     init_Debug();
@@ -18480,10 +18480,10 @@ var init_WaveShaper = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/Pow.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Pow.js
 var Pow;
 var init_Pow = __esm({
-  "node_modules/tone/build/esm/signal/Pow.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Pow.js"() {
     init_WaveShaper();
     init_Defaults();
     init_SignalOperator();
@@ -18537,10 +18537,10 @@ var init_Pow = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/clock/TransportEvent.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/TransportEvent.js
 var TransportEvent;
 var init_TransportEvent = __esm({
-  "node_modules/tone/build/esm/core/clock/TransportEvent.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/TransportEvent.js"() {
     init_Interface();
     TransportEvent = class _TransportEvent {
       /**
@@ -18594,10 +18594,10 @@ var init_TransportEvent = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/clock/TransportRepeatEvent.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/TransportRepeatEvent.js
 var TransportRepeatEvent;
 var init_TransportRepeatEvent = __esm({
-  "node_modules/tone/build/esm/core/clock/TransportRepeatEvent.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/TransportRepeatEvent.js"() {
     init_Ticks();
     init_TransportEvent();
     init_Math();
@@ -18687,10 +18687,10 @@ var init_TransportRepeatEvent = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/clock/Transport.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/Transport.js
 var TransportClass;
 var init_Transport = __esm({
-  "node_modules/tone/build/esm/core/clock/Transport.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/clock/Transport.js"() {
     init_Time();
     init_TimelineValue();
     init_Pow();
@@ -19222,10 +19222,10 @@ var init_Transport = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/Source.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/Source.js
 var Source;
 var init_Source = __esm({
-  "node_modules/tone/build/esm/source/Source.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/Source.js"() {
     init_Volume();
     init_Destination();
     init_Transport();
@@ -19461,10 +19461,10 @@ var init_Source = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/buffer/ToneBufferSource.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/buffer/ToneBufferSource.js
 var ToneBufferSource;
 var init_ToneBufferSource = __esm({
-  "node_modules/tone/build/esm/source/buffer/ToneBufferSource.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/buffer/ToneBufferSource.js"() {
     init_ToneAudioNode();
     init_Param();
     init_ToneAudioBuffer();
@@ -19637,10 +19637,10 @@ var init_ToneBufferSource = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/Noise.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/Noise.js
 var Noise, BUFFER_LENGTH, NUM_CHANNELS, _noiseCache, _noiseBuffers;
 var init_Noise = __esm({
-  "node_modules/tone/build/esm/source/Noise.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/Noise.js"() {
     init_ToneAudioBuffer();
     init_Defaults();
     init_Debug();
@@ -19833,10 +19833,10 @@ var init_Noise = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/UserMedia.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/UserMedia.js
 var UserMedia;
 var init_UserMedia = __esm({
-  "node_modules/tone/build/esm/source/UserMedia.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/UserMedia.js"() {
     init_tslib_es6();
     init_ToneAudioNode();
     init_Volume();
@@ -20021,7 +20021,7 @@ var init_UserMedia = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/oscillator/OscillatorInterface.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/OscillatorInterface.js
 function generateWaveform(instance, length) {
   return __awaiter(this, void 0, void 0, function* () {
     const duration = length / instance.context.sampleRate;
@@ -20039,16 +20039,16 @@ function generateWaveform(instance, length) {
   });
 }
 var init_OscillatorInterface = __esm({
-  "node_modules/tone/build/esm/source/oscillator/OscillatorInterface.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/OscillatorInterface.js"() {
     init_tslib_es6();
     init_OfflineContext();
   }
 });
 
-// node_modules/tone/build/esm/source/oscillator/ToneOscillatorNode.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/ToneOscillatorNode.js
 var ToneOscillatorNode;
 var init_ToneOscillatorNode = __esm({
-  "node_modules/tone/build/esm/source/oscillator/ToneOscillatorNode.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/ToneOscillatorNode.js"() {
     init_ToneAudioNode();
     init_Param();
     init_Defaults();
@@ -20132,10 +20132,10 @@ var init_ToneOscillatorNode = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/oscillator/Oscillator.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/Oscillator.js
 var Oscillator;
 var init_Oscillator = __esm({
-  "node_modules/tone/build/esm/source/oscillator/Oscillator.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/Oscillator.js"() {
     init_tslib_es6();
     init_Defaults();
     init_Interface();
@@ -20476,10 +20476,10 @@ var init_Oscillator = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/AudioToGain.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/AudioToGain.js
 var AudioToGain;
 var init_AudioToGain = __esm({
-  "node_modules/tone/build/esm/signal/AudioToGain.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/AudioToGain.js"() {
     init_SignalOperator();
     init_WaveShaper();
     AudioToGain = class extends SignalOperator {
@@ -20505,10 +20505,10 @@ var init_AudioToGain = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/Multiply.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Multiply.js
 var Multiply;
 var init_Multiply = __esm({
-  "node_modules/tone/build/esm/signal/Multiply.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Multiply.js"() {
     init_Gain();
     init_Defaults();
     init_Signal();
@@ -20540,10 +20540,10 @@ var init_Multiply = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/oscillator/AMOscillator.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/AMOscillator.js
 var AMOscillator;
 var init_AMOscillator = __esm({
-  "node_modules/tone/build/esm/source/oscillator/AMOscillator.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/AMOscillator.js"() {
     init_tslib_es6();
     init_Gain();
     init_Defaults();
@@ -20676,10 +20676,10 @@ var init_AMOscillator = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/oscillator/FMOscillator.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/FMOscillator.js
 var FMOscillator;
 var init_FMOscillator = __esm({
-  "node_modules/tone/build/esm/source/oscillator/FMOscillator.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/FMOscillator.js"() {
     init_tslib_es6();
     init_Gain();
     init_Defaults();
@@ -20829,10 +20829,10 @@ var init_FMOscillator = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/oscillator/PulseOscillator.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/PulseOscillator.js
 var PulseOscillator;
 var init_PulseOscillator = __esm({
-  "node_modules/tone/build/esm/source/oscillator/PulseOscillator.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/PulseOscillator.js"() {
     init_tslib_es6();
     init_Gain();
     init_Defaults();
@@ -20966,10 +20966,10 @@ var init_PulseOscillator = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/oscillator/FatOscillator.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/FatOscillator.js
 var FatOscillator;
 var init_FatOscillator = __esm({
-  "node_modules/tone/build/esm/source/oscillator/FatOscillator.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/FatOscillator.js"() {
     init_tslib_es6();
     init_Defaults();
     init_Interface();
@@ -21155,10 +21155,10 @@ var init_FatOscillator = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/oscillator/PWMOscillator.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/PWMOscillator.js
 var PWMOscillator;
 var init_PWMOscillator = __esm({
-  "node_modules/tone/build/esm/source/oscillator/PWMOscillator.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/PWMOscillator.js"() {
     init_tslib_es6();
     init_Defaults();
     init_Interface();
@@ -21280,10 +21280,10 @@ var init_PWMOscillator = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/oscillator/OmniOscillator.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/OmniOscillator.js
 var OmniOscillatorSourceMap, OmniOscillator;
 var init_OmniOscillator = __esm({
-  "node_modules/tone/build/esm/source/oscillator/OmniOscillator.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/OmniOscillator.js"() {
     init_tslib_es6();
     init_Defaults();
     init_Interface();
@@ -21601,10 +21601,10 @@ var init_OmniOscillator = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/Add.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Add.js
 var Add;
 var init_Add = __esm({
-  "node_modules/tone/build/esm/signal/Add.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Add.js"() {
     init_ToneAudioNode();
     init_Gain();
     init_Defaults();
@@ -21634,10 +21634,10 @@ var init_Add = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/Scale.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Scale.js
 var Scale;
 var init_Scale = __esm({
-  "node_modules/tone/build/esm/signal/Scale.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Scale.js"() {
     init_Defaults();
     init_Add();
     init_Multiply();
@@ -21705,10 +21705,10 @@ var init_Scale = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/Zero.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Zero.js
 var Zero;
 var init_Zero = __esm({
-  "node_modules/tone/build/esm/signal/Zero.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Zero.js"() {
     init_Gain();
     init_ToneAudioNode();
     init_Defaults();
@@ -21734,10 +21734,10 @@ var init_Zero = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/oscillator/LFO.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/LFO.js
 var LFO;
 var init_LFO = __esm({
-  "node_modules/tone/build/esm/source/oscillator/LFO.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/oscillator/LFO.js"() {
     init_Gain();
     init_Param();
     init_ToneAudioNode();
@@ -21950,7 +21950,7 @@ var init_LFO = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/util/Decorator.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Decorator.js
 function range(min, max = Infinity) {
   const valueMap = /* @__PURE__ */ new WeakMap();
   return function(target, propertyKey) {
@@ -21984,15 +21984,15 @@ function timeRange(min, max = Infinity) {
   };
 }
 var init_Decorator = __esm({
-  "node_modules/tone/build/esm/core/util/Decorator.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/util/Decorator.js"() {
     init_Debug();
   }
 });
 
-// node_modules/tone/build/esm/source/buffer/Player.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/buffer/Player.js
 var Player;
 var init_Player = __esm({
-  "node_modules/tone/build/esm/source/buffer/Player.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/buffer/Player.js"() {
     init_tslib_es6();
     init_ToneAudioBuffer();
     init_Defaults();
@@ -22312,10 +22312,10 @@ var init_Player = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/buffer/Players.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/buffer/Players.js
 var Players;
 var init_Players = __esm({
-  "node_modules/tone/build/esm/source/buffer/Players.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/buffer/Players.js"() {
     init_Volume();
     init_ToneAudioBuffers();
     init_ToneAudioNode();
@@ -22466,10 +22466,10 @@ var init_Players = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/buffer/GrainPlayer.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/buffer/GrainPlayer.js
 var GrainPlayer;
 var init_GrainPlayer = __esm({
-  "node_modules/tone/build/esm/source/buffer/GrainPlayer.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/buffer/GrainPlayer.js"() {
     init_Source();
     init_Interface();
     init_ToneAudioBuffer();
@@ -22684,9 +22684,9 @@ var init_GrainPlayer = __esm({
   }
 });
 
-// node_modules/tone/build/esm/source/index.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/index.js
 var init_source = __esm({
-  "node_modules/tone/build/esm/source/index.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/source/index.js"() {
     init_Noise();
     init_UserMedia();
     init_Oscillator();
@@ -22705,10 +22705,10 @@ var init_source = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/Abs.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Abs.js
 var Abs;
 var init_Abs = __esm({
-  "node_modules/tone/build/esm/signal/Abs.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Abs.js"() {
     init_SignalOperator();
     init_WaveShaper();
     Abs = class extends SignalOperator {
@@ -22740,10 +22740,10 @@ var init_Abs = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/GainToAudio.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/GainToAudio.js
 var GainToAudio;
 var init_GainToAudio = __esm({
-  "node_modules/tone/build/esm/signal/GainToAudio.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/GainToAudio.js"() {
     init_SignalOperator();
     init_WaveShaper();
     GainToAudio = class extends SignalOperator {
@@ -22769,10 +22769,10 @@ var init_GainToAudio = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/Negate.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Negate.js
 var Negate;
 var init_Negate = __esm({
-  "node_modules/tone/build/esm/signal/Negate.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Negate.js"() {
     init_Multiply();
     init_SignalOperator();
     Negate = class extends SignalOperator {
@@ -22799,10 +22799,10 @@ var init_Negate = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/Subtract.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Subtract.js
 var Subtract;
 var init_Subtract = __esm({
-  "node_modules/tone/build/esm/signal/Subtract.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/Subtract.js"() {
     init_ToneAudioNode();
     init_Gain();
     init_Defaults();
@@ -22835,10 +22835,10 @@ var init_Subtract = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/GreaterThanZero.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/GreaterThanZero.js
 var GreaterThanZero;
 var init_GreaterThanZero = __esm({
-  "node_modules/tone/build/esm/signal/GreaterThanZero.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/GreaterThanZero.js"() {
     init_SignalOperator();
     init_Multiply();
     init_WaveShaper();
@@ -22874,10 +22874,10 @@ var init_GreaterThanZero = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/GreaterThan.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/GreaterThan.js
 var GreaterThan;
 var init_GreaterThan = __esm({
-  "node_modules/tone/build/esm/signal/GreaterThan.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/GreaterThan.js"() {
     init_Defaults();
     init_Subtract();
     init_Signal();
@@ -22916,10 +22916,10 @@ var init_GreaterThan = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/ScaleExp.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/ScaleExp.js
 var ScaleExp;
 var init_ScaleExp = __esm({
-  "node_modules/tone/build/esm/signal/ScaleExp.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/ScaleExp.js"() {
     init_Scale();
     init_Defaults();
     init_Pow();
@@ -22959,10 +22959,10 @@ var init_ScaleExp = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/SyncedSignal.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/SyncedSignal.js
 var SyncedSignal;
 var init_SyncedSignal = __esm({
-  "node_modules/tone/build/esm/signal/SyncedSignal.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/SyncedSignal.js"() {
     init_Signal();
     init_Defaults();
     init_TransportTime();
@@ -23083,9 +23083,9 @@ var init_SyncedSignal = __esm({
   }
 });
 
-// node_modules/tone/build/esm/signal/index.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/index.js
 var init_signal = __esm({
-  "node_modules/tone/build/esm/signal/index.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/signal/index.js"() {
     init_Add();
     init_Abs();
     init_AudioToGain();
@@ -23105,10 +23105,10 @@ var init_signal = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/envelope/Envelope.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/envelope/Envelope.js
 var Envelope, EnvelopeCurves;
 var init_Envelope = __esm({
-  "node_modules/tone/build/esm/component/envelope/Envelope.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/envelope/Envelope.js"() {
     init_tslib_es6();
     init_ToneAudioNode();
     init_Defaults();
@@ -23502,10 +23502,10 @@ var init_Envelope = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/Instrument.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/Instrument.js
 var Instrument;
 var init_Instrument = __esm({
-  "node_modules/tone/build/esm/instrument/Instrument.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/Instrument.js"() {
     init_Volume();
     init_ToneAudioNode();
     init_Defaults();
@@ -23632,10 +23632,10 @@ var init_Instrument = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/Monophonic.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/Monophonic.js
 var Monophonic;
 var init_Monophonic = __esm({
-  "node_modules/tone/build/esm/instrument/Monophonic.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/Monophonic.js"() {
     init_tslib_es6();
     init_Frequency();
     init_Defaults();
@@ -23717,10 +23717,10 @@ var init_Monophonic = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/envelope/AmplitudeEnvelope.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/envelope/AmplitudeEnvelope.js
 var AmplitudeEnvelope;
 var init_AmplitudeEnvelope = __esm({
-  "node_modules/tone/build/esm/component/envelope/AmplitudeEnvelope.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/envelope/AmplitudeEnvelope.js"() {
     init_Gain();
     init_Defaults();
     init_Envelope();
@@ -23755,10 +23755,10 @@ var init_AmplitudeEnvelope = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/Synth.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/Synth.js
 var Synth;
 var init_Synth = __esm({
-  "node_modules/tone/build/esm/instrument/Synth.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/Synth.js"() {
     init_AmplitudeEnvelope();
     init_Envelope();
     init_ToneAudioNode();
@@ -23841,10 +23841,10 @@ var init_Synth = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/ModulationSynth.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/ModulationSynth.js
 var ModulationSynth;
 var init_ModulationSynth = __esm({
-  "node_modules/tone/build/esm/instrument/ModulationSynth.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/ModulationSynth.js"() {
     init_Signal();
     init_Multiply();
     init_Gain();
@@ -23970,10 +23970,10 @@ var init_ModulationSynth = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/AMSynth.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/AMSynth.js
 var AMSynth;
 var init_AMSynth = __esm({
-  "node_modules/tone/build/esm/instrument/AMSynth.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/AMSynth.js"() {
     init_AudioToGain();
     init_Defaults();
     init_ModulationSynth();
@@ -23999,10 +23999,10 @@ var init_AMSynth = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/filter/BiquadFilter.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/BiquadFilter.js
 var BiquadFilter;
 var init_BiquadFilter = __esm({
-  "node_modules/tone/build/esm/component/filter/BiquadFilter.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/BiquadFilter.js"() {
     init_ToneAudioNode();
     init_Defaults();
     init_Param();
@@ -24107,10 +24107,10 @@ var init_BiquadFilter = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/filter/Filter.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/Filter.js
 var Filter;
 var init_Filter = __esm({
-  "node_modules/tone/build/esm/component/filter/Filter.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/Filter.js"() {
     init_Gain();
     init_ToneAudioNode();
     init_Defaults();
@@ -24263,10 +24263,10 @@ var init_Filter = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/envelope/FrequencyEnvelope.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/envelope/FrequencyEnvelope.js
 var FrequencyEnvelope;
 var init_FrequencyEnvelope = __esm({
-  "node_modules/tone/build/esm/component/envelope/FrequencyEnvelope.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/envelope/FrequencyEnvelope.js"() {
     init_Defaults();
     init_Envelope();
     init_Scale();
@@ -24344,10 +24344,10 @@ var init_FrequencyEnvelope = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/MonoSynth.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/MonoSynth.js
 var MonoSynth;
 var init_MonoSynth = __esm({
-  "node_modules/tone/build/esm/instrument/MonoSynth.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/MonoSynth.js"() {
     init_AmplitudeEnvelope();
     init_Envelope();
     init_Filter();
@@ -24451,10 +24451,10 @@ var init_MonoSynth = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/DuoSynth.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/DuoSynth.js
 var DuoSynth;
 var init_DuoSynth = __esm({
-  "node_modules/tone/build/esm/instrument/DuoSynth.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/DuoSynth.js"() {
     init_Monophonic();
     init_MonoSynth();
     init_Signal();
@@ -24589,10 +24589,10 @@ var init_DuoSynth = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/FMSynth.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/FMSynth.js
 var FMSynth;
 var init_FMSynth = __esm({
-  "node_modules/tone/build/esm/instrument/FMSynth.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/FMSynth.js"() {
     init_Defaults();
     init_Multiply();
     init_ModulationSynth();
@@ -24627,10 +24627,10 @@ var init_FMSynth = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/MetalSynth.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/MetalSynth.js
 var inharmRatios, MetalSynth;
 var init_MetalSynth = __esm({
-  "node_modules/tone/build/esm/instrument/MetalSynth.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/MetalSynth.js"() {
     init_Envelope();
     init_Filter();
     init_Gain();
@@ -24813,10 +24813,10 @@ var init_MetalSynth = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/MembraneSynth.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/MembraneSynth.js
 var MembraneSynth;
 var init_MembraneSynth = __esm({
-  "node_modules/tone/build/esm/instrument/MembraneSynth.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/MembraneSynth.js"() {
     init_tslib_es6();
     init_Frequency();
     init_Defaults();
@@ -24872,10 +24872,10 @@ var init_MembraneSynth = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/NoiseSynth.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/NoiseSynth.js
 var NoiseSynth;
 var init_NoiseSynth = __esm({
-  "node_modules/tone/build/esm/instrument/NoiseSynth.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/NoiseSynth.js"() {
     init_AmplitudeEnvelope();
     init_Defaults();
     init_Noise();
@@ -24966,7 +24966,7 @@ var init_NoiseSynth = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/worklet/WorkletGlobalScope.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/worklet/WorkletGlobalScope.js
 function addToWorklet(classOrFunction) {
   workletContext.add(classOrFunction);
 }
@@ -24982,15 +24982,15 @@ function getWorkletGlobalScope() {
 }
 var workletContext;
 var init_WorkletGlobalScope = __esm({
-  "node_modules/tone/build/esm/core/worklet/WorkletGlobalScope.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/worklet/WorkletGlobalScope.js"() {
     workletContext = /* @__PURE__ */ new Set();
   }
 });
 
-// node_modules/tone/build/esm/core/worklet/ToneAudioWorklet.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/worklet/ToneAudioWorklet.js
 var ToneAudioWorklet;
 var init_ToneAudioWorklet = __esm({
-  "node_modules/tone/build/esm/core/worklet/ToneAudioWorklet.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/worklet/ToneAudioWorklet.js"() {
     init_ToneAudioNode();
     init_Interface();
     init_WorkletGlobalScope();
@@ -25025,10 +25025,10 @@ var init_ToneAudioWorklet = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/worklet/ToneAudioWorkletProcessor.worklet.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/worklet/ToneAudioWorkletProcessor.worklet.js
 var toneAudioWorkletProcessor;
 var init_ToneAudioWorkletProcessor_worklet = __esm({
-  "node_modules/tone/build/esm/core/worklet/ToneAudioWorkletProcessor.worklet.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/worklet/ToneAudioWorkletProcessor.worklet.js"() {
     init_WorkletGlobalScope();
     toneAudioWorkletProcessor = /* javascript */
     `
@@ -25066,10 +25066,10 @@ var init_ToneAudioWorkletProcessor_worklet = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/worklet/SingleIOProcessor.worklet.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/worklet/SingleIOProcessor.worklet.js
 var singleIOProcess;
 var init_SingleIOProcessor_worklet = __esm({
-  "node_modules/tone/build/esm/core/worklet/SingleIOProcessor.worklet.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/worklet/SingleIOProcessor.worklet.js"() {
     init_ToneAudioWorkletProcessor_worklet();
     init_WorkletGlobalScope();
     singleIOProcess = /* javascript */
@@ -25145,10 +25145,10 @@ var init_SingleIOProcessor_worklet = __esm({
   }
 });
 
-// node_modules/tone/build/esm/core/worklet/DelayLine.worklet.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/worklet/DelayLine.worklet.js
 var delayLine;
 var init_DelayLine_worklet = __esm({
-  "node_modules/tone/build/esm/core/worklet/DelayLine.worklet.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/core/worklet/DelayLine.worklet.js"() {
     init_WorkletGlobalScope();
     delayLine = /* javascript */
     `
@@ -25200,10 +25200,10 @@ var init_DelayLine_worklet = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/filter/FeedbackCombFilter.worklet.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/FeedbackCombFilter.worklet.js
 var workletName, feedbackCombFilter;
 var init_FeedbackCombFilter_worklet = __esm({
-  "node_modules/tone/build/esm/component/filter/FeedbackCombFilter.worklet.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/FeedbackCombFilter.worklet.js"() {
     init_SingleIOProcessor_worklet();
     init_DelayLine_worklet();
     init_WorkletGlobalScope();
@@ -25244,10 +25244,10 @@ var init_FeedbackCombFilter_worklet = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/filter/FeedbackCombFilter.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/FeedbackCombFilter.js
 var FeedbackCombFilter;
 var init_FeedbackCombFilter = __esm({
-  "node_modules/tone/build/esm/component/filter/FeedbackCombFilter.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/FeedbackCombFilter.js"() {
     init_Gain();
     init_Param();
     init_ToneAudioNode();
@@ -25311,10 +25311,10 @@ var init_FeedbackCombFilter = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/filter/OnePoleFilter.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/OnePoleFilter.js
 var OnePoleFilter;
 var init_OnePoleFilter = __esm({
-  "node_modules/tone/build/esm/component/filter/OnePoleFilter.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/OnePoleFilter.js"() {
     init_ToneAudioNode();
     init_Defaults();
     init_Gain();
@@ -25409,10 +25409,10 @@ var init_OnePoleFilter = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/filter/LowpassCombFilter.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/LowpassCombFilter.js
 var LowpassCombFilter;
 var init_LowpassCombFilter = __esm({
-  "node_modules/tone/build/esm/component/filter/LowpassCombFilter.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/LowpassCombFilter.js"() {
     init_ToneAudioNode();
     init_Defaults();
     init_FeedbackCombFilter();
@@ -25462,10 +25462,10 @@ var init_LowpassCombFilter = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/PluckSynth.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/PluckSynth.js
 var PluckSynth;
 var init_PluckSynth = __esm({
-  "node_modules/tone/build/esm/instrument/PluckSynth.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/PluckSynth.js"() {
     init_LowpassCombFilter();
     init_Defaults();
     init_Defaults();
@@ -25538,10 +25538,10 @@ var init_PluckSynth = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/PolySynth.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/PolySynth.js
 var PolySynth;
 var init_PolySynth = __esm({
-  "node_modules/tone/build/esm/instrument/PolySynth.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/PolySynth.js"() {
     init_Midi();
     init_Defaults();
     init_TypeCheck();
@@ -25806,10 +25806,10 @@ var init_PolySynth = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/Sampler.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/Sampler.js
 var Sampler;
 var init_Sampler = __esm({
-  "node_modules/tone/build/esm/instrument/Sampler.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/Sampler.js"() {
     init_tslib_es6();
     init_ToneAudioBuffers();
     init_Conversions();
@@ -26029,9 +26029,9 @@ var init_Sampler = __esm({
   }
 });
 
-// node_modules/tone/build/esm/instrument/index.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/index.js
 var init_instrument = __esm({
-  "node_modules/tone/build/esm/instrument/index.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/instrument/index.js"() {
     init_AMSynth();
     init_DuoSynth();
     init_FMSynth();
@@ -26046,10 +26046,10 @@ var init_instrument = __esm({
   }
 });
 
-// node_modules/tone/build/esm/event/ToneEvent.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/ToneEvent.js
 var ToneEvent;
 var init_ToneEvent = __esm({
-  "node_modules/tone/build/esm/event/ToneEvent.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/ToneEvent.js"() {
     init_Transport();
     init_ToneWithContext();
     init_Ticks();
@@ -26322,10 +26322,10 @@ var init_ToneEvent = __esm({
   }
 });
 
-// node_modules/tone/build/esm/event/Loop.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/Loop.js
 var Loop;
 var init_Loop = __esm({
-  "node_modules/tone/build/esm/event/Loop.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/Loop.js"() {
     init_ToneEvent();
     init_ToneWithContext();
     init_Defaults();
@@ -26480,10 +26480,10 @@ var init_Loop = __esm({
   }
 });
 
-// node_modules/tone/build/esm/event/Part.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/Part.js
 var Part;
 var init_Part = __esm({
-  "node_modules/tone/build/esm/event/Part.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/Part.js"() {
     init_Ticks();
     init_TransportTime();
     init_Defaults();
@@ -26840,7 +26840,7 @@ var init_Part = __esm({
   }
 });
 
-// node_modules/tone/build/esm/event/PatternGenerator.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/PatternGenerator.js
 function* upPatternGen(numValues) {
   let index = 0;
   while (index < numValues) {
@@ -26956,16 +26956,16 @@ function* PatternGenerator(numValues, pattern = "up", index = 0) {
   }
 }
 var init_PatternGenerator = __esm({
-  "node_modules/tone/build/esm/event/PatternGenerator.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/PatternGenerator.js"() {
     init_Debug();
     init_Math();
   }
 });
 
-// node_modules/tone/build/esm/event/Pattern.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/Pattern.js
 var Pattern;
 var init_Pattern = __esm({
-  "node_modules/tone/build/esm/event/Pattern.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/Pattern.js"() {
     init_Loop();
     init_PatternGenerator();
     init_Defaults();
@@ -27036,10 +27036,10 @@ var init_Pattern = __esm({
   }
 });
 
-// node_modules/tone/build/esm/event/Sequence.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/Sequence.js
 var Sequence;
 var init_Sequence = __esm({
-  "node_modules/tone/build/esm/event/Sequence.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/Sequence.js"() {
     init_Ticks();
     init_Defaults();
     init_TypeCheck();
@@ -27256,9 +27256,9 @@ var init_Sequence = __esm({
   }
 });
 
-// node_modules/tone/build/esm/event/index.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/index.js
 var init_event = __esm({
-  "node_modules/tone/build/esm/event/index.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/event/index.js"() {
     init_Loop();
     init_Part();
     init_Pattern();
@@ -27267,10 +27267,10 @@ var init_event = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/CrossFade.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/CrossFade.js
 var CrossFade;
 var init_CrossFade = __esm({
-  "node_modules/tone/build/esm/component/channel/CrossFade.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/CrossFade.js"() {
     init_Gain();
     init_ToneAudioNode();
     init_Defaults();
@@ -27331,10 +27331,10 @@ var init_CrossFade = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/Effect.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Effect.js
 var Effect;
 var init_Effect = __esm({
-  "node_modules/tone/build/esm/effect/Effect.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Effect.js"() {
     init_CrossFade();
     init_Gain();
     init_ToneAudioNode();
@@ -27380,10 +27380,10 @@ var init_Effect = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/LFOEffect.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/LFOEffect.js
 var LFOEffect;
 var init_LFOEffect = __esm({
-  "node_modules/tone/build/esm/effect/LFOEffect.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/LFOEffect.js"() {
     init_Effect();
     init_LFO();
     init_Interface();
@@ -27462,10 +27462,10 @@ var init_LFOEffect = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/AutoFilter.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/AutoFilter.js
 var AutoFilter;
 var init_AutoFilter = __esm({
-  "node_modules/tone/build/esm/effect/AutoFilter.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/AutoFilter.js"() {
     init_Filter();
     init_Defaults();
     init_LFOEffect();
@@ -27522,10 +27522,10 @@ var init_AutoFilter = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/Panner.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Panner.js
 var Panner;
 var init_Panner = __esm({
-  "node_modules/tone/build/esm/component/channel/Panner.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Panner.js"() {
     init_Param();
     init_ToneAudioNode();
     init_Defaults();
@@ -27567,10 +27567,10 @@ var init_Panner = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/AutoPanner.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/AutoPanner.js
 var AutoPanner;
 var init_AutoPanner = __esm({
-  "node_modules/tone/build/esm/effect/AutoPanner.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/AutoPanner.js"() {
     init_Panner();
     init_Defaults();
     init_LFOEffect();
@@ -27602,10 +27602,10 @@ var init_AutoPanner = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/analysis/Follower.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/Follower.js
 var Follower;
 var init_Follower = __esm({
-  "node_modules/tone/build/esm/component/analysis/Follower.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/Follower.js"() {
     init_ToneAudioNode();
     init_Defaults();
     init_OnePoleFilter();
@@ -27649,10 +27649,10 @@ var init_Follower = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/AutoWah.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/AutoWah.js
 var AutoWah;
 var init_AutoWah = __esm({
-  "node_modules/tone/build/esm/effect/AutoWah.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/AutoWah.js"() {
     init_Effect();
     init_Filter();
     init_Follower();
@@ -27772,10 +27772,10 @@ var init_AutoWah = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/BitCrusher.worklet.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/BitCrusher.worklet.js
 var workletName2, bitCrusherWorklet;
 var init_BitCrusher_worklet = __esm({
-  "node_modules/tone/build/esm/effect/BitCrusher.worklet.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/BitCrusher.worklet.js"() {
     init_SingleIOProcessor_worklet();
     init_WorkletGlobalScope();
     workletName2 = "bit-crusher";
@@ -27804,10 +27804,10 @@ var init_BitCrusher_worklet = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/BitCrusher.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/BitCrusher.js
 var BitCrusher, BitCrusherWorklet;
 var init_BitCrusher = __esm({
-  "node_modules/tone/build/esm/effect/BitCrusher.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/BitCrusher.js"() {
     init_ToneAudioWorklet();
     init_Effect();
     init_Gain();
@@ -27879,10 +27879,10 @@ var init_BitCrusher = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/Chebyshev.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Chebyshev.js
 var Chebyshev;
 var init_Chebyshev = __esm({
-  "node_modules/tone/build/esm/effect/Chebyshev.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Chebyshev.js"() {
     init_Effect();
     init_Defaults();
     init_WaveShaper();
@@ -27963,10 +27963,10 @@ var init_Chebyshev = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/Split.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Split.js
 var Split;
 var init_Split = __esm({
-  "node_modules/tone/build/esm/component/channel/Split.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Split.js"() {
     init_ToneAudioNode();
     init_Defaults();
     Split = class _Split extends ToneAudioNode {
@@ -27993,10 +27993,10 @@ var init_Split = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/Merge.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Merge.js
 var Merge;
 var init_Merge = __esm({
-  "node_modules/tone/build/esm/component/channel/Merge.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Merge.js"() {
     init_ToneAudioNode();
     init_Defaults();
     Merge = class _Merge extends ToneAudioNode {
@@ -28022,10 +28022,10 @@ var init_Merge = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/StereoEffect.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/StereoEffect.js
 var StereoEffect;
 var init_StereoEffect = __esm({
-  "node_modules/tone/build/esm/effect/StereoEffect.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/StereoEffect.js"() {
     init_ToneAudioNode();
     init_CrossFade();
     init_Split();
@@ -28083,10 +28083,10 @@ var init_StereoEffect = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/StereoFeedbackEffect.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/StereoFeedbackEffect.js
 var StereoFeedbackEffect;
 var init_StereoFeedbackEffect = __esm({
-  "node_modules/tone/build/esm/effect/StereoFeedbackEffect.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/StereoFeedbackEffect.js"() {
     init_StereoEffect();
     init_Signal();
     init_Gain();
@@ -28132,10 +28132,10 @@ var init_StereoFeedbackEffect = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/Chorus.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Chorus.js
 var Chorus;
 var init_Chorus = __esm({
-  "node_modules/tone/build/esm/effect/Chorus.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Chorus.js"() {
     init_StereoFeedbackEffect();
     init_Defaults();
     init_LFO();
@@ -28283,10 +28283,10 @@ var init_Chorus = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/Distortion.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Distortion.js
 var Distortion;
 var init_Distortion = __esm({
-  "node_modules/tone/build/esm/effect/Distortion.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Distortion.js"() {
     init_Defaults();
     init_WaveShaper();
     init_Effect();
@@ -28346,10 +28346,10 @@ var init_Distortion = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/FeedbackEffect.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/FeedbackEffect.js
 var FeedbackEffect;
 var init_FeedbackEffect = __esm({
-  "node_modules/tone/build/esm/effect/FeedbackEffect.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/FeedbackEffect.js"() {
     init_Gain();
     init_Interface();
     init_Effect();
@@ -28381,10 +28381,10 @@ var init_FeedbackEffect = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/FeedbackDelay.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/FeedbackDelay.js
 var FeedbackDelay;
 var init_FeedbackDelay = __esm({
-  "node_modules/tone/build/esm/effect/FeedbackDelay.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/FeedbackDelay.js"() {
     init_Delay();
     init_Defaults();
     init_Interface();
@@ -28419,10 +28419,10 @@ var init_FeedbackDelay = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/filter/PhaseShiftAllpass.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/PhaseShiftAllpass.js
 var PhaseShiftAllpass;
 var init_PhaseShiftAllpass = __esm({
-  "node_modules/tone/build/esm/component/filter/PhaseShiftAllpass.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/PhaseShiftAllpass.js"() {
     init_Gain();
     init_ToneAudioNode();
     PhaseShiftAllpass = class extends ToneAudioNode {
@@ -28477,10 +28477,10 @@ var init_PhaseShiftAllpass = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/FrequencyShifter.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/FrequencyShifter.js
 var FrequencyShifter;
 var init_FrequencyShifter = __esm({
-  "node_modules/tone/build/esm/effect/FrequencyShifter.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/FrequencyShifter.js"() {
     init_PhaseShiftAllpass();
     init_Defaults();
     init_Effect();
@@ -28551,10 +28551,10 @@ var init_FrequencyShifter = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/Freeverb.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Freeverb.js
 var combFilterTunings, allpassFilterFrequencies, Freeverb;
 var init_Freeverb = __esm({
-  "node_modules/tone/build/esm/effect/Freeverb.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Freeverb.js"() {
     init_StereoEffect();
     init_Defaults();
     init_Interface();
@@ -28639,10 +28639,10 @@ var init_Freeverb = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/JCReverb.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/JCReverb.js
 var combFilterDelayTimes, combFilterResonances, allpassFilterFreqs, JCReverb;
 var init_JCReverb = __esm({
-  "node_modules/tone/build/esm/effect/JCReverb.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/JCReverb.js"() {
     init_StereoEffect();
     init_Defaults();
     init_Scale();
@@ -28714,10 +28714,10 @@ var init_JCReverb = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/StereoXFeedbackEffect.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/StereoXFeedbackEffect.js
 var StereoXFeedbackEffect;
 var init_StereoXFeedbackEffect = __esm({
-  "node_modules/tone/build/esm/effect/StereoXFeedbackEffect.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/StereoXFeedbackEffect.js"() {
     init_StereoFeedbackEffect();
     init_Interface();
     StereoXFeedbackEffect = class extends StereoFeedbackEffect {
@@ -28733,10 +28733,10 @@ var init_StereoXFeedbackEffect = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/PingPongDelay.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/PingPongDelay.js
 var PingPongDelay;
 var init_PingPongDelay = __esm({
-  "node_modules/tone/build/esm/effect/PingPongDelay.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/PingPongDelay.js"() {
     init_StereoXFeedbackEffect();
     init_Defaults();
     init_Delay();
@@ -28789,10 +28789,10 @@ var init_PingPongDelay = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/PitchShift.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/PitchShift.js
 var PitchShift;
 var init_PitchShift = __esm({
-  "node_modules/tone/build/esm/effect/PitchShift.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/PitchShift.js"() {
     init_FeedbackEffect();
     init_Defaults();
     init_LFO();
@@ -28921,10 +28921,10 @@ var init_PitchShift = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/Phaser.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Phaser.js
 var Phaser;
 var init_Phaser = __esm({
-  "node_modules/tone/build/esm/effect/Phaser.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Phaser.js"() {
     init_StereoEffect();
     init_Defaults();
     init_LFO();
@@ -29030,10 +29030,10 @@ var init_Phaser = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/Reverb.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Reverb.js
 var Reverb;
 var init_Reverb = __esm({
-  "node_modules/tone/build/esm/effect/Reverb.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Reverb.js"() {
     init_tslib_es6();
     init_Merge();
     init_Gain();
@@ -29127,10 +29127,10 @@ var init_Reverb = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/MidSideSplit.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/MidSideSplit.js
 var MidSideSplit;
 var init_MidSideSplit = __esm({
-  "node_modules/tone/build/esm/component/channel/MidSideSplit.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/MidSideSplit.js"() {
     init_ToneAudioNode();
     init_Split();
     init_Add();
@@ -29175,10 +29175,10 @@ var init_MidSideSplit = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/MidSideMerge.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/MidSideMerge.js
 var MidSideMerge;
 var init_MidSideMerge = __esm({
-  "node_modules/tone/build/esm/component/channel/MidSideMerge.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/MidSideMerge.js"() {
     init_ToneAudioNode();
     init_Merge();
     init_Add();
@@ -29226,10 +29226,10 @@ var init_MidSideMerge = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/MidSideEffect.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/MidSideEffect.js
 var MidSideEffect;
 var init_MidSideEffect = __esm({
-  "node_modules/tone/build/esm/effect/MidSideEffect.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/MidSideEffect.js"() {
     init_Effect();
     init_MidSideSplit();
     init_MidSideMerge();
@@ -29272,10 +29272,10 @@ var init_MidSideEffect = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/StereoWidener.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/StereoWidener.js
 var StereoWidener;
 var init_StereoWidener = __esm({
-  "node_modules/tone/build/esm/effect/StereoWidener.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/StereoWidener.js"() {
     init_MidSideEffect();
     init_Signal();
     init_Multiply();
@@ -29333,10 +29333,10 @@ var init_StereoWidener = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/Tremolo.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Tremolo.js
 var Tremolo;
 var init_Tremolo = __esm({
-  "node_modules/tone/build/esm/effect/Tremolo.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Tremolo.js"() {
     init_StereoEffect();
     init_LFO();
     init_Gain();
@@ -29461,10 +29461,10 @@ var init_Tremolo = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/Vibrato.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Vibrato.js
 var Vibrato;
 var init_Vibrato = __esm({
-  "node_modules/tone/build/esm/effect/Vibrato.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/Vibrato.js"() {
     init_Effect();
     init_Defaults();
     init_LFO();
@@ -29527,9 +29527,9 @@ var init_Vibrato = __esm({
   }
 });
 
-// node_modules/tone/build/esm/effect/index.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/index.js
 var init_effect = __esm({
-  "node_modules/tone/build/esm/effect/index.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/effect/index.js"() {
     init_AutoFilter();
     init_AutoPanner();
     init_AutoWah();
@@ -29551,10 +29551,10 @@ var init_effect = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/analysis/Analyser.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/Analyser.js
 var Analyser;
 var init_Analyser = __esm({
-  "node_modules/tone/build/esm/component/analysis/Analyser.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/Analyser.js"() {
     init_ToneAudioNode();
     init_Defaults();
     init_Split();
@@ -29663,10 +29663,10 @@ var init_Analyser = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/analysis/MeterBase.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/MeterBase.js
 var MeterBase;
 var init_MeterBase = __esm({
-  "node_modules/tone/build/esm/component/analysis/MeterBase.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/MeterBase.js"() {
     init_ToneAudioNode();
     init_Defaults();
     init_Analyser();
@@ -29689,10 +29689,10 @@ var init_MeterBase = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/analysis/Meter.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/Meter.js
 var Meter;
 var init_Meter = __esm({
-  "node_modules/tone/build/esm/component/analysis/Meter.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/Meter.js"() {
     init_Conversions();
     init_Defaults();
     init_MeterBase();
@@ -29767,10 +29767,10 @@ var init_Meter = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/analysis/FFT.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/FFT.js
 var FFT;
 var init_FFT = __esm({
-  "node_modules/tone/build/esm/component/analysis/FFT.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/FFT.js"() {
     init_ToneAudioNode();
     init_Conversions();
     init_Defaults();
@@ -29836,10 +29836,10 @@ var init_FFT = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/analysis/DCMeter.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/DCMeter.js
 var DCMeter;
 var init_DCMeter = __esm({
-  "node_modules/tone/build/esm/component/analysis/DCMeter.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/DCMeter.js"() {
     init_Defaults();
     init_MeterBase();
     DCMeter = class _DCMeter extends MeterBase {
@@ -29860,10 +29860,10 @@ var init_DCMeter = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/analysis/Waveform.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/Waveform.js
 var Waveform;
 var init_Waveform = __esm({
-  "node_modules/tone/build/esm/component/analysis/Waveform.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/analysis/Waveform.js"() {
     init_Defaults();
     init_MeterBase();
     Waveform = class _Waveform extends MeterBase {
@@ -29900,10 +29900,10 @@ var init_Waveform = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/Solo.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Solo.js
 var Solo;
 var init_Solo = __esm({
-  "node_modules/tone/build/esm/component/channel/Solo.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Solo.js"() {
     init_Gain();
     init_ToneAudioNode();
     init_Defaults();
@@ -30004,10 +30004,10 @@ var init_Solo = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/PanVol.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/PanVol.js
 var PanVol;
 var init_PanVol = __esm({
-  "node_modules/tone/build/esm/component/channel/PanVol.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/PanVol.js"() {
     init_Interface();
     init_ToneAudioNode();
     init_Defaults();
@@ -30065,10 +30065,10 @@ var init_PanVol = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/Channel.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Channel.js
 var Channel;
 var init_Channel = __esm({
-  "node_modules/tone/build/esm/component/channel/Channel.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Channel.js"() {
     init_ToneAudioNode();
     init_Defaults();
     init_Solo();
@@ -30187,10 +30187,10 @@ var init_Channel = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/Mono.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Mono.js
 var Mono;
 var init_Mono = __esm({
-  "node_modules/tone/build/esm/component/channel/Mono.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Mono.js"() {
     init_Gain();
     init_ToneAudioNode();
     init_Defaults();
@@ -30217,10 +30217,10 @@ var init_Mono = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/MultibandSplit.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/MultibandSplit.js
 var MultibandSplit;
 var init_MultibandSplit = __esm({
-  "node_modules/tone/build/esm/component/channel/MultibandSplit.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/MultibandSplit.js"() {
     init_Gain();
     init_ToneAudioNode();
     init_Defaults();
@@ -30306,10 +30306,10 @@ var init_MultibandSplit = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/Panner3D.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Panner3D.js
 var Panner3D;
 var init_Panner3D = __esm({
-  "node_modules/tone/build/esm/component/channel/Panner3D.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Panner3D.js"() {
     init_Param();
     init_ToneAudioNode();
     init_Defaults();
@@ -30484,10 +30484,10 @@ var init_Panner3D = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/channel/Recorder.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Recorder.js
 var Recorder;
 var init_Recorder = __esm({
-  "node_modules/tone/build/esm/component/channel/Recorder.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/channel/Recorder.js"() {
     init_tslib_es6();
     init_ToneAudioNode();
     init_Gain();
@@ -30596,10 +30596,10 @@ var init_Recorder = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/dynamics/Compressor.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/dynamics/Compressor.js
 var Compressor;
 var init_Compressor = __esm({
-  "node_modules/tone/build/esm/component/dynamics/Compressor.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/dynamics/Compressor.js"() {
     init_Param();
     init_ToneAudioNode();
     init_Defaults();
@@ -30687,10 +30687,10 @@ var init_Compressor = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/dynamics/Gate.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/dynamics/Gate.js
 var Gate;
 var init_Gate = __esm({
-  "node_modules/tone/build/esm/component/dynamics/Gate.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/dynamics/Gate.js"() {
     init_ToneAudioNode();
     init_GreaterThan();
     init_Gain();
@@ -30755,10 +30755,10 @@ var init_Gate = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/dynamics/Limiter.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/dynamics/Limiter.js
 var Limiter;
 var init_Limiter = __esm({
-  "node_modules/tone/build/esm/component/dynamics/Limiter.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/dynamics/Limiter.js"() {
     init_ToneAudioNode();
     init_Defaults();
     init_Compressor();
@@ -30802,10 +30802,10 @@ var init_Limiter = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/dynamics/MidSideCompressor.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/dynamics/MidSideCompressor.js
 var MidSideCompressor;
 var init_MidSideCompressor = __esm({
-  "node_modules/tone/build/esm/component/dynamics/MidSideCompressor.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/dynamics/MidSideCompressor.js"() {
     init_ToneAudioNode();
     init_Compressor();
     init_Defaults();
@@ -30859,10 +30859,10 @@ var init_MidSideCompressor = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/dynamics/MultibandCompressor.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/dynamics/MultibandCompressor.js
 var MultibandCompressor;
 var init_MultibandCompressor = __esm({
-  "node_modules/tone/build/esm/component/dynamics/MultibandCompressor.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/dynamics/MultibandCompressor.js"() {
     init_ToneAudioNode();
     init_Compressor();
     init_Defaults();
@@ -30930,10 +30930,10 @@ var init_MultibandCompressor = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/filter/EQ3.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/EQ3.js
 var EQ3;
 var init_EQ3 = __esm({
-  "node_modules/tone/build/esm/component/filter/EQ3.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/EQ3.js"() {
     init_Gain();
     init_ToneAudioNode();
     init_Defaults();
@@ -31013,10 +31013,10 @@ var init_EQ3 = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/filter/Convolver.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/Convolver.js
 var Convolver;
 var init_Convolver = __esm({
-  "node_modules/tone/build/esm/component/filter/Convolver.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/filter/Convolver.js"() {
     init_tslib_es6();
     init_ToneAudioNode();
     init_ToneAudioBuffer();
@@ -31102,9 +31102,9 @@ var init_Convolver = __esm({
   }
 });
 
-// node_modules/tone/build/esm/component/index.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/index.js
 var init_component = __esm({
-  "node_modules/tone/build/esm/component/index.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/component/index.js"() {
     init_Analyser();
     init_Meter();
     init_FFT();
@@ -31143,9 +31143,9 @@ var init_component = __esm({
   }
 });
 
-// node_modules/tone/build/esm/classes.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/classes.js
 var init_classes = __esm({
-  "node_modules/tone/build/esm/classes.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/classes.js"() {
     init_core();
     init_source();
     init_signal();
@@ -31156,7 +31156,7 @@ var init_classes = __esm({
   }
 });
 
-// node_modules/tone/build/esm/index.js
+// node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/index.js
 var esm_exports = {};
 __export(esm_exports, {
   AMOscillator: () => AMOscillator,
@@ -31352,7 +31352,7 @@ function loaded() {
 }
 var Transport, Destination, Master, Listener, Draw, context, Buffer2, Buffers, BufferSource;
 var init_esm = __esm({
-  "node_modules/tone/build/esm/index.js"() {
+  "node_modules/.pnpm/tone@15.1.22/node_modules/tone/build/esm/index.js"() {
     init_Global();
     init_classes();
     init_version();
@@ -31374,13 +31374,18 @@ var init_esm = __esm({
   }
 });
 
-// station/player/dist/engine.mjs
+// apps/mod/player/dist/engine.mjs
 var engine_exports = {};
 __export(engine_exports, {
   DEFAULT_VIBE: () => DEFAULT_VIBE,
+  JAM_LAYOUT: () => JAM_LAYOUT,
+  JAM_MIDI_HIGH: () => JAM_MIDI_HIGH,
+  JAM_MIDI_LOW: () => JAM_MIDI_LOW,
   JAM_VOICES: () => JAM_VOICES,
   STANDARDS: () => STANDARDS,
   createTrackEngine: () => createTrackEngine,
+  jamLights: () => jamLights,
+  keyToMidi: () => keyToMidi,
   mergeVibe: () => mergeVibe
 });
 function pitchClassName(pc) {
@@ -31393,7 +31398,11 @@ function chordName(chord, key) {
   return `${pitchClassName(key + chord.degree)}${LABEL[chord.quality]}`;
 }
 function playedChart(played, original, key, hook = () => false) {
-  return played.map((bar, i) => ({ chords: bar.map((c) => chordName(c, key)), reharmonized: substituted(bar, original[i]), hook: hook(i) }));
+  return played.map((bar, i) => ({
+    chords: bar.map((c) => chordName(c, key)),
+    reharmonized: substituted(bar, original[i]),
+    hook: hook(i)
+  }));
 }
 function substituted(played, original) {
   const roots = (b) => (b ?? []).map((c) => c.degree).join(",");
@@ -31826,7 +31835,12 @@ function planLeadSection(motif, bars, plan, key, mood, density, rng, style = DEF
   if (lastUnit?.role === "free" && lastUnit.start + lastUnit.length - 1 === last && perBar[last].every((e) => e.slot < 4) && rng() < (0.4 + density * 0.4 + (style.talk - 0.5) * 0.6) * (style.turnaround ?? 1)) {
     const target = hook[0][0]?.notes[0] ?? fold(degreeToMidi(3, key, mood));
     for (let k = 0; k < 4; k++) {
-      perBar[last].push({ slot: 4 + k, notes: [fold(nearestScale(target - (4 - k) * 2, key, mood))], length: 0.9, velocity: 0.35 + k * 0.05 });
+      perBar[last].push({
+        slot: 4 + k,
+        notes: [fold(nearestScale(target - (4 - k) * 2, key, mood))],
+        length: 0.9,
+        velocity: 0.35 + k * 0.05
+      });
     }
   }
   perBar.forEach((evs) => evs.sort((a, b) => a.slot - b.slot));
@@ -31962,7 +31976,10 @@ function createSong(sections) {
   let soloSpan = null;
   let keysOnly = 0;
   let overdue = false;
-  const firstA = Math.max(0, sections.findIndex((s) => s.name === "A"));
+  const firstA = Math.max(
+    0,
+    sections.findIndex((s) => s.name === "A")
+  );
   const outro = sections.findIndex((s) => s.name === "outro");
   const ahead = (i, stay) => {
     const rest = sections.slice(i + 1).filter((s) => s.name !== "outro");
@@ -32112,7 +32129,11 @@ function leadRole(section, bar) {
 }
 function hookVampBars(vampLength) {
   const out2 = /* @__PURE__ */ new Set();
-  for (const s of [{ name: "A", bars: 8 }, { name: "outro", bars: 4 }, { name: "outro", bars: 2 }]) {
+  for (const s of [
+    { name: "A", bars: 8 },
+    { name: "outro", bars: 4 },
+    { name: "outro", bars: 2 }
+  ]) {
     for (let b = 0; b < s.bars; b++) if (hookBar(s, b)) out2.add(vampBarAt(s, b, vampLength));
   }
   return out2;
@@ -32226,7 +32247,9 @@ function vampBarOptions(written, picks, vamp, b) {
 }
 function distinctOptions(options, chosen) {
   const sound = (o) => o.bar.map((c) => `${c.degree}${c.quality}`).join(" ");
-  const order = [...options].sort((a, b) => Number(b.kind === chosen) - Number(a.kind === chosen) || Number(b.kind === "pick") - Number(a.kind === "pick"));
+  const order = [...options].sort(
+    (a, b) => Number(b.kind === chosen) - Number(a.kind === chosen) || Number(b.kind === "pick") - Number(a.kind === "pick")
+  );
   const seen = /* @__PURE__ */ new Set();
   const keep2 = /* @__PURE__ */ new Set();
   for (const o of order) {
@@ -32313,7 +32336,10 @@ function sectionChart(p, i, key) {
       choice: pin ?? "pick",
       pinned: !!pin,
       hookBar: hookBars.has(b),
-      options: distinctOptions(barOptions(p, v, b), pin ?? "pick").map((o) => ({ kind: o.kind, chords: o.bar.map((c) => chordName(c, key)) }))
+      options: distinctOptions(barOptions(p, v, b), pin ?? "pick").map((o) => ({
+        kind: o.kind,
+        chords: o.bar.map((c) => chordName(c, key))
+      }))
     };
   });
 }
@@ -32333,7 +32359,11 @@ function fillTail(hits, voices, rng, calm) {
     if (voices.has("hat") || voices.has("openhat")) tail.push({ step: 14, voice: "openhat", velocity: 0.55 });
     tail.push({ step: 15, voice: roll, velocity: 0.35 });
   } else {
-    tail.push({ step: 12, voice: roll, velocity: 0.85 }, { step: 14, voice: roll, velocity: 0.3 }, { step: 15, voice: roll, velocity: 0.45 });
+    tail.push(
+      { step: 12, voice: roll, velocity: 0.85 },
+      { step: 14, voice: roll, velocity: 0.3 },
+      { step: 15, voice: roll, velocity: 0.45 }
+    );
     tail.push({ step: 13, voice: "kick", velocity: 0.6 });
   }
   return [...head, ...kept.filter((h) => !tail.some((t) => t.step === h.step && t.voice === h.voice)), ...tail];
@@ -32669,33 +32699,71 @@ function createDrumKit(destination) {
   const kickWarm = keep2(new Filter({ type: "lowpass", frequency: 4200, rolloff: -24 })).connect(dust);
   const kickDrive = keep2(new Distortion({ distortion: 0.18, wet: 0.6 })).connect(kickWarm);
   const kick = keep2(
-    new MembraneSynth({ pitchDecay: 0.045, octaves: 4.5, oscillator: { type: "sine" }, envelope: { attack: 1e-3, decay: 0.42, sustain: 0, release: 0.1 }, volume: 0 })
+    new MembraneSynth({
+      pitchDecay: 0.045,
+      octaves: 4.5,
+      oscillator: { type: "sine" },
+      envelope: { attack: 1e-3, decay: 0.42, sustain: 0, release: 0.1 },
+      volume: 0
+    })
   ).connect(kickDrive);
   const clickHp = keep2(new Filter({ type: "highpass", frequency: 2500 })).connect(dust);
-  const click = keep2(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 5e-4, decay: 8e-3, sustain: 0, release: 5e-3 }, volume: -16 })).connect(clickHp);
+  const click = keep2(
+    new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 5e-4, decay: 8e-3, sustain: 0, release: 5e-3 }, volume: -16 })
+  ).connect(clickHp);
   const snareBody = keep2(
-    new MembraneSynth({ pitchDecay: 0.02, octaves: 1.6, oscillator: { type: "triangle" }, envelope: { attack: 1e-3, decay: 0.13, sustain: 0, release: 0.05 }, volume: -7 })
+    new MembraneSynth({
+      pitchDecay: 0.02,
+      octaves: 1.6,
+      oscillator: { type: "triangle" },
+      envelope: { attack: 1e-3, decay: 0.13, sustain: 0, release: 0.05 },
+      volume: -7
+    })
   ).connect(dust);
   const snareHp = keep2(new Filter({ type: "highpass", frequency: 1300 })).connect(dust);
-  const snareRattle = keep2(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 1e-3, decay: 0.19, sustain: 0, release: 0.06 }, volume: -5 })).connect(snareHp);
+  const snareRattle = keep2(
+    new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 1e-3, decay: 0.19, sustain: 0, release: 0.06 }, volume: -5 })
+  ).connect(snareHp);
   const rim = keep2(
-    new MembraneSynth({ pitchDecay: 6e-3, octaves: 1.5, envelope: { attack: 1e-3, decay: 0.05, sustain: 0, release: 0.02 }, volume: -10 })
+    new MembraneSynth({
+      pitchDecay: 6e-3,
+      octaves: 1.5,
+      envelope: { attack: 1e-3, decay: 0.05, sustain: 0, release: 0.02 },
+      volume: -10
+    })
   ).connect(dust);
   const hatHp = keep2(new Filter({ type: "highpass", frequency: 7200 })).connect(dust);
-  const hat = keep2(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 1e-3, decay: 0.045, sustain: 0, release: 0.02 }, volume: -12 })).connect(hatHp);
-  const openHat = keep2(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 2e-3, decay: 0.34, sustain: 0, release: 0.1 }, volume: -17 })).connect(hatHp);
+  const hat = keep2(
+    new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 1e-3, decay: 0.045, sustain: 0, release: 0.02 }, volume: -12 })
+  ).connect(hatHp);
+  const openHat = keep2(
+    new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 2e-3, decay: 0.34, sustain: 0, release: 0.1 }, volume: -17 })
+  ).connect(hatHp);
   const rideHp = keep2(new Filter({ type: "highpass", frequency: 5200 })).connect(dust);
-  const ride = keep2(new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 1e-3, decay: 0.22, sustain: 0, release: 0.1 }, volume: -19 })).connect(rideHp);
+  const ride = keep2(
+    new NoiseSynth({ noise: { type: "white" }, envelope: { attack: 1e-3, decay: 0.22, sustain: 0, release: 0.1 }, volume: -19 })
+  ).connect(rideHp);
   const softKickLp = keep2(new Filter(220, "lowpass")).connect(dust);
   const softKick = keep2(
-    new MembraneSynth({ pitchDecay: 0.03, octaves: 4.5, envelope: { attack: 2e-3, decay: 0.32, sustain: 0, release: 0.1 }, volume: -2 })
+    new MembraneSynth({
+      pitchDecay: 0.03,
+      octaves: 4.5,
+      envelope: { attack: 2e-3, decay: 0.32, sustain: 0, release: 0.1 },
+      volume: -2
+    })
   ).connect(softKickLp);
   const slapBp = keep2(new Filter({ type: "bandpass", frequency: 2200, Q: 0.7 })).connect(dust);
-  const slap = keep2(new NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 3e-3, decay: 0.18, sustain: 0, release: 0.05 }, volume: -3 })).connect(slapBp);
+  const slap = keep2(
+    new NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 3e-3, decay: 0.18, sustain: 0, release: 0.05 }, volume: -3 })
+  ).connect(slapBp);
   const strokeBp = keep2(new Filter({ type: "bandpass", frequency: 3200, Q: 0.6 })).connect(dust);
-  const stroke = keep2(new NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.012, decay: 0.12, sustain: 0, release: 0.05 }, volume: -11 })).connect(strokeBp);
+  const stroke = keep2(
+    new NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.012, decay: 0.12, sustain: 0, release: 0.05 }, volume: -11 })
+  ).connect(strokeBp);
   const swishBp = keep2(new Filter({ type: "bandpass", frequency: 3800, Q: 0.5 })).connect(dust);
-  const swish = keep2(new NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.09, decay: 0.28, sustain: 0, release: 0.08 }, volume: -14 })).connect(swishBp);
+  const swish = keep2(
+    new NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.09, decay: 0.28, sustain: 0, release: 0.08 }, volume: -14 })
+  ).connect(swishBp);
   const fire = {
     kick: monoGuard((t, v) => {
       kick.triggerAttackRelease("A1", 0.3, t, v);
@@ -33112,7 +33180,12 @@ function createTrackEngine(initial2 = {}, { lite = false } = {}) {
       motif: vibe.parts.lead ? sheet().hook : null,
       beds: bedStatuses(),
       soloSlot: song.soloSlot(vibe.stay),
-      upNext: next ? { id: next.standard.id, title: next.sheet.title ?? next.standard.title, tempo: Math.round(next.sheet.tempo), liked: !!next.replay } : null,
+      upNext: next ? {
+        id: next.standard.id,
+        title: next.sheet.title ?? next.standard.title,
+        tempo: Math.round(next.sheet.tempo),
+        liked: !!next.replay
+      } : null,
       stay: vibe.stay,
       paused,
       volume,
@@ -33148,7 +33221,10 @@ function createTrackEngine(initial2 = {}, { lite = false } = {}) {
     const all = songPlan.sections;
     const j = i + 1;
     if (j < all.length && !(vibe.stay && all[j].name === "outro")) return j;
-    return Math.max(0, all.findIndex((s) => s.name === "A"));
+    return Math.max(
+      0,
+      all.findIndex((s) => s.name === "A")
+    );
   };
   const planLead = () => {
     const style = { talk: vibe.leadTalk, roam: vibe.leadRoam, turnaround: turnaroundScale(vibe.focus) };
@@ -33198,7 +33274,13 @@ function createTrackEngine(initial2 = {}, { lite = false } = {}) {
     if (!voiceReady(part)) return;
     const swing = slotSwing();
     playAt(
-      events.map((e) => ({ at: barTime + slotToSeconds(e.slot, bpm, swing), dur: slotsToSeconds(e.length, bpm), notes: e.notes, velocity: e.velocity, strumMs: e.strumMs })),
+      events.map((e) => ({
+        at: barTime + slotToSeconds(e.slot, bpm, swing),
+        dur: slotsToSeconds(e.length, bpm),
+        notes: e.notes,
+        velocity: e.velocity,
+        strumMs: e.strumMs
+      })),
       play,
       jitterMs,
       part
@@ -33208,7 +33290,13 @@ function createTrackEngine(initial2 = {}, { lite = false } = {}) {
     if (!voiceReady(part)) return;
     const swing = swingNow();
     playAt(
-      events.map((e) => ({ at: barTime + stepSeconds(e.step, bpm, swing, swingStyle()), dur: e.steps * 60 / bpm / 4, notes: e.notes, velocity: e.velocity, strumMs: e.strumMs })),
+      events.map((e) => ({
+        at: barTime + stepSeconds(e.step, bpm, swing, swingStyle()),
+        dur: e.steps * 60 / bpm / 4,
+        notes: e.notes,
+        velocity: e.velocity,
+        strumMs: e.strumMs
+      })),
       play,
       jitterMs,
       part
@@ -33289,94 +33377,159 @@ function createTrackEngine(initial2 = {}, { lite = false } = {}) {
     const top = Math.max(0, ...lastVoicing ?? []);
     return events.map((e) => ({ ...e, notes: e.notes.map((n) => n <= top ? n + 12 * Math.ceil((top + 1 - n) / 12) : n) }));
   };
-  const loopId = transport.scheduleRepeat((time) => {
-    if (queued && playing.size === 0) startSong(pickNext(), time);
-    let plan = song.step(vibe.stay || jamming);
-    if (plan.kind === "done") {
-      startSong(upNext ?? pickNext(), time, plan.segue);
-      plan = song.step(vibe.stay || jamming);
-    }
-    const bpm = transport.bpm.value;
-    if (plan.kind === "segue") {
-      advanceLineup();
-      const chord2 = playSegue(time, bpm);
-      getDraw().schedule(() => emit({ ...snapshot(true), phase: "segue", moment: null, chord: chord2, chartBar: -1 }), time);
-      return;
-    }
-    if (plan.kind === "ending") {
-      advanceLineup();
-      playEnding(plan.step, time, bpm);
-      getDraw().schedule(() => emit({ ...snapshot(true), phase: "ending", moment: null, chord: "", chartBar: -1 }), time);
-      return;
-    }
-    if (plan.kind !== "tune") return;
-    const section = songPlan.sections[plan.section];
-    advanceLineup(plan.keysOnly, plan.bar === 0 && section.name !== "intro");
-    if (plan.bar === 0 || plan.section !== sectionNow) startSection(plan.section, plan.soloSpan);
-    else if (plan.soloSpan !== soloSpanNow) soloFrom(plan.soloSpan, plan.bar);
-    barNow = plan.bar;
-    chartBar = sectionVampBar(songPlan, plan.section, plan.bar);
-    const texture = textureAt(section, plan.bar, songPlan.introHat);
-    const sounding = (p) => playing.has(p) && !texture.out.includes(p);
-    const bar = secBars[plan.bar];
-    const nextBar = secBars[plan.bar + 1] ?? sectionBars(songPlan, sectionAfter(plan.section)).played[0];
-    const key = playKey();
-    const leadOn = sounding("lead") && !leadHeld;
-    const keysSolo = plan.solo && !leadOn && !leadHeld && sounding("keys");
-    const keysHook = !plan.solo && !leadOn && !leadHeld && sounding("keys") && hookBar(section, plan.bar);
-    const leadBusy = jamming || (leadOn || keysSolo || keysHook) && (leadPlan?.leadBusy[plan.bar] ?? false);
-    const energy = Math.min(1, sectionIntensity(vibe.intensity, sectionLift(section, plan.bar), vibe.steady, buildDepth(vibe.focus)) + (plan.solo ? 0.15 : 0));
-    bus.gain.rampTo(BUS_GAIN * dbToGain(busLevelDb(energy)), 0.6, time);
-    const groove = grooveNow();
-    const count = plan.count;
-    const line = leadPlan?.perBar[plan.bar] ?? [];
-    if (sounding("keys")) {
-      const k = grooveKeys(bar, nextBar, key, lastVoicing, groove, count, {
-        pushedIn,
-        density: vibe.density,
-        leadBusy,
-        energy: keysSolo ? 0.1 : energy,
-        fillScale: keysFillScale(vibe.focus),
-        rng
-      });
-      lastVoicing = k.lastVoicing;
-      pushedIn = k.pushes;
-      const comp2 = texture.keysUp ? k.events.map((e) => ({ ...e, notes: e.notes.map((n) => n + texture.keysUp) })) : k.events;
-      scheduleSteps(comp2, time, bpm, keys.play, 10, "keys");
-      if (keysSolo) scheduleNotes(line, time, bpm, keys.play, 12, "keys");
-      else if (keysHook) scheduleNotes(aboveComp(line), time, bpm, keys.play, 8, "keys");
-    } else {
-      pushedIn = false;
-    }
-    if (sounding("bass")) {
-      scheduleSteps(grooveBass(bar, nextBar, key, groove, count, { density: vibe.density, energy, rng }), time, bpm, playBassNotes, 6, "bass");
-    }
-    if (playing.has("drums") && texture.drums !== "none") {
-      const next = songPlan.sections[sectionAfter(plan.section)];
-      const lastBar = plan.bar === section.bars - 1;
-      const intoHook = lastBar && section.name !== "intro" && (next.name === "A" || next.name === "A2");
-      const fill = texture.drums === "full" && drumFill(plan.bar, intoHook, vibe.focus, rng());
-      const settle = next.name === "outro" && plan.bar >= section.bars - 4;
-      kitNow = kitFor(vibe.kit, feel(), vibe.intensity);
-      const swing = swingNow();
-      let hits = grooveDrums(groove, count, { energy, density: vibe.density, fill, settle, rng, calm: calmness(vibe.focus), built: section.name !== "intro" });
-      if (texture.drums === "hat") hits = hits.filter((h) => h.voice === "hat").map((h) => ({ ...h, velocity: h.velocity * 0.5 }));
-      if (texture.drums === "kick") hits = hits.filter((h) => h.voice === "kick");
-      for (const h of hits) {
-        const at = time + stepSeconds(h.step, bpm, swing, swingStyle()) + (h.lateMs ?? 0) / 1e3 + jitter(rng, 6);
-        drums.play(h.voice, kitNow, at, h.velocity);
-        if (h.voice === "kick") pump(at);
+  const loopId = transport.scheduleRepeat(
+    (time) => {
+      if (queued && playing.size === 0) startSong(pickNext(), time);
+      let plan = song.step(vibe.stay || jamming);
+      if (plan.kind === "done") {
+        startSong(upNext ?? pickNext(), time, plan.segue);
+        plan = song.step(vibe.stay || jamming);
       }
-    }
-    if (leadOn && leadPlan) scheduleNotes(line, time, bpm, lead.play, 14, "lead");
-    const chord = bar.map((c) => chordName(c, key)).join(" \xB7 ");
-    const moment = plan.solo ? "solo" : plan.keysOnly ? "keys-only" : null;
-    const shown = { section: plan.section, bar: plan.bar + 1, bars: plan.bars, songBar: plan.songBar + 1, chartBar, phase: "tune", moment };
-    const tones = bar.map((c) => chordTones(c, key));
-    getDraw().schedule(() => emit({ ...snapshot(true), ...shown, chord, chordTones: tones[0] ?? [] }), time);
-    if (tones[1]) getDraw().schedule(() => emit({ chordTones: tones[1] }), time + 2 * 60 / bpm);
-  }, "1m", 0);
+      const bpm = transport.bpm.value;
+      if (plan.kind === "segue") {
+        advanceLineup();
+        const chord2 = playSegue(time, bpm);
+        getDraw().schedule(() => emit({ ...snapshot(true), phase: "segue", moment: null, chord: chord2, chartBar: -1 }), time);
+        return;
+      }
+      if (plan.kind === "ending") {
+        advanceLineup();
+        playEnding(plan.step, time, bpm);
+        getDraw().schedule(() => emit({ ...snapshot(true), phase: "ending", moment: null, chord: "", chartBar: -1 }), time);
+        return;
+      }
+      if (plan.kind !== "tune") return;
+      const section = songPlan.sections[plan.section];
+      advanceLineup(plan.keysOnly, plan.bar === 0 && section.name !== "intro");
+      if (plan.bar === 0 || plan.section !== sectionNow) startSection(plan.section, plan.soloSpan);
+      else if (plan.soloSpan !== soloSpanNow) soloFrom(plan.soloSpan, plan.bar);
+      barNow = plan.bar;
+      chartBar = sectionVampBar(songPlan, plan.section, plan.bar);
+      const texture = textureAt(section, plan.bar, songPlan.introHat);
+      const sounding = (p) => playing.has(p) && !texture.out.includes(p);
+      const bar = secBars[plan.bar];
+      const nextBar = secBars[plan.bar + 1] ?? sectionBars(songPlan, sectionAfter(plan.section)).played[0];
+      const key = playKey();
+      const leadOn = sounding("lead") && !leadHeld;
+      const keysSolo = plan.solo && !leadOn && !leadHeld && sounding("keys");
+      const keysHook = !plan.solo && !leadOn && !leadHeld && sounding("keys") && hookBar(section, plan.bar);
+      const leadBusy = jamming || (leadOn || keysSolo || keysHook) && (leadPlan?.leadBusy[plan.bar] ?? false);
+      const energy = Math.min(
+        1,
+        sectionIntensity(vibe.intensity, sectionLift(section, plan.bar), vibe.steady, buildDepth(vibe.focus)) + (plan.solo ? 0.15 : 0)
+      );
+      bus.gain.rampTo(BUS_GAIN * dbToGain(busLevelDb(energy)), 0.6, time);
+      const groove = grooveNow();
+      const count = plan.count;
+      const line = leadPlan?.perBar[plan.bar] ?? [];
+      if (sounding("keys")) {
+        const k = grooveKeys(bar, nextBar, key, lastVoicing, groove, count, {
+          pushedIn,
+          density: vibe.density,
+          leadBusy,
+          energy: keysSolo ? 0.1 : energy,
+          fillScale: keysFillScale(vibe.focus),
+          rng
+        });
+        lastVoicing = k.lastVoicing;
+        pushedIn = k.pushes;
+        const comp2 = texture.keysUp ? k.events.map((e) => ({ ...e, notes: e.notes.map((n) => n + texture.keysUp) })) : k.events;
+        scheduleSteps(comp2, time, bpm, keys.play, 10, "keys");
+        if (keysSolo) scheduleNotes(line, time, bpm, keys.play, 12, "keys");
+        else if (keysHook) scheduleNotes(aboveComp(line), time, bpm, keys.play, 8, "keys");
+      } else {
+        pushedIn = false;
+      }
+      if (sounding("bass")) {
+        scheduleSteps(
+          grooveBass(bar, nextBar, key, groove, count, { density: vibe.density, energy, rng }),
+          time,
+          bpm,
+          playBassNotes,
+          6,
+          "bass"
+        );
+      }
+      if (playing.has("drums") && texture.drums !== "none") {
+        const next = songPlan.sections[sectionAfter(plan.section)];
+        const lastBar = plan.bar === section.bars - 1;
+        const intoHook = lastBar && section.name !== "intro" && (next.name === "A" || next.name === "A2");
+        const fill = texture.drums === "full" && drumFill(plan.bar, intoHook, vibe.focus, rng());
+        const settle = next.name === "outro" && plan.bar >= section.bars - 4;
+        kitNow = kitFor(vibe.kit, feel(), vibe.intensity);
+        const swing = swingNow();
+        let hits = grooveDrums(groove, count, {
+          energy,
+          density: vibe.density,
+          fill,
+          settle,
+          rng,
+          calm: calmness(vibe.focus),
+          built: section.name !== "intro"
+        });
+        if (texture.drums === "hat") hits = hits.filter((h) => h.voice === "hat").map((h) => ({ ...h, velocity: h.velocity * 0.5 }));
+        if (texture.drums === "kick") hits = hits.filter((h) => h.voice === "kick");
+        for (const h of hits) {
+          const at = time + stepSeconds(h.step, bpm, swing, swingStyle()) + (h.lateMs ?? 0) / 1e3 + jitter(rng, 6);
+          drums.play(h.voice, kitNow, at, h.velocity);
+          if (h.voice === "kick") pump(at);
+        }
+      }
+      if (leadOn && leadPlan) scheduleNotes(line, time, bpm, lead.play, 14, "lead");
+      const chord = bar.map((c) => chordName(c, key)).join(" \xB7 ");
+      const moment = plan.solo ? "solo" : plan.keysOnly ? "keys-only" : null;
+      const shown = {
+        section: plan.section,
+        bar: plan.bar + 1,
+        bars: plan.bars,
+        songBar: plan.songBar + 1,
+        chartBar,
+        phase: "tune",
+        moment
+      };
+      const tones = bar.map((c) => chordTones(c, key));
+      getDraw().schedule(() => emit({ ...snapshot(true), ...shown, chord, chordTones: tones[0] ?? [] }), time);
+      if (tones[1]) getDraw().schedule(() => emit({ chordTones: tones[1] }), time + 2 * 60 / bpm);
+    },
+    "1m",
+    0
+  );
+  let holds = 0;
+  const rest = () => {
+    if (!paused || jamming || holds > 0) return;
+    const raw = getContext().rawContext;
+    if (raw.state === "running") void raw.suspend?.().catch(() => {
+    });
+  };
+  let onTap = null;
+  const wake = () => {
+    if (getContext().state === "running") return;
+    void start().catch(() => {
+    });
+    if (onTap || typeof window === "undefined") return;
+    const tap = () => {
+      window.removeEventListener("pointerdown", tap, true);
+      window.removeEventListener("keydown", tap, true);
+      onTap = null;
+      if (getContext().state !== "running" && (!paused || jamming || holds > 0)) void start().catch(() => {
+      });
+    };
+    onTap = tap;
+    window.addEventListener("pointerdown", tap, true);
+    window.addEventListener("keydown", tap, true);
+  };
   return {
+    hold() {
+      holds++;
+      wake();
+      let held = true;
+      return () => {
+        if (!held) return;
+        held = false;
+        holds--;
+        rest();
+      };
+    },
     async start() {
       await start();
       await reverb.ready;
@@ -33500,12 +33653,17 @@ function createTrackEngine(initial2 = {}, { lite = false } = {}) {
       if (on === jamming) return;
       jamming = on;
       if (on) {
+        wake();
         leadHeld = true;
         jamFor();
-      } else jamVoice?.hush();
+      } else {
+        jamVoice?.hush();
+        setTimeout(rest, 1500);
+      }
       emit({ jamming });
     },
     jamPlay(midi) {
+      wake();
       jamFor().play(midi, 60 / transport.bpm.value);
     },
     jamSet(patch) {
@@ -33522,12 +33680,16 @@ function createTrackEngine(initial2 = {}, { lite = false } = {}) {
       if (paused || !state.playing) return;
       paused = true;
       pauseFade.gain.rampTo(0, PAUSE_FADE);
-      pauseTimer = setTimeout(() => {
-        pauseTimer = null;
-        if (!paused) return;
-        transport.pause();
-        BED_NAMES.forEach((n) => beds[n].stop());
-      }, PAUSE_FADE * 1e3 + 50);
+      pauseTimer = setTimeout(
+        () => {
+          pauseTimer = null;
+          if (!paused) return;
+          transport.pause();
+          BED_NAMES.forEach((n) => beds[n].stop());
+          rest();
+        },
+        PAUSE_FADE * 1e3 + 50
+      );
       emit({ paused });
     },
     resume() {
@@ -33535,6 +33697,7 @@ function createTrackEngine(initial2 = {}, { lite = false } = {}) {
       paused = false;
       if (pauseTimer) clearTimeout(pauseTimer);
       pauseTimer = null;
+      wake();
       if (transport.state === "paused") transport.start("+0.05");
       BED_NAMES.forEach((n) => beds[n].start());
       pauseFade.gain.rampTo(1, PAUSE_FADE);
@@ -33605,9 +33768,28 @@ function crackleHz(w) {
   const c = Math.min(1, Math.max(0, w));
   return Math.exp(Math.log(700) + c * (Math.log(12e3) - Math.log(700)));
 }
-var INTERVALS, LABEL, DOMINANTS, MINORS, isDominant, isMinor, isMajorTonic, NOTE_NAMES, KEY_NAMES, mod12, LETTER, QUALITY_ALIASES, BED_NAMES, BED_TUNING, SEGMENT, XFADE, VOICING_LOW, VOICING_HIGH, HUSHED, COOKING, lift, SEGUE_CHORD, MAX_MOTIF_SLOTS, RHYTHMS, SCALES, LOW, HIGH, DEFAULT_LEAD_STYLE, SOLO_STYLE, HOOK_VELOCITY, strongTones, isStrong, EXPRESSION_DEFAULTS, clamp01, FOCUS_POINTS, calmness, buildDepth, turnaroundScale, keysFillScale, NEAR_STRAIGHT, BEHIND_MS, WOW, x, SPECS, STANDARDS, NEIGHBOURS, TEMPO_SLACK, MIN_POOL, fitsTempo, moody, MOOD_WEIGHT, moodWeight, KEYS_ONLY_BARS, ENDING_BARS, SKIP_ENDING_BARS, SEGUE_BARS, soloesAt, SECTION_LABEL, SECTION_PLANS, clamp012, songBars, mod, hookBar, OUTRO_DROPS, pick, resolves, relatedTwo, tritoneOf, twoFiveOf, backdoorOf, leadInOf, PIN_KINDS, pinKey, hookBarsOf, barOptions, songRecord, vampOf, sectionVamp, sectionVampBar, sectionBarsFrom, BEAT_VOICES, clamp013, HAT, HAT_OPEN_END, GROOVES, MAX_BOUNCE, DEFAULT_BOUNCE, SWING_STYLES, DEFAULT_SWING_STYLE, eighthSwing, SWING_CENTRE, VEL, hitsOf, grooveBar, bassRow, PUSH_STEP, BASS_LEAD_IN_STEP, clamp014, HUMAN_VEL, human, SNARE_ENTRY_BAR, SONG_TEMPO, TEMPO_SPREAD, BOUNCE_SPREAD, SWING_SPREAD, OTHER_STYLE_EVERY, SWING_RANGE, clamp2, bounceRange, swingRange, otherStyle, songSeed, DEFAULT_KEYS, DEFAULT_BASS, DEFAULT_LEAD, SAMPLE_NOTES, always, SAMPLED_TUNING, JAM_VOICES, JAM_DEFAULTS, SAMPLED, LIFT, DEFAULT_VIBE, LINEUPS, jitter, midiToNote, PAUSE_FADE, WARMTH_DEFAULT;
+function jamSemis(key) {
+  return SEMIS.get(unshift(key));
+}
+function keyToMidi(key, shift, keyPc, octave) {
+  const semis = jamSemis(key);
+  if (semis === void 0) return null;
+  const up = shift || unshift(key) !== key;
+  let midi = 60 - mod122(12 - keyPc) + semis + 12 * octave + (up ? 12 : 0);
+  while (midi > JAM_MIDI_HIGH) midi -= 12;
+  while (midi < JAM_MIDI_LOW) midi += 12;
+  return midi;
+}
+function jamLights(keyPc, minor, chordTones2) {
+  const scale = minor ? PENTATONIC.minor : PENTATONIC.major;
+  return Array.from(
+    { length: 12 },
+    (_, semis) => chordTones2.includes(mod122(keyPc + semis)) ? "chord" : scale.includes(semis) ? "scale" : "out"
+  );
+}
+var INTERVALS, LABEL, DOMINANTS, MINORS, isDominant, isMinor, isMajorTonic, NOTE_NAMES, KEY_NAMES, mod12, LETTER, QUALITY_ALIASES, BED_NAMES, BED_TUNING, SEGMENT, XFADE, VOICING_LOW, VOICING_HIGH, HUSHED, COOKING, lift, SEGUE_CHORD, MAX_MOTIF_SLOTS, RHYTHMS, SCALES, LOW, HIGH, DEFAULT_LEAD_STYLE, SOLO_STYLE, HOOK_VELOCITY, strongTones, isStrong, EXPRESSION_DEFAULTS, clamp01, FOCUS_POINTS, calmness, buildDepth, turnaroundScale, keysFillScale, NEAR_STRAIGHT, BEHIND_MS, WOW, x, SPECS, STANDARDS, NEIGHBOURS, TEMPO_SLACK, MIN_POOL, fitsTempo, moody, MOOD_WEIGHT, moodWeight, KEYS_ONLY_BARS, ENDING_BARS, SKIP_ENDING_BARS, SEGUE_BARS, soloesAt, SECTION_LABEL, SECTION_PLANS, clamp012, songBars, mod, hookBar, OUTRO_DROPS, pick, resolves, relatedTwo, tritoneOf, twoFiveOf, backdoorOf, leadInOf, PIN_KINDS, pinKey, hookBarsOf, barOptions, songRecord, vampOf, sectionVamp, sectionVampBar, sectionBarsFrom, BEAT_VOICES, clamp013, HAT, HAT_OPEN_END, GROOVES, MAX_BOUNCE, DEFAULT_BOUNCE, SWING_STYLES, DEFAULT_SWING_STYLE, eighthSwing, SWING_CENTRE, VEL, hitsOf, grooveBar, bassRow, PUSH_STEP, BASS_LEAD_IN_STEP, clamp014, HUMAN_VEL, human, SNARE_ENTRY_BAR, SONG_TEMPO, TEMPO_SPREAD, BOUNCE_SPREAD, SWING_SPREAD, OTHER_STYLE_EVERY, SWING_RANGE, clamp2, bounceRange, swingRange, otherStyle, songSeed, DEFAULT_KEYS, DEFAULT_BASS, DEFAULT_LEAD, SAMPLE_NOTES, always, SAMPLED_TUNING, JAM_VOICES, JAM_DEFAULTS, SAMPLED, LIFT, DEFAULT_VIBE, LINEUPS, jitter, midiToNote, PAUSE_FADE, WARMTH_DEFAULT, JAM_LAYOUT, JAM_MIDI_LOW, JAM_MIDI_HIGH, SEMIS, unshift, mod122, PENTATONIC;
 var init_engine = __esm({
-  "station/player/dist/engine.mjs"() {
+  "apps/mod/player/dist/engine.mjs"() {
     "use strict";
     init_esm();
     init_esm();
@@ -33695,8 +33877,8 @@ var init_engine = __esm({
       "7sus4": "7sus",
       "9sus": "7sus",
       m7b5: "m7b5",
-      "\xF8": "m7b5",
-      "\xF87": "m7b5",
+      \u00F8: "m7b5",
+      \u00F87: "m7b5",
       dim7: "dim7",
       o7: "dim7",
       "\xB07": "dim7"
@@ -33780,7 +33962,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "swing",
         tempo: [66, 84],
-        vamps: [[0, 8], [16, 4]],
+        vamps: [
+          [0, 8],
+          [16, 4]
+        ],
         chart: [
           "Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7b9 | Gm6 | Gm6",
           "Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7b9 | Gm6 | Gm6",
@@ -33795,7 +33980,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "bossa",
         tempo: [72, 90],
-        vamps: [[0, 8], [8, 4]],
+        vamps: [
+          [0, 8],
+          [8, 4]
+        ],
         chart: "Cm7 | Cm7 | Fm7 | Fm7 | Dm7b5 | G7b9 | Cm7 | Cm7 | Ebm7 | Ab7 | Dbmaj7 | Dbmaj7 | Dm7b5 | G7b9 | Cm7 | Dm7b5 G7b9"
       },
       {
@@ -33805,7 +33993,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "swing",
         tempo: [70, 88],
-        vamps: [[0, 4], [4, 4]],
+        vamps: [
+          [0, 4],
+          [4, 4]
+        ],
         chart: "Cmmaj7 | Cmmaj7 | Gm7 | C7 | Fmaj7 | Fmaj7 | Fm7 | Bb7 | Ebmaj7 | Ebm7 Ab7 | Dbmaj7 | Dm7b5 G7b9"
       },
       {
@@ -33815,7 +34006,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "swing",
         tempo: [68, 86],
-        vamps: [[0, 4], [16, 4]],
+        vamps: [
+          [0, 4],
+          [16, 4]
+        ],
         chart: [
           "Fm7 | Bbm7 | Eb7 | Abmaj7 | Dbmaj7 | Dm7 G7 | Cmaj7 | Cmaj7",
           "Cm7 | Fm7 | Bb7 | Ebmaj7 | Abmaj7 | Am7 D7 | Gmaj7 | Gmaj7",
@@ -33830,7 +34024,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "swing",
         tempo: [72, 90],
-        vamps: [[0, 8], [12, 4]],
+        vamps: [
+          [0, 8],
+          [12, 4]
+        ],
         chart: [
           "Ebmaj7 | Ebmaj7 | Dm7b5 | G7b9 | Cm7 | Cm7 | Bbm7 | Eb7",
           "Abmaj7 | Db7 | Ebmaj7 | Cm7 | F7 | F7 | Fm7 | Bb7",
@@ -33845,7 +34042,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "ballad",
         tempo: [60, 72],
-        vamps: [[0, 4], [16, 4]],
+        vamps: [
+          [0, 4],
+          [16, 4]
+        ],
         chart: [
           "Ebmaj7 | Bbm7 Eb7 | Abmaj7 | Abm7 Db7 | Ebmaj7 Cm7 | Fm7 Bb7 | Gm7 C7 | Fm7 Bb7",
           "Ebmaj7 | Bbm7 Eb7 | Abmaj7 | Abm7 Db7 | Ebmaj7 Cm7 | Fm7 Bb7 | Ebmaj7 | Bbm7 Eb7",
@@ -33860,7 +34060,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "swing",
         tempo: [72, 92],
-        vamps: [[0, 8], [8, 4]],
+        vamps: [
+          [0, 8],
+          [8, 4]
+        ],
         chart: [
           "Am7 | Dm7 | G7 | Cmaj7 | Fmaj7 | Bm7b5 | E7b9 | Am7 A7",
           "Dm7 | G7 | Cmaj7 | Am7 | Dm7 | G7 | Cmaj7 | Bm7b5 E7b9",
@@ -33875,7 +34078,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "swing",
         tempo: [74, 92],
-        vamps: [[0, 4], [16, 4]],
+        vamps: [
+          [0, 4],
+          [16, 4]
+        ],
         chart: [
           x("Dm7 G7 | Dm7 G7 | Em7 A7 | Em7 A7 | Am7 D7 | Abm7 Db7 | Cmaj7 | Cmaj7", 2),
           "Gm7 | C7 | Fmaj7 | Fmaj7 | Am7 | D7 | Dm7 | G7",
@@ -33889,7 +34095,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "swing",
         tempo: [78, 96],
-        vamps: [[0, 8], [16, 4]],
+        vamps: [
+          [0, 8],
+          [16, 4]
+        ],
         chart: [
           x("Cmaj7 | Cmaj7 | D7 | D7 | Dm7 | G7 | Cmaj7 | Dm7 G7", 2),
           "Fmaj7 | Fmaj7 | Fmaj7 | Fmaj7 | D7 | D7 | Dm7 | G7",
@@ -33903,7 +34112,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "blues",
         tempo: [70, 90],
-        vamps: [[0, 4], [8, 4]],
+        vamps: [
+          [0, 4],
+          [8, 4]
+        ],
         chart: "F7 | Bb7 | F7 | Cm7 F7 | Bb7 | Bdim7 | F7 | Am7b5 D7b9 | Gm7 | C7 | F7 D7b9 | Gm7 C7"
       },
       {
@@ -33913,7 +34125,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "blues",
         tempo: [66, 84],
-        vamps: [[0, 4], [4, 4]],
+        vamps: [
+          [0, 4],
+          [4, 4]
+        ],
         chart: "Cm7 | Cm7 | Cm7 | Cm7 | Fm7 | Fm7 | Cm7 | Cm7 | Ab7 | G7alt | Cm7 | Dm7b5 G7b9"
       },
       {
@@ -33923,7 +34138,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "swing",
         tempo: [76, 96],
-        vamps: [[0, 4], [16, 8]],
+        vamps: [
+          [0, 4],
+          [16, 8]
+        ],
         chart: [
           x("Bbmaj7 Gm7 | Cm7 F7 | Dm7 G7 | Cm7 F7 | Fm7 Bb7 | Ebmaj7 Edim7 | Dm7 G7 | Cm7 F7", 2),
           "D7 | D7 | G7 | G7 | C7 | C7 | F7 | F7",
@@ -33937,7 +34155,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "ballad",
         tempo: [64, 80],
-        vamps: [[8, 4], [2, 4]],
+        vamps: [
+          [8, 4],
+          [2, 4]
+        ],
         chart: [
           "Fmaj7 | Eb7 | Am7 | D7b9 | Gm7 | Gm7 | Bbm7 | Eb7",
           "Fmaj7 | D7b9 | Gm7 | C7 | Am7 | D7b9 | Gm7 | C7",
@@ -33952,7 +34173,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "swing",
         tempo: [66, 84],
-        vamps: [[0, 4], [8, 4]],
+        vamps: [
+          [0, 4],
+          [8, 4]
+        ],
         chart: [
           "Em7b5 | A7b9 | Dm7 | Dm7 | Gm7 | C7 | Fmaj7 | Em7b5 A7b9",
           "Dm7 | G7 | Bbmaj7 | A7b9 | Dm7 | Bb7 A7b9 | Dm7 | Em7b5 A7b9",
@@ -33967,7 +34191,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "ballad",
         tempo: [60, 76],
-        vamps: [[0, 4], [4, 8]],
+        vamps: [
+          [0, 4],
+          [4, 8]
+        ],
         chart: "Am6 | E7b9 | Am6 | Am6 | Dm7 | Dm7 | Bm7b5 | E7b9 | Am6 | E7b9 | Am6 | A7 | Dm7 | E7b9 | Am6 | Bm7b5 E7b9"
       },
       {
@@ -33977,7 +34204,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "swing",
         tempo: [70, 88],
-        vamps: [[0, 4], [4, 4]],
+        vamps: [
+          [0, 4],
+          [4, 4]
+        ],
         chart: "Cmaj7 | Cmaj7 | Fm7 | Bb7 | Cmaj7 | Cmaj7 | Bbm7 | Eb7 | Abmaj7 | Abmaj7 | Am7 | D7 | Dm7 | G7 | Cmaj7 Eb7 | Abmaj7 Db7"
       },
       {
@@ -33987,7 +34217,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "swing",
         tempo: [74, 92],
-        vamps: [[0, 4], [8, 4]],
+        vamps: [
+          [0, 4],
+          [8, 4]
+        ],
         chart: [
           "Cmaj7 | Cmaj7 | Cm7 | F7 | Gmaj7 | Gmaj7 | Bbm7 | Eb7",
           "Am7 | D7 | Bm7 | E7 | Am7 | D7 | Bm7 E7 | Am7 D7",
@@ -34002,7 +34235,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "ballad",
         tempo: [58, 70],
-        vamps: [[0, 4], [6, 4]],
+        vamps: [
+          [0, 4],
+          [6, 4]
+        ],
         chart: "Bbmaj7#11 | A7alt | Dm7 Db7 | Cm7 F7 | Bbmaj7 | A7alt | Dm7 | E7alt | Am7 | Dm7"
       },
       {
@@ -34012,7 +34248,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "ballad",
         tempo: [58, 72],
-        vamps: [[0, 4], [16, 4]],
+        vamps: [
+          [0, 4],
+          [16, 4]
+        ],
         chart: [
           "Dm Dmmaj7 | Dm7 Dm6 | Gm Gmmaj7 | Gm7 Gm6 | Em7b5 | A7b9 | Dm7 G7 | Gm7 C7",
           "Dm Dmmaj7 | Dm7 Dm6 | Gm Gmmaj7 | Gm7 Gm6 | Em7b5 | A7b9 | Dm7 G7 | Fmaj7",
@@ -34027,7 +34266,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "modal",
         tempo: [76, 92],
-        vamps: [[0, 4], [4, 8]],
+        vamps: [
+          [0, 4],
+          [4, 8]
+        ],
         chart: [x("Fm7", 4), x("Db7", 4), x("Dm7", 4), x("Fm7", 4)].join(" | ")
       },
       {
@@ -34037,8 +34279,13 @@ var init_engine = __esm({
         mood: "major",
         feel: "modal",
         tempo: [64, 80],
-        vamps: [[0, 8], [16, 8]],
-        chart: [x("D7sus", 4), x("F7sus", 4), x("D7sus", 4), x("F7sus", 4), x("Eb7sus", 4), x("C#m", 4), x("D7sus", 4), x("F7sus", 4)].join(" | ")
+        vamps: [
+          [0, 8],
+          [16, 8]
+        ],
+        chart: [x("D7sus", 4), x("F7sus", 4), x("D7sus", 4), x("F7sus", 4), x("Eb7sus", 4), x("C#m", 4), x("D7sus", 4), x("F7sus", 4)].join(
+          " | "
+        )
       },
       {
         id: "girl-from-ipanema",
@@ -34047,7 +34294,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "bossa",
         tempo: [70, 88],
-        vamps: [[0, 8], [16, 4]],
+        vamps: [
+          [0, 8],
+          [16, 4]
+        ],
         chart: [
           "Fmaj7 | Fmaj7 | G7 | G7 | Gm7 | Gb7 | Fmaj7 | Gb7",
           "Fmaj7 | Fmaj7 | G7 | G7 | Gm7 | Gb7 | Fmaj7 | Fmaj7",
@@ -34063,7 +34313,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "bossa",
         tempo: [66, 82],
-        vamps: [[0, 8], [12, 4]],
+        vamps: [
+          [0, 8],
+          [12, 4]
+        ],
         chart: [
           "D7 | D7 | Abdim7 | Abdim7 | Gm7 | C7 | Fmaj7 | Fmaj7",
           "Fm7 | Bb7 | Em7 | A7 | Dm7 | G7 | Em7 A7 | Dm7 G7",
@@ -34078,11 +34331,11 @@ var init_engine = __esm({
         mood: "minor",
         feel: "bossa",
         tempo: [72, 90],
-        vamps: [[0, 8], [16, 4]],
-        chart: [
-          x("Fm7 | Fm7 | Eb7 | Eb7 | Db7 | C7 | Fm7 | Fm7", 2),
-          "Eb7 | Eb7 | Fm7 | Fm7 | Eb7 | Db7 C7 | Fm7 | Fm7"
-        ].join(" | ")
+        vamps: [
+          [0, 8],
+          [16, 4]
+        ],
+        chart: [x("Fm7 | Fm7 | Eb7 | Eb7 | Db7 | C7 | Fm7 | Fm7", 2), "Eb7 | Eb7 | Fm7 | Fm7 | Eb7 | Db7 C7 | Fm7 | Fm7"].join(" | ")
       },
       {
         id: "black-orpheus",
@@ -34091,7 +34344,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "bossa",
         tempo: [70, 86],
-        vamps: [[0, 4], [16, 4]],
+        vamps: [
+          [0, 4],
+          [16, 4]
+        ],
         chart: [
           "Am7 | Bm7b5 E7b9 | Am7 | Bm7b5 E7b9 | Am7 | Dm7 G7 | Cmaj7 | Fmaj7",
           "Bm7b5 | E7b9 | Am7 | Bm7b5 E7b9 | Am7 | Bm7b5 E7b9 | Em7b5 | A7b9",
@@ -34106,7 +34362,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "ballad",
         tempo: [58, 74],
-        vamps: [[4, 4], [16, 8]],
+        vamps: [
+          [4, 4],
+          [16, 8]
+        ],
         chart: [
           "Em7b5 | A7b9 | Cm7 | F7 | Fm7 | Bb7 | Ebmaj7 | Ab7",
           "Bbmaj7 | Em7b5 A7b9 | Dm7 | Bbm7 Eb7 | Fmaj7 | Em7b5 A7b9 | Am7b5 | D7b9",
@@ -34121,7 +34380,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "ballad",
         tempo: [56, 70],
-        vamps: [[0, 4], [16, 4]],
+        vamps: [
+          [0, 4],
+          [16, 4]
+        ],
         chart: [
           "Cm | Cmmaj7 | Cm7 | Cm6 | Abmaj7 | Fm7 | Dm7b5 | G7b9",
           "Cm | Cmmaj7 | Cm7 | Cm6 | Abmaj7 | Fm7 | Fm7 Bb7 | Ebmaj7",
@@ -34136,7 +34398,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "modal",
         tempo: [70, 90],
-        vamps: [[0, 8], [16, 8]],
+        vamps: [
+          [0, 8],
+          [16, 8]
+        ],
         chart: [x("Dm11", 16), x("Ebm11", 8), x("Dm11", 8)].join(" | ")
       },
       {
@@ -34147,7 +34412,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "modal",
         tempo: [68, 86],
-        vamps: [[0, 4], [4, 4]],
+        vamps: [
+          [0, 4],
+          [4, 4]
+        ],
         chart: [x("Cm11", 4), "Fm11 | Fm11 | Cm11 | Cm11", "F#m7b5 B7alt | E7alt A7alt | D7alt Db7#11 | Cm11"].join(" | ")
       },
       {
@@ -34157,7 +34425,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "modal",
         tempo: [66, 84],
-        vamps: [[0, 8], [8, 4]],
+        vamps: [
+          [0, 8],
+          [8, 4]
+        ],
         chart: x([x("Dm9", 8), x("Ebmaj7#11", 4), x("Dmaj7", 4)].join(" | "), 2)
       },
       {
@@ -34168,7 +34439,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "modal",
         tempo: [66, 84],
-        vamps: [[8, 8], [32, 8]],
+        vamps: [
+          [8, 8],
+          [32, 8]
+        ],
         chart: [
           x([x("C7b9", 12), x("Fm6", 4)].join(" | "), 2),
           x("F7", 4),
@@ -34186,7 +34460,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "blues",
         tempo: [74, 92],
-        vamps: [[0, 4], [8, 4]],
+        vamps: [
+          [0, 4],
+          [8, 4]
+        ],
         chart: "Fmaj7 | Em7b5 A7b9 | Dm7 G7 | Cm7 F7 | Bb7 | Bbm7 Eb7 | Am7 D7 | Abm7 Db7 | Gm7 | C7 | Fmaj7 D7 | Gm7 C7"
       },
       {
@@ -34197,7 +34474,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "blues",
         tempo: [66, 84],
-        vamps: [[0, 4], [4, 4]],
+        vamps: [
+          [0, 4],
+          [4, 4]
+        ],
         chart: [x("G7", 4), "Gm7 | Gm7 | G7 | G7 | D7#9 | Eb7#9 D7#9 | G7 | G7"].join(" | ")
       },
       {
@@ -34207,7 +34487,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "bossa",
         tempo: [72, 90],
-        vamps: [[0, 4], [24, 4]],
+        vamps: [
+          [0, 4],
+          [24, 4]
+        ],
         chart: [
           "Dmaj7 | Bbdim7 | Am7 | D7b9 | Gmaj7 | Gm6 | F#7b9 | B7b9 | E9 | Bb7 A7 | Dmaj7 | Em7 A7",
           "Dmaj7 | Bbdim7 | Am7 | D7b9 | Gmaj7 | Gm6 | F#7b9 | B7b9 | E9 | Bb7 A7 | Dmaj7 | Dmaj7",
@@ -34222,7 +34505,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "bossa",
         tempo: [72, 90],
-        vamps: [[0, 8], [8, 4]],
+        vamps: [
+          [0, 8],
+          [8, 4]
+        ],
         chart: "Am7 | Am7 | Cm7 | Cm7 | Bbmaj7#11 | Bbmaj7#11 | Am7 | Am7 | Bm7b5 | E7alt | Am7 | Am7 | Bbmaj7#11 | Bbmaj7#11 | Bm7b5 | E7alt"
       },
       {
@@ -34232,7 +34518,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "swing",
         tempo: [70, 88],
-        vamps: [[0, 8], [8, 4]],
+        vamps: [
+          [0, 8],
+          [8, 4]
+        ],
         chart: [
           "Ebmaj7 | Ebmaj7 | Ebm7 | Ebm7 | F7 | F7 | Emaj7 | Emaj7",
           "Fm7 Bb7 | Ebmaj7 | Bbm7 Eb7 | Abmaj7 | Dbm7 Gb7 | Bmaj7 | Fm7 | Bb7",
@@ -34247,7 +34536,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "swing",
         tempo: [66, 84],
-        vamps: [[0, 4], [4, 4]],
+        vamps: [
+          [0, 4],
+          [4, 4]
+        ],
         chart: [
           "Dm6 | Em7b5 A7b9 | Dm6 | Em7b5 A7b9 | Am7b5 | D7b9 | Gm7 | Gm7 | Gm7b5 | C7b9 | Fmaj7 | Em7b5 A7b9 | Dm6 | Em7b5 A7b9",
           "Dm6 | Em7b5 A7b9 | Dm6 | Em7b5 A7b9 | Am7b5 | D7b9 | Gm7 | Gm7 | Gm7b5 | C7b9 | Fmaj7 | Em7b5 A7b9 | Dm6 | Dm6",
@@ -34262,7 +34554,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "swing",
         tempo: [68, 86],
-        vamps: [[0, 4], [16, 8]],
+        vamps: [
+          [0, 4],
+          [16, 8]
+        ],
         chart: [
           x("Cm7 | Dm7b5 G7b9", 4),
           x("Cm7 | Dm7b5 G7b9", 4),
@@ -34277,7 +34572,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "ballad",
         tempo: [54, 68],
-        vamps: [[0, 4], [16, 4]],
+        vamps: [
+          [0, 4],
+          [16, 4]
+        ],
         chart: [
           "Ebm7 Cm7b5 | Fm7b5 Bb7b9 | Ebm7 Ab7 | Bbm7 Eb7 | Abm7 Db7 | Gbmaj7 B7 | Fm7b5 Bb7b9 | Ebm7 Bb7alt",
           "Ebm7 Cm7b5 | Fm7b5 Bb7b9 | Ebm7 Ab7 | Bbm7 Eb7 | Abm7 Db7 | Gbmaj7 B7 | Fm7b5 Bb7b9 | Ebm7",
@@ -34292,7 +34590,10 @@ var init_engine = __esm({
         mood: "major",
         feel: "ballad",
         tempo: [52, 66],
-        vamps: [[0, 4], [16, 4]],
+        vamps: [
+          [0, 4],
+          [16, 4]
+        ],
         chart: [
           "Ebm7 Bb7 | Ebm7 Ab7 | Dbmaj7 Gb7 | Fm7b5 Bb7b9 | Ebm7 Ebmmaj7 | Ebm7 Ab7 | Fm7 E7 | Ebm7 Ab7",
           "Ebm7 Bb7 | Ebm7 Ab7 | Dbmaj7 Gb7 | Fm7b5 Bb7b9 | Ebm7 Ebmmaj7 | Ebm7 Ab7 | Dbmaj7 | Dbmaj7",
@@ -34307,7 +34608,10 @@ var init_engine = __esm({
         mood: "minor",
         feel: "ballad",
         tempo: [56, 72],
-        vamps: [[0, 4], [8, 4]],
+        vamps: [
+          [0, 4],
+          [8, 4]
+        ],
         chart: [
           "Dm Dmmaj7 | Dm7 Dm6 | Em7b5 | A7b9 | Dm Dmmaj7 | Dm7 Dm6 | Gm7 | A7b9",
           "Gm Gmmaj7 | Gm7 Gm6 | Dm Dmmaj7 | Dm7 Dm6 | Bbmaj7 | Em7b5 A7b9 | Dm | Em7b5 A7b9",
@@ -34382,7 +34686,10 @@ var init_engine = __esm({
       { degree: mod12(tonic.degree + 5), quality: "m9" },
       { degree: mod12(tonic.degree + 10), quality: "9" }
     ];
-    leadInOf = (chord, next) => [chord, { degree: mod12(next.degree + 7), quality: isMinor(next.quality) ? "7b9" : "9" }];
+    leadInOf = (chord, next) => [
+      chord,
+      { degree: mod12(next.degree + 7), quality: isMinor(next.quality) ? "7b9" : "9" }
+    ];
     PIN_KINDS = ["written", "tritone", "two", "backdoor", "leadin"];
     pinKey = (vamp, bar) => `${vamp}:${bar}`;
     hookBarsOf = (vamp, length) => vamp === 0 ? hookVampBars(length) : /* @__PURE__ */ new Set();
@@ -34407,7 +34714,14 @@ var init_engine = __esm({
     HAT = "x.o.x.o.x.o.x.o.";
     HAT_OPEN_END = "x.o.x.o.x.o.x.O.";
     GROOVES = [
-      { id: "G0", bounce: 0, label: "straight", swing: 0.54, snareLateMs: 0, bars: [{ kick: "X.......X.......", snare: "....X.......X...", hat: HAT, keys: "X.......x......." }] },
+      {
+        id: "G0",
+        bounce: 0,
+        label: "straight",
+        swing: 0.54,
+        snareLateMs: 0,
+        bars: [{ kick: "X.......X.......", snare: "....X.......X...", hat: HAT, keys: "X.......x......." }]
+      },
       {
         id: "G1",
         bounce: 1,
@@ -34559,10 +34873,42 @@ var init_engine = __esm({
     midiToNote = (m) => Frequency(m, "midi").toNote();
     PAUSE_FADE = 0.5;
     WARMTH_DEFAULT = 0.45;
+    JAM_LAYOUT = {
+      white: [
+        ["q", -1],
+        ["a", 0],
+        ["s", 2],
+        ["d", 4],
+        ["f", 5],
+        ["g", 7],
+        ["h", 9],
+        ["j", 11],
+        ["k", 12],
+        ["l", 14],
+        [";", 16],
+        ["'", 17]
+      ],
+      black: [
+        ["w", 1, 1],
+        ["e", 3, 2],
+        ["t", 6, 4],
+        ["y", 8, 5],
+        ["u", 10, 6],
+        ["o", 13, 8],
+        ["p", 15, 9]
+      ],
+      shifted: { ":": ";", '"': "'" }
+    };
+    JAM_MIDI_LOW = 24;
+    JAM_MIDI_HIGH = 108;
+    SEMIS = new Map([...JAM_LAYOUT.white, ...JAM_LAYOUT.black].map(([key, semis]) => [key, semis]));
+    unshift = (key) => JAM_LAYOUT.shifted[key] ?? key.toLowerCase();
+    mod122 = (n) => (n % 12 + 12) % 12;
+    PENTATONIC = { major: [0, 2, 4, 7, 9], minor: [0, 3, 5, 7, 10] };
   }
 });
 
-// station/player/player.mjs
+// apps/mod/player/player.mjs
 import "node-web-audio-api/polyfill.js";
 import { mkdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -34570,7 +34916,7 @@ import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { appendFileSync, statSync, writeFileSync } from "node:fs";
 
-// station/mod/hooks/vibe-names.mjs
+// apps/mod/plugin/hooks/vibe-names.mjs
 var VIBE_NAMES = [
   ["rainy", "minor quartet, piano and vibes, rain (the default)"],
   ["late-night", "slow minor trio on Rhodes, brushes, crackle"],
@@ -34580,7 +34926,7 @@ var VIBE_NAMES = [
   ["fireside", "major ballads, piano and vibes, a fire"]
 ];
 
-// station/player/vibes.mjs
+// apps/mod/player/vibes.mjs
 var NAMED_VIBES = {
   rainy: {
     standard: "autumn-leaves",
@@ -34668,7 +35014,10 @@ var oneOf = (values, what) => ({ kind: "enum", values, what });
 var flag = (what) => ({ kind: "boolean", what });
 var group = (keys, item) => ({ kind: "group", keys, item });
 var SETTINGS = {
-  standard: { kind: "standard", what: "the Standard the radio is anchored on (it plays next); Songs then roam among Standards of the same mood" },
+  standard: {
+    kind: "standard",
+    what: "the Standard the radio is anchored on (it plays next); Songs then roam among Standards of the same mood"
+  },
   mood: oneOf(["major", "minor"], "which Standards the radio plays"),
   key: { kind: "key", what: "tonic pitch class 0\u201311 (0 = C) to play in, or null for each Standard's usual key" },
   bpm: num(70, 92, "tempo; each Song plays within \xB18 of it"),
@@ -34678,7 +35027,10 @@ var SETTINGS = {
   warmth: num(0, 1, "tone: 0 dark and muffled \u2026 1 open and bright"),
   density: num(0, 1, "Busy-ness: how many notes each player plays in a bar"),
   colour: num(0, 1, "Colour: how rich the chords are, 0 plain \u2026 1 jazzy (extensions, reharmonizing, tritone substitutions)"),
-  keysTone: oneOf(["piano", "osiris", "rhodes", "jrhodes", "pad"], "the keys' instrument (osiris: a dusty electric piano; jrhodes: a brighter Rhodes; pad: a soft synth pad)"),
+  keysTone: oneOf(
+    ["piano", "osiris", "rhodes", "jrhodes", "pad"],
+    "the keys' instrument (osiris: a dusty electric piano; jrhodes: a brighter Rhodes; pad: a soft synth pad)"
+  ),
   leadVoice: oneOf(["flute", "vibes", "harp"], "the Lead's instrument"),
   bassSound: oneOf(["synth", "electric", "sneakybass"], "the bass's instrument"),
   parts: group(["keys", "bass", "drums", "lead"], flag("whether this player plays (the Lineup)")),
@@ -34740,14 +35092,15 @@ function changes(before, after) {
   const out2 = [];
   for (const [k, spec] of Object.entries(SETTINGS)) {
     if (spec.kind === "group") {
-      for (const g of spec.keys) if (before[k]?.[g] !== after[k]?.[g]) out2.push({ key: `${k}.${g}`, from: before[k]?.[g], to: after[k]?.[g] });
+      for (const g of spec.keys)
+        if (before[k]?.[g] !== after[k]?.[g]) out2.push({ key: `${k}.${g}`, from: before[k]?.[g], to: after[k]?.[g] });
     } else if (before[k] !== after[k]) out2.push({ key: k, from: before[k], to: after[k] });
   }
   return out2;
 }
 var settable = (vibe) => Object.fromEntries(Object.keys(SETTINGS).map((k) => [k, vibe[k]]));
 
-// station/player/player.mjs
+// apps/mod/player/player.mjs
 var SOURCE = process.env.COZY_SAMPLES ?? "https://cozytopia.app";
 var VERSION = process.env.STATION_VERSION ?? "dev";
 var CACHE_ROOT = join(homedir(), "Library/Caches/cozytopia/station-samples");
@@ -34854,13 +35207,18 @@ if (process.env.STATION_TRACE) {
   Tone2.Synth.prototype.triggerAttackRelease = function(note, dur, time, vel) {
     const now2 = this.context.currentTime;
     const d = this.toSeconds(dur);
-    console.error(`[trace] ${String(note).padEnd(4)} dur ${d.toFixed(2)} at ${(+time).toFixed(3)} now ${now2.toFixed(3)} lead ${(+time - now2).toFixed(3)}`);
+    console.error(
+      `[trace] ${String(note).padEnd(4)} dur ${d.toFixed(2)} at ${(+time).toFixed(3)} now ${now2.toFixed(3)} lead ${(+time - now2).toFixed(3)}`
+    );
     return orig.call(this, note, dur, time, vel);
   };
 }
-var ctx = new AudioContext({ latencyHint: process.env.STATION_LATENCY ?? "playback", ...process.env.STATION_SILENT ? { sinkId: { type: "none" } } : {} });
+var ctx = new AudioContext({
+  latencyHint: process.env.STATION_LATENCY ?? "playback",
+  ...process.env.STATION_SILENT ? { sinkId: { type: "none" } } : {}
+});
 Tone2.setContext(ctx);
-var { createTrackEngine: createTrackEngine2, DEFAULT_VIBE: DEFAULT_VIBE2, JAM_VOICES: JAM_VOICES2, STANDARDS: STANDARDS2, mergeVibe: mergeVibe2 } = await Promise.resolve().then(() => (init_engine(), engine_exports));
+var { createTrackEngine: createTrackEngine2, DEFAULT_VIBE: DEFAULT_VIBE2, JAM_VOICES: JAM_VOICES2, JAM_LAYOUT: JAM_LAYOUT2, JAM_MIDI_LOW: JAM_MIDI_LOW2, JAM_MIDI_HIGH: JAM_MIDI_HIGH2, STANDARDS: STANDARDS2, jamLights: jamLights2, keyToMidi: keyToMidi2, mergeVibe: mergeVibe2 } = await Promise.resolve().then(() => (init_engine(), engine_exports));
 var VIBE_FILE = join(homedir(), "Library/Caches/cozytopia/station-vibe.json");
 var label = { name: DEFAULT_NAME, words: [] };
 var initial = NAMED_VIBES[DEFAULT_NAME];
@@ -34906,7 +35264,9 @@ engine.subscribe((s) => {
     keyPc: s.keyPc,
     minor: s.minor,
     chordTones: s.chordTones,
-    jamming: s.jamming
+    jamming: s.jamming,
+    // How each note above the tonic lights, while a Jam is on.
+    ...s.jamming ? { lights: jamLights2(s.keyPc, s.minor, s.chordTones) } : {}
   };
   out(state);
   if (SOCKET) publish(state);
@@ -35007,10 +35367,11 @@ function fatal(err) {
   if (quitting) process.exit(0);
   const msg = String(err?.stack ?? err?.message ?? err).split("\n")[0].slice(0, 200);
   log2("fatal:", msg);
-  if (CRASH) try {
-    writeFileSync(CRASH, msg);
-  } catch {
-  }
+  if (CRASH)
+    try {
+      writeFileSync(CRASH, msg);
+    } catch {
+    }
   process.exit(1);
 }
 process.on("uncaughtException", fatal);
@@ -35047,20 +35408,22 @@ if (SOCKET) {
       }
       const s = engine.getState();
       res.writeHead(error ? 400 : 200, { "content-type": "application/json" });
-      res.end(JSON.stringify({
-        ok: !error,
-        error,
-        paused: s.paused,
-        volume: s.volume,
-        stay: s.stay,
-        title: s.title,
-        vibe: engine.getVibe(),
-        label,
-        version: VERSION,
-        seq: shared.seq,
-        pid: process.pid,
-        ...reply && typeof reply === "object" && !(reply instanceof Promise) ? reply : {}
-      }));
+      res.end(
+        JSON.stringify({
+          ok: !error,
+          error,
+          paused: s.paused,
+          volume: s.volume,
+          stay: s.stay,
+          title: s.title,
+          vibe: engine.getVibe(),
+          label,
+          version: VERSION,
+          seq: shared.seq,
+          pid: process.pid,
+          ...reply && typeof reply === "object" && !(reply instanceof Promise) ? reply : {}
+        })
+      );
     });
   });
   const listen = () => new Promise((ok, fail) => {
@@ -35188,11 +35551,11 @@ function run(c, session) {
       if (c.patch) engine.jamSet(c.patch);
       if (c.on) Object.assign(jamLag, { n: 0, sum: 0, max: 0, recent: [] });
       else log2("jam over:", JSON.stringify(jamStats()));
-      return { jam: engine.jamSet({}), jamming: !!c.on, voices: JAM_VOICES2 };
+      return { jam: engine.jamSet({}), jamming: !!c.on, voices: JAM_VOICES2, layout: JAM_LAYOUT2 };
     case "jam-set":
       return { jam: engine.jamSet(c.patch ?? {}) };
     case "notes": {
-      const midi = (Array.isArray(c.midi) ? c.midi : []).filter((m) => Number.isFinite(m) && m >= 24 && m <= 108);
+      const midi = typeof c.key === "string" ? [keyToMidi2(c.key, !!c.shift, engine.getState().keyPc, Number.isFinite(c.octave) ? c.octave : 0)].filter((m) => m !== null) : (Array.isArray(c.midi) ? c.midi : []).filter((m) => Number.isFinite(m) && m >= JAM_MIDI_LOW2 && m <= JAM_MIDI_HIGH2);
       engine.jamPlay(midi);
       if (Number.isFinite(c.sent)) {
         const lag = Date.now() - c.sent;

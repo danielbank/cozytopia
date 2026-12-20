@@ -165,7 +165,8 @@ const ctx = new AudioContext({
   ...(process.env.STATION_SILENT ? { sinkId: { type: "none" } } : {}),
 });
 Tone.setContext(ctx);
-const { createTrackEngine, DEFAULT_VIBE, JAM_VOICES, STANDARDS, mergeVibe } = await import("./dist/engine.mjs");
+const { createTrackEngine, DEFAULT_VIBE, JAM_VOICES, JAM_LAYOUT, JAM_MIDI_LOW, JAM_MIDI_HIGH, STANDARDS, jamLights, keyToMidi, mergeVibe } =
+  await import("./dist/engine.mjs");
 
 // --- The Vibe: a named one, plus any changes made with words ---------------
 // Remembered beside the sample cache, so the next run starts where this left off.
@@ -219,6 +220,8 @@ engine.subscribe((s) => {
     minor: s.minor,
     chordTones: s.chordTones,
     jamming: s.jamming,
+    // How each note above the tonic lights, while a Jam is on.
+    ...(s.jamming ? { lights: jamLights(s.keyPc, s.minor, s.chordTones) } : {}),
   };
   out(state);
   if (SOCKET) publish(state);
@@ -545,11 +548,16 @@ function run(c, session) {
       if (c.patch) engine.jamSet(c.patch);
       if (c.on) Object.assign(jamLag, { n: 0, sum: 0, max: 0, recent: [] });
       else log("jam over:", JSON.stringify(jamStats()));
-      return { jam: engine.jamSet({}), jamming: !!c.on, voices: JAM_VOICES };
+      return { jam: engine.jamSet({}), jamming: !!c.on, voices: JAM_VOICES, layout: JAM_LAYOUT };
     case "jam-set":
       return { jam: engine.jamSet(c.patch ?? {}) };
     case "notes": {
-      const midi = (Array.isArray(c.midi) ? c.midi : []).filter((m) => Number.isFinite(m) && m >= 24 && m <= 108);
+      // A key, its Shift and the octave (packages/music/src/jam-keys.ts); or,
+      // from a session older than this player, MIDI notes.
+      const midi =
+        typeof c.key === "string"
+          ? [keyToMidi(c.key, !!c.shift, engine.getState().keyPc, Number.isFinite(c.octave) ? c.octave : 0)].filter((m) => m !== null)
+          : (Array.isArray(c.midi) ? c.midi : []).filter((m) => Number.isFinite(m) && m >= JAM_MIDI_LOW && m <= JAM_MIDI_HIGH);
       engine.jamPlay(midi);
       if (Number.isFinite(c.sent)) {
         const lag = Date.now() - c.sent;

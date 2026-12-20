@@ -12,6 +12,8 @@
 // The mod runs this copy when it isn't inside a checkout of this repo with
 // node_modules installed. Commit apps/mod/plugin/player/ only when a release is
 // cut, together with the version bump in apps/mod/plugin/.claude-plugin/plugin.json.
+// A change to the hooks, the Jam's surface or the types is a release too:
+// installs keep the version they have until it moves on.
 
 import { build } from "esbuild";
 import { cpSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
