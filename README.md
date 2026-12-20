@@ -10,7 +10,7 @@ Built for [Burn The Chat](https://www.burnthechat.com), the OpenUI buildathon, a
 
 - **Live app:** <https://cozytopia.app>
 - **Demo video:** <https://youtu.be/EVsJCb1nWdA>
-- **In a Claude chat:** add `https://cozytopia.app/api/mcp` as a custom connector ([how](#open-it-in-a-claude-chat))
+- **In a Claude chat:** add `https://mcp.cozytopia.app/api/mcp` as a custom connector ([how](#open-it-in-a-claude-chat))
 - **In Claude Code:** `/plugin install cozytopia --marketplace danielbank/cozytopia`, then `/cozy` ([more](#play-it-in-claude-code))
 
 ## Why it's built this way
@@ -94,10 +94,10 @@ Open <http://localhost:3000>, put sound on, and pick a scene. The click is what 
 
 Cozytopia is also an MCP app: Claude opens a room right in the conversation, with its painted window, the Board's stickies, and the band after a tap.
 
-1. In Claude, open **Settings → Connectors**, choose **Add custom connector**, and enter `https://cozytopia.app/api/mcp`.
+1. In Claude, open **Settings → Connectors**, choose **Add custom connector**, and enter `https://mcp.cozytopia.app/api/mcp`.
 2. In a chat, ask Claude to open a Cozytopia room, or paste a Snapshot from the app's **Copy for your AI**.
 
-It's free and needs no sign-in. A Free plan has room for one custom connector. Claude can reopen the room with changes, for example `tidy` to organize the Board. The server is [`apps/web/src/app/api/mcp/route.ts`](apps/web/src/app/api/mcp/route.ts), and the room it shows is built from [`apps/web/src/mcp/view/`](apps/web/src/mcp/view/).
+It's free and needs no sign-in. A Free plan has room for one custom connector. Claude can reopen the room with changes, for example `tidy` to organize the Board. The server is [`apps/mcp/src/app/api/mcp/route.ts`](apps/mcp/src/app/api/mcp/route.ts), and the room it shows is built from [`apps/mcp/src/mcp/view/`](apps/mcp/src/mcp/view/).
 
 ## Play it in Claude Code
 

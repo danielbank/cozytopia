@@ -1,0 +1,35 @@
+/*
+ * The Room's share of the stylesheet, for the site and the Embedded Room alike:
+ * Tailwind scans this package (an app's own scan stops at the app), and the
+ * palette, the phone variant and the still page are defined once.
+ */
+@source "./";
+
+/*
+ * The paper-and-ink palette the menus, slip, recipe and place picker share.
+ * Static, so the CSS written in components (var(--color-ink-blue)) always finds them.
+ */
+@theme static {
+  --color-paper: #fbf7ec;
+  --color-ink: #2a2f45;
+  --color-ink-muted: #5c5446;
+  --color-ink-blue: #2b4a8b;
+}
+
+/* Phones, held either way (the same query as PHONE in media.ts). */
+@custom-variant phone {
+  @media (max-width: 767px), (max-height: 499px) and (pointer: coarse) {
+    @slot;
+  }
+}
+
+/* In a Room the page itself never moves: no scroll, no bounce, no pull-to-refresh under a dragged sticky. */
+:root:has(.cozy-room) {
+  overscroll-behavior: none;
+}
+
+/* The cursive for the name "Cozytopia" (the site loads the face in app/layout.tsx as --font-cozy-script). */
+.font-script {
+  font-family: var(--font-cozy-script), "Brush Script MT", cursive;
+  font-weight: 700;
+}

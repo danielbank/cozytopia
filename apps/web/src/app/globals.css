@@ -1,32 +1,3 @@
 @import "tailwindcss";
-/* Tailwind scans apps/web by itself; the Room's components live in packages/room. */
-@source "../../../../packages/room/src";
-
-/*
- * The paper-and-ink palette the menus, slip, recipe and place picker share.
- * Static, so the CSS written in components (var(--color-ink-blue)) always finds them.
- */
-@theme static {
-  --color-paper: #fbf7ec;
-  --color-ink: #2a2f45;
-  --color-ink-muted: #5c5446;
-  --color-ink-blue: #2b4a8b;
-}
-
-/* Phones, held either way (the same query as PHONE in packages/room/src/media.ts). */
-@custom-variant phone {
-  @media (max-width: 767px), (max-height: 499px) and (pointer: coarse) {
-    @slot;
-  }
-}
-
-/* The cursive for the name "Cozytopia" (loaded in app/layout.tsx). */
-.font-script {
-  font-family: var(--font-cozy-script), "Brush Script MT", cursive;
-  font-weight: 700;
-}
-
-/* In a Room the page itself never moves: no scroll, no bounce, no pull-to-refresh under a dragged sticky. */
-:root:has(.cozy-room) {
-  overscroll-behavior: none;
-}
+/* The palette, the phone variant and the Room's classes: shared with the Embedded Room. */
+@import "@cozytopia/room/theme.css";

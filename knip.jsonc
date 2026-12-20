@@ -10,19 +10,21 @@
         "scripts/*.{ts,mjs}",
       ],
       "project": ["src/**", "evals/**", "scripts/**"],
-      // Read as text by scripts/build-mcp-view.mjs, never imported.
-      "ignore": ["src/mcp/view/room.css"],
       "ignoreDependencies": [
         // scripts/copy-katex.mjs copies its stylesheet and fonts from node_modules by path.
         "katex",
         // Loaded with createRequire in src/scenes/snap.ts, which knip can't trace.
         "@techstark/opencv-js",
       ],
-      // Written by `pnpm run build:mcp-view` before typecheck and build; gitignored,
-      // so it's missing when knip runs in CI.
-      "ignoreUnresolved": ["@/mcp/generated/roomHtml"],
       // A system tool that scripts/instrument-samples.ts shells out to.
       "ignoreBinaries": ["ffmpeg"],
+    },
+    // The MCP server (mcp.cozytopia.app) and the Embedded Room it serves.
+    "apps/mcp": {
+      // Read as text by scripts/build-mcp-view.mjs, never imported.
+      "ignore": ["src/mcp/view/room.css"],
+      // Imported by that stylesheet, which knip doesn't read.
+      "ignoreDependencies": ["tailwindcss"],
     },
     // Shared tsconfig bases and the eslint config.
     "packages/config": {},

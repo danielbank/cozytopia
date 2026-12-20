@@ -29,13 +29,16 @@ let opened = 0;
 
 const ROOM_URI = "ui://cozytopia/room-v1.html";
 
-/** Our own origin, which the frame loads the Stills, samples and ambience from. */
-function originOf(req: Request): string {
-  if (process.env.COZYTOPIA_ORIGIN) return process.env.COZYTOPIA_ORIGIN;
-  const host = req.headers.get("x-forwarded-host") ?? new URL(req.url).host;
-  const proto = req.headers.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
+/**
+ * The site's origin, which the frame loads the Stills, samples and ambience
+ * from and links to. This server runs on its own subdomain, so it can't be
+ * read off the request.
+ */
+const ORIGIN: string = (() => {
+  const origin = process.env.COZYTOPIA_ORIGIN;
+  if (!origin) throw new Error("Set COZYTOPIA_ORIGIN to the site's origin: https://cozytopia.app, or http://localhost:3000 in dev.");
+  return origin;
+})();
 
 function descriptionFor(origin: string) {
   return `Open a Cozytopia room in the chat from a Snapshot: a painted room with weather and lamps, a lo-fi jazz band (it starts when the user taps the room), and the student's sticky notes.
@@ -189,7 +192,7 @@ function callerOf(req: Request): string {
 }
 
 async function handle(req: Request) {
-  return handlerFor(originOf(req), callerOf(req))(req);
+  return handlerFor(ORIGIN, callerOf(req))(req);
 }
 
 export { handle as GET, handle as POST, handle as DELETE };
