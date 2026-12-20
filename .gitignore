@@ -31,8 +31,8 @@ next-env.d.ts
 /apps/web/public/prototype-stills/
 /apps/web/public/rooms/_*/
 .env*
-# The Embedded Room page, made by apps/web/scripts/build-mcp-view.mjs
-/apps/web/src/mcp/generated/
+# The Embedded Room page, made by apps/mcp/scripts/build-mcp-view.mjs
+/apps/mcp/src/mcp/generated/
 
 # Station player bundle
 /apps/mod/player/dist/

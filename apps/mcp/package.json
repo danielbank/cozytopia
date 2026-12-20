@@ -1,0 +1,46 @@
+{
+  "name": "@cozytopia/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build",
+    "start": "next start --port 3001",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prebuild": "pnpm run build:mcp-view",
+    "predev": "pnpm run build:mcp-view",
+    "build:mcp-view": "node scripts/build-mcp-view.mjs"
+  },
+  "dependencies": {
+    "@cozytopia/music": "workspace:*",
+    "@cozytopia/room": "workspace:*",
+    "@cozytopia/server": "workspace:*",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/core": "2.4.0",
+    "@modelcontextprotocol/ext-apps": "2.1.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@opentelemetry/api": "catalog:",
+    "@openuidev/react-lang": "catalog:",
+    "mcp-handler": "2.5.0",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cozytopia/config": "workspace:*",
+    "@tailwindcss/postcss": "4.3.1",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "esbuild": "catalog:",
+    "eslint": "catalog:",
+    "postcss": "8.5.15",
+    "tailwindcss": "4.3.1",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

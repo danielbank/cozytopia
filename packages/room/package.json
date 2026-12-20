@@ -32,6 +32,7 @@
     "./share/LandingBar": "./src/share/LandingBar.tsx",
     "./share/SendGreeting": "./src/share/SendGreeting.tsx",
     "./share/ShareTab": "./src/share/ShareTab.tsx",
+    "./theme.css": "./src/theme.css",
     "./*.json": "./src/*.json",
     "./*": "./src/*.ts"
   },

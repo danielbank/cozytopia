@@ -1,5 +1,5 @@
-// PROTOTYPE (mcp-app branch): builds the Embedded Room into one HTML document
-// (inline JS and CSS) and writes it as a TS module the /api/mcp route serves.
+// Builds the Embedded Room into one HTML document (inline JS and CSS) and
+// writes it as a TS module the /api/mcp route serves.
 import { build } from "esbuild";
 import postcss from "postcss";
 import tailwind from "@tailwindcss/postcss";
