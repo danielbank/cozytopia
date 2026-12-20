@@ -1,0 +1,12 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // src/app/api/mcp/route.ts imports the Embedded Room page, which is
+    // generated and gitignored, so typechecking needs it made first.
+    "build:mcp-view": { "outputs": ["src/mcp/generated/**"] },
+    "typecheck": { "dependsOn": ["^typecheck", "build:mcp-view"] },
+    // `pnpm run build` makes the Embedded Room in prebuild, as Vercel runs it.
+    "build": { "outputs": [".next/**", "!.next/cache/**", "public/katex/**"] }
+  }
+}

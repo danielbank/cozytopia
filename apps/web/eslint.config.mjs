@@ -10,9 +10,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Each workspace in apps/ and packages/ is linted with its own config.
-    "apps/**",
-    "packages/**",
   ]),
 ]);
 

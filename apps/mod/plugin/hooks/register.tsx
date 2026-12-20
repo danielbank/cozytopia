@@ -177,7 +177,7 @@ async function launch($: $): Promise<string> {
   }
   if (gen !== myGen) return 'Station off.'
   // From the repo, its own public/ samples; installed, the site's, cached.
-  const local = p.dev && (await $.fs.exists(`${p.cwd}/public/instruments/piano/A2.m4a`)) ? { COZY_SAMPLES: `${p.cwd}/public` } : ({} as Record<string, string>)
+  const local = p.dev && (await $.fs.exists(`${p.cwd}/apps/web/public/instruments/piano/A2.m4a`)) ? { COZY_SAMPLES: `${p.cwd}/apps/web/public` } : ({} as Record<string, string>)
   const tmp = socket.slice(0, socket.lastIndexOf('/') + 1)
   // The launcher detaches the player into its own process and returns once
   // it's listening, or says why it died first. If another session's player

@@ -4,11 +4,11 @@ node_modules/
 !/apps/mod/plugin/player/node_modules/
 
 # next.js
-/.next/
-/out/
+.next/
+/apps/web/out/
 
 # production
-/build
+/apps/web/build
 
 # env — never commit real keys
 .env
@@ -28,16 +28,16 @@ yarn-error.log*
 next-env.d.ts
 
 # local test images, never committed
-/public/prototype-stills/
-/public/rooms/_*/
+/apps/web/public/prototype-stills/
+/apps/web/public/rooms/_*/
 .env*
 src/mcp/generated/
 
 # Station player bundle
 /apps/mod/player/dist/
 
-# KaTeX stylesheet and fonts, copied from node_modules by scripts/copy-katex.mjs
-/public/katex/
+# KaTeX stylesheet and fonts, copied from node_modules by apps/web/scripts/copy-katex.mjs
+/apps/web/public/katex/
 
 # Turborepo
 .turbo/

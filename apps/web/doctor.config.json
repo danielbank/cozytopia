@@ -1,0 +1,44 @@
+{
+  "$schema": "https://react.doctor/schema/config.json",
+  "ignore": {
+    // Reviewed findings we won't fix. Each override is scoped to the files that
+    // were checked, so the rule still guards the rest of the codebase. React
+    // Doctor scans each React workspace as a project of its own, so the paths
+    // here are relative to apps/web (packages/room keeps its own).
+    "overrides": [
+      {
+        // False positive: useBurning's idle timer is rescheduled from inside
+        // check() and sign(), but at most one is ever pending and it always
+        // lives in `timer`, so the returned clearTimeout(timer) cancels it.
+        // The detector can't match a cleanup to a reassigned timer variable.
+        "files": ["src/lobby/FireUpvote.tsx"],
+        "rules": ["react-doctor/effect-needs-cleanup"],
+      },
+      {
+        // Same call for the eval scripts and the sample script: the lists
+        // searched are a handful of failure kinds, judge names, a room's lamp
+        // names or instrument names, checked once per run in scripts run by
+        // hand that spend minutes waiting on model calls or ffmpeg. A Set
+        // would save microseconds, so the simpler array stays.
+        "files": ["evals/gate.ts", "evals/phoenix.ts", "evals/rooms.ts", "evals/run.ts", "scripts/instrument-samples.ts"],
+        "rules": ["react-doctor/js-set-map-lookups"],
+      },
+      {
+        // False positive: the two plain-text links (/agents.md, /llms.txt) go
+        // to route handlers that return raw text/markdown, not app pages.
+        // <Link> can't render that client-side: its prefetch gets the raw text
+        // instead of an RSC payload, then it falls back to a full load anyway.
+        "files": ["src/app/agents/page.tsx"],
+        "rules": ["react-doctor/nextjs-no-a-element"],
+      },
+      {
+        // False positive: pool() is the bounded-concurrency helper. It starts n
+        // workers at once, and each awaits its own jobs in turn, which is how it
+        // caps how many model calls run together. Removing that await would
+        // fire every call at once.
+        "files": ["evals/util.ts"],
+        "rules": ["react-doctor/async-await-in-loop"],
+      },
+    ],
+  },
+}

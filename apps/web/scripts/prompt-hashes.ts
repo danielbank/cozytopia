@@ -15,11 +15,13 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { roomSchema, sitePromptHashes } from "../evals/sitePrompts";
 
+// Paths below are from apps/web, wherever the script is run from.
+const web = path.resolve(import.meta.dirname, "..");
 const write = (file: string, value: unknown) => {
-  const out = path.join(process.cwd(), file);
+  const out = path.join(web, file);
   writeFileSync(out, JSON.stringify(value, null, 2) + "\n");
   console.log(`Wrote ${file}`);
 };
 
 write("src/app/api/generate/promptHashes.json", sitePromptHashes());
-write("packages/room/src/roomSchema.json", roomSchema());
+write("../../packages/room/src/roomSchema.json", roomSchema());

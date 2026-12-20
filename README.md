@@ -84,13 +84,11 @@ maths = Deadline("Maths sheet", "2026-12-15")
 ## Run it
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 Open <http://localhost:3000>, put sound on, and pick a scene. The click is what lets the browser start audio.
-
-If `npm install` complains about peer dependencies (OpenUI's UI packages declare zustand 4; this app uses 5), `.npmrc` already sets `legacy-peer-deps=true`.
 
 ## Open it in a Claude chat
 
@@ -99,7 +97,7 @@ Cozytopia is also an MCP app: Claude opens a room right in the conversation, wit
 1. In Claude, open **Settings → Connectors**, choose **Add custom connector**, and enter `https://cozytopia.app/api/mcp`.
 2. In a chat, ask Claude to open a Cozytopia room, or paste a Snapshot from the app's **Copy for your AI**.
 
-It's free and needs no sign-in. A Free plan has room for one custom connector. Claude can reopen the room with changes, for example `tidy` to organize the Board. The server is [`src/app/api/mcp/route.ts`](src/app/api/mcp/route.ts), and the room it shows is built from [`src/mcp/view/`](src/mcp/view/).
+It's free and needs no sign-in. A Free plan has room for one custom connector. Claude can reopen the room with changes, for example `tidy` to organize the Board. The server is [`apps/web/src/app/api/mcp/route.ts`](apps/web/src/app/api/mcp/route.ts), and the room it shows is built from [`apps/web/src/mcp/view/`](apps/web/src/mcp/view/).
 
 ## Play it in Claude Code
 
@@ -116,21 +114,21 @@ Then `/cozy` starts or stops it. Its commands are in [`apps/mod/plugin/README.md
 | Area | Path |
 |---|---|
 | Planning component library (OpenUI) and session | [`packages/room/src/planning/`](packages/room/src/planning/) |
-| Welcome pad and place picker | [`src/lobby/`](src/lobby/) |
+| Welcome pad and place picker | [`apps/web/src/lobby/`](apps/web/src/lobby/) |
 | Board, stickies, request slip, Rough day | [`packages/room/src/board/`](packages/room/src/board/) |
 | Share, Snapshots, `window.cozytopia` | [`packages/room/src/share/`](packages/room/src/share/) |
 | Room component library (OpenUI) | [`packages/room/src/library.tsx`](packages/room/src/library.tsx) |
 | Room canvas (scene, light, masked weather) | [`packages/room/src/RoomCanvas.tsx`](packages/room/src/RoomCanvas.tsx) |
 | Recorded streams | [`packages/room/src/streams.ts`](packages/room/src/streams.ts) |
 | Music engine (Tone.js) | [`packages/music/`](packages/music/): standards, reharmonization, motif development, voices, ambience beds |
-| Ambience audio | [`public/ambience/`](public/ambience/) |
+| Ambience audio | [`apps/web/public/ambience/`](apps/web/public/ambience/) |
 
-The home page opens on the Welcome pad: plan your work first, or go straight to a room. Everything then lives on one page: the Planning pad, recorded scenes, live rooms written on the request slip, the slip's back ("Fine-tune") for the band, ambience, weather, time of day and lamps, a toggle that shows the window mask, and stickies you add and arrange yourself: notes, checklists, tables and timers. Live rooms use the server's key from `.env` when the browser sends none.
+The home page opens on the Welcome pad: plan your work first, or go straight to a room. Everything then lives on one page: the Planning pad, recorded scenes, live rooms written on the request slip, the slip's back ("Fine-tune") for the band, ambience, weather, time of day and lamps, a toggle that shows the window mask, and stickies you add and arrange yourself: notes, checklists, tables and timers. Live rooms use the server's key from `apps/web/.env` when the browser sends none.
 
 ## Tests
 
 ```bash
-npm run test
+pnpm test
 ```
 
 ## Built with
@@ -139,7 +137,7 @@ Next.js 16, React 19, TypeScript, Tailwind 4, [OpenUI](https://github.com/thesys
 
 ## Sound credits
 
-Ambience Beds in `public/ambience/` are trimmed, loudness-normalized excerpts of CC0 (public domain) recordings. No attribution is required, but it's given with thanks.
+Ambience Beds in `apps/web/public/ambience/` are trimmed, loudness-normalized excerpts of CC0 (public domain) recordings. No attribution is required, but it's given with thanks.
 
 | Bed | Recording | Author | License |
 | --- | --- | --- | --- |
@@ -148,7 +146,7 @@ Ambience Beds in `public/ambience/` are trimmed, loudness-normalized excerpts of
 | Wind | [Wind in the Trees](https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html) | Joseph SARDIN, BigSoundBank.com | CC0 |
 | Vinyl crackle | [Vinyl Crackle 33RPM](https://freesound.org/s/471007/) | yfjesse, Freesound | CC0 |
 
-The sampled Instruments in `public/instruments/` are a few notes each from free sample libraries, folded to mono, trimmed, leveled and encoded by [`scripts/instrument-samples.ts`](scripts/instrument-samples.ts). The CC0 ones need no attribution, but it's given with thanks; the Rhodes is CC BY 4.0 and credited as its licence asks.
+The sampled Instruments in `apps/web/public/instruments/` are a few notes each from free sample libraries, folded to mono, trimmed, leveled and encoded by [`apps/web/scripts/instrument-samples.ts`](apps/web/scripts/instrument-samples.ts). The CC0 ones need no attribution, but it's given with thanks; the Rhodes is CC BY 4.0 and credited as its licence asks.
 
 | Instrument | Source | Author | License |
 | --- | --- | --- | --- |
@@ -171,7 +169,7 @@ The commits are written to be read in order, one layer at a time, from the most 
 git log --reverse --stat
 ```
 
-The room first runs at "Add the room's picture": `npm run dev`, then open <http://localhost:3000/preview>.
+The room first runs at "Add the room's picture": `pnpm dev`, then open <http://localhost:3000/preview>.
 
 This history was rewritten on December 13, 2026 so it reads clearly, layer by layer, instead of in the order it was first written over the buildathon.
 
