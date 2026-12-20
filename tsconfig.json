@@ -13,5 +13,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "station/mod", "packages", "apps"]
+  "exclude": ["node_modules", "packages", "apps"]
 }

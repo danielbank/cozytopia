@@ -109,7 +109,7 @@ The Station plays the same band through your speakers while Claude works, with a
 /plugin install cozytopia --marketplace danielbank/cozytopia
 ```
 
-Then `/cozy` starts or stops it. Its commands are in [`station/mod/README.md`](station/mod/README.md). From a checkout, `claude --plugin-dir station/mod` runs it from the player's source; `node apps/mod/release.mjs` builds the bundle a release ships.
+Then `/cozy` starts or stops it. Its commands are in [`apps/mod/plugin/README.md`](apps/mod/plugin/README.md). From a checkout, `claude --plugin-dir apps/mod/plugin` runs it from the player's source; `node apps/mod/release.mjs` builds the bundle a release ships.
 
 ## Where things live
 

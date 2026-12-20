@@ -1,8 +1,8 @@
-// Makes station/mod self-contained for a release of the `cozytopia` plugin:
+// Makes apps/mod/plugin self-contained for a release of the `cozytopia` plugin:
 //
 //   node apps/mod/release.mjs
 //
-// station/mod/player/ gets
+// apps/mod/plugin/player/ gets
 //   player.mjs    one bundle: the player, its Vibes, the engine, the Standards and tone
 //   launch.mjs    the launcher, as is
 //   node_modules/ node-web-audio-api's JS and its two macOS binaries, with its
@@ -10,8 +10,8 @@
 //                 file, so it ships as a package, not inside the bundle)
 //
 // The mod runs this copy when it isn't inside a checkout of this repo with
-// node_modules installed. Commit station/mod/player/ only when a release is
-// cut, together with the version bump in station/mod/.claude-plugin/plugin.json.
+// node_modules installed. Commit apps/mod/plugin/player/ only when a release is
+// cut, together with the version bump in apps/mod/plugin/.claude-plugin/plugin.json.
 
 import { build } from "esbuild";
 import { cpSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -21,7 +21,7 @@ import { installedPackages, listFiles, lockedIntegrity, sha256 } from "./vendore
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "../..");
-const out = join(repo, "station/mod/player");
+const out = join(repo, "apps/mod/plugin/player");
 const installed = installedPackages(here);
 
 rmSync(out, { recursive: true, force: true });
@@ -86,4 +86,4 @@ for (const [name, { version }] of Object.entries(installed)) {
 writeFileSync(join(out, "provenance.json"), `${JSON.stringify(provenance, null, 2)}\n`);
 
 const mb = (f) => (statSync(f).size / 1e6).toFixed(1);
-console.log(`station/mod/player: player.mjs ${mb(join(out, "player.mjs"))} MB, node-web-audio-api (darwin-arm64, darwin-x64), ${deps.join(", ")}`);
+console.log(`apps/mod/plugin/player: player.mjs ${mb(join(out, "player.mjs"))} MB, node-web-audio-api (darwin-arm64, darwin-x64), ${deps.join(", ")}`);

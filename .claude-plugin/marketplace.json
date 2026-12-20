@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "cozytopia",
-      "source": "./station/mod",
+      "source": "./apps/mod/plugin",
       "description": "/cozy plays Cozytopia's lo-fi Track through your speakers while Claude works. macOS, Node 22+.",
       "homepage": "https://cozytopia.app"
     }

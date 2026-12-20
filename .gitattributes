@@ -1,4 +1,4 @@
 # The mod's release bundle, built by apps/mod/release.mjs from apps/mod/player/
 # and its node_modules. Generated: GitHub collapses it in diffs, and React Doctor
 # skips it (findings belong to the source it's built from).
-station/mod/player/** linguist-generated=true
+apps/mod/plugin/player/** linguist-generated=true

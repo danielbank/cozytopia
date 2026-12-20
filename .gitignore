@@ -1,7 +1,7 @@
 # dependencies, in every workspace; the mod's release bundle ships its own
 # (apps/mod/release.mjs)
 node_modules/
-!/station/mod/player/node_modules/
+!/apps/mod/plugin/player/node_modules/
 
 # next.js
 /.next/

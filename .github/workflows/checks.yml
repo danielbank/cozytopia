@@ -50,9 +50,10 @@ jobs:
 
   # The Station's release bundle (apps/mod/check-bundle.mjs). Every change: the
   # packages it ships, macOS binaries included, are the npm registry's own at
-  # pnpm-lock.yaml's integrity. A change that touches station/mod/player/ (a release): the bundle
-  # is what apps/mod/release.mjs builds from this commit, and the plugin's
-  # version moved on.
+  # pnpm-lock.yaml's integrity. A change that touches apps/mod/plugin/player/
+  # (a release): the bundle is what apps/mod/release.mjs builds from this
+  # commit, and the plugin's version moved on. Moving the bundle from
+  # station/mod/player without changing a byte (same git tree) isn't a release.
   station-bundle:
     name: station-bundle
     runs-on: ubuntu-latest
@@ -76,8 +77,11 @@ jobs:
         env:
           BASE: origin/${{ github.base_ref }}
         run: |
-          if git diff --quiet "$BASE"...HEAD -- station/mod/player; then
-            echo "station/mod/player/ unchanged: not a release"
+          FROM=$(git merge-base "$BASE" HEAD)
+          if git diff --quiet "$FROM" HEAD -- apps/mod/plugin/player; then
+            echo "apps/mod/plugin/player/ unchanged: not a release"
+          elif [ "$(git rev-parse "$FROM:station/mod/player" 2>/dev/null)" = "$(git rev-parse HEAD:apps/mod/plugin/player)" ]; then
+            echo "apps/mod/plugin/player/ is station/mod/player/ moved unchanged: not a release"
           else
             node apps/mod/check-bundle.mjs --release "$BASE"
           fi
