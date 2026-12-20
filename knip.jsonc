@@ -1,21 +1,15 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
-    // The site, until it moves to apps/web, and the Station.
+    // The site, until it moves to apps/web.
     ".": {
       "entry": [
         // Run by hand with node or vite-node (see each file's header).
         "scripts/*.{ts,mjs}",
-        // Claude Code loads the mod from hooks.json and plugin.json, which knip doesn't read.
-        "station/mod/hooks/register.tsx",
-        "station/mod/hooks/jam-surface.tsx",
-        "station/mod/hooks/*.d.mts",
-        "station/mod/types/index.d.ts",
       ],
-      "project": ["src/**", "evals/**", "scripts/**", "station/**"],
-      // Read as text by scripts/build-mcp-view.mjs, never imported. The mod's
-      // release bundle is built by apps/mod/release.mjs.
-      "ignore": ["src/mcp/view/room.css", "station/mod/player/**"],
+      "project": ["src/**", "evals/**", "scripts/**"],
+      // Read as text by scripts/build-mcp-view.mjs, never imported.
+      "ignore": ["src/mcp/view/room.css"],
     },
     // Shared tsconfig bases and the eslint config.
     "packages/config": {},
@@ -29,7 +23,14 @@
         "player/{build,launch,player}.mjs",
         // Run by hand to cut a release of the mod, and by CI to check it.
         "{release,check-bundle}.mjs",
+        // Claude Code loads the plugin from hooks.json and plugin.json, which knip doesn't read.
+        "plugin/hooks/register.tsx",
+        "plugin/hooks/jam-surface.tsx",
+        "plugin/hooks/*.d.mts",
+        "plugin/types/index.d.ts",
       ],
+      // The release bundle apps/mod/release.mjs builds.
+      "ignore": ["plugin/player/**"],
     },
   },
   "ignoreDependencies": [

@@ -66,7 +66,7 @@
         // or discards one, and its typings say to do one-time setup while
         // `surface.state` is still undefined. That is what the setState/onKey
         // calls do, and onKey replaces any earlier listener anyway.
-        "files": ["station/mod/hooks/jam-surface.tsx"],
+        "files": ["apps/mod/plugin/hooks/jam-surface.tsx"],
         "rules": ["react-doctor/no-prop-callback-in-render"],
       },
       {
@@ -75,7 +75,7 @@
         // pedal, wobble, volume, the last key for repeat detection) and writes
         // it back, so running them together would lose updates (m m landing
         // on +1) and play notes at a stale octave.
-        "files": ["station/mod/hooks/register.tsx"],
+        "files": ["apps/mod/plugin/hooks/register.tsx"],
         "rules": ["react-doctor/async-await-in-loop"],
       },
       {

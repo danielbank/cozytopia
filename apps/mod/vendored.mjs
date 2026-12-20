@@ -1,5 +1,5 @@
 // What release.mjs and check-bundle.mjs both need to fingerprint the packages
-// the mod ships under station/mod/player/node_modules.
+// the mod ships under apps/mod/plugin/player/node_modules.
 
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, realpathSync } from "node:fs";

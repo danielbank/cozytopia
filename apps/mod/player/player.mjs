@@ -17,7 +17,7 @@
 // session checking in (when it names one in x-cozy-session); quit when the
 // last one says `bye`, or about 10 s after the last check-in. If another live
 // player already holds the socket, quit at once. That's how every Claude Code
-// session's mod in station/mod shares one band. STATION_VERSION is reported
+// session's mod in apps/mod/plugin shares one band. STATION_VERSION is reported
 // in /state, so a newer mod can replace an older player. launch.mjs starts
 // one detached, so it outlives the Claude Code session that started it.
 

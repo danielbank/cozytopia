@@ -1,9 +1,9 @@
-// Checks the mod's release bundle, station/mod/player/, in CI:
+// Checks the mod's release bundle, apps/mod/plugin/player/, in CI:
 //
 //   node apps/mod/check-bundle.mjs                   every change
 //   node apps/mod/check-bundle.mjs --release <base>  a change that touches the bundle
 //
-// Every change: each package shipped under station/mod/player/node_modules is
+// Every change: each package shipped under apps/mod/plugin/player/node_modules is
 // byte for byte what `pnpm install` installs at pnpm-lock.yaml's version and
 // integrity, and provenance.json says so. This never goes stale: the bundle is
 // frozen per release, but the packages are only ever the npm registry's.
@@ -20,12 +20,12 @@ import { installedPackages, listFiles, lockedIntegrity, sha256 } from "./vendore
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "../..");
-const bundle = join(repo, "station/mod/player");
+const bundle = join(repo, "apps/mod/plugin/player");
 const problems = [];
 
 /** Stops the check with a plain message, in the same shape as its other problems. */
 function fail(problem) {
-  console.error(`station/mod/player:\n- ${problem}`);
+  console.error(`apps/mod/plugin/player:\n- ${problem}`);
   process.exit(1);
 }
 
@@ -44,7 +44,7 @@ function parseJson(source, text, valid, expected) {
 }
 
 const provenance = parseJson(
-  "station/mod/player/provenance.json",
+  "apps/mod/plugin/player/provenance.json",
   readFileSync(join(bundle, "provenance.json"), "utf8"),
   (p) =>
     isObject(p) &&
@@ -92,9 +92,9 @@ if (releaseAt !== -1) {
   if (!base) throw new Error("--release needs the base ref to compare the plugin's version with");
   const git = (...args) => execFileSync("git", args, { cwd: repo, encoding: "utf8" });
   execFileSync(process.execPath, [join(here, "release.mjs")], { cwd: repo, stdio: "inherit" });
-  const drift = git("status", "--porcelain", "--", "station/mod/player").trim();
-  if (drift) problems.push(`station/mod/player/ isn't what apps/mod/release.mjs builds from this commit:\n${drift}`);
-  const plugin = "station/mod/.claude-plugin/plugin.json";
+  const drift = git("status", "--porcelain", "--", "apps/mod/plugin/player").trim();
+  if (drift) problems.push(`apps/mod/plugin/player/ isn't what apps/mod/release.mjs builds from this commit:\n${drift}`);
+  const plugin = "apps/mod/plugin/.claude-plugin/plugin.json";
   const hasVersion = (p) => isObject(p) && typeof p.version === "string";
   const { version: now } = parseJson(plugin, readFileSync(join(repo, plugin), "utf8"), hasVersion, "a version");
   const { version: before } = parseJson(`${base}:${plugin}`, git("show", `${base}:${plugin}`), hasVersion, "a version");
@@ -102,7 +102,7 @@ if (releaseAt !== -1) {
 }
 
 if (problems.length) {
-  console.error(`station/mod/player:\n- ${problems.join("\n- ")}`);
+  console.error(`apps/mod/plugin/player:\n- ${problems.join("\n- ")}`);
   process.exit(1);
 }
-console.log(`station/mod/player: ${Object.keys(provenance).join(", ")} match pnpm-lock.yaml${releaseAt !== -1 ? "; the bundle matches its source" : ""}`);
+console.log(`apps/mod/plugin/player: ${Object.keys(provenance).join(", ")} match pnpm-lock.yaml${releaseAt !== -1 ? "; the bundle matches its source" : ""}`);

@@ -1,10 +1,10 @@
 // The Station in Claude Code: `/cozy` plays the Track through the
 // speakers while Claude works, and a "now playing" row sits above the prompt.
 //
-//   claude --plugin-dir station/mod     (from the repo: the player's source)
+//   claude --plugin-dir apps/mod/plugin     (from the repo: the player's source)
 //
 // Installed from the marketplace, it runs the bundle apps/mod/release.mjs puts
-// in station/mod/player instead, with samples from the site.
+// in apps/mod/plugin/player instead, with samples from the site.
 //
 // One Station per machine, shared by every session. The music runs in one
 // detached Node process (started by apps/mod/player/launch.mjs) on a fixed Unix
@@ -75,8 +75,8 @@ async function paths($: $): Promise<Paths | null> {
   // so a change to it plays at the next start. Only the repo holding the mod,
   // never the session's working directory: that could be any repo, and its
   // apps/mod/player would run as node.
-  const repo = `${$.plugin.root}/../..`
-  const mod = `${repo}/apps/mod`
+  const mod = `${$.plugin.root}/..`
+  const repo = `${mod}/../..`
   if ((await $.fs.exists(`${mod}/player/player.mjs`)) && (await $.fs.exists(`${mod}/node_modules/node-web-audio-api/package.json`))) {
     return {
       dev: true,
