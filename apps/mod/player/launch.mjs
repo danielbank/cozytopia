@@ -2,7 +2,7 @@
 // (setsid) with no pipes, so it outlives the Claude Code session that started
 // it, and returns once it's listening on STATION_SOCKET.
 //
-//   STATION_SOCKET=… node station/player/launch.mjs
+//   STATION_SOCKET=… node apps/mod/player/launch.mjs
 //
 // Exit 0: a player is listening there (this one, or another that already held
 // the socket). Otherwise exit 1 with the player's last stderr line: it died

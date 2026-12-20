@@ -1,0 +1,25 @@
+{
+  "name": "@cozytopia/mod",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "player": "node player/build.mjs && node player/player.mjs",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cozytopia/music": "workspace:*",
+    "node-web-audio-api": "2.3.0",
+    "tone": "catalog:"
+  },
+  "devDependencies": {
+    "@cozytopia/config": "workspace:*",
+    "@types/node": "catalog:",
+    "esbuild": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "yaml": "2.9.1"
+  }
+}

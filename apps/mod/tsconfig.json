@@ -1,0 +1,6 @@
+{
+  "extends": "@cozytopia/config/tsconfig/base.json",
+  // engine-entry.ts pulls in the music engine, which is written for the browser.
+  "compilerOptions": { "lib": ["dom", "esnext"] },
+  "include": ["player/**/*.ts"]
+}

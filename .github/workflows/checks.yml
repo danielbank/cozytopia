@@ -48,10 +48,10 @@ jobs:
       - if: matrix.check != 'knip'
         run: pnpm turbo run ${{ matrix.check }}
 
-  # The Station's release bundle (station/check-bundle.mjs). Every change: the
+  # The Station's release bundle (apps/mod/check-bundle.mjs). Every change: the
   # packages it ships, macOS binaries included, are the npm registry's own at
   # pnpm-lock.yaml's integrity. A change that touches station/mod/player/ (a release): the bundle
-  # is what station/release.mjs builds from this commit, and the plugin's
+  # is what apps/mod/release.mjs builds from this commit, and the plugin's
   # version moved on.
   station-bundle:
     name: station-bundle
@@ -70,7 +70,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - run: node station/check-bundle.mjs
+      - run: node apps/mod/check-bundle.mjs
 
       - if: github.event_name == 'pull_request'
         env:
@@ -79,5 +79,5 @@ jobs:
           if git diff --quiet "$BASE"...HEAD -- station/mod/player; then
             echo "station/mod/player/ unchanged: not a release"
           else
-            node station/check-bundle.mjs --release "$BASE"
+            node apps/mod/check-bundle.mjs --release "$BASE"
           fi

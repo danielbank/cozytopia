@@ -12,7 +12,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // The Station mod is checked with its own tsconfig against Claude Code's generated mod types.
     "station/mod/**",
-    // Each package in packages/ is linted with its own config.
+    // Each workspace in apps/ and packages/ is linted with its own config.
+    "apps/**",
     "packages/**",
   ]),
 ]);

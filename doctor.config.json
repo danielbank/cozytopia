@@ -83,7 +83,7 @@
         // (always 4: the Lineup's or the beds'), at most 4 times per Vibe
         // change. A Set would save nanoseconds once per command, so the
         // simpler array stays.
-        "files": ["station/player/vibes.mjs"],
+        "files": ["apps/mod/player/vibes.mjs"],
         "rules": ["react-doctor/js-set-map-lookups"],
       },
     ],

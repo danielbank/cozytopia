@@ -1,6 +1,6 @@
 // Makes station/mod self-contained for a release of the `cozytopia` plugin:
 //
-//   node station/release.mjs
+//   node apps/mod/release.mjs
 //
 // station/mod/player/ gets
 //   player.mjs    one bundle: the player, its Vibes, the engine, the Standards and tone
@@ -20,9 +20,9 @@ import { fileURLToPath } from "node:url";
 import { installedPackages, listFiles, lockedIntegrity, sha256 } from "./vendored.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const repo = join(here, "..");
-const out = join(here, "mod/player");
-const installed = installedPackages(repo);
+const repo = join(here, "../..");
+const out = join(repo, "station/mod/player");
+const installed = installedPackages(here);
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
@@ -70,7 +70,7 @@ for (const dep of deps) {
 }
 
 // provenance.json: each shipped package's version and pnpm-lock.yaml integrity,
-// and the sha256 of every file shipped from it. station/check-bundle.mjs holds
+// and the sha256 of every file shipped from it. apps/mod/check-bundle.mjs holds
 // these against what `pnpm install` installs, so the binaries are provably the
 // npm registry's.
 const integrityOf = lockedIntegrity(repo);

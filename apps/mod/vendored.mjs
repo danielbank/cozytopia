@@ -19,13 +19,14 @@ export const sha256 = (file) => createHash("sha256").update(readFileSync(file)).
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 
 /**
- * The packages the mod ships, as pnpm installed them: node-web-audio-api and
+ * The packages the mod ships, as pnpm installed them for the workspace at
+ * `workspace` (apps/mod, which declares them): node-web-audio-api and
  * each of its dependencies, by name, with the real directory (pnpm links
  * node_modules into its store, and puts a package's dependencies beside it
  * there) and the installed version.
  */
-export function installedPackages(repo) {
-  const nwaa = realpathSync(join(repo, "node_modules/node-web-audio-api"));
+export function installedPackages(workspace) {
+  const nwaa = realpathSync(join(workspace, "node_modules/node-web-audio-api"));
   const deps = Object.keys(readJson(join(nwaa, "package.json")).dependencies ?? {});
   const dirs = { "node-web-audio-api": nwaa };
   for (const dep of deps) dirs[dep] = realpathSync(join(nwaa, "..", dep));

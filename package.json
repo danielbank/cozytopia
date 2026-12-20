@@ -17,7 +17,7 @@
     "prebuild": "node scripts/copy-katex.mjs && pnpm run prompts && pnpm run build:mcp-view",
     "build:mcp-view": "node scripts/build-mcp-view.mjs",
     "predev": "node scripts/copy-katex.mjs",
-    "station:player": "node station/player/build.mjs && node station/player/player.mjs",
+    "station:player": "pnpm --filter @cozytopia/mod run player",
     "knip": "knip"
   },
   "dependencies": {
@@ -59,10 +59,9 @@
     "@types/node": "catalog:",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
-    "esbuild": "0.27.7",
+    "esbuild": "catalog:",
     "eslint": "catalog:",
     "knip": "6.56.2",
-    "node-web-audio-api": "2.3.0",
     "postcss": "8.5.15",
     "react-doctor": "0.9.23",
     "remark-parse": "11.0.0",
@@ -72,7 +71,6 @@
     "typescript": "catalog:",
     "unified": "11.0.5",
     "vite-node": "3.2.4",
-    "vitest": "catalog:",
-    "yaml": "2.9.1"
+    "vitest": "catalog:"
   }
 }

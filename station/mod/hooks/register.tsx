@@ -3,11 +3,11 @@
 //
 //   claude --plugin-dir station/mod     (from the repo: the player's source)
 //
-// Installed from the marketplace, it runs the bundle station/release.mjs puts
+// Installed from the marketplace, it runs the bundle apps/mod/release.mjs puts
 // in station/mod/player instead, with samples from the site.
 //
 // One Station per machine, shared by every session. The music runs in one
-// detached Node process (started by station/player/launch.mjs) on a fixed Unix
+// detached Node process (started by apps/mod/player/launch.mjs) on a fixed Unix
 // socket, not tied to the session that started it. Every session long-polls
 // its state for the row (which also checks in: the player quits ~10 s after
 // the last session stops) and steers it with HTTP POSTs. A reload of this
@@ -74,18 +74,19 @@ async function paths($: $): Promise<Paths | null> {
   // From a checkout of the repo with its node_modules: the player's source,
   // so a change to it plays at the next start. Only the repo holding the mod,
   // never the session's working directory: that could be any repo, and its
-  // station/player would run as node.
+  // apps/mod/player would run as node.
   const repo = `${$.plugin.root}/../..`
-  if ((await $.fs.exists(`${repo}/station/player/player.mjs`)) && (await $.fs.exists(`${repo}/node_modules/node-web-audio-api/package.json`))) {
+  const mod = `${repo}/apps/mod`
+  if ((await $.fs.exists(`${mod}/player/player.mjs`)) && (await $.fs.exists(`${mod}/node_modules/node-web-audio-api/package.json`))) {
     return {
       dev: true,
       cwd: repo,
-      launcher: `${repo}/station/player/launch.mjs`,
-      build: `${repo}/station/player/build.mjs`,
-      engine: `${repo}/station/player/dist/engine.mjs`,
+      launcher: `${mod}/player/launch.mjs`,
+      build: `${mod}/player/build.mjs`,
+      engine: `${mod}/player/dist/engine.mjs`,
     }
   }
-  // Installed: the bundle station/release.mjs put inside the mod.
+  // Installed: the bundle apps/mod/release.mjs put inside the mod.
   const own = `${$.plugin.root}/player`
   if (await $.fs.exists(`${own}/launch.mjs`)) return { dev: false, cwd: own, launcher: `${own}/launch.mjs` }
   return null
@@ -480,7 +481,7 @@ const JAM_OFFSET = new Map<string, number>([...JAM_WHITE, ...JAM_BLACK.map(([k, 
 const JAM_SHIFTED: Record<string, string> = { ':': ';', '"': "'" }
 // The player names its voices when the Jam starts (packages/music/src/jam.ts).
 let jamVoices = ['rhodes', 'piano', 'vibes', 'harp']
-// The player drops notes outside the piano's range (station/player/player.mjs).
+// The player drops notes outside the piano's range (apps/mod/player/player.mjs).
 const MIDI_LOW = 24
 const MIDI_HIGH = 108
 let jamOpen = false
