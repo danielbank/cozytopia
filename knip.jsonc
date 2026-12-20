@@ -12,20 +12,33 @@
       "project": ["src/**", "evals/**", "scripts/**"],
       // Read as text by scripts/build-mcp-view.mjs, never imported.
       "ignore": ["src/mcp/view/room.css"],
-      // scripts/copy-katex.mjs copies its stylesheet and fonts from node_modules by path.
-      "ignoreDependencies": ["katex"],
+      "ignoreDependencies": [
+        // scripts/copy-katex.mjs copies its stylesheet and fonts from node_modules by path.
+        "katex",
+        // Loaded with createRequire in src/scenes/snap.ts, which knip can't trace.
+        "@techstark/opencv-js",
+      ],
+      // Written by `pnpm run build:mcp-view` before typecheck and build; gitignored,
+      // so it's missing when knip runs in CI.
+      "ignoreUnresolved": ["@/mcp/generated/roomHtml"],
+      // A system tool that scripts/instrument-samples.ts shells out to.
+      "ignoreBinaries": ["ffmpeg"],
     },
     // Shared tsconfig bases and the eslint config.
     "packages/config": {},
+    // The packages serve only this repo, so an export nothing here imports is
+    // dead code. Their package.json exports every module ("./*"), which knip
+    // would otherwise take as public API and never check.
     // The music engine, imported by the site and the Station player.
-    "packages/music": {},
+    "packages/music": { "includeEntryExports": true },
     // The Room: its canvas, Board, Planning and share links, for the site and the Embedded Room.
-    "packages/room": {},
+    "packages/room": { "includeEntryExports": true },
     // Server-only code the site and the MCP server share: short links, the
     // word check and its tracing, the Blob store, the bundled Rooms on disk.
     "packages/server": {
       // vitest.config.ts files alias server-only to it, which knip doesn't follow.
       "entry": ["server-only.stub.ts"],
+      "includeEntryExports": true,
     },
     // The Station's player and the scripts that release the mod.
     "apps/mod": {
@@ -43,16 +56,8 @@
       ],
       // The release bundle apps/mod/release.mjs builds.
       "ignore": ["plugin/player/**"],
+      // The plugin's host module, provided by Claude Code at runtime.
+      "ignoreDependencies": ["claude-code"],
     },
   },
-  "ignoreDependencies": [
-    // Loaded with createRequire in src/scenes/snap.ts, which knip can't trace.
-    "@techstark/opencv-js",
-    // The mod's host module, provided by Claude Code at runtime.
-    "claude-code",
-  ],
-  // Written by `pnpm run build:mcp-view` before each build; gitignored.
-  "ignoreUnresolved": ["@/mcp/generated/roomHtml"],
-  // A system tool that scripts/instrument-samples.ts shells out to.
-  "ignoreBinaries": ["ffmpeg"],
 }
