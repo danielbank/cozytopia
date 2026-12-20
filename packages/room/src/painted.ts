@@ -227,8 +227,15 @@ export function paintedAsset(record: StillRecord): StillAsset {
  * The painted Still as the Room model sees it in a Patch request, in the
  * shape of the bundled room list: its Scene words, Lamps, cup and time zone.
  */
-export function paintedContext(p: Pick<PaintedStill, "words">, asset: Pick<StillAsset, "lamps" | "props">, timezone: string | null): string {
-  const lamps = Object.entries(asset.lamps).map(([n, l]) => `"${n}" (${l.fixture})`).join(", ") || "none";
+export function paintedContext(
+  p: Pick<PaintedStill, "words">,
+  asset: Pick<StillAsset, "lamps" | "props">,
+  timezone: string | null,
+): string {
+  const lamps =
+    Object.entries(asset.lamps)
+      .map(([n, l]) => `"${n}" (${l.fixture})`)
+      .join(", ") || "none";
   const cups = Object.keys(asset.props ?? {}).map((n) => `"${n}"`);
   const steam = cups.length ? ` Steam: ${cups.join(", ")}.` : "";
   const tz = timezone ? ` Time zone: ${timezone}.` : "";

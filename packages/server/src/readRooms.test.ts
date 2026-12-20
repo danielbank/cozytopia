@@ -34,7 +34,15 @@ const room = (id: string, files: Record<string, string | Buffer>) => {
 };
 const entry = (id: string) => readRooms(dir).find((r) => r.id === id)!;
 
-const PANES = { windowPanes: [[[0.1, 0.1], [0.3, 0.1], [0.3, 0.4]]] };
+const PANES = {
+  windowPanes: [
+    [
+      [0.1, 0.1],
+      [0.3, 0.1],
+      [0.3, 0.4],
+    ],
+  ],
+};
 
 beforeEach(() => {
   dir = mkdtempSync(path.join(tmpdir(), "rooms-"));
@@ -45,12 +53,18 @@ describe("readRooms: the still's size", () => {
   it("reads the still's pixel size, so window polygons become a mask of the same shape", () => {
     room("g", { "scene-config.json": JSON.stringify({ title: "G", aspectRatio: "16:9", anchors: PANES }), "base.jpg": jpeg(1376, 768) });
     expect(entry("g").size).toEqual([1376, 768]);
-    room("h", { "room.json": JSON.stringify({ name: "H", files: { still: "still.png" }, windows: PANES.windowPanes }), "still.png": png(1264, 848) });
+    room("h", {
+      "room.json": JSON.stringify({ name: "H", files: { still: "still.png" }, windows: PANES.windowPanes }),
+      "still.png": png(1264, 848),
+    });
     expect(entry("h").size).toEqual([1264, 848]);
   });
 
   it("leaves it out when the still can't be read", () => {
-    room("i", { "room.json": JSON.stringify({ name: "I", files: { still: "still.jpg" }, windows: PANES.windowPanes }), "still.jpg": "not a jpeg" });
+    room("i", {
+      "room.json": JSON.stringify({ name: "I", files: { still: "still.jpg" }, windows: PANES.windowPanes }),
+      "still.jpg": "not a jpeg",
+    });
     expect(entry("i").size).toBeUndefined();
   });
 });

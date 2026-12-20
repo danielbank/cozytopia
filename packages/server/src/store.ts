@@ -151,7 +151,14 @@ export async function count(add: Partial<Usage>, now = Date.now()) {
       linkOps: usage.linkOps + (add.linkOps ?? 0) + (forLinks ? 1 : 0),
     };
     try {
-      await put(usagePath(month), JSON.stringify(next), { access: "public", contentType: "application/json", addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60, ...(etag ? { ifMatch: etag } : {}) });
+      await put(usagePath(month), JSON.stringify(next), {
+        access: "public",
+        contentType: "application/json",
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        cacheControlMaxAge: 60,
+        ...(etag ? { ifMatch: etag } : {}),
+      });
       return;
     } catch (e) {
       if (i === 1 || (e as Error).name !== "BlobPreconditionFailedError") throw e;
@@ -162,7 +169,11 @@ export async function count(add: Partial<Usage>, now = Date.now()) {
 // --- Opening ---------------------------------------------------------------
 
 /** What an open does to a Still's TTL: nothing, push it to `ttlDays` (counted from upload), or re-write it. */
-export function ttlAfterOpen(uploadedAt: Date, expiresAt: Date | undefined, now = Date.now()): { setTtl: number } | { rewrite: true } | null {
+export function ttlAfterOpen(
+  uploadedAt: Date,
+  expiresAt: Date | undefined,
+  now = Date.now(),
+): { setTtl: number } | { rewrite: true } | null {
   if (expiresAt && expiresAt.getTime() - now >= MIN_LEFT_DAYS * DAY) return null;
   const ttlDays = Math.ceil((now - uploadedAt.getTime()) / DAY) + TTL_DAYS;
   return ttlDays > MAX_TTL_DAYS ? { rewrite: true } : { setTtl: ttlDays };
@@ -172,7 +183,9 @@ export function ttlAfterOpen(uploadedAt: Date, expiresAt: Date | undefined, now 
  * A JSON record in the store, by path: the record and its blob's head, or null
  * when it's gone (expired, or never was).
  */
-export async function openRecord<T>(path: string): Promise<{ record: T; meta: { url: string; uploadedAt: Date; expiresAt?: Date } } | null> {
+export async function openRecord<T>(
+  path: string,
+): Promise<{ record: T; meta: { url: string; uploadedAt: Date; expiresAt?: Date } } | null> {
   let meta;
   try {
     meta = await head(path);
@@ -230,7 +243,11 @@ export async function openStill(id: string, now = Date.now()): Promise<StillReco
         const img = await fetch(record.image, { cache: "no-store" });
         if (!img.ok) return 0;
         const opts = { access: "public" as const, addRandomSuffix: false, allowOverwrite: true, ttlDays: TTL_DAYS };
-        await put(imagePath(id), Buffer.from(await img.arrayBuffer()), { ...opts, contentType: "image/webp", cacheControlMaxAge: 365 * 86_400 });
+        await put(imagePath(id), Buffer.from(await img.arrayBuffer()), {
+          ...opts,
+          contentType: "image/webp",
+          cacheControlMaxAge: 365 * 86_400,
+        });
         await put(recordPath(id), JSON.stringify(record), { ...opts, contentType: "application/json" });
         return 2;
       },

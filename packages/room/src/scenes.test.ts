@@ -3,7 +3,19 @@ import type { BoardSticky } from "./board/model";
 import { RECORDED_SCENES, sceneProgramOver } from "./scenes";
 
 const maui = RECORDED_SCENES.find((s) => s.id === "foggy-bay")!;
-const sticky = (over: Partial<BoardSticky>): BoardSticky => ({ id: "s", kind: "study", origin: "user", text: "x", color: "butter", x: 0, y: 0, w: 10, h: 10, rotation: 0, ...over });
+const sticky = (over: Partial<BoardSticky>): BoardSticky => ({
+  id: "s",
+  kind: "study",
+  origin: "user",
+  text: "x",
+  color: "butter",
+  x: 0,
+  y: 0,
+  w: 10,
+  h: 10,
+  rotation: 0,
+  ...over,
+});
 const statements = (program: string) => program.split("\n").filter((l) => /=\s*(Sticky|Timer|Countdown)\(/.test(l));
 
 describe("sceneProgramOver", () => {

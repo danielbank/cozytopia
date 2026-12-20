@@ -39,8 +39,7 @@ const SEGMENT = 40; // seconds of each segment before the next takes over
 const XFADE = 4; // overlap, seconds
 
 function preferredUrl(name: BedName): string[] {
-  const opus =
-    typeof Audio !== "undefined" && new Audio().canPlayType('audio/webm; codecs="opus"') !== "";
+  const opus = typeof Audio !== "undefined" && new Audio().canPlayType('audio/webm; codecs="opus"') !== "";
   const webm = `/ambience/${name}.webm`;
   const m4a = `/ambience/${name}.m4a`;
   return opus ? [webm, m4a] : [m4a, webm];

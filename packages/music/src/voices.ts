@@ -214,7 +214,6 @@ export function createBass(sound: BassSound): Voice {
 // The drum kit
 // ---------------------------------------------------------------------------
 
-
 export type KitName = "beat" | "brushes";
 
 export interface DrumKit {
@@ -241,39 +240,77 @@ export function createDrumKit(destination: Tone.InputNode): DrumKit {
   const kickWarm = keep(new Tone.Filter({ type: "lowpass", frequency: 4200, rolloff: -24 })).connect(dust);
   const kickDrive = keep(new Tone.Distortion({ distortion: 0.18, wet: 0.6 })).connect(kickWarm);
   const kick = keep(
-    new Tone.MembraneSynth({ pitchDecay: 0.045, octaves: 4.5, oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.42, sustain: 0, release: 0.1 }, volume: 0 }),
+    new Tone.MembraneSynth({
+      pitchDecay: 0.045,
+      octaves: 4.5,
+      oscillator: { type: "sine" },
+      envelope: { attack: 0.001, decay: 0.42, sustain: 0, release: 0.1 },
+      volume: 0,
+    }),
   ).connect(kickDrive);
   const clickHp = keep(new Tone.Filter({ type: "highpass", frequency: 2500 })).connect(dust);
-  const click = keep(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0005, decay: 0.008, sustain: 0, release: 0.005 }, volume: -16 })).connect(clickHp);
+  const click = keep(
+    new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.0005, decay: 0.008, sustain: 0, release: 0.005 }, volume: -16 }),
+  ).connect(clickHp);
 
   const snareBody = keep(
-    new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 1.6, oscillator: { type: "triangle" }, envelope: { attack: 0.001, decay: 0.13, sustain: 0, release: 0.05 }, volume: -7 }),
+    new Tone.MembraneSynth({
+      pitchDecay: 0.02,
+      octaves: 1.6,
+      oscillator: { type: "triangle" },
+      envelope: { attack: 0.001, decay: 0.13, sustain: 0, release: 0.05 },
+      volume: -7,
+    }),
   ).connect(dust);
   const snareHp = keep(new Tone.Filter({ type: "highpass", frequency: 1300 })).connect(dust);
-  const snareRattle = keep(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.19, sustain: 0, release: 0.06 }, volume: -5 })).connect(snareHp);
+  const snareRattle = keep(
+    new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.19, sustain: 0, release: 0.06 }, volume: -5 }),
+  ).connect(snareHp);
 
   const rim = keep(
-    new Tone.MembraneSynth({ pitchDecay: 0.006, octaves: 1.5, envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 }, volume: -10 }),
+    new Tone.MembraneSynth({
+      pitchDecay: 0.006,
+      octaves: 1.5,
+      envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 },
+      volume: -10,
+    }),
   ).connect(dust);
 
   const hatHp = keep(new Tone.Filter({ type: "highpass", frequency: 7200 })).connect(dust);
-  const hat = keep(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.045, sustain: 0, release: 0.02 }, volume: -12 })).connect(hatHp);
-  const openHat = keep(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.34, sustain: 0, release: 0.1 }, volume: -17 })).connect(hatHp);
+  const hat = keep(
+    new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.045, sustain: 0, release: 0.02 }, volume: -12 }),
+  ).connect(hatHp);
+  const openHat = keep(
+    new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.002, decay: 0.34, sustain: 0, release: 0.1 }, volume: -17 }),
+  ).connect(hatHp);
 
   const rideHp = keep(new Tone.Filter({ type: "highpass", frequency: 5200 })).connect(dust);
-  const ride = keep(new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.22, sustain: 0, release: 0.1 }, volume: -19 })).connect(rideHp);
+  const ride = keep(
+    new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.22, sustain: 0, release: 0.1 }, volume: -19 }),
+  ).connect(rideHp);
 
   // --- the brushes kit ---
   const softKickLp = keep(new Tone.Filter(220, "lowpass")).connect(dust);
   const softKick = keep(
-    new Tone.MembraneSynth({ pitchDecay: 0.03, octaves: 4.5, envelope: { attack: 0.002, decay: 0.32, sustain: 0, release: 0.1 }, volume: -2 }),
+    new Tone.MembraneSynth({
+      pitchDecay: 0.03,
+      octaves: 4.5,
+      envelope: { attack: 0.002, decay: 0.32, sustain: 0, release: 0.1 },
+      volume: -2,
+    }),
   ).connect(softKickLp);
   const slapBp = keep(new Tone.Filter({ type: "bandpass", frequency: 2200, Q: 0.7 })).connect(dust);
-  const slap = keep(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.003, decay: 0.18, sustain: 0, release: 0.05 }, volume: -3 })).connect(slapBp);
+  const slap = keep(
+    new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.003, decay: 0.18, sustain: 0, release: 0.05 }, volume: -3 }),
+  ).connect(slapBp);
   const strokeBp = keep(new Tone.Filter({ type: "bandpass", frequency: 3200, Q: 0.6 })).connect(dust);
-  const stroke = keep(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.012, decay: 0.12, sustain: 0, release: 0.05 }, volume: -11 })).connect(strokeBp);
+  const stroke = keep(
+    new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.012, decay: 0.12, sustain: 0, release: 0.05 }, volume: -11 }),
+  ).connect(strokeBp);
   const swishBp = keep(new Tone.Filter({ type: "bandpass", frequency: 3800, Q: 0.5 })).connect(dust);
-  const swish = keep(new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.09, decay: 0.28, sustain: 0, release: 0.08 }, volume: -14 })).connect(swishBp);
+  const swish = keep(
+    new Tone.NoiseSynth({ noise: { type: "pink" }, envelope: { attack: 0.09, decay: 0.28, sustain: 0, release: 0.08 }, volume: -14 }),
+  ).connect(swishBp);
 
   const fire = {
     kick: monoGuard((t: number, v: number) => {

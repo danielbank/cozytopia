@@ -31,7 +31,10 @@ export function tidyBoard(board: StoreApi<BoardState>, boardW: number, boardH: n
 
 /** Remove every sticky but the request slip (timers too), with one Undo. */
 export function clearMyStickies(board: StoreApi<BoardState>): number {
-  const ids = board.getState().stickies.filter((s) => s.kind !== "vibe").map((s) => s.id);
+  const ids = board
+    .getState()
+    .stickies.filter((s) => s.kind !== "vibe")
+    .map((s) => s.id);
   if (!ids.length) {
     board.getState().notify("There are no stickies to clear.");
     return 0;

@@ -81,12 +81,25 @@ describe("Vamps per Section", () => {
 describe("the Hook's place", () => {
   it("opens every A and A′ and comes back four bars in, each followed by two answer bars", () => {
     for (const name of ["A", "A2"] as const) {
-      expect(Array.from({ length: 8 }, (_, b) => leadRole({ name, bars: 8 }, b))).toEqual(["hook", "hook", "answer", "answer", "hook", "hook", "answer", "answer"]);
+      expect(Array.from({ length: 8 }, (_, b) => leadRole({ name, bars: 8 }, b))).toEqual([
+        "hook",
+        "hook",
+        "answer",
+        "answer",
+        "hook",
+        "hook",
+        "answer",
+        "answer",
+      ]);
     }
   });
 
   it("never plays in the Intro or B", () => {
-    for (const s of [{ name: "intro", bars: 4 }, { name: "B", bars: 8 }, { name: "B", bars: 4 }] as const) {
+    for (const s of [
+      { name: "intro", bars: 4 },
+      { name: "B", bars: 8 },
+      { name: "B", bars: 4 },
+    ] as const) {
       for (let b = 0; b < s.bars; b++) expect(hookBar(s, b)).toBe(false);
     }
     expect(Array.from({ length: 8 }, (_, b) => leadRole({ name: "B", bars: 8 }, b)).every((r) => r === "free")).toBe(true);

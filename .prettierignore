@@ -1,0 +1,14 @@
+# Written by tools, not by hand: formatting them would churn on every rewrite.
+pnpm-lock.yaml
+apps/mod/plugin/player/
+apps/mod/player/dist/
+apps/web/src/mcp/generated/
+apps/web/src/app/api/generate/promptHashes.json
+apps/web/evals/baselines/
+packages/room/src/roomSchema.json
+packages/music/src/sampleMaps.ts
+apps/web/public/
+.next/
+.turbo/
+# Prose: kept as written.
+*.md

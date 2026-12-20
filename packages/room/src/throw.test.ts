@@ -4,10 +4,15 @@ import { bulbOf, fixtureOf, lampMark, lightAt, placeThrow, throwAt, throwStrengt
 
 const deg = (d: number) => (d * Math.PI) / 180;
 const BOX = { x: 0, y: 0, w: 1000, h: 500 };
-const SHADE = [[0.38, 0.52], [0.43, 0.52], [0.44, 0.6], [0.37, 0.6]];
+const SHADE = [
+  [0.38, 0.52],
+  [0.43, 0.52],
+  [0.44, 0.6],
+  [0.37, 0.6],
+];
 
 describe("a Lamp's vocabulary", () => {
-  it("reads a Bulb, with the old \"candle\" as a flame", () => {
+  it('reads a Bulb, with the old "candle" as a flame', () => {
     expect(bulbOf("warm")).toBe("warm");
     expect(bulbOf("candle")).toBe("flame");
     expect(bulbOf("laser")).toBeNull();
@@ -93,7 +98,20 @@ describe("a designer's lamp, in each shape it comes in, becomes one Lamp with a 
   };
 
   it("type, shade, a spread in half-turns, and up and down strengths", () => {
-    const { main } = lampOf({ anchors: { lamp: { type: "banker", label: "Brass Banker's Lamp", emitter: [0.4, 0.55], shade: SHADE, coneSpread: 0.25, upConeStrength: 0.34, downConeStrength: 0.98, cutbackRadius: 0.4 } } });
+    const { main } = lampOf({
+      anchors: {
+        lamp: {
+          type: "banker",
+          label: "Brass Banker's Lamp",
+          emitter: [0.4, 0.55],
+          shade: SHADE,
+          coneSpread: 0.25,
+          upConeStrength: 0.34,
+          downConeStrength: 0.98,
+          cutbackRadius: 0.4,
+        },
+      },
+    });
     expect(main.fixture).toBe("desk");
     expect(main.shade).toHaveLength(4);
     expect(main.throws[0]).toMatchObject({ x: 0.4, y: 0.55, reach: 0.4 });
@@ -102,14 +120,35 @@ describe("a designer's lamp, in each shape it comes in, becomes one Lamp with a 
   });
 
   it("a cone target, with its spread in radians and the shade's tint", () => {
-    const { main } = lampOf({ scene: { lamp: { emitter: { x: 0.15, y: 0.55 }, coneTarget: { x: 0.2, y: 0.79 }, shadePolygon: SHADE.map(([x, y]) => ({ x, y })), shadeTint: "emerald-glass", coneSpread: 0.74, cutbackRadius: 0.38 } } });
+    const { main } = lampOf({
+      scene: {
+        lamp: {
+          emitter: { x: 0.15, y: 0.55 },
+          coneTarget: { x: 0.2, y: 0.79 },
+          shadePolygon: SHADE.map(([x, y]) => ({ x, y })),
+          shadeTint: "emerald-glass",
+          coneSpread: 0.74,
+          cutbackRadius: 0.38,
+        },
+      },
+    });
     expect(main.throws[0]!.toward).toEqual([0.2, 0.79]);
     expect(main.throws[0]!.spread).toBeCloseTo(0.74);
     expect(main.tint).toEqual([110, 210, 130]);
   });
 
   it("an aim angle, with the spread in degrees, and an upward spill", () => {
-    const { main } = lampOf({ lamp: { shadePolygon: SHADE, emitter: [0.812, 0.588], aimAngle: 90, coneSpread: 44, coneLength: 0.44, shadeTranslucency: 0.94, hasUpwardSpill: true } });
+    const { main } = lampOf({
+      lamp: {
+        shadePolygon: SHADE,
+        emitter: [0.812, 0.588],
+        aimAngle: 90,
+        coneSpread: 44,
+        coneLength: 0.44,
+        shadeTranslucency: 0.94,
+        hasUpwardSpill: true,
+      },
+    });
     expect(main.throws[0]!.aim).toBeCloseTo(Math.PI / 2);
     expect(main.throws[0]!.spread).toBeCloseTo(deg(44));
     expect(main.throws[0]).toMatchObject({ reach: 0.44, up: 0.4 });
@@ -117,7 +156,11 @@ describe("a designer's lamp, in each shape it comes in, becomes one Lamp with a 
   });
 
   it("separate up and down cones, by length", () => {
-    const { main } = lampOf({ anchors: { lamp: { emitter: { x: 0.27, y: 0.23 }, downConeSpread: 0.34, downConeLength: 0.72, upConeSpread: 0.22, upConeLength: 0.24 } } });
+    const { main } = lampOf({
+      anchors: {
+        lamp: { emitter: { x: 0.27, y: 0.23 }, downConeSpread: 0.34, downConeLength: 0.72, upConeSpread: 0.22, upConeLength: 0.24 },
+      },
+    });
     expect(main.throws[0]).toMatchObject({ reach: 0.72 });
     expect(main.throws[0]!.up).toBeCloseTo(0.24 / 0.72);
     expect(main.throws[0]!.upSpread).toBeCloseTo(0.22 * Math.PI);
@@ -150,7 +193,20 @@ describe("a designer's lamp, in each shape it comes in, becomes one Lamp with a 
   });
 
   it("a pendant's secondary emitters too", () => {
-    const { lamps } = lampOf({ anchors: { lamp: { type: "pendant", emitter: { x: 0.648, y: 0.236 }, coneUpStrength: 0.24, coneDownStrength: 0.92, secondaryEmitters: [{ id: "loggia-wall-sconce", label: "Wrought-Iron Wall Sconce", x: 0.117, y: 0.256, radius: 0.2 }] } } });
-    expect(lamps.map((l) => [l.name, l.fixture])).toEqual([["lamp", "pendant"], ["sconce", "sconce"]]);
+    const { lamps } = lampOf({
+      anchors: {
+        lamp: {
+          type: "pendant",
+          emitter: { x: 0.648, y: 0.236 },
+          coneUpStrength: 0.24,
+          coneDownStrength: 0.92,
+          secondaryEmitters: [{ id: "loggia-wall-sconce", label: "Wrought-Iron Wall Sconce", x: 0.117, y: 0.256, radius: 0.2 }],
+        },
+      },
+    });
+    expect(lamps.map((l) => [l.name, l.fixture])).toEqual([
+      ["lamp", "pendant"],
+      ["sconce", "sconce"],
+    ]);
   });
 });

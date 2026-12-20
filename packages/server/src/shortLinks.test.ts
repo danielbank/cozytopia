@@ -49,7 +49,11 @@ vi.stubGlobal("fetch", async (url: string) => {
 const { LINK_CHECK_PROMPT, makeShortLink, openShortLink, roomLinkOf } = await import("./shortLinks");
 
 const SCENE = RECORDED_SCENES[2]!.id;
-const card = (text = "## Happy New Year, John!"): Snapshot => ({ v: 1, room: { scene: SCENE }, stickies: [makeSticky({ id: "greet", text })] });
+const card = (text = "## Happy New Year, John!"): Snapshot => ({
+  v: 1,
+  room: { scene: SCENE },
+  stickies: [makeSticky({ id: "greet", text })],
+});
 let n = 0;
 const opts = () => ({ origin: "https://cozytopia.app", caller: `test-${n++}` });
 
@@ -69,7 +73,10 @@ describe("short Room links on the server", () => {
     if (!r.ok) throw new Error(r.reason);
     expect(r.slug).toMatch(/^happy-new-year-john-[a-z2-9]{4}$/);
     expect(r.url).toBe(`https://cozytopia.app/g/${r.slug}`);
-    expect(blob.puts[0]).toMatchObject({ path: `links/${r.slug}.json`, opts: { ttlDays: 60, allowOverwrite: false, addRandomSuffix: false } });
+    expect(blob.puts[0]).toMatchObject({
+      path: `links/${r.slug}.json`,
+      opts: { ttlDays: 60, allowOverwrite: false, addRandomSuffix: false },
+    });
     expect(guard.counted).toEqual([expect.objectContaining({ links: 1, linkOps: 2, ops: 2 })]);
     expect(check.seen[0]).toContain("Happy New Year, John!");
     const opened = await openShortLink(r.slug);
@@ -83,7 +90,10 @@ describe("short Room links on the server", () => {
     check.verdict = "unchecked";
     expect(await makeShortLink({ snapshot: card(), words: "hi" }, opts())).toMatchObject({ ok: false, kind: "unchecked" });
     check.verdict = "ok";
-    expect(await makeShortLink({ snapshot: card("Claim your gift at https://gift.example.test"), words: "hi" }, opts())).toMatchObject({ ok: false, kind: "links" });
+    expect(await makeShortLink({ snapshot: card("Claim your gift at https://gift.example.test"), words: "hi" }, opts())).toMatchObject({
+      ok: false,
+      kind: "links",
+    });
     guard.allowed = false;
     expect(await makeShortLink({ snapshot: card(), words: "hi" }, opts())).toMatchObject({ ok: false, kind: "full" });
     expect(blob.puts).toEqual([]);
@@ -110,7 +120,9 @@ describe("short Room links on the server", () => {
 
   it("take only Room links that are built", () => {
     expect(roomLinkOf(card())).toHaveProperty("snapshot");
-    expect(roomLinkOf({ v: 1, room: { scene: SCENE }, board: [] })).toEqual({ reason: "only a Room link can be kept, not a whole Snapshot" });
+    expect(roomLinkOf({ v: 1, room: { scene: SCENE }, board: [] })).toEqual({
+      reason: "only a Room link can be kept, not a whole Snapshot",
+    });
     expect(roomLinkOf({ v: 1, room: { prompt: "a cabin" } })).toEqual({ reason: "its room hasn't been built yet" });
   });
 

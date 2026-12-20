@@ -6,15 +6,7 @@ import { createRng } from "./rng";
 import { degreeToMidi, isStrong, planLeadSection, randomMotif, sanitizeMotif, type LeadBar } from "./motif";
 import { leadRole } from "./arrangement";
 import { EXPRESSION_DEFAULTS, turnaroundScale } from "./expression";
-import {
-  SEGUE_CHORD,
-  segueEvents,
-  VOICING_HIGH,
-  VOICING_LOW,
-  slotToSeconds,
-  voiceChord,
-  voicingPitchClasses,
-} from "./theory";
+import { SEGUE_CHORD, segueEvents, VOICING_HIGH, VOICING_LOW, slotToSeconds, voiceChord, voicingPitchClasses } from "./theory";
 
 describe("chords", () => {
   it("parses chart symbols relative to the tonic", () => {
@@ -51,7 +43,12 @@ describe("standards", () => {
 });
 
 describe("reharmonize", () => {
-  const twoFiveOne: Bar[] = [[{ degree: 2, quality: "m7" }], [{ degree: 7, quality: "7" }], [{ degree: 0, quality: "maj7" }], [{ degree: 0, quality: "maj7" }]];
+  const twoFiveOne: Bar[] = [
+    [{ degree: 2, quality: "m7" }],
+    [{ degree: 7, quality: "7" }],
+    [{ degree: 0, quality: "maj7" }],
+    [{ degree: 0, quality: "maj7" }],
+  ];
 
   it("keeps the bar count and never exceeds two chords per bar", () => {
     const rng = createRng(1);
@@ -135,7 +132,8 @@ describe("motif development", () => {
 
   it("answers the Hook differently each time round", () => {
     const rng = createRng(11);
-    const answers = () => JSON.stringify(planLeadSection(motif, aBars, roles("A"), al.key, "minor", 0.5, rng).perBar.filter((_, i) => i % 4 >= 2));
+    const answers = () =>
+      JSON.stringify(planLeadSection(motif, aBars, roles("A"), al.key, "minor", 0.5, rng).perBar.filter((_, i) => i % 4 >= 2));
     expect(answers()).not.toBe(answers());
   });
 
@@ -150,7 +148,8 @@ describe("the lead's style", () => {
   const motif = { degrees: [3, 4, 5, 3], durations: [1, 1, 2, 4] };
   const free: LeadBar[] = bars.map(() => ({ role: "free" }));
   const seeds = Array.from({ length: 30 }, (_, i) => i + 1);
-  const plan = (seed: number, talk: number, roam: number) => planLeadSection(motif, bars, free, 7, "minor", 0.4, createRng(seed), { talk, roam }).perBar.flat();
+  const plan = (seed: number, talk: number, roam: number) =>
+    planLeadSection(motif, bars, free, 7, "minor", 0.4, createRng(seed), { talk, roam }).perBar.flat();
   const total = (f: (seed: number) => number) => seeds.reduce((sum, seed) => sum + f(seed), 0);
 
   it("a chatty lead plays many more notes than a sparse one", () => {
@@ -165,7 +164,13 @@ describe("the lead's style", () => {
   it("runs up into the Hook at the end of a B about half as often at the default Focus", () => {
     const last = bars.length - 1;
     const runs = (turnaround: number) =>
-      total((s) => (planLeadSection(motif, bars, free, 7, "minor", 0.4, createRng(s), { talk: 0.5, roam: 0.3, turnaround }).perBar[last]!.filter((e) => e.slot >= 4).length >= 4 ? 1 : 0));
+      total((s) =>
+        planLeadSection(motif, bars, free, 7, "minor", 0.4, createRng(s), { talk: 0.5, roam: 0.3, turnaround }).perBar[last]!.filter(
+          (e) => e.slot >= 4,
+        ).length >= 4
+          ? 1
+          : 0,
+      );
     expect(runs(turnaroundScale(EXPRESSION_DEFAULTS.focus))).toBeLessThan(runs(1) * 0.7);
   });
 

@@ -89,7 +89,15 @@ export async function checkWords(
   opts: { signal: AbortSignal; session: string | null; traced: boolean; prompt?: string },
 ): Promise<Verdict | "unchecked"> {
   const system = opts.prompt ?? CHECK_PROMPT;
-  const span = opts.traced ? traceCall({ purpose: "check", model: CHECK_MODEL, reasoning: "", promptVersion: opts.prompt ? promptVersion(opts.prompt) : VERSION, session: opts.session }) : null;
+  const span = opts.traced
+    ? traceCall({
+        purpose: "check",
+        model: CHECK_MODEL,
+        reasoning: "",
+        promptVersion: opts.prompt ? promptVersion(opts.prompt) : VERSION,
+        session: opts.session,
+      })
+    : null;
   const started = performance.now();
   try {
     const r = await client.chat.completions.create(
@@ -124,7 +132,12 @@ export async function checkWords(
     });
     return verdict;
   } catch (err) {
-    span?.end({ status: opts.signal.aborted ? "aborted" : "error", outputChars: 0, errorKind: errorKind(err), outcome: { verdict: "unchecked" } });
+    span?.end({
+      status: opts.signal.aborted ? "aborted" : "error",
+      outputChars: 0,
+      errorKind: errorKind(err),
+      outcome: { verdict: "unchecked" },
+    });
     if (!opts.signal.aborted) console.warn(`[generate] The check didn't answer (${errorKind(err)}); letting the request through.`);
     return "unchecked";
   }

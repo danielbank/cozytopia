@@ -23,11 +23,23 @@ import { bassPitch, voicingPitchClasses } from "./theory";
 
 const g = (id: string) => GROOVES.find((x) => x.id === id)!;
 const steps = (row: string) => [...row].flatMap((c, i) => (c === "." ? [] : [i]));
-const at = (hits: BeatHit[], voice: string) => hits.filter((h) => h.voice === voice).map((h) => h.step).sort((a, b) => a - b);
+const at = (hits: BeatHit[], voice: string) =>
+  hits
+    .filter((h) => h.voice === voice)
+    .map((h) => h.step)
+    .sort((a, b) => a - b);
 
 // Bb major's ii–V–I–VI-ish cell in F: Bbmaj7 | A7 | Dm7 | Cm7 F7 (key F = 5).
 const KEY = 5;
-const BARS: Bar[] = [[{ degree: 5, quality: "maj7" }], [{ degree: 4, quality: "7" }], [{ degree: 9, quality: "m7" }], [{ degree: 7, quality: "m7" }, { degree: 0, quality: "7" }]];
+const BARS: Bar[] = [
+  [{ degree: 5, quality: "maj7" }],
+  [{ degree: 4, quality: "7" }],
+  [{ degree: 9, quality: "m7" }],
+  [
+    { degree: 7, quality: "m7" },
+    { degree: 0, quality: "7" },
+  ],
+];
 const plainKeys = { pushedIn: false, density: 0.5, leadBusy: false, energy: 0.5, fillScale: 0 };
 const plainBass = { density: 0.5, energy: 0.5 };
 const plainDrums = { energy: 0.5, density: 0.5, fill: false, settle: false, built: true };
@@ -55,7 +67,17 @@ describe("the Groove library", () => {
   });
 
   it("a bar with no keys row repeats the keys of the bar before; a bar with no bass row has the bass copy the kick", () => {
-    const custom: Groove = { id: "T", bounce: 0, label: "test", swing: 0.6, snareLateMs: 0, bars: [{ kick: "X.......X.......", snare: "................", hat: "................", keys: "X.....x........." }, { kick: "X..x............", snare: "................", hat: "................" }] };
+    const custom: Groove = {
+      id: "T",
+      bounce: 0,
+      label: "test",
+      swing: 0.6,
+      snareLateMs: 0,
+      bars: [
+        { kick: "X.......X.......", snare: "................", hat: "................", keys: "X.....x........." },
+        { kick: "X..x............", snare: "................", hat: "................" },
+      ],
+    };
     expect(keysRow(custom, 1)).toBe("X.....x.........");
     expect(bassRow(custom, 1)).toBe("X..x............");
     expect(bassRow(g("G3"), 0)).toBe(g("G3").bars[0]!.bass);
@@ -110,7 +132,10 @@ describe("the drums read the Groove", () => {
         const hits = grooveDrums(x, i, { ...plainDrums, rng: createRng(1) });
         expect(at(hits, "kick"), x.id).toEqual(steps(bar.kick));
         expect(at(hits, "snare"), x.id).toEqual(steps(bar.snare));
-        expect([...at(hits, "hat"), ...at(hits, "openhat")].sort((a, b) => a - b), x.id).toEqual(steps(bar.hat));
+        expect(
+          [...at(hits, "hat"), ...at(hits, "openhat")].sort((a, b) => a - b),
+          x.id,
+        ).toEqual(steps(bar.hat));
       });
     }
   });
@@ -139,7 +164,8 @@ describe("the drums read the Groove", () => {
   it("Busy-ness thins the hats to the beats when low, and adds soft sixteenths when high", () => {
     expect(at(grooveDrums(g("G1"), 0, { ...plainDrums, density: 0.1, rng: createRng(5) }), "hat")).toEqual([0, 4, 8, 12]);
     let extra = 0;
-    for (let seed = 1; seed <= 20; seed++) extra += at(grooveDrums(g("G1"), 0, { ...plainDrums, density: 1, rng: createRng(seed) }), "hat").filter((s) => s % 2 === 1).length;
+    for (let seed = 1; seed <= 20; seed++)
+      extra += at(grooveDrums(g("G1"), 0, { ...plainDrums, density: 1, rng: createRng(seed) }), "hat").filter((s) => s % 2 === 1).length;
     expect(extra).toBeGreaterThan(20);
   });
 
@@ -147,7 +173,11 @@ describe("the drums read the Groove", () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const normal = grooveDrums(g("G3"), 0, { ...plainDrums, rng: createRng(seed) });
       const fill = grooveDrums(g("G3"), 0, { ...plainDrums, fill: true, rng: createRng(seed) });
-      const head = (hits: BeatHit[]) => hits.filter((h) => h.step < 12).map((h) => `${h.voice}@${h.step}`).sort();
+      const head = (hits: BeatHit[]) =>
+        hits
+          .filter((h) => h.step < 12)
+          .map((h) => `${h.voice}@${h.step}`)
+          .sort();
       expect(head(fill)).toEqual(head(normal));
     }
   });
@@ -167,7 +197,11 @@ describe("the keys read the Groove", () => {
     expect(push.pushes).toBe(true);
     const e = push.events.find((x) => x.step === 14)!;
     expect(new Set(e.notes.map((n) => n % 12))).toEqual(new Set(voicingPitchClasses(BARS[2]![0]!, KEY)));
-    const after = grooveKeys(BARS[2]!, BARS[3]!, KEY, push.lastVoicing, g("G2"), 2, { ...plainKeys, pushedIn: push.pushes, rng: createRng(3) });
+    const after = grooveKeys(BARS[2]!, BARS[3]!, KEY, push.lastVoicing, g("G2"), 2, {
+      ...plainKeys,
+      pushedIn: push.pushes,
+      rng: createRng(3),
+    });
     expect(after.events.map((x) => x.step)).toEqual([6]);
     const unpushed = grooveKeys(BARS[2]!, BARS[3]!, KEY, null, g("G2"), 2, { ...plainKeys, rng: createRng(3) });
     expect(unpushed.events.map((x) => x.step)).toEqual([0, 6]);
@@ -182,7 +216,8 @@ describe("the keys read the Groove", () => {
   });
 
   it("softer under the Lead, shells when hushed, fuller when cooking", () => {
-    const vel = (leadBusy: boolean) => grooveKeys(BARS[0]!, BARS[1]!, KEY, null, g("G0"), 0, { ...plainKeys, leadBusy, rng: createRng(5) }).events[0]!.velocity;
+    const vel = (leadBusy: boolean) =>
+      grooveKeys(BARS[0]!, BARS[1]!, KEY, null, g("G0"), 0, { ...plainKeys, leadBusy, rng: createRng(5) }).events[0]!.velocity;
     expect(vel(true)).toBeLessThan(vel(false));
     for (let seed = 1; seed <= 20; seed++) {
       const hushed = grooveKeys(BARS[0]!, BARS[1]!, KEY, null, g("G1"), 0, { ...plainKeys, energy: 0.1, rng: createRng(seed) }).events;
@@ -211,7 +246,10 @@ describe("the bass reads the Groove", () => {
     for (const x of GROOVES) {
       x.bars.forEach((bar, i) => {
         const ev = grooveBass(BARS[0]!, BARS[1]!, KEY, x, i, { ...plainBass, rng: createRng(6) });
-        expect(ev.map((e) => e.step), x.id).toEqual(steps(bar.bass ?? bar.kick));
+        expect(
+          ev.map((e) => e.step),
+          x.id,
+        ).toEqual(steps(bar.bass ?? bar.kick));
       });
     }
   });

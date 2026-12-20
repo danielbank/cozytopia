@@ -32,7 +32,10 @@ describe("playedChart: the Vamp the Radio's chord strip shows", () => {
     for (const s of STANDARDS) {
       const chart = playedChart(reharmonize(s.bars, 1, rng), s.bars, 0);
       expect(chart, s.id).toHaveLength(s.bars.length);
-      expect(chart.every((b) => b.chords.length >= 1 && b.chords.length <= 2), s.id).toBe(true);
+      expect(
+        chart.every((b) => b.chords.length >= 1 && b.chords.length <= 2),
+        s.id,
+      ).toBe(true);
     }
   });
 });

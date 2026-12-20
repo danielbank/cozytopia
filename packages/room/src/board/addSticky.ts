@@ -7,7 +7,8 @@ import { makeCountdown } from "./countdown";
 import { CHECKLIST_STARTER, makeTimer, tableMarkdown, tableStickySize } from "./timer";
 import { boardStore } from "./store";
 
-export type NewSticky = { kind: "note" } | { kind: "checklist" } | { kind: "timer" } | { kind: "countdown" } | { kind: "table"; cols: number; rows: number };
+export type NewSticky =
+  { kind: "note" } | { kind: "checklist" } | { kind: "timer" } | { kind: "countdown" } | { kind: "table"; cols: number; rows: number };
 
 /**
  * Add a sticky by hand at a free spot (clear of the window glass and page

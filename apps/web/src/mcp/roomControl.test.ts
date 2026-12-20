@@ -3,7 +3,12 @@ import { EMPTY_ROOM, effectiveSettings, type VibeSettings } from "@cozytopia/roo
 import { planUpdate, roomState, type Marks } from "./roomControl";
 
 const marks: Marks = { lamps: { lamp: { bulb: "warm" }, sconce: { bulb: "cool" } }, cups: ["mug"] };
-const program: VibeSettings = { ...EMPTY_ROOM, hour: 22, lamps: { lamp: { bulb: "warm", level: 0.7 } }, parts: { ...EMPTY_ROOM.parts, drums: true } };
+const program: VibeSettings = {
+  ...EMPTY_ROOM,
+  hour: 22,
+  lamps: { lamp: { bulb: "warm", level: 0.7 } },
+  parts: { ...EMPTY_ROOM.parts, drums: true },
+};
 const start = { program, hand: {}, marks, remembered: {} };
 
 describe("update_room", () => {
@@ -41,7 +46,15 @@ describe("update_room", () => {
   });
 
   it("refuses lamp ids that only name built-in object properties", () => {
-    const p = planUpdate({ lamps: [{ id: "constructor", on: false }, { id: "toString", level: 0.5 }] }, start);
+    const p = planUpdate(
+      {
+        lamps: [
+          { id: "constructor", on: false },
+          { id: "toString", level: 0.5 },
+        ],
+      },
+      start,
+    );
     expect(p.changed).toEqual([]);
     expect(p.rejected).toHaveLength(2);
     expect(p.hand).toEqual({});
@@ -55,7 +68,9 @@ describe("update_room", () => {
   });
 
   it("warns that painted light stays in daylight, but not after dark", () => {
-    expect(planUpdate({ lamps: [{ id: "lamp", on: false }] }, { ...start, program: { ...program, hour: 13 } }).notes[0]).toContain("daytime");
+    expect(planUpdate({ lamps: [{ id: "lamp", on: false }] }, { ...start, program: { ...program, hour: 13 } }).notes[0]).toContain(
+      "daytime",
+    );
     expect(planUpdate({ lamps: [{ id: "lamp", on: false }] }, start).notes[0]).toContain("night shade now covers");
   });
 

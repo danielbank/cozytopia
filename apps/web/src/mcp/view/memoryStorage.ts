@@ -15,5 +15,6 @@ const memory: Storage = {
   clear: () => data.clear(),
 };
 if (typeof window !== "undefined") {
-  for (const name of ["localStorage", "sessionStorage"] as const) Object.defineProperty(window, name, { value: memory, configurable: true });
+  for (const name of ["localStorage", "sessionStorage"] as const)
+    Object.defineProperty(window, name, { value: memory, configurable: true });
 }

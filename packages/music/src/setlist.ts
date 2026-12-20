@@ -60,12 +60,18 @@ export function roomPool(anchor: Standard, bpm: number): string[] {
 }
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
+const num = (v: unknown): number | null =>
+  typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null;
 
 /** A title as shown: one line, no markup, at most MAX_TITLE characters. */
 export function cleanTitle(raw: unknown): string | undefined {
   if (typeof raw !== "string") return undefined;
-  const t = raw.replace(/[\u0000-\u001f\u007f<>`*_#]/g, " ").replace(/\s+/g, " ").trim().replace(/^["'“”]+|["'“”]+$/g, "").trim();
+  const t = raw
+    .replace(/[\u0000-\u001f\u007f<>`*_#]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^["'“”]+|["'“”]+$/g, "")
+    .trim();
   return t ? t.slice(0, MAX_TITLE).trim() : undefined;
 }
 
@@ -79,13 +85,21 @@ export function cleanTitle(raw: unknown): string | undefined {
  * a sheet keeps once read (0.54–0.67: stored, in a Snapshot, or sent on by
  * the server).
  */
-export function readSheet(raw: unknown, pool?: readonly string[], { from = "stored" }: { from?: "model" | "stored" } = {}): SongSheet | null {
+export function readSheet(
+  raw: unknown,
+  pool?: readonly string[],
+  { from = "stored" }: { from?: "model" | "stored" } = {},
+): SongSheet | null {
   if (!isRecord(raw)) return null;
   const standard = typeof raw.standard === "string" ? raw.standard.trim() : "";
   if (!getStandard(standard) || (pool && !pool.includes(standard))) return null;
   const h = isRecord(raw.hook) ? raw.hook : {};
-  const degrees = Array.isArray(h.degrees) && h.degrees.every((d) => d === null || num(d) !== null) ? h.degrees.map((d) => (d === null ? null : num(d)!)) : null;
-  const durations = Array.isArray(h.durations) && h.durations.every((d) => num(d) !== null && num(d)! > 0) ? h.durations.map((d) => num(d)!) : null;
+  const degrees =
+    Array.isArray(h.degrees) && h.degrees.every((d) => d === null || num(d) !== null)
+      ? h.degrees.map((d) => (d === null ? null : num(d)!))
+      : null;
+  const durations =
+    Array.isArray(h.durations) && h.durations.every((d) => num(d) !== null && num(d)! > 0) ? h.durations.map((d) => num(d)!) : null;
   const hook = degrees && durations ? sanitizeMotif({ degrees, durations }) : null;
   if (!hook) return null;
   const tempo = num(raw.tempo);
@@ -110,7 +124,12 @@ export function clampSheet(sheet: SongSheet, centre: RoomCentre): SongSheet {
   const [tLo, tHi] = tempoRange(centre.bpm);
   const [bLo, bHi] = bounceRange(centre.bounce);
   const [sLo, sHi] = swingRange(centre.swing);
-  return { ...sheet, tempo: clamp(Math.round(sheet.tempo), tLo, tHi), bounce: clamp(sheet.bounce, bLo, bHi), swing: clamp(sheet.swing, sLo, sHi) };
+  return {
+    ...sheet,
+    tempo: clamp(Math.round(sheet.tempo), tLo, tHi),
+    bounce: clamp(sheet.bounce, bLo, bHi),
+    swing: clamp(sheet.swing, sLo, sHi),
+  };
 }
 
 /** The JSON in a reply: a code fence or a sentence around it is ignored. */
@@ -142,7 +161,9 @@ export function readSetlistRoom(raw: unknown): SetlistRoom | null {
   if (!isRecord(raw)) return null;
   const mood = raw.mood === "major" || raw.mood === "minor" ? raw.mood : null;
   const feel = (["swing", "ballad", "bossa", "modal", "blues"] as const).find((f) => f === raw.feel) ?? null;
-  const pool = Array.isArray(raw.pool) ? raw.pool.filter((id): id is string => typeof id === "string" && !!getStandard(id)).slice(0, MAX_POOL) : [];
+  const pool = Array.isArray(raw.pool)
+    ? raw.pool.filter((id): id is string => typeof id === "string" && !!getStandard(id)).slice(0, MAX_POOL)
+    : [];
   const c = isRecord(raw.centre) ? raw.centre : {};
   const bpm = num(c.bpm);
   if (!mood || !feel || pool.length === 0 || bpm === null) return null;

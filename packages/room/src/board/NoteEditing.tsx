@@ -9,7 +9,19 @@
  */
 
 import { useEffect, useRef, useState, type FocusEvent as ReactFocusEvent, type ReactNode, type RefObject } from "react";
-import { backspace, currentHeading, cycleHeading, enter, indent, link, looksLikeUrl, tableStarter, toggleList, wrap, type Doc } from "./markdownEdit";
+import {
+  backspace,
+  currentHeading,
+  cycleHeading,
+  enter,
+  indent,
+  link,
+  looksLikeUrl,
+  tableStarter,
+  toggleList,
+  wrap,
+  type Doc,
+} from "./markdownEdit";
 import { allTables, cellStarts, emptyRow, splitRow, tableAt, tableEnter, tidyTables, tidyWidth, type TableSpan } from "./tableText";
 import { apply, blurStaysInSticky, docOf, revealCaret } from "./textareaEdit";
 import { MATH } from "./math";
@@ -69,7 +81,10 @@ function tidyFor(text: string, t: HTMLTextAreaElement, fit: Fit, max: number, on
 
 // ---------- the keys ----------
 
-export function useNoteEditing(area: Area, { enabled, max, fit, commit, onLink }: { enabled: boolean; max: number; fit: Fit; commit: (text: string) => void; onLink: () => void }) {
+export function useNoteEditing(
+  area: Area,
+  { enabled, max, fit, commit, onLink }: { enabled: boolean; max: number; fit: Fit; commit: (text: string) => void; onLink: () => void },
+) {
   const latest = useRef({ max, fit, commit, onLink });
   useEffect(() => {
     latest.current = { max, fit, commit, onLink };
@@ -238,7 +253,17 @@ const ICON = {
   more: "M3.5 8h.01M8 8h.01M12.5 8h.01",
 } as const;
 const Icon = ({ d }: { d: string }) => (
-  <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    aria-hidden
+    width="14"
+    height="14"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d={d} />
   </svg>
 );
@@ -260,7 +285,17 @@ function press(onPress: () => void) {
   };
 }
 
-type Action = { id: string; label: string; shortcut?: string; hint?: string; icon: ReactNode; run: () => void; active?: boolean; rank: number; group: number };
+type Action = {
+  id: string;
+  label: string;
+  shortcut?: string;
+  hint?: string;
+  icon: ReactNode;
+  run: () => void;
+  active?: boolean;
+  rank: number;
+  group: number;
+};
 
 /** Re-render when the caret moves, so H shows the current line's level. */
 function useCaretTick() {
@@ -294,10 +329,45 @@ export function FormattingBar({ area, max, onLink }: { area: Area; max: number; 
   const h = t ? currentHeading(docOf(t)) : 0;
   // Lower rank stays on the row longest; Table always lives under ⋯.
   const actions: Action[] = [
-    { id: "bold", rank: 0, group: 0, label: "Bold", shortcut: key("B"), run: run((d) => wrap(d, "**")), icon: <Letter c="B" style={{ fontWeight: 800 }} /> },
-    { id: "italic", rank: 1, group: 0, label: "Italic", shortcut: key("I"), run: run((d) => wrap(d, "*")), icon: <Letter c="I" style={{ fontStyle: "italic", fontFamily: "Georgia, serif" }} /> },
-    ...(MATH ? [{ id: "math", rank: 10, group: 0, label: "Math or chemistry", hint: "LaTeX, e.g. \\frac{1}{2} or \\ce{H2O}", run: run((d) => wrap(d, "$$")), icon: <Letter c="∑" style={{ fontFamily: "Georgia, serif" }} /> }] : []),
-    { id: "strike", rank: 9, group: 0, label: "Strikethrough", run: run((d) => wrap(d, "~~")), icon: <Letter c="S" style={{ textDecoration: "line-through" }} /> },
+    {
+      id: "bold",
+      rank: 0,
+      group: 0,
+      label: "Bold",
+      shortcut: key("B"),
+      run: run((d) => wrap(d, "**")),
+      icon: <Letter c="B" style={{ fontWeight: 800 }} />,
+    },
+    {
+      id: "italic",
+      rank: 1,
+      group: 0,
+      label: "Italic",
+      shortcut: key("I"),
+      run: run((d) => wrap(d, "*")),
+      icon: <Letter c="I" style={{ fontStyle: "italic", fontFamily: "Georgia, serif" }} />,
+    },
+    ...(MATH
+      ? [
+          {
+            id: "math",
+            rank: 10,
+            group: 0,
+            label: "Math or chemistry",
+            hint: "LaTeX, e.g. \\frac{1}{2} or \\ce{H2O}",
+            run: run((d) => wrap(d, "$$")),
+            icon: <Letter c="∑" style={{ fontFamily: "Georgia, serif" }} />,
+          },
+        ]
+      : []),
+    {
+      id: "strike",
+      rank: 9,
+      group: 0,
+      label: "Strikethrough",
+      run: run((d) => wrap(d, "~~")),
+      icon: <Letter c="S" style={{ textDecoration: "line-through" }} />,
+    },
     {
       id: "heading",
       rank: 2,
@@ -317,32 +387,71 @@ export function FormattingBar({ area, max, onLink }: { area: Area; max: number; 
           { id: "indent", rank: 5.5, group: 2, label: "Indent", run: run((d) => indent(d, false)), icon: <Icon d={ICON.indent} /> },
         ]
       : []),
-    { id: "table", rank: 99, group: 3, label: "Table", hint: "Enter: new row · Esc to finish", run: run(tableStarter), icon: <Icon d={ICON.table} /> },
+    {
+      id: "table",
+      rank: 99,
+      group: 3,
+      label: "Table",
+      hint: "Enter: new row · Esc to finish",
+      run: run(tableStarter),
+      icon: <Icon d={ICON.table} />,
+    },
   ];
 
   const btn = COARSE ? 37 : 25;
   const onRow = actions.filter((a) => a.id !== "table");
   const slots = width ? Math.max(3, Math.min(onRow.length, Math.floor((width - btn) / btn))) : onRow.length;
-  const shown = new Set([...onRow].sort((x, y) => x.rank - y.rank).slice(0, slots).map((x) => x.id));
+  const shown = new Set(
+    [...onRow]
+      .sort((x, y) => x.rank - y.rank)
+      .slice(0, slots)
+      .map((x) => x.id),
+  );
   const visible = onRow.filter((a) => shown.has(a.id));
   const hidden = actions.filter((a) => !shown.has(a.id));
   const tip = (a: Action) => (a.shortcut ? `${a.label} (${a.shortcut})` : a.label);
 
   return (
-    <div ref={row} role="toolbar" aria-label="Formatting" className="note-bar relative -mx-1 mb-1.5 flex flex-nowrap items-center gap-px pb-1">
+    <div
+      ref={row}
+      role="toolbar"
+      aria-label="Formatting"
+      className="note-bar relative -mx-1 mb-1.5 flex flex-nowrap items-center gap-px pb-1"
+    >
       {visible.map((a, i) => (
         <span key={a.id} className="contents">
-          {i > 0 && a.group !== visible[i - 1].group && visible.length === onRow.length ? <span className="note-bar-sep" aria-hidden /> : null}
-          <button type="button" title={tip(a)} aria-label={tip(a)} aria-pressed={a.id === "heading" ? a.active : undefined} {...press(a.run)} className={`note-bar-btn ${a.active ? "is-on" : ""}`}>
+          {i > 0 && a.group !== visible[i - 1].group && visible.length === onRow.length ? (
+            <span className="note-bar-sep" aria-hidden />
+          ) : null}
+          <button
+            type="button"
+            title={tip(a)}
+            aria-label={tip(a)}
+            aria-pressed={a.id === "heading" ? a.active : undefined}
+            {...press(a.run)}
+            className={`note-bar-btn ${a.active ? "is-on" : ""}`}
+          >
             {a.icon}
           </button>
         </span>
       ))}
-      <button type="button" title="More formatting" aria-label="More formatting" aria-expanded={more} {...press(() => setMore((m) => !m))} className={`note-bar-btn ml-auto ${more ? "is-on" : ""}`}>
+      <button
+        type="button"
+        title="More formatting"
+        aria-label="More formatting"
+        aria-expanded={more}
+        {...press(() => setMore((m) => !m))}
+        className={`note-bar-btn ml-auto ${more ? "is-on" : ""}`}
+      >
         <Icon d={ICON.more} />
       </button>
       {more ? (
-        <div role="menu" aria-label="More formatting" onPointerDown={(e) => e.stopPropagation()} className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg bg-white p-1 text-stone-800 shadow-lg ring-1 ring-black/10">
+        <div
+          role="menu"
+          aria-label="More formatting"
+          onPointerDown={(e) => e.stopPropagation()}
+          className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg bg-white p-1 text-stone-800 shadow-lg ring-1 ring-black/10"
+        >
           {hidden.map((a) => (
             <button
               key={a.id}
@@ -368,7 +477,19 @@ export function FormattingBar({ area, max, onLink }: { area: Area; max: number; 
 
 // ---------- the link popover ----------
 
-export function LinkPopover({ area, sel, max, onClose, onDone }: { area: Area; sel: { a: number; b: number }; max: number; onClose: () => void; onDone: () => void }) {
+export function LinkPopover({
+  area,
+  sel,
+  max,
+  onClose,
+  onDone,
+}: {
+  area: Area;
+  sel: { a: number; b: number };
+  max: number;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const picked = (area.current?.value ?? "").slice(sel.a, sel.b);
   const isUrl = looksLikeUrl(picked);
   const [text, setText] = useState(isUrl ? "" : picked);
@@ -414,17 +535,37 @@ export function LinkPopover({ area, sel, max, onClose, onDone }: { area: Area; s
     >
       <label className="flex flex-col gap-0.5 text-[11px] font-medium text-stone-600">
         Text
-        <input ref={textRef} value={text} onChange={(e) => setText(e.target.value)} onBlur={blur} placeholder="What the link says" className="note-link-input" />
+        <input
+          ref={textRef}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={blur}
+          placeholder="What the link says"
+          className="note-link-input"
+        />
       </label>
       <label className="flex flex-col gap-0.5 text-[11px] font-medium text-stone-600">
         Link
-        <input ref={urlRef} value={url} onChange={(e) => setUrl(e.target.value)} onBlur={blur} type="url" inputMode="url" placeholder="https://…" className="note-link-input" />
+        <input
+          ref={urlRef}
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onBlur={blur}
+          type="url"
+          inputMode="url"
+          placeholder="https://…"
+          className="note-link-input"
+        />
       </label>
       <div className="mt-1 flex justify-end gap-1.5">
         <button type="button" onBlur={blur} onClick={back} className="rounded-md px-2.5 py-1 text-[12px] text-stone-600 hover:bg-stone-100">
           Cancel
         </button>
-        <button type="submit" onBlur={blur} className="rounded-md bg-stone-800 px-2.5 py-1 text-[12px] font-medium text-white hover:bg-stone-700">
+        <button
+          type="submit"
+          onBlur={blur}
+          className="rounded-md bg-stone-800 px-2.5 py-1 text-[12px] font-medium text-white hover:bg-stone-700"
+        >
           Add link
         </button>
       </div>

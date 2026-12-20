@@ -71,11 +71,23 @@ function boardOf(program: string, vibe: string): BoardSticky[] {
   let n = 0;
   for (const line of program.split("\n")) {
     const sticky = /^\s*\w+\s*=\s*Sticky\(\s*("(?:[^"\\]|\\.)*")\s*,\s*"(\w+)"/.exec(line);
-    if (sticky) list.push(makeSticky({ id: `s-${(++n).toString(36)}k${n * 7}q`, text: JSON.parse(sticky[1]!) as string, color: sticky[2] as BoardSticky["color"] }));
+    if (sticky)
+      list.push(
+        makeSticky({
+          id: `s-${(++n).toString(36)}k${n * 7}q`,
+          text: JSON.parse(sticky[1]!) as string,
+          color: sticky[2] as BoardSticky["color"],
+        }),
+      );
     const timer = /^\s*\w+\s*=\s*Timer\(\s*(\d+)\s*(?:,\s*("(?:[^"\\]|\\.)*"))?/.exec(line);
     if (timer)
       list.push(
-        makeSticky({ id: `t-${(++n).toString(36)}m${n * 3}x`, kind: "timer", text: timer[2] ? (JSON.parse(timer[2]) as string) : "", timer: { minutes: Number(timer[1]), endsAt: null, leftMs: null, done: false, endedAt: null } }),
+        makeSticky({
+          id: `t-${(++n).toString(36)}m${n * 3}x`,
+          kind: "timer",
+          text: timer[2] ? (JSON.parse(timer[2]) as string) : "",
+          timer: { minutes: Number(timer[1]), endsAt: null, leftMs: null, done: false, endedAt: null },
+        }),
       );
   }
   return list;
@@ -99,7 +111,12 @@ export function build(c: Case): Built {
   if (!scene) throw new Error(`No scene ${c.base}`);
   const board = boardOf(scene.program, c.request);
   const request = `${c.request}\n\n${boardContext(board)}\n\n${vibeContext(settingsOf(scene.program), {})}`;
-  return { system: "patch", prompt: `The room's current program:\n${scene.program}\n\nThe user's request: ${request}`, base: scene.program, board };
+  return {
+    system: "patch",
+    prompt: `The room's current program:\n${scene.program}\n\nThe user's request: ${request}`,
+    base: scene.program,
+    board,
+  };
 }
 
 // --- Scoring ----------------------------------------------------------------
@@ -229,7 +246,14 @@ export function roomSystems(): Record<Built["system"], string> {
   return { full: roomLibrary.prompt(roomPromptOptions(rooms)), patch: roomLibrary.prompt(patchPromptOptions(rooms)) };
 }
 
-export async function runOne(client: OpenAI, model: string, c: Case, run: number, systems: Record<Built["system"], string>, reasoning?: string): Promise<Result> {
+export async function runOne(
+  client: OpenAI,
+  model: string,
+  c: Case,
+  run: number,
+  systems: Record<Built["system"], string>,
+  reasoning?: string,
+): Promise<Result> {
   const b = build(c);
   const t0 = performance.now();
   let ttfb: number | null = null;
@@ -329,10 +353,18 @@ export function summarize(results: Result[]): string {
 export function issues(results: Result[]): string {
   return results
     .filter((r) => !r.valid || r.task || r.style.length)
-    .map((r) => `${r.label} ${r.case}#${r.run}: ${[...r.problems, ...(r.task ? [`task: ${r.task}`] : []), ...r.style.map((s) => `style: ${s}`)].join("; ")}`)
+    .map(
+      (r) =>
+        `${r.label} ${r.case}#${r.run}: ${[...r.problems, ...(r.task ? [`task: ${r.task}`] : []), ...r.style.map((s) => `style: ${s}`)].join("; ")}`,
+    )
     .join("\n");
 }
 
 export function registerLamps(rooms: ReturnType<typeof siteRooms>) {
-  for (const r of rooms) if (r.manifest) lampsByStill.set(r.id, (r.manifest.lamps ?? []).map((l) => l.name));
+  for (const r of rooms)
+    if (r.manifest)
+      lampsByStill.set(
+        r.id,
+        (r.manifest.lamps ?? []).map((l) => l.name),
+      );
 }

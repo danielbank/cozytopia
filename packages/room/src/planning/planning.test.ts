@@ -3,7 +3,26 @@ import { makeSticky, makeVibe } from "../board/model";
 import { putAwayOf } from "./putAway";
 import { makeCountdown } from "../board/countdown";
 import { planningPrompt } from "./prompt";
-import { boardDeadlines, missedDeadlines, parseWhen, unsureDeadlines, withBoardDates, answer, answerText, boardForPlanning, messagesFor, modeFor, overLimit, pathAfter, scoreLevel, shouldBuild, startSession, trimmedToday, TURN_LIMIT, type SessionState } from "./session";
+import {
+  boardDeadlines,
+  missedDeadlines,
+  parseWhen,
+  unsureDeadlines,
+  withBoardDates,
+  answer,
+  answerText,
+  boardForPlanning,
+  messagesFor,
+  modeFor,
+  overLimit,
+  pathAfter,
+  scoreLevel,
+  shouldBuild,
+  startSession,
+  trimmedToday,
+  TURN_LIMIT,
+  type SessionState,
+} from "./session";
 import { buildSystem, CAPS, deadlineEvents, doDateFor, isNow, placeInZones, WHY, type Planned } from "./system";
 import { breakdownOf, overlayPlan, readTurn, todayOf, type Part } from "./turn";
 
@@ -76,8 +95,15 @@ dump = Capture([])`;
   });
 
   it("reads an Ask and drops a fence", () => {
-    const t = readTurn('```\nroot = Turn(q)\nq = Ask("What\'s due?", ["a test", "homework", "a project", "nothing big", "extra"], true)\n```');
-    expect(t.next).toEqual({ kind: "ask", question: "What's due?", chips: ["a test", "homework", "a project", "nothing big"], multi: true });
+    const t = readTurn(
+      '```\nroot = Turn(q)\nq = Ask("What\'s due?", ["a test", "homework", "a project", "nothing big", "extra"], true)\n```',
+    );
+    expect(t.next).toEqual({
+      kind: "ask",
+      question: "What's due?",
+      chips: ["a test", "homework", "a project", "nothing big"],
+      multi: true,
+    });
     expect(t.plan).toEqual([]);
   });
 
@@ -90,25 +116,45 @@ dump = Capture([])`;
   });
 
   it("drops a sentence of prose written before the program", () => {
-    const t = readTurn(`Homework is due this week, so I'll keep that as a Deadline with no date yet. Next, the short path asks about the semester.\n\nroot = Turn(q)\nq = Ask("Anything big before the semester ends?", ["a project", "nothing big"])`);
+    const t = readTurn(
+      `Homework is due this week, so I'll keep that as a Deadline with no date yet. Next, the short path asks about the semester.\n\nroot = Turn(q)\nq = Ask("Anything big before the semester ends?", ["a project", "nothing big"])`,
+    );
     expect(t.problems).toEqual([]);
     expect(t.next).toMatchObject({ kind: "ask", question: "Anything big before the semester ends?" });
   });
 
   it("keeps statements written before the root", () => {
-    const t = readTurn('next = Ask("What\'s due?", ["a test", "nothing big"])\nplan = System([dump])\ndump = Capture([])\nroot = Turn(next, plan)');
+    const t = readTurn(
+      'next = Ask("What\'s due?", ["a test", "nothing big"])\nplan = System([dump])\ndump = Capture([])\nroot = Turn(next, plan)',
+    );
     expect(t.problems).toEqual([]);
     expect(t.next).toMatchObject({ kind: "ask" });
   });
 
   it("flags a turn with no question", () => {
     expect(readTurn("hello there").problems.length).toBeGreaterThan(0);
-    expect(readTurn('root = Turn(null, plan)\nplan = System([])').problems).toContain("no next");
+    expect(readTurn("root = Turn(null, plan)\nplan = System([])").problems).toContain("no next");
   });
 
   it("the prompt describes every component", () => {
     const p = planningPrompt();
-    for (const name of ["Turn(", "Ask(", "AskText(", "CheckToday(", "CheckSteps(", "Done(", "Today(", "Deadline(", "Breakdown(", "FocusBlock(", "Routine(", "Reference(", "Capture(", "WeeklyReset("]) expect(p).toContain(name);
+    for (const name of [
+      "Turn(",
+      "Ask(",
+      "AskText(",
+      "CheckToday(",
+      "CheckSteps(",
+      "Done(",
+      "Today(",
+      "Deadline(",
+      "Breakdown(",
+      "FocusBlock(",
+      "Routine(",
+      "Reference(",
+      "Capture(",
+      "WeeklyReset(",
+    ])
+      expect(p).toContain(name);
   });
 });
 
@@ -143,7 +189,8 @@ describe("the session's rules", () => {
   it("builds at the turn limit, or when a third Today check comes", () => {
     let s: SessionState = startSession("good", ["yes", "yes", "yes"]);
     expect(s.mode).toBe("typed");
-    for (let i = 0; i < TURN_LIMIT.typed - 1; i++) s = answer(s, 'root = Turn(q)\nq = Ask("x", ["a", "b"])', { kind: "chips", picked: ["a"] });
+    for (let i = 0; i < TURN_LIMIT.typed - 1; i++)
+      s = answer(s, 'root = Turn(q)\nq = Ask("x", ["a", "b"])', { kind: "chips", picked: ["a"] });
     expect(s.exchanges.at(-1)!.notes).toContain("This is the last turn: write Done() with your best full plan.");
     expect(overLimit(s)).toBe(false);
     s = answer(s, 'root = Turn(q)\nq = Ask("x", ["a", "b"])', { kind: "chips", picked: ["a"] });
@@ -197,11 +244,13 @@ describe("the session's rules", () => {
     const old = [makeSticky({ kind: "countdown", countdown: makeCountdown([{ label: "Finals", date: "2027-01-20" }]) })];
     expect([...unsureDeadlines(plan, s, [])]).toEqual(["history project", "bio final"]);
     expect([...unsureDeadlines(plan, s, old)]).toEqual([]);
-    const named = [makeSticky({ kind: "countdown", countdown: makeCountdown([{ label: "Start Bio final (due Jan 20)", date: "2027-01-18" }]) })];
+    const named = [
+      makeSticky({ kind: "countdown", countdown: makeCountdown([{ label: "Start Bio final (due Jan 20)", date: "2027-01-18" }]) }),
+    ];
     expect([...unsureDeadlines(plan, s, named)]).toEqual(["history project"]);
   });
 
-  it("a date said for one thing doesn't date the next one named after \"and\"", () => {
+  it('a date said for one thing doesn\'t date the next one named after "and"', () => {
     let s = startSession("OK", []);
     s = answer(s, "t", { kind: "text", text: "maths sheet on tuesday and a bio quiz" });
     const plan: Part[] = [
@@ -212,7 +261,15 @@ describe("the session's rules", () => {
   });
 
   it("an old Board date the model moved is a guess; one it kept (or named in a start label) isn't", () => {
-    const old = [makeSticky({ kind: "countdown", countdown: makeCountdown([{ label: "Party", date: "2027-01-02" }, { label: "Start Bio final (due Jan 20)", date: "2027-01-18" }]) })];
+    const old = [
+      makeSticky({
+        kind: "countdown",
+        countdown: makeCountdown([
+          { label: "Party", date: "2027-01-02" },
+          { label: "Start Bio final (due Jan 20)", date: "2027-01-18" },
+        ]),
+      }),
+    ];
     const plan: Part[] = [
       { kind: "deadline", label: "Party", due: "2026-12-26", doDate: "" },
       { kind: "deadline", label: "Bio final", due: "2027-01-20", doDate: "" },
@@ -244,13 +301,20 @@ describe("the session's rules", () => {
   });
 
   it("a due date in an old row's label still counts on a board saved before rows stored it", () => {
-    const old = [makeSticky({ kind: "countdown", countdown: makeCountdown([{ label: "History project · due Jan 15", date: "2027-01-08" }]) })];
+    const old = [
+      makeSticky({ kind: "countdown", countdown: makeCountdown([{ label: "History project · due Jan 15", date: "2027-01-08" }]) }),
+    ];
     const misread: Part[] = [{ kind: "deadline", label: "History project", due: "2027-01-08", doDate: "" }];
     expect(withBoardDates(misread, old, TODAY)).toMatchObject([{ due: "2027-01-15" }]);
   });
 
   it("a date on last plan's Today (this week) carries into the next plan", () => {
-    const old = buildSystem({ plan: [{ kind: "deadline", label: "Bio quiz", due: "2026-12-15", doDate: "" }], level: "Owned", today: TODAY, lowDay: false }).map((p) => p.sticky);
+    const old = buildSystem({
+      plan: [{ kind: "deadline", label: "Bio quiz", due: "2026-12-15", doDate: "" }],
+      level: "Owned",
+      today: TODAY,
+      lowDay: false,
+    }).map((p) => p.sticky);
     expect(boardForPlanning(old)).toContain("Bio quiz 2026-12-15");
     expect(boardDeadlines([], old, TODAY)).toEqual([{ kind: "deadline", label: "Bio quiz", due: "2026-12-15", doDate: "" }]);
     // Named again by the model: not added twice; gone by: not added at all.
@@ -260,7 +324,10 @@ describe("the session's rules", () => {
 
   it("counts a date tapped in answer to a question that names the thing", () => {
     let s = startSession("OK", []);
-    s = answer(s, 'root = Turn(q)\nq = Ask("When is the test?", ["this week", "next week", "after the break"])', { kind: "chips", picked: ["next week"] });
+    s = answer(s, 'root = Turn(q)\nq = Ask("When is the test?", ["this week", "next week", "after the break"])', {
+      kind: "chips",
+      picked: ["next week"],
+    });
     const plan: Part[] = [{ kind: "deadline", label: "Test", due: "2026-12-19", doDate: "" }];
     expect([...unsureDeadlines(plan, s, [], TODAY)]).toEqual([]);
   });
@@ -351,7 +418,9 @@ describe("building the System", () => {
   });
 
   it("a Deadline's events follow the level", () => {
-    expect(deadlineEvents("Essay", "2027-01-15", "2027-01-04", "Carried", TODAY)).toEqual([{ label: "Essay · due Jan 15", date: "2027-01-04", due: "2027-01-15" }]);
+    expect(deadlineEvents("Essay", "2027-01-15", "2027-01-04", "Carried", TODAY)).toEqual([
+      { label: "Essay · due Jan 15", date: "2027-01-04", due: "2027-01-15" },
+    ]);
     expect(deadlineEvents("Essay", "2027-01-15", "2027-01-04", "Shared", TODAY)).toEqual([
       { label: "Start Essay", date: "2027-01-04", due: "2027-01-15" },
       { label: "Essay due", date: "2027-01-15" },
@@ -362,7 +431,9 @@ describe("building the System", () => {
   it("an event with no work in it (a party, a trip) is just its day, at any level", () => {
     for (const level of ["Carried", "Shared"] as const) {
       expect(deadlineEvents("Party", "2027-01-02", "2026-12-26", level, TODAY)).toEqual([{ label: "Party", date: "2027-01-02" }]);
-      expect(deadlineEvents("Ski trip with Dad", "2027-02-10", "", level, TODAY)).toEqual([{ label: "Ski trip with Dad", date: "2027-02-10" }]);
+      expect(deadlineEvents("Ski trip with Dad", "2027-02-10", "", level, TODAY)).toEqual([
+        { label: "Ski trip with Dad", date: "2027-02-10" },
+      ]);
     }
     // Work is still started early.
     expect(deadlineEvents("Trip report", "2027-02-10", "", "Carried", TODAY)[0]!.label).toBe("Trip report · due Feb 10");
@@ -375,7 +446,12 @@ describe("building the System", () => {
     expect(today.sticky.text).toContain("- [ ] Do questions 2 to 5 · 15 min");
     expect(today.sticky.text).toContain("*If there's time*");
     expect(today.sticky.text).toContain("- Tue, Dec 15 · Maths sheet");
-    expect(today.sticky.plan).toMatchObject({ part: "today", lowDay: "Only the first must-do", tomorrow: "Find 3 sources", why: WHY.today.Carried });
+    expect(today.sticky.plan).toMatchObject({
+      part: "today",
+      lowDay: "Only the first must-do",
+      tomorrow: "Find 3 sources",
+      why: WHY.today.Carried,
+    });
     // The Now deadline is on Today, not the Countdown.
     const cd = part(ps, "deadline");
     expect(cd.sticky.kind).toBe("countdown");
@@ -422,8 +498,13 @@ describe("building the System", () => {
   });
 
   it("merges every Capture the model wrote", () => {
-    const p: Part[] = [{ kind: "capture", items: ["sports"] }, { kind: "capture", items: ["club", "sports"] }];
-    expect(part(buildSystem({ plan: p, level: "Owned", today: TODAY, lowDay: false }), "capture").sticky.text).toBe("## Loose ends\n- [ ] sports\n- [ ] club");
+    const p: Part[] = [
+      { kind: "capture", items: ["sports"] },
+      { kind: "capture", items: ["club", "sports"] },
+    ];
+    expect(part(buildSystem({ plan: p, level: "Owned", today: TODAY, lowDay: false }), "capture").sticky.text).toBe(
+      "## Loose ends\n- [ ] sports\n- [ ] club",
+    );
   });
 
   it("a due thing without a date lives only on Dates, not in the Brain dump too", () => {
@@ -439,8 +520,17 @@ describe("building the System", () => {
 
   it("a Must the model dropped from Today lands in the Brain dump, as written", () => {
     const step = (label: string, minutes = 10) => ({ label, minutes });
-    const today = (must: string[], ifTime: string[] = []) => ({ kind: "today" as const, must: must.map((m) => step(m)), ifTime: ifTime.map((m) => step(m)), lowDay: "", payoff: "", tomorrow: "" });
-    const before: Part[] = [today(["Open the maths sheet and do question 1", "Open the email draft to Ms Park", "Do questions 2 to 5"], ["Tidy the desk"])];
+    const today = (must: string[], ifTime: string[] = []) => ({
+      kind: "today" as const,
+      must: must.map((m) => step(m)),
+      ifTime: ifTime.map((m) => step(m)),
+      lowDay: "",
+      payoff: "",
+      tomorrow: "",
+    });
+    const before: Part[] = [
+      today(["Open the maths sheet and do question 1", "Open the email draft to Ms Park", "Do questions 2 to 5"], ["Tidy the desk"]),
+    ];
     // "too much": one Must left; question 2 to 5 was split into smaller steps elsewhere, the desk moved to Capture.
     const after: Part[] = [
       today(["Open the maths sheet and do question 1"]),
@@ -456,7 +546,16 @@ describe("building the System", () => {
       makeSticky({ text: "## Tonight\n- [x] Read ch. 2\n- [ ] Bio worksheet p. 14\n- [ ] Email Ms Park about the field trip form" }),
       makeSticky({ text: "## Weekly reset\n- [ ] Pick next week's 1–3 Musts", plan: { part: "reset" } }),
     ];
-    const p: Part[] = [{ kind: "today", must: [{ label: "Open the bio worksheet to p. 14", minutes: 10 }], ifTime: [], lowDay: "", payoff: "", tomorrow: "" }];
+    const p: Part[] = [
+      {
+        kind: "today",
+        must: [{ label: "Open the bio worksheet to p. 14", minutes: 10 }],
+        ifTime: [],
+        lowDay: "",
+        payoff: "",
+        tomorrow: "",
+      },
+    ];
     const dump = part(buildSystem({ plan: p, level: "Owned", today: TODAY, lowDay: false, old }), "capture").sticky.text;
     expect(dump).toBe("## Loose ends\n- [ ] Email Ms Park about the field trip form");
   });
@@ -499,38 +598,68 @@ describe("building the System", () => {
   });
 
   it("merges the old board's countdown events, dropping past ones", () => {
-    const old = [makeSticky({ kind: "countdown", countdown: makeCountdown([{ label: "Bio exam", date: "2026-12-19" }, { label: "Old quiz", date: "2026-12-01" }]) })];
+    const old = [
+      makeSticky({
+        kind: "countdown",
+        countdown: makeCountdown([
+          { label: "Bio exam", date: "2026-12-19" },
+          { label: "Old quiz", date: "2026-12-01" },
+        ]),
+      }),
+    ];
     const ps = buildSystem({ plan: plan(), level: "Owned", today: TODAY, lowDay: false, old });
     expect(part(ps, "deadline").sticky.countdown?.events.map((e) => e.label)).toEqual(["Bio exam", "History project"]);
   });
 
   it("an old date named like a new deadline isn't listed twice, whatever its date", () => {
-    const old = [makeSticky({ kind: "countdown", countdown: makeCountdown([{ label: "Start Bio final (due Jan 20)", date: "2027-01-18" }]) })];
+    const old = [
+      makeSticky({ kind: "countdown", countdown: makeCountdown([{ label: "Start Bio final (due Jan 20)", date: "2027-01-18" }]) }),
+    ];
     const p: Part[] = [{ kind: "deadline", label: "Start Bio final", due: "2027-01-20", doDate: "2027-01-18" }];
-    expect(part(buildSystem({ plan: p, level: "Owned", today: TODAY, lowDay: false, old }), "deadline").sticky.countdown?.events).toHaveLength(1);
+    expect(
+      part(buildSystem({ plan: p, level: "Owned", today: TODAY, lowDay: false, old }), "deadline").sticky.countdown?.events,
+    ).toHaveLength(1);
   });
 
   it("a guessed date lands as no date yet, with the guess taken out of its label", () => {
     const p: Part[] = [{ kind: "deadline", label: "Start English essay (due Jan 8)", due: "2027-01-08", doDate: "" }];
-    const events = part(buildSystem({ plan: p, level: "Owned", today: TODAY, lowDay: false, unsure: new Set(["start english essay (due jan 8)"]) }), "deadline").sticky.countdown?.events;
+    const events = part(
+      buildSystem({ plan: p, level: "Owned", today: TODAY, lowDay: false, unsure: new Set(["start english essay (due jan 8)"]) }),
+      "deadline",
+    ).sticky.countdown?.events;
     expect(events).toEqual([{ label: "Start English essay", date: "" }]);
   });
 
   it("an old date the model already wrote as a Deadline isn't listed twice", () => {
     const old = [makeSticky({ kind: "countdown", countdown: makeCountdown([{ label: "Bio final", date: "2027-01-20" }]) })];
     const p: Part[] = [{ kind: "deadline", label: "Bio final", due: "2027-01-20", doDate: "2027-01-18" }];
-    expect(part(buildSystem({ plan: p, level: "Carried", today: TODAY, lowDay: false, old }), "deadline").sticky.countdown?.events).toEqual([{ label: "Bio final · due Jan 20", date: "2027-01-18", due: "2027-01-20" }]);
+    expect(part(buildSystem({ plan: p, level: "Carried", today: TODAY, lowDay: false, old }), "deadline").sticky.countdown?.events).toEqual(
+      [{ label: "Bio final · due Jan 20", date: "2027-01-18", due: "2027-01-20" }],
+    );
   });
 
   it("no shame words in anything code writes", () => {
-    const all = [...Object.values(WHY).flatMap((x) => Object.values(x)), ...texts(buildSystem({ plan: plan(), level: "Owned", today: TODAY, lowDay: false }))].join(" ");
+    const all = [
+      ...Object.values(WHY).flatMap((x) => Object.values(x)),
+      ...texts(buildSystem({ plan: plan(), level: "Owned", today: TODAY, lowDay: false })),
+    ].join(" ");
     expect(all).not.toMatch(/overdue|late\b|behind|missed|should|must\b(?!-do)|have to|!/i);
   });
 
   it("plans each sticky about as tall as it renders, footers and wrapped lines included", () => {
     // Measured in Chrome at 1280×800: Today 270px on a rough day (Dec 12); Once a week folded on a rough day, 214px (Dec 13).
     const p: Part[] = [
-      { kind: "today", must: [{ label: "Open the maths sheet and do question 1", minutes: 10 }, { label: "Do questions 2 to 4", minutes: 10 }], ifTime: [], lowDay: "Only the first Must", payoff: "", tomorrow: "Write the history title" },
+      {
+        kind: "today",
+        must: [
+          { label: "Open the maths sheet and do question 1", minutes: 10 },
+          { label: "Do questions 2 to 4", minutes: 10 },
+        ],
+        ifTime: [],
+        lowDay: "Only the first Must",
+        payoff: "",
+        tomorrow: "Write the history title",
+      },
     ];
     // Rough day on at landing: Today shows its Rough day block and "Show the full list", not the list (270px).
     const ps = buildSystem({ plan: p, level: "Carried", today: TODAY, lowDay: true, rough: true });

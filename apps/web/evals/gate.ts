@@ -90,8 +90,12 @@ function judgeNotes(base: Record<string, JudgeRate>, now: Record<string, JudgeRa
 
 function setupNotes(base: BaselineBase, now: Pick<BaselineBase, "model" | "reasoning" | "promptVersion">): string[] {
   const out: string[] = [];
-  if (base.model !== now.model || base.reasoning !== now.reasoning) out.push(`model ${now.model}${now.reasoning ? `@${now.reasoning}` : ""} (baseline ${base.model}${base.reasoning ? `@${base.reasoning}` : ""})`);
-  if (base.promptVersion.split("-").pop() !== now.promptVersion.split("-").pop()) out.push(`system prompt changed (${now.promptVersion}, baseline ${base.promptVersion})`);
+  if (base.model !== now.model || base.reasoning !== now.reasoning)
+    out.push(
+      `model ${now.model}${now.reasoning ? `@${now.reasoning}` : ""} (baseline ${base.model}${base.reasoning ? `@${base.reasoning}` : ""})`,
+    );
+  if (base.promptVersion.split("-").pop() !== now.promptVersion.split("-").pop())
+    out.push(`system prompt changed (${now.promptVersion}, baseline ${base.promptVersion})`);
   return out;
 }
 
@@ -109,7 +113,12 @@ export function compareScenes(base: ScenesBaseline, now: ScenesBaseline): Verdic
   return compareChecks(base, now, SCENE_DROP_POINTS, SCENE_REPORT_ONLY);
 }
 
-function compareChecks(base: RoomsBaseline | ScenesBaseline, now: RoomsBaseline | ScenesBaseline, dropPoints: number, reportOnlyChecks: readonly string[]): Verdict {
+function compareChecks(
+  base: RoomsBaseline | ScenesBaseline,
+  now: RoomsBaseline | ScenesBaseline,
+  dropPoints: number,
+  reportOnlyChecks: readonly string[],
+): Verdict {
   const failures: string[] = [];
   const checkNotes: string[] = [];
   for (const [check, cases] of Object.entries(now.checks)) {
@@ -121,7 +130,10 @@ function compareChecks(base: RoomsBaseline | ScenesBaseline, now: RoomsBaseline 
     const after = sum(shared.map((id) => cases[id]!));
     const drop = pct(before) - pct(after);
     const reportOnly = reportOnlyChecks.includes(check);
-    if (drop > dropPoints) (reportOnly ? checkNotes : failures).push(`${check}: ${Math.round(pct(after))}% (baseline ${Math.round(pct(before))}%, −${Math.round(drop)} pts)`);
+    if (drop > dropPoints)
+      (reportOnly ? checkNotes : failures).push(
+        `${check}: ${Math.round(pct(after))}% (baseline ${Math.round(pct(before))}%, −${Math.round(drop)} pts)`,
+      );
     if (reportOnly) continue;
     for (const id of shared) {
       const [bp, bt] = was[id]!;

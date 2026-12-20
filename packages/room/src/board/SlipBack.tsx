@@ -16,7 +16,20 @@ import { fmtHour } from "../localWeather";
 import { useBand } from "../RadioPanel";
 import { useRoomStore } from "../store";
 import { useVibe, vibeStore } from "../vibe";
-import { BASS_SOUNDS, BED_NAMES, BULBS, KEYS_TONES, LAMP_ON, PART_NAMES, effectiveSettings, isEmptyHand, lampLabel, lampToggled, steamLevel, type HandSettings } from "../vibeSettings";
+import {
+  BASS_SOUNDS,
+  BED_NAMES,
+  BULBS,
+  KEYS_TONES,
+  LAMP_ON,
+  PART_NAMES,
+  effectiveSettings,
+  isEmptyHand,
+  lampLabel,
+  lampToggled,
+  steamLevel,
+  type HandSettings,
+} from "../vibeSettings";
 import { clearMyStickies, tidyBoard } from "./actions";
 import { placementAvoid } from "./delivery";
 import { undoRoomChange, useRequest } from "./request";
@@ -34,7 +47,6 @@ const BASS_LABEL = { synth: "synth", electric: "electric", sneakybass: "double b
 const KIT_LABEL = { auto: "auto", beat: "lo-fi kit", brushes: "brushes" } as const;
 const SWING_STYLE_LABEL = { "16th": "16ths (head-nod)", "8th": "8ths (jazz)" } as const;
 
-
 const set = (patch: HandSettings) => vibeStore.getState().setHand(patch);
 
 function Row({ label, value, children }: { label: string; value?: string; children: ReactNode }) {
@@ -49,7 +61,15 @@ function Row({ label, value, children }: { label: string; value?: string; childr
   );
 }
 
-function Range(props: { label: string; value: number; min: number; max: number; step: number; fmt: (v: number) => string; onChange: (v: number) => void }) {
+function Range(props: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  fmt: (v: number) => string;
+  onChange: (v: number) => void;
+}) {
   return (
     <Row label={props.label} value={props.fmt(props.value)}>
       <input
@@ -66,9 +86,27 @@ function Range(props: { label: string; value: number; min: number; max: number; 
   );
 }
 
-function Toggle({ on, onClick, children, label, plain }: { on: boolean; onClick: () => void; children: ReactNode; label?: string; plain?: boolean }) {
+function Toggle({
+  on,
+  onClick,
+  children,
+  label,
+  plain,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  label?: string;
+  plain?: boolean;
+}) {
   return (
-    <button type="button" aria-pressed={on} aria-label={label} onClick={onClick} className={plain ? "back-toggle back-plain" : "back-toggle"}>
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={label}
+      onClick={onClick}
+      className={plain ? "back-toggle back-plain" : "back-toggle"}
+    >
       {children}
     </button>
   );
@@ -99,9 +137,15 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
       <p className="back-intro">Changes play right away and stay until you ask for a new room.</p>
 
       <section aria-labelledby="back-board">
-        <h3 id="back-board" className="back-h">The board</h3>
+        <h3 id="back-board" className="back-h">
+          The board
+        </h3>
         <div className="back-inline">
-          <button type="button" className="back-action" onClick={() => tidyBoard(boardStore, window.innerWidth, window.innerHeight, placementAvoid())}>
+          <button
+            type="button"
+            className="back-action"
+            onClick={() => tidyBoard(boardStore, window.innerWidth, window.innerHeight, placementAvoid())}
+          >
             Tidy the stickies
           </button>
           <button type="button" className="back-action" onClick={() => clearMyStickies(boardStore)}>
@@ -116,8 +160,18 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
       </section>
 
       <section aria-labelledby="back-music">
-        <h3 id="back-music" className="back-h">Music</h3>
-        <Range label="Focus (how often things change)" value={v.focus} min={0} max={1} step={0.01} fmt={focusWords} onChange={(x) => set({ focus: x })} />
+        <h3 id="back-music" className="back-h">
+          Music
+        </h3>
+        <Range
+          label="Focus (how often things change)"
+          value={v.focus}
+          min={0}
+          max={1}
+          step={0.01}
+          fmt={focusWords}
+          onChange={(x) => set({ focus: x })}
+        />
         <Row label="Song (its chords, never its tune)">
           <select
             className="back-select"
@@ -134,17 +188,56 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
             ))}
           </select>
         </Row>
-        <Range label="Tempo" value={v.bpm} min={56} max={100} step={1} fmt={(x) => `${Math.round(x)} bpm`} onChange={(x) => set({ bpm: x })} />
+        <Range
+          label="Tempo"
+          value={v.bpm}
+          min={56}
+          max={100}
+          step={1}
+          fmt={(x) => `${Math.round(x)} bpm`}
+          onChange={(x) => set({ bpm: x })}
+        />
         <Range label="Warmth" value={v.warmth} min={0} max={1} step={0.01} fmt={pct} onChange={(x) => set({ warmth: x })} />
-        <Range label="Busy-ness (how many notes each player plays)" value={v.density} min={0} max={1} step={0.01} fmt={pct} onChange={(x) => set({ density: x })} />
-        <Range label="Colour (how rich the chords are)" value={v.colour} min={0} max={1} step={0.01} fmt={words("plain", "warm", "jazzy")} onChange={(x) => set({ colour: x })} />
+        <Range
+          label="Busy-ness (how many notes each player plays)"
+          value={v.density}
+          min={0}
+          max={1}
+          step={0.01}
+          fmt={pct}
+          onChange={(x) => set({ density: x })}
+        />
+        <Range
+          label="Colour (how rich the chords are)"
+          value={v.colour}
+          min={0}
+          max={1}
+          step={0.01}
+          fmt={words("plain", "warm", "jazzy")}
+          onChange={(x) => set({ colour: x })}
+        />
       </section>
 
       <section aria-labelledby="back-band">
-        <h3 id="back-band" className="back-h">How the band plays</h3>
-        <Range label="Intensity" value={v.intensity} min={0} max={1} step={0.01} fmt={words("hushed", "easy", "cooking")} onChange={(x) => set({ intensity: x })} />
+        <h3 id="back-band" className="back-h">
+          How the band plays
+        </h3>
+        <Range
+          label="Intensity"
+          value={v.intensity}
+          min={0}
+          max={1}
+          step={0.01}
+          fmt={words("hushed", "easy", "cooking")}
+          onChange={(x) => set({ intensity: x })}
+        />
         <div className="back-inline">
-          <Toggle plain on={v.steady} onClick={() => set({ steady: !v.steady })} label={v.steady ? "Intensity held steady" : "Intensity builds and settles through each song"}>
+          <Toggle
+            plain
+            on={v.steady}
+            onClick={() => set({ steady: !v.steady })}
+            label={v.steady ? "Intensity held steady" : "Intensity builds and settles through each song"}
+          >
             Hold it steady
           </Toggle>
         </div>
@@ -165,7 +258,15 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
             </Toggle>
           ))}
         </div>
-        <Range label="Swing" value={v.swing} min={0} max={1} step={0.01} fmt={words("straight", "swing", "lazy swing")} onChange={(x) => set({ swing: x })} />
+        <Range
+          label="Swing"
+          value={v.swing}
+          min={0}
+          max={1}
+          step={0.01}
+          fmt={words("straight", "swing", "lazy swing")}
+          onChange={(x) => set({ swing: x })}
+        />
         <div className="back-inline" role="group" aria-label="What swings">
           <span className="back-label-text">Swing on</span>
           {SWING_STYLES.map((st) => (
@@ -174,11 +275,51 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
             </Toggle>
           ))}
         </div>
-        <Range label="Laid back" value={v.laidBack} min={0} max={1} step={0.01} fmt={words("on the beat", "a little behind", "way behind")} onChange={(x) => set({ laidBack: x })} />
-        <Range label="Lead: how much it plays" value={v.leadTalk} min={0} max={1} step={0.01} fmt={words("sparse", "in between", "chatty")} onChange={(x) => set({ leadTalk: x })} />
-        <Range label="Lead: how far it strays" value={v.leadRoam} min={0} max={1} step={0.01} fmt={words("close to the tune", "drifting", "wandering")} onChange={(x) => set({ leadRoam: x })} />
-        <Range label="Room sound" value={v.room} min={0} max={1} step={0.01} fmt={words("dry", "a little room", "roomy")} onChange={(x) => set({ room: x })} />
-        <Range label="Tape wobble" value={v.wobble} min={0} max={1} step={0.01} fmt={words("none", "a little", "warped")} onChange={(x) => set({ wobble: x })} />
+        <Range
+          label="Laid back"
+          value={v.laidBack}
+          min={0}
+          max={1}
+          step={0.01}
+          fmt={words("on the beat", "a little behind", "way behind")}
+          onChange={(x) => set({ laidBack: x })}
+        />
+        <Range
+          label="Lead: how much it plays"
+          value={v.leadTalk}
+          min={0}
+          max={1}
+          step={0.01}
+          fmt={words("sparse", "in between", "chatty")}
+          onChange={(x) => set({ leadTalk: x })}
+        />
+        <Range
+          label="Lead: how far it strays"
+          value={v.leadRoam}
+          min={0}
+          max={1}
+          step={0.01}
+          fmt={words("close to the tune", "drifting", "wandering")}
+          onChange={(x) => set({ leadRoam: x })}
+        />
+        <Range
+          label="Room sound"
+          value={v.room}
+          min={0}
+          max={1}
+          step={0.01}
+          fmt={words("dry", "a little room", "roomy")}
+          onChange={(x) => set({ room: x })}
+        />
+        <Range
+          label="Tape wobble"
+          value={v.wobble}
+          min={0}
+          max={1}
+          step={0.01}
+          fmt={words("none", "a little", "warped")}
+          onChange={(x) => set({ wobble: x })}
+        />
         <div className="back-inline" role="group" aria-label="The keys sound like">
           <span className="back-label-text">Keys sound</span>
           {KEYS_TONES.map((t) => (
@@ -198,22 +339,46 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
       </section>
 
       <section aria-labelledby="back-players">
-        <h3 id="back-players" className="back-h">Mix</h3>
+        <h3 id="back-players" className="back-h">
+          Mix
+        </h3>
         <p className="back-intro">Who plays, Next song, Stay and the band&apos;s moments are on the Radio.</p>
         {PART_NAMES.map((p) => (
-          <Range key={p} label={PART_LABEL[p]} value={v.mix[p]} min={0} max={1} step={0.01} fmt={pct} onChange={(x) => set({ mix: { [p]: x } })} />
+          <Range
+            key={p}
+            label={PART_LABEL[p]}
+            value={v.mix[p]}
+            min={0}
+            max={1}
+            step={0.01}
+            fmt={pct}
+            onChange={(x) => set({ mix: { [p]: x } })}
+          />
         ))}
       </section>
 
       <section aria-labelledby="back-ambience">
-        <h3 id="back-ambience" className="back-h">Ambience</h3>
+        <h3 id="back-ambience" className="back-h">
+          Ambience
+        </h3>
         {BED_NAMES.map((b) => (
-          <Range key={b} label={BED_LABEL[b]} value={v.beds[b]} min={0} max={1} step={0.01} fmt={pct} onChange={(x) => set({ beds: { [b]: x } })} />
+          <Range
+            key={b}
+            label={BED_LABEL[b]}
+            value={v.beds[b]}
+            min={0}
+            max={1}
+            step={0.01}
+            fmt={pct}
+            onChange={(x) => set({ beds: { [b]: x } })}
+          />
         ))}
       </section>
 
       <section aria-labelledby="back-room">
-        <h3 id="back-room" className="back-h">The room</h3>
+        <h3 id="back-room" className="back-h">
+          The room
+        </h3>
         <Range label="Time of day" value={v.hour} min={0} max={23.95} step={0.05} fmt={fmtHour} onChange={(x) => set({ hour: x })} />
         <Range label="Rain" value={v.rain} min={0} max={1} step={0.01} fmt={pct} onChange={(x) => set({ rain: x })} />
         <Range label="Snow" value={v.snow} min={0} max={1} step={0.01} fmt={pct} onChange={(x) => set({ snow: x })} />
@@ -236,7 +401,12 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
                   {lampLabel(name)}
                 </Toggle>
                 {BULBS.map((k) => (
-                  <Toggle key={k} on={on && lamp.bulb === k} onClick={() => set({ lamps: { [name]: { bulb: k, level: on ? lamp.level : LAMP_ON } } })} label={`${lampLabel(name)}: ${k} bulb`}>
+                  <Toggle
+                    key={k}
+                    on={on && lamp.bulb === k}
+                    onClick={() => set({ lamps: { [name]: { bulb: k, level: on ? lamp.level : LAMP_ON } } })}
+                    label={`${lampLabel(name)}: ${k} bulb`}
+                  >
                     {k}
                   </Toggle>
                 ))}
@@ -275,7 +445,6 @@ export function SlipBack({ onDone, doneRef }: { onDone: () => void; doneRef?: Re
           </button>
         ) : null}
       </section>
-
     </div>
   );
 }

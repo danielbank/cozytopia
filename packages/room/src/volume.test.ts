@@ -30,7 +30,14 @@ describe("master volume", () => {
     expect(loadVolume(s)).toBe(1);
     saveVolume(Number.NaN, s);
     expect(loadVolume(s)).toBe(1);
-    const blocked = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
+    const blocked = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    };
     expect(() => saveVolume(0.5, blocked)).not.toThrow();
     expect(loadVolume(blocked)).toBe(DEFAULT_VOLUME);
   });

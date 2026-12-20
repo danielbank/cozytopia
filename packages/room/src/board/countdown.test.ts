@@ -2,7 +2,23 @@ import { describe, expect, it } from "vitest";
 import { boardContext, createDelivery } from "./delivery";
 import { makeVibe, parseBoard, serializeBoard } from "./model";
 import { createBoardStore } from "./store";
-import { addDays, bigText, dateText, clearPast, cleanEvents, countdownSummary, countdownView, daysUntil, isCalendarDate, localDate, rowText, rowWhen, sanitizeCountdown, viewOrder, whenText } from "./countdown";
+import {
+  addDays,
+  bigText,
+  dateText,
+  clearPast,
+  cleanEvents,
+  countdownSummary,
+  countdownView,
+  daysUntil,
+  isCalendarDate,
+  localDate,
+  rowText,
+  rowWhen,
+  sanitizeCountdown,
+  viewOrder,
+  whenText,
+} from "./countdown";
 
 describe("countdown day math", () => {
   it("counts whole calendar days", () => {
@@ -60,7 +76,9 @@ describe("countdown state", () => {
   });
 
   it("keeps a start row's due date through a save, and drops one that isn't a real later day", () => {
-    expect(cleanEvents([{ label: "Essay · due Jan 15", date: "2027-01-08", due: "2027-01-15" }])).toEqual([{ label: "Essay · due Jan 15", date: "2027-01-08", due: "2027-01-15" }]);
+    expect(cleanEvents([{ label: "Essay · due Jan 15", date: "2027-01-08", due: "2027-01-15" }])).toEqual([
+      { label: "Essay · due Jan 15", date: "2027-01-08", due: "2027-01-15" },
+    ]);
     expect(cleanEvents([{ label: "Essay", date: "2027-01-08", due: "soon" }])).toEqual([{ label: "Essay", date: "2027-01-08" }]);
     expect(cleanEvents([{ label: "Essay", date: "2027-01-08", due: "2027-01-08" }])).toEqual([{ label: "Essay", date: "2027-01-08" }]);
   });
@@ -78,27 +96,34 @@ describe("countdown state", () => {
   });
 
   it("shows the nearest upcoming event large, the rest by date, and past ones last", () => {
-    const c = { events: cleanEvents([
-      { label: "Essay", date: "2026-12-24" },
-      { label: "Quiz", date: "2026-12-10" },
-      { label: "Bio", date: "2026-12-12" },
-      { label: "Chem", date: "2026-12-20" },
-      { label: "Lab", date: "2026-12-11" },
-    ]) };
+    const c = {
+      events: cleanEvents([
+        { label: "Essay", date: "2026-12-24" },
+        { label: "Quiz", date: "2026-12-10" },
+        { label: "Bio", date: "2026-12-12" },
+        { label: "Chem", date: "2026-12-20" },
+        { label: "Lab", date: "2026-12-11" },
+      ]),
+    };
     const v = countdownView(c, "2026-12-12");
     expect(v.next).toMatchObject({ label: "Bio", days: 0 });
     expect(v.later.map((r) => r.label)).toEqual(["Chem", "Essay"]);
-    expect(v.past.map((r) => [r.label, r.days])).toEqual([["Lab", -1], ["Quiz", -2]]);
+    expect(v.past.map((r) => [r.label, r.days])).toEqual([
+      ["Lab", -1],
+      ["Quiz", -2],
+    ]);
     expect(clearPast(c, "2026-12-12").events.map((e) => e.label)).toEqual(["Bio", "Chem", "Essay"]);
   });
 
   it("lists events in the face's order: upcoming, no date yet, then past", () => {
-    const c = { events: cleanEvents([
-      { label: "Quiz", date: "2026-12-10" },
-      { label: "Someday", date: "" },
-      { label: "Chem", date: "2026-12-20" },
-      { label: "Bio", date: "2026-12-12" },
-    ]) };
+    const c = {
+      events: cleanEvents([
+        { label: "Quiz", date: "2026-12-10" },
+        { label: "Someday", date: "" },
+        { label: "Chem", date: "2026-12-20" },
+        { label: "Bio", date: "2026-12-12" },
+      ]),
+    };
     expect(countdownView(c, "2026-12-12").undated.map((r) => r.label)).toEqual(["Someday"]);
     expect(viewOrder(c, "2026-12-12").map((e) => e.label)).toEqual(["Bio", "Chem", "Someday", "Quiz"]);
     expect(clearPast(c, "2026-12-12").events.map((e) => e.label)).toEqual(["Bio", "Chem", "Someday"]);
@@ -112,7 +137,15 @@ describe("countdown state", () => {
   });
 
   it("says long counts in weeks, then months", () => {
-    expect([0, 1, 7, 59, 60, 247, 400].map(bigText)).toEqual(["Today", "Tomorrow", "7 days", "59 days", "9 weeks", "35 weeks", "13 months"]);
+    expect([0, 1, 7, 59, 60, 247, 400].map(bigText)).toEqual([
+      "Today",
+      "Tomorrow",
+      "7 days",
+      "59 days",
+      "9 weeks",
+      "35 weeks",
+      "13 months",
+    ]);
     expect([-3, -1, 0, 1, 2, 90].map(rowText)).toEqual(["3 days ago", "yesterday", "today", "tomorrow", "2 days", "13 weeks"]);
   });
 
@@ -128,15 +161,21 @@ describe("countdown state", () => {
   });
 
   it("tells a screen reader the nearest event and its count", () => {
-    const c = { events: cleanEvents([
-      { label: "Lab report", date: "2026-12-12" },
-      { label: "Bio", date: "2026-12-19" },
-      { label: "Quiz", date: "2026-12-10" },
-    ]) };
+    const c = {
+      events: cleanEvents([
+        { label: "Lab report", date: "2026-12-12" },
+        { label: "Bio", date: "2026-12-19" },
+        { label: "Quiz", date: "2026-12-10" },
+      ]),
+    };
     expect(countdownSummary(c, "Finals", "2026-12-12")).toBe("Countdown, Finals: Lab report is today, and 2 more");
-    expect(countdownSummary({ events: [{ label: "Driving test", date: "2027-01-08" }] }, "", "2026-12-12")).toBe("Countdown: Driving test in 27 days");
+    expect(countdownSummary({ events: [{ label: "Driving test", date: "2027-01-08" }] }, "", "2026-12-12")).toBe(
+      "Countdown: Driving test in 27 days",
+    );
     expect(countdownSummary({ events: [] }, "", "2026-12-12")).toBe("Countdown: no dates yet");
-    expect(countdownSummary({ events: [{ label: "Quiz", date: "2026-12-10" }] }, "", "2026-12-12")).toBe("Countdown: nothing coming up, and 1 more");
+    expect(countdownSummary({ events: [{ label: "Quiz", date: "2026-12-10" }] }, "", "2026-12-12")).toBe(
+      "Countdown: nothing coming up, and 1 more",
+    );
   });
 
   it("has nothing large when every event has passed", () => {
@@ -149,7 +188,11 @@ describe("countdown state", () => {
 describe("Countdown delivery", () => {
   const setup = () => {
     const board = createBoardStore([makeVibe()]);
-    const d = createDelivery(board, () => ({ w: 1440, h: 900 }), () => []);
+    const d = createDelivery(
+      board,
+      () => ({ w: 1440, h: 900 }),
+      () => [],
+    );
     return { board, d };
   };
   const BIO = { label: "Bio exam", date: "2026-12-19" };
@@ -162,7 +205,12 @@ describe("Countdown delivery", () => {
     d.startGeneration({ id: "g1", temporary: false });
     const id = d.deliverCountdown("exams", { title: "Finals", events: [CHEM, BIO, { label: "Bad", date: "Friday" }] });
     expect(d.deliverCountdown("exams", { title: "Finals", events: [CHEM, BIO, { label: "Bad", date: "Friday" }] })).toBeNull();
-    expect(find(board, id)).toMatchObject({ kind: "countdown", origin: "model", text: "Finals", countdown: { events: [BIO, CHEM, { label: "Bad", date: "" }] } });
+    expect(find(board, id)).toMatchObject({
+      kind: "countdown",
+      origin: "model",
+      text: "Finals",
+      countdown: { events: [BIO, CHEM, { label: "Bad", date: "" }] },
+    });
   });
 
   it("waits while it has no real dates yet", () => {

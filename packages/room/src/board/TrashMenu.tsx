@@ -13,14 +13,36 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode,
 import { useStore } from "zustand";
 import { PAPER } from "../paper";
 import { useModal } from "../modal";
-import { TRASH_DAYS, ago, emptyTrash, forgetTrashed, pruneTrash, restoreTrashed, trashRows, trashStore, unforget, type Row, type Trashed } from "./trash";
+import {
+  TRASH_DAYS,
+  ago,
+  emptyTrash,
+  forgetTrashed,
+  pruneTrash,
+  restoreTrashed,
+  trashRows,
+  trashStore,
+  unforget,
+  type Row,
+  type Trashed,
+} from "./trash";
 import { PHONE, REDUCED_MOTION_QUERY } from "../media";
 import { UNDO_MS } from "../toast";
 import { boardStore, useBoard } from "./store";
 import { clearMyStickies } from "./actions";
 
 const TrashIcon = () => (
-  <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    aria-hidden
+    width="14"
+    height="14"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 9h6.6l.7-9M6.7 7v4.5M9.3 7v4.5" />
   </svg>
 );
@@ -30,10 +52,12 @@ function glow(ids: readonly string[]): void {
   if (matchMedia(REDUCED_MOTION_QUERY).matches) return;
   requestAnimationFrame(() =>
     ids.forEach((id) =>
-      document.querySelector<HTMLElement>(`[data-sticky-id="${CSS.escape(id)}"]`)?.animate(
-        [{ boxShadow: "0 0 0 0 rgba(251,191,36,.85)" }, { boxShadow: "0 0 0 12px rgba(251,191,36,0)" }],
-        { duration: 1400, easing: "cubic-bezier(.16,1,.3,1)" },
-      ),
+      document
+        .querySelector<HTMLElement>(`[data-sticky-id="${CSS.escape(id)}"]`)
+        ?.animate([{ boxShadow: "0 0 0 0 rgba(251,191,36,.85)" }, { boxShadow: "0 0 0 12px rgba(251,191,36,0)" }], {
+          duration: 1400,
+          easing: "cubic-bezier(.16,1,.3,1)",
+        }),
     ),
   );
 }
@@ -43,7 +67,19 @@ function glow(ids: readonly string[]): void {
  * keeps Tab inside, and hands focus back to the pill when it goes. Escape, or
  * a click beside it, closes it.
  */
-function Sheet({ sheetRef, id, at, onClose, children }: { sheetRef: RefObject<HTMLDialogElement | null>; id: string; at: CSSProperties; onClose: () => void; children: ReactNode }) {
+function Sheet({
+  sheetRef,
+  id,
+  at,
+  onClose,
+  children,
+}: {
+  sheetRef: RefObject<HTMLDialogElement | null>;
+  id: string;
+  at: CSSProperties;
+  onClose: () => void;
+  children: ReactNode;
+}) {
   useModal(sheetRef);
   return (
     <dialog
@@ -164,12 +200,25 @@ export function TrashMenu({ className }: { className: string }) {
                 Recently deleted
               </h2>
               <button className="paper-menu-close" aria-label="Close" onClick={() => close()}>
-                <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                <svg
+                  aria-hidden
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                >
                   <path d="M3 3l8 8M11 3l-8 8" />
                 </svg>
               </button>
             </div>
-            <p className="paper-menu-sub">{rows.length ? `Bring one back, or delete it for good. Each waits ${TRASH_DAYS} days.` : "Stickies you delete wait here, so you can bring them back."}</p>
+            <p className="paper-menu-sub">
+              {rows.length
+                ? `Bring one back, or delete it for good. Each waits ${TRASH_DAYS} days.`
+                : "Stickies you delete wait here, so you can bring them back."}
+            </p>
           </div>
           <p className="sr-only" aria-live="polite">
             {said}

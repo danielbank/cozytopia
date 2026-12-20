@@ -54,7 +54,9 @@ const clause = (x: unknown) =>
     .trim()
     .replace(/[.,;]+$/, "");
 
-export const platePrompt = (b: Brief) => `An illustrated cosy room, warm hand-painted gouache and watercolour washes with crisp fine ink linework, an original storybook style.
+export const platePrompt = (
+  b: Brief,
+) => `An illustrated cosy room, warm hand-painted gouache and watercolour washes with crisp fine ink linework, an original storybook style.
 ${[b.room, b.view, b.details, b.lamp].map(clause).join(". ")}, switched off: the shade dark, no glow.${b.animal ? ` ${clause(b.animal)}.` : ""}
 Composition: the cup and the lamp sit together near the centre of the picture, beside a plain window whose glass is clear of plants and objects.
 ${b.animal ? `The only creature is the ${clause(b.animal).split(/[,;]/)[0]}: no people, no other animals` : "The room is empty: no people, no animals"}, no text or signs, and nobody in the view outside. Soft, flat, neutral overcast daylight everywhere, no sunbeams, no rain, no snow, no dramatic shadows. The window glass is clean and clear, its frames and mullions crisp. The drink is still, with nothing rising from it. Wide 16:9 view at eye level.`;

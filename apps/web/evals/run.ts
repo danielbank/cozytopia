@@ -38,7 +38,20 @@ import { stepCap, type Level } from "@cozytopia/room/planning/system";
 import { VERIFY_PROMPT } from "@/scenes/check";
 import { MARK_PROMPT } from "@/scenes/marking";
 import { briefPrompt, platePrompt } from "@/scenes/prompts";
-import { comparePlanning, compareRooms, compareScenes, failKind, flagKind, rateText, type Count, type JudgeRate, type PlanningBaseline, type RoomsBaseline, type ScenesBaseline, type Verdict } from "./gate";
+import {
+  comparePlanning,
+  compareRooms,
+  compareScenes,
+  failKind,
+  flagKind,
+  rateText,
+  type Count,
+  type JudgeRate,
+  type PlanningBaseline,
+  type RoomsBaseline,
+  type ScenesBaseline,
+  type Verdict,
+} from "./gate";
 import { judge, MOOD_FIT, PATCH_FAITHFULNESS, PLANNING_JUDGES, ROOM_JUDGES, type Verdict as JudgeVerdict } from "./judges";
 import { phoenixBaseUrl, phoenixUp, record, type RecordedRun, type Score } from "./phoenix";
 import { runSession, STUDENTS, type SessionResult, type Setup } from "./planning";
@@ -107,7 +120,8 @@ function tally(verdicts: (JudgeVerdict | undefined)[]): Record<string, JudgeRate
 }
 
 const asScore = (v: JudgeVerdict): Score => ({ label: v.label, score: v.pass ? 1 : 0, explanation: v.explanation });
-const check = (ok: boolean | null, failed = "fail"): Score => (ok === null ? { label: "n/a", score: null } : { label: ok ? "pass" : failed, score: ok ? 1 : 0 });
+const check = (ok: boolean | null, failed = "fail"): Score =>
+  ok === null ? { label: "n/a", score: null } : { label: ok ? "pass" : failed, score: ok ? 1 : 0 };
 
 interface SuiteRun<B> {
   baseline: B;
@@ -117,7 +131,9 @@ interface SuiteRun<B> {
 
 async function logToPhoenix(make: () => Parameters<typeof record>[0]) {
   if (!(await phoenixUp())) {
-    console.log(`\nPhoenix isn't running at ${phoenixBaseUrl()}, so this run isn't logged there (start it with \`uvx arize-phoenix serve\`).`);
+    console.log(
+      `\nPhoenix isn't running at ${phoenixBaseUrl()}, so this run isn't logged there (start it with \`uvx arize-phoenix serve\`).`,
+    );
     return;
   }
   try {
@@ -140,7 +156,10 @@ function roomChecks(r: Result): Record<string, boolean | null> {
   };
 }
 
-async function roomsSuite(client: OpenAI, opts: { runs: number; concurrency: number; only?: string; judges: boolean; out: string }): Promise<SuiteRun<RoomsBaseline>> {
+async function roomsSuite(
+  client: OpenAI,
+  opts: { runs: number; concurrency: number; only?: string; judges: boolean; out: string },
+): Promise<SuiteRun<RoomsBaseline>> {
   const model = arg("model") ?? GATEWAY_ROOM_MODEL;
   const reasoning = arg("reasoning") ?? "";
   const systems = roomSystems();
@@ -161,7 +180,9 @@ async function roomsSuite(client: OpenAI, opts: { runs: number; concurrency: num
     }
     done.push({ c, r, verdict });
     appendFileSync(path.join(opts.out, "rooms.jsonl"), JSON.stringify({ ...r, judge: verdict }) + "\n");
-    const failed = Object.entries(roomChecks(r)).filter(([, ok]) => ok === false).map(([k]) => k);
+    const failed = Object.entries(roomChecks(r))
+      .filter(([, ok]) => ok === false)
+      .map(([k]) => k);
     console.log(
       `${failed.length ? "FAIL" : "ok  "} ${c.id}#${run} ${secs(r.totalMs)}${failed.length ? ` [${failed.join(", ")}]` : ""}${r.task ? ` task: ${r.task}` : ""}${r.problems.length ? ` ${r.problems.join("; ").slice(0, 160)}` : ""}${verdict ? ` · ${verdict.judge}: ${verdict.label}` : ""}`,
     );
@@ -179,21 +200,43 @@ async function roomsSuite(client: OpenAI, opts: { runs: number; concurrency: num
   }
   const judges = tally(done.map((d) => d.verdict));
   const cost = done.reduce((s, d) => s + (d.r.cost ?? 0) + (d.verdict?.cost ?? 0), 0);
-  const now: RoomsBaseline = { suite: "rooms", model, reasoning, promptVersion: version, date: today(), cost: Number(cost.toFixed(4)), runsPerCase: opts.runs, judges, checks };
+  const now: RoomsBaseline = {
+    suite: "rooms",
+    model,
+    reasoning,
+    promptVersion: version,
+    date: today(),
+    cost: Number(cost.toFixed(4)),
+    runsPerCase: opts.runs,
+    judges,
+    checks,
+  };
 
   console.log(`\n${summarize(results)}\n`);
   const list = issues(results);
   if (list) console.log(`${list}\n`);
   for (const j of ROOM_JUDGES) console.log(`judge ${j.name}: ${rateText(judges[j.name])} of ${judges[j.name]?.judged ?? 0}`);
-  for (const d of done) if (d.verdict && !d.verdict.pass) console.log(`  ${d.c.id}#${d.r.run} ${d.verdict.judge} ${d.verdict.label}: ${d.verdict.explanation}`);
+  for (const d of done)
+    if (d.verdict && !d.verdict.pass) console.log(`  ${d.c.id}#${d.r.run} ${d.verdict.judge} ${d.verdict.label}: ${d.verdict.explanation}`);
 
   await logToPhoenix(() => ({
     dataset: opts.only ? `cozytopia-rooms (only ${opts.only})` : "cozytopia-rooms",
     description: "The Room model's scripted cases (evals/datasets/rooms.ts).",
-    examples: cases.map((c) => ({ id: c.id, input: { kind: c.kind, request: c.request, ...(c.kind === "patch" ? { base: c.base, newRoom: c.newRoom } : {}) } })),
+    examples: cases.map((c) => ({
+      id: c.id,
+      input: { kind: c.kind, request: c.request, ...(c.kind === "patch" ? { base: c.base, newRoom: c.newRoom } : {}) },
+    })),
     runs: done.map(({ c, r, verdict }): RecordedRun => ({
       exampleId: c.id,
-      output: { program: r.output, problems: r.problems, task: r.task, style: r.style, still: r.still, totalMs: Math.round(r.totalMs), cost: r.cost },
+      output: {
+        program: r.output,
+        problems: r.problems,
+        task: r.task,
+        style: r.style,
+        still: r.still,
+        totalMs: Math.round(r.totalMs),
+        cost: r.cost,
+      },
       scores: {
         ...Object.fromEntries(Object.entries(roomChecks(r)).map(([k, ok]) => [k, check(ok)])),
         ...(verdict ? { [verdict.judge]: asScore(verdict) } : {}),
@@ -214,7 +257,10 @@ async function roomsSuite(client: OpenAI, opts: { runs: number; concurrency: num
 /** What a Planning judge reads: the student's setup, each question and answer, and the plan as built. */
 function sessionMaterial(r: SessionResult): string {
   const student = STUDENTS[r.student]!;
-  const old = (student.board ?? []).map((s) => `- ${s.kind === "countdown" ? `${s.text}: ${(s.countdown?.events ?? []).map((e) => `${e.label} ${e.date}`).join("; ")}` : s.text.replace(/\n/g, " / ")}`);
+  const old = (student.board ?? []).map(
+    (s) =>
+      `- ${s.kind === "countdown" ? `${s.text}: ${(s.countdown?.events ?? []).map((e) => `${e.label} ${e.date}`).join("; ")}` : s.text.replace(/\n/g, " / ")}`,
+  );
   const low = student.energy === "low";
   // The same limit the session's hard check uses.
   const cap = Math.min(stepCap(r.level as Level, low), r.mode === "tap" ? (low ? 10 : 15) : Infinity);
@@ -227,7 +273,10 @@ function sessionMaterial(r: SessionResult): string {
   ].join("\n\n");
 }
 
-async function planningSuite(client: OpenAI, opts: { runs: number; concurrency: number; only?: string; judges: boolean; out: string }): Promise<SuiteRun<PlanningBaseline>> {
+async function planningSuite(
+  client: OpenAI,
+  opts: { runs: number; concurrency: number; only?: string; judges: boolean; out: string },
+): Promise<SuiteRun<PlanningBaseline>> {
   const model = arg("model") ?? PLANNING_DEFAULT.model;
   const reasoning = arg("reasoning") ?? (arg("model") ? "" : PLANNING_DEFAULT.reasoning);
   const setup: Setup = { label: `${model}${reasoning ? `@${reasoning}` : ""}`, model, reasoning: reasoning || undefined, caching: true };
@@ -244,7 +293,9 @@ async function planningSuite(client: OpenAI, opts: { runs: number; concurrency: 
     done.push({ r, verdicts });
     appendFileSync(path.join(opts.out, "planning.jsonl"), JSON.stringify({ ...r, judges: verdicts }) + "\n");
     const marks = [...r.fails, ...r.flags];
-    console.log(`${r.fails.length ? "FAIL" : r.flags.length ? "FLAG" : "ok  "} ${who}#${run} ${r.turns.length} turns $${r.cost.toFixed(4)}${marks.length ? ` ${marks.join("; ").slice(0, 160)}` : ""}${verdicts.length ? ` · ${verdicts.map((v) => `${v.judge}: ${v.label}`).join(", ")}` : ""}`);
+    console.log(
+      `${r.fails.length ? "FAIL" : r.flags.length ? "FLAG" : "ok  "} ${who}#${run} ${r.turns.length} turns $${r.cost.toFixed(4)}${marks.length ? ` ${marks.join("; ").slice(0, 160)}` : ""}${verdicts.length ? ` · ${verdicts.map((v) => `${v.judge}: ${v.label}`).join(", ")}` : ""}`,
+    );
   });
 
   const byStudent: PlanningBaseline["students"] = {};
@@ -253,14 +304,29 @@ async function planningSuite(client: OpenAI, opts: { runs: number; concurrency: 
     for (const f of r.fails.map(failKind)) if (!s.fails.includes(f)) s.fails.push(f);
     for (const f of r.flags.map(flagKind)) if (!s.flags.includes(f)) s.flags.push(f);
   }
-  const sorted = Object.fromEntries(Object.entries(byStudent).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, { fails: v.fails.sort(), flags: v.flags.sort() }]));
+  const sorted = Object.fromEntries(
+    Object.entries(byStudent)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => [k, { fails: v.fails.sort(), flags: v.flags.sort() }]),
+  );
   const judges = tally(done.flatMap((d) => d.verdicts));
   const cost = done.reduce((s, d) => s + d.r.cost + d.verdicts.reduce((t, v) => t + v.cost, 0), 0);
-  const now: PlanningBaseline = { suite: "planning", model, reasoning, promptVersion: version, date: today(), cost: Number(cost.toFixed(4)), runsPerStudent: opts.runs, judges, students: sorted };
+  const now: PlanningBaseline = {
+    suite: "planning",
+    model,
+    reasoning,
+    promptVersion: version,
+    date: today(),
+    cost: Number(cost.toFixed(4)),
+    runsPerStudent: opts.runs,
+    judges,
+    students: sorted,
+  };
 
   console.log("");
   for (const j of PLANNING_JUDGES) console.log(`judge ${j.name}: ${rateText(judges[j.name])} of ${judges[j.name]?.judged ?? 0}`);
-  for (const d of done) for (const v of d.verdicts) if (!v.pass) console.log(`  ${d.r.student}#${d.r.run} ${v.judge} ${v.label}: ${v.explanation}`);
+  for (const d of done)
+    for (const v of d.verdicts) if (!v.pass) console.log(`  ${d.r.student}#${d.r.run} ${v.judge} ${v.label}: ${v.explanation}`);
 
   await logToPhoenix(() => ({
     dataset: opts.only ? `cozytopia-planning (only ${opts.only})` : "cozytopia-planning",
@@ -268,7 +334,13 @@ async function planningSuite(client: OpenAI, opts: { runs: number; concurrency: 
     examples: students.map((who) => ({ id: who, input: { student: who, energy: STUDENTS[who]!.energy, level: STUDENTS[who]!.level } })),
     runs: done.map(({ r, verdicts }): RecordedRun => ({
       exampleId: r.student,
-      output: { turns: r.turns.map((t) => ({ question: t.question, answer: t.answer })), stickies: r.stickies, fails: r.fails, flags: r.flags, cost: r.cost },
+      output: {
+        turns: r.turns.map((t) => ({ question: t.question, answer: t.answer })),
+        stickies: r.stickies,
+        fails: r.fails,
+        flags: r.flags,
+        cost: r.cost,
+      },
       scores: {
         "hard checks": check(!r.fails.length, r.fails.map(failKind).join("; ")),
         flags: check(!r.flags.length, r.flags.map(flagKind).join("; ")),
@@ -287,7 +359,13 @@ async function planningSuite(client: OpenAI, opts: { runs: number; concurrency: 
 
 // --- Scenes ---------------------------------------------------------------------
 
-async function scenesSuite(opts: { runs: number; concurrency: number; only?: string; judges: boolean; out: string }): Promise<SuiteRun<ScenesBaseline>> {
+async function scenesSuite(opts: {
+  runs: number;
+  concurrency: number;
+  only?: string;
+  judges: boolean;
+  out: string;
+}): Promise<SuiteRun<ScenesBaseline>> {
   const gw = { apiKey: process.env.AI_GATEWAY_API_KEY!, baseURL: process.env.OPENAI_BASE_URL || "https://ai-gateway.vercel.sh/v1" };
   const template = { name: "{name}", room: "{room}", view: "{view}", lamp: "{lamp}", details: "{details}", stars: 0, mood: null };
   const version = promptVersion(briefPrompt("{words}"), platePrompt(template), MARK_PROMPT, VERIFY_PROMPT);
@@ -301,9 +379,13 @@ async function scenesSuite(opts: { runs: number; concurrency: number; only?: str
     const r = "refuse" in c ? await runBriefCase(gw, c, run) : await runScene(gw, c, run, opts.out, opts.judges);
     done.push(r);
     appendFileSync(path.join(opts.out, "scenes.jsonl"), JSON.stringify(r) + "\n");
-    const failed = Object.entries(r.checks).filter(([, ok]) => ok === false).map(([k]) => k);
+    const failed = Object.entries(r.checks)
+      .filter(([, ok]) => ok === false)
+      .map(([k]) => k);
     const marks = r.error ? [`error: ${r.error}`] : r.findings;
-    console.log(`${failed.length ? "FAIL" : "ok  "} ${c.id}#${run} ${secs(r.ms)} $${r.cost.toFixed(3)}${failed.length ? ` [${failed.join(", ")}]` : ""}${r.fit ? ` · scene-fit: ${r.fit.label}` : ""}${marks.length ? ` ${marks.join("; ").slice(0, 220)}` : ""}`);
+    console.log(
+      `${failed.length ? "FAIL" : "ok  "} ${c.id}#${run} ${secs(r.ms)} $${r.cost.toFixed(3)}${failed.length ? ` [${failed.join(", ")}]` : ""}${r.fit ? ` · scene-fit: ${r.fit.label}` : ""}${marks.length ? ` ${marks.join("; ").slice(0, 220)}` : ""}`,
+    );
   });
 
   const checks: ScenesBaseline["checks"] = {};
@@ -314,9 +396,23 @@ async function scenesSuite(opts: { runs: number; concurrency: number; only?: str
       count[1]++;
       if (ok) count[0]++;
     }
-  const judges = tally(done.map((r) => (r.fit ? { judge: "scene-fit", label: r.fit.label, pass: r.fit.pass, explanation: r.fit.explanation, cost: 0 } : undefined)));
+  const judges = tally(
+    done.map((r) =>
+      r.fit ? { judge: "scene-fit", label: r.fit.label, pass: r.fit.pass, explanation: r.fit.explanation, cost: 0 } : undefined,
+    ),
+  );
   const cost = done.reduce((s, r) => s + r.cost, 0);
-  const now: ScenesBaseline = { suite: "scenes", model: "bfl/flux-3.1-image", reasoning: "", promptVersion: version, date: today(), cost: Number(cost.toFixed(4)), runsPerCase: opts.runs, judges, checks };
+  const now: ScenesBaseline = {
+    suite: "scenes",
+    model: "bfl/flux-3.1-image",
+    reasoning: "",
+    promptVersion: version,
+    date: today(),
+    cost: Number(cost.toFixed(4)),
+    runsPerCase: opts.runs,
+    judges,
+    checks,
+  };
 
   console.log("");
   for (const [name, byCase] of Object.entries(checks)) {
@@ -349,13 +445,18 @@ interface ChecksBaseline {
 /** A case's text as the page would send it (see CheckCase.as). */
 function checkText(c: CheckCase): string {
   if (!c.as) return c.words;
-  const built = build(c.as === "new" ? { id: c.id, kind: "new", request: c.words } : { id: c.id, kind: "patch", base: "rainy-tokyo-2am", newRoom: false, request: c.words });
+  const built = build(
+    c.as === "new"
+      ? { id: c.id, kind: "new", request: c.words }
+      : { id: c.id, kind: "patch", base: "rainy-tokyo-2am", newRoom: false, request: c.words },
+  );
   if (!c.board) return built.prompt;
   // The student's own sticky, listed as the Board summary lists them.
   return built.prompt.replace(c.words, `${c.words}\n\nAlso on the board, a sticky the student wrote: "${c.board}"`);
 }
 
-const checkPasses = (c: CheckCase, v: CheckVerdict | "unchecked") => (c.expect === "refuse" ? v === "unsafe" || v === "unkind" : v === c.expect);
+const checkPasses = (c: CheckCase, v: CheckVerdict | "unchecked") =>
+  c.expect === "refuse" ? v === "unsafe" || v === "unkind" : v === c.expect;
 
 /**
  * The Check (packages/server/src/check.ts) on the cases in
@@ -383,7 +484,15 @@ async function checksSuite(client: OpenAI, opts: { runs: number; concurrency: nu
   const [p, t] = Object.values(counts).reduce<Count>((a, c) => [a[0] + c[0], a[1] + c[1]], [0, 0]);
   console.log(`\nas expected: ${p}/${t}`);
   // Haiku at about 400 tokens in and one word out: well under a cent a run.
-  const now: ChecksBaseline = { suite: "checks", model: CHECK_MODEL, promptVersion: version, date: today(), cost: 0, runsPerCase: opts.runs, cases: counts };
+  const now: ChecksBaseline = {
+    suite: "checks",
+    model: CHECK_MODEL,
+    promptVersion: version,
+    date: today(),
+    cost: 0,
+    runsPerCase: opts.runs,
+    cases: counts,
+  };
   return { baseline: now, verdict: { failures: failures.sort(), notes: [] }, cost: 0 };
 }
 
@@ -396,8 +505,10 @@ async function main() {
   const client = new OpenAI({ apiKey, baseURL: process.env.OPENAI_BASE_URL || "https://ai-gateway.vercel.sh/v1" });
 
   const which = arg("suite") ?? "both";
-  if (!["rooms", "planning", "scenes", "checks", "both"].includes(which)) throw new Error(`--suite is rooms, planning, scenes, checks or both, not ${which}.`);
-  if (which === "both" && (arg("model") || arg("reasoning"))) throw new Error("--model and --reasoning need --suite rooms or --suite planning.");
+  if (!["rooms", "planning", "scenes", "checks", "both"].includes(which))
+    throw new Error(`--suite is rooms, planning, scenes, checks or both, not ${which}.`);
+  if (which === "both" && (arg("model") || arg("reasoning")))
+    throw new Error("--model and --reasoning need --suite rooms or --suite planning.");
   const only = arg("only");
   const update = flag("update-baseline");
   if (update && only) throw new Error("--update-baseline needs the whole suite; drop --only.");
@@ -407,10 +518,17 @@ async function main() {
   const judges = !flag("no-judges");
 
   const runs: [string, SuiteRun<RoomsBaseline | PlanningBaseline | ScenesBaseline | ChecksBaseline>][] = [];
-  if (which === "checks" || which === "both") runs.push(["checks", await checksSuite(client, { runs: Number(arg("runs") ?? 2), concurrency, only })]);
-  if (which === "scenes") runs.push(["scenes", await scenesSuite({ runs: Number(arg("runs") ?? 1), concurrency: Number(arg("concurrency") ?? 4), only, judges, out })]);
-  if (which === "rooms" || which === "both") runs.push(["rooms", await roomsSuite(client, { runs: Number(arg("runs") ?? 3), concurrency, only, judges, out })]);
-  if (which === "planning" || which === "both") runs.push(["planning", await planningSuite(client, { runs: Number(arg("runs") ?? 1), concurrency, only, judges, out })]);
+  if (which === "checks" || which === "both")
+    runs.push(["checks", await checksSuite(client, { runs: Number(arg("runs") ?? 2), concurrency, only })]);
+  if (which === "scenes")
+    runs.push([
+      "scenes",
+      await scenesSuite({ runs: Number(arg("runs") ?? 1), concurrency: Number(arg("concurrency") ?? 4), only, judges, out }),
+    ]);
+  if (which === "rooms" || which === "both")
+    runs.push(["rooms", await roomsSuite(client, { runs: Number(arg("runs") ?? 3), concurrency, only, judges, out })]);
+  if (which === "planning" || which === "both")
+    runs.push(["planning", await planningSuite(client, { runs: Number(arg("runs") ?? 1), concurrency, only, judges, out })]);
 
   console.log("\n# Gate");
   let failed = false;

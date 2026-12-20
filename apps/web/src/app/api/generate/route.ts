@@ -2,7 +2,15 @@ import { GATEWAY_ROOM_MODEL, MAX_OUTPUT_TOKENS, PLANNING_DEFAULT } from "@cozyto
 import { after, NextRequest } from "next/server";
 import { checkBotId } from "botid/server";
 import OpenAI from "openai";
-import { MAX_CONVERSATION_CHARS, MAX_PROMPT_CHARS, MAX_SYSTEM_PROMPT_CHARS, clientIp, createRateLimiter, roomGatewayKey, sameOrigin } from "@cozytopia/server/guard";
+import {
+  MAX_CONVERSATION_CHARS,
+  MAX_PROMPT_CHARS,
+  MAX_SYSTEM_PROMPT_CHARS,
+  clientIp,
+  createRateLimiter,
+  roomGatewayKey,
+  sameOrigin,
+} from "@cozytopia/server/guard";
 import { isSitePrompt } from "./prompts";
 import { checkClient, checkWords, REFUSALS, textToCheck, type Verdict } from "@cozytopia/server/check";
 import { planningOutcome, roomOutcome, type Outcome } from "./outcome";
@@ -25,16 +33,14 @@ export const maxDuration = 90;
  * Where requests go: OPENAI_BASE_URL when set; else the AI Gateway when the
  * server's own gateway key is the one in use; else straight to OpenAI.
  */
-const baseUrlFor = (usingServerGatewayKey: boolean) =>
-  process.env.OPENAI_BASE_URL || (usingServerGatewayKey ? GATEWAY : undefined);
+const baseUrlFor = (usingServerGatewayKey: boolean) => process.env.OPENAI_BASE_URL || (usingServerGatewayKey ? GATEWAY : undefined);
 
 /**
  * The model: OPENAI_MODEL when set; an OpenAI model id when requests go
  * straight to OpenAI; otherwise (the gateway, or a proxy such as LiteLLM) the
  * pick from scripts/model-eval.ts.
  */
-const modelFor = (baseURL: string | undefined) =>
-  process.env.OPENAI_MODEL || (baseURL ? GATEWAY_ROOM_MODEL : "gpt-5.4-mini");
+const modelFor = (baseURL: string | undefined) => process.env.OPENAI_MODEL || (baseURL ? GATEWAY_ROOM_MODEL : "gpt-5.4-mini");
 
 const REASONING = new Set(["none", "minimal", "low", "medium", "high"]);
 /** PLANNING_REASONING, if it's an effort the API knows; "" when unset. */
@@ -76,7 +82,8 @@ function readMessages(raw: unknown): ChatMessage[] | null {
   let total = 0;
   for (const m of raw) {
     const r = m as { role?: unknown; content?: unknown } | null;
-    if (!r || (r.role !== "user" && r.role !== "assistant") || typeof r.content !== "string" || r.content.length > MAX_MESSAGE_CHARS) return null;
+    if (!r || (r.role !== "user" && r.role !== "assistant") || typeof r.content !== "string" || r.content.length > MAX_MESSAGE_CHARS)
+      return null;
     total += r.content.length;
     if (total > MAX_CONVERSATION_CHARS) return null;
     out.push({ role: r.role, content: r.content });
@@ -127,7 +134,12 @@ function outcomeOf(planning: boolean, history: ChatMessage[] | null, prompt: str
 }
 
 /** A reply's token counts (and the gateway's cost, when it reports one) for its trace. */
-function usageOf(usage: OpenAI.CompletionUsage | null | undefined): { promptTokens?: number; completionTokens?: number; cachedTokens?: number; cost?: number } {
+function usageOf(usage: OpenAI.CompletionUsage | null | undefined): {
+  promptTokens?: number;
+  completionTokens?: number;
+  cachedTokens?: number;
+  cost?: number;
+} {
   if (!usage) return {};
   const cost = (usage as { cost?: unknown }).cost;
   return {
@@ -166,7 +178,8 @@ export async function POST(req: NextRequest) {
       if (bot.isBot && !bot.isVerifiedBot) return json(403, "The room's AI only answers Cozytopia's own pages.");
     }
     // 429 reads as "resting" in the page and to window.cozytopia (see room/resting).
-    if (server && !limiter.allow(clientIp(req.headers))) return json(429, "Resting: too many requests for now. Try again in a few minutes.");
+    if (server && !limiter.allow(clientIp(req.headers)))
+      return json(429, "Resting: too many requests for now. Try again in a few minutes.");
     const apiKey = bearer ?? server?.key;
     const baseURL = baseUrlFor(server?.gateway ?? false);
     if (!apiKey) {
@@ -205,7 +218,14 @@ export async function POST(req: NextRequest) {
         let completion: OpenAI.Chat.Completions.ChatCompletion;
         try {
           completion = await client.chat.completions.create(
-            { model, max_completion_tokens: MAX_OUTPUT_TOKENS, messages: [{ role: "system", content: system }, { role: "user", content: user }] },
+            {
+              model,
+              max_completion_tokens: MAX_OUTPUT_TOKENS,
+              messages: [
+                { role: "system", content: system },
+                { role: "user", content: user },
+              ],
+            },
             { signal: req.signal },
           );
         } catch (err) {
@@ -227,7 +247,9 @@ export async function POST(req: NextRequest) {
         return text;
       }, body.room);
       if (!result.ok) return json(result.status, result.error);
-      return new Response(JSON.stringify({ sheets: result.sheets }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+      return new Response(JSON.stringify({ sheets: result.sheets }), {
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
     }
     const systemPrompt = text(body.systemPrompt);
     const prompt = text(body.prompt);
@@ -253,28 +275,40 @@ export async function POST(req: NextRequest) {
     // On the server's key, the check (./check) reads everything sent besides the
     // system prompt, beside the answer's own call: the answer only reaches the page once it says ok.
     const checker = server ? checkClient(roomGatewayKey()) : null;
-    if (server && !checker && process.env.NODE_ENV !== "production") console.warn("[generate] No gateway key, so requests aren't checked (./check).");
-    const checking: Promise<Verdict | "unchecked"> | null = checker ? checkWords(checker, textToCheck(prompt, history), { signal: req.signal, session, traced }) : null;
+    if (server && !checker && process.env.NODE_ENV !== "production")
+      console.warn("[generate] No gateway key, so requests aren't checked (./check).");
+    const checking: Promise<Verdict | "unchecked"> | null = checker
+      ? checkWords(checker, textToCheck(prompt, history), { signal: req.signal, session, traced })
+      : null;
     const { model, reasoning } = planning ? planningFor(baseURL) : { model: modelFor(baseURL), reasoning: "" };
     // Planning resends the whole conversation every turn: at the gateway, cache it.
     // `caching: "auto"` puts Anthropic's cache markers on the prefix (91% of input
     // read from cache, a session's cost down about 60%, in scripts/planning-run.ts).
     // A gateway extension field, so never sent straight to OpenAI.
     const cache = planning && !!baseURL && /ai-gateway\.vercel\.sh/.test(baseURL);
-    const call: CallInfo = { purpose: planning ? "planning" : "room", model, reasoning, promptVersion: promptVersion(systemPrompt), session };
+    const call: CallInfo = {
+      purpose: planning ? "planning" : "room",
+      model,
+      reasoning,
+      promptVersion: promptVersion(systemPrompt),
+      session,
+    };
     const span = traced ? traceCall(call) : null;
     const started = performance.now();
     let completion;
     try {
-      completion = await client.chat.completions.create({
-      model,
-      max_completion_tokens: MAX_OUTPUT_TOKENS,
-      ...(reasoning ? { reasoning_effort: reasoning as "low" } : {}),
-      ...(cache ? { providerOptions: { gateway: { caching: "auto" } } } : {}),
-      stream: true,
-      stream_options: { include_usage: true },
-      messages: [{ role: "system", content: systemPrompt }, ...(history ?? [{ role: "user" as const, content: prompt! }])],
-      }, { signal: req.signal });
+      completion = await client.chat.completions.create(
+        {
+          model,
+          max_completion_tokens: MAX_OUTPUT_TOKENS,
+          ...(reasoning ? { reasoning_effort: reasoning as "low" } : {}),
+          ...(cache ? { providerOptions: { gateway: { caching: "auto" } } } : {}),
+          stream: true,
+          stream_options: { include_usage: true },
+          messages: [{ role: "system", content: systemPrompt }, ...(history ?? [{ role: "user" as const, content: prompt! }])],
+        },
+        { signal: req.signal },
+      );
     } catch (err) {
       span?.end({ status: req.signal.aborted ? "aborted" : "error", outputChars: 0, errorKind: errorKind(err) });
       throw err;
@@ -313,19 +347,38 @@ export async function POST(req: NextRequest) {
             // Token counts, for working out what a session costs (the server's log only).
             if (chunk.usage && process.env.NODE_ENV !== "production") {
               const cached = chunk.usage.prompt_tokens_details?.cached_tokens;
-              console.info(`[generate] ${body.purpose ?? "room"} ${model}: ${chunk.usage.prompt_tokens} in${cached ? ` (${cached} cached)` : ""}, ${chunk.usage.completion_tokens} out`);
+              console.info(
+                `[generate] ${body.purpose ?? "room"} ${model}: ${chunk.usage.prompt_tokens} in${cached ? ` (${cached} cached)` : ""}, ${chunk.usage.completion_tokens} out`,
+              );
             }
           }
         } catch (err) {
           const aborted = req.signal.aborted || completion.controller.signal.aborted;
-          span?.end({ status: aborted ? "aborted" : "error", servedModel, firstTextMs, outputChars, finishReason, ...usage, errorKind: errorKind(err) });
+          span?.end({
+            status: aborted ? "aborted" : "error",
+            servedModel,
+            firstTextMs,
+            outputChars,
+            finishReason,
+            ...usage,
+            errorKind: errorKind(err),
+          });
           // The visitor left (or cancel() below ran): nothing is listening.
           if (aborted) return;
           controller.error(err);
           return;
         }
         controller.close();
-        if (span) span.end({ status: "ok", servedModel, firstTextMs, outputChars, finishReason, ...usage, outcome: outcomeOf(planning, history, prompt, reply) });
+        if (span)
+          span.end({
+            status: "ok",
+            servedModel,
+            firstTextMs,
+            outputChars,
+            finishReason,
+            ...usage,
+            outcome: outcomeOf(planning, history, prompt, reply),
+          });
       },
       // The visitor closed the tab or stopped the room: stop the model too,
       // so the function isn't kept open (and billed) for a reply no one reads.

@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { MAX_POOL, SETLIST_SYSTEM, SHEETS_PER_CALL, clampSheet, cleanTitle, readSetlistRoom, readSheet, readSheets, roomPool, setlistPrompt, styleOf } from "./setlist";
+import {
+  MAX_POOL,
+  SETLIST_SYSTEM,
+  SHEETS_PER_CALL,
+  clampSheet,
+  cleanTitle,
+  readSetlistRoom,
+  readSheet,
+  readSheets,
+  roomPool,
+  setlistPrompt,
+  styleOf,
+} from "./setlist";
 import { swingRatio } from "./expression";
 import { createRotation } from "./rotation";
 import { STANDARDS, getStandard } from "./standards";
@@ -86,7 +98,14 @@ describe("clamping a sheet to the room's centre", () => {
 });
 
 describe("the batch request", () => {
-  const raw = { mood: "minor", feel: "swing", pool: ["autumn-leaves", "nope", "autumn-leaves"], centre: { bpm: 84, swing: 0.6, swingStyle: "8th", bounce: 3 }, words: "a  rainy\nloft", hour: 21.5 };
+  const raw = {
+    mood: "minor",
+    feel: "swing",
+    pool: ["autumn-leaves", "nope", "autumn-leaves"],
+    centre: { bpm: 84, swing: 0.6, swingStyle: "8th", bounce: 3 },
+    words: "a  rainy\nloft",
+    hour: 21.5,
+  };
 
   it("reads the room the page sent, keeping only known Standards", () => {
     expect(readSetlistRoom(raw)).toEqual({
@@ -132,7 +151,9 @@ describe("the Standards a room offers the model", () => {
 
   it("are drawn from the rotation's pool, all of it when it fits", () => {
     for (const s of STANDARDS) {
-      const rotation = createRotation(s, 80, () => 0).pool().map((x) => x.id);
+      const rotation = createRotation(s, 80, () => 0)
+        .pool()
+        .map((x) => x.id);
       const pool = roomPool(s, 80);
       expect(rotation).toEqual(expect.arrayContaining(pool));
       if (rotation.length <= MAX_POOL) expect(new Set(pool)).toEqual(new Set(rotation));

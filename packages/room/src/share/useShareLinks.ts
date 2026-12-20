@@ -43,7 +43,15 @@ function openingLink(): string | null {
   }
 }
 
-export function useShareLinks({ sceneIds, onOpen, source }: { sceneIds: readonly string[]; onOpen: (o: Opened) => void; source: () => RoomSource }): void {
+export function useShareLinks({
+  sceneIds,
+  onOpen,
+  source,
+}: {
+  sceneIds: readonly string[];
+  onOpen: (o: Opened) => void;
+  source: () => RoomSource;
+}): void {
   /** A link's fragment: read once, then cleared from the address bar. */
   const openLink = useEffectEvent(async (hash: string) => {
     history.replaceState(null, "", `${location.pathname}${location.search}`);

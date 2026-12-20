@@ -48,14 +48,20 @@ export interface Setup {
 /** What the student said, lowercase: typed text and picked chips, one bit per comma or line. */
 /** What the student typed or picked, as the suite's flags read it. */
 function answerBits(s: SessionState): string[] {
-  return toBits(s.exchanges.flatMap((e) => (e.answer.kind === "chips" ? [...e.answer.picked, e.answer.typed ?? ""] : e.answer.kind === "text" ? [e.answer.text] : [])));
+  return toBits(
+    s.exchanges.flatMap((e) =>
+      e.answer.kind === "chips" ? [...e.answer.picked, e.answer.typed ?? ""] : e.answer.kind === "text" ? [e.answer.text] : [],
+    ),
+  );
 }
 
 /** The dates on the student's old Board: its Countdowns' days. */
-const boardDays = (board: readonly BoardSticky[]) => board.flatMap((x) => (x.kind === "countdown" ? (x.countdown?.events ?? []).map((e) => e.date) : []));
+const boardDays = (board: readonly BoardSticky[]) =>
+  board.flatMap((x) => (x.kind === "countdown" ? (x.countdown?.events ?? []).map((e) => e.date) : []));
 
 /** Things in a plan the student never said: due dates and payoffs (see packages/room/src/planning/flags). */
-const inventedFlags = (plan: readonly Part[], s: SessionState, board: readonly BoardSticky[], today: string) => flagsOf(plan, answerBits(s), boardDays(board), today);
+const inventedFlags = (plan: readonly Part[], s: SessionState, board: readonly BoardSticky[], today: string) =>
+  flagsOf(plan, answerBits(s), boardDays(board), today);
 
 // --- One session ----------------------------------------------------------------
 
@@ -89,14 +95,44 @@ export interface SessionResult {
 }
 
 const describe = (n: Next | null) =>
-  !n ? "?" : n.kind === "ask" ? `${n.question} [${n.chips.join(" | ")}]${n.multi ? " (multi)" : ""}` : n.kind === "text" ? `✎ ${n.question} (e.g. ${n.examples.join(" / ")})` : n.kind === "check-steps" ? `check-steps ${n.project}` : n.kind;
+  !n
+    ? "?"
+    : n.kind === "ask"
+      ? `${n.question} [${n.chips.join(" | ")}]${n.multi ? " (multi)" : ""}`
+      : n.kind === "text"
+        ? `✎ ${n.question} (e.g. ${n.examples.join(" / ")})`
+        : n.kind === "check-steps"
+          ? `check-steps ${n.project}`
+          : n.kind;
 
-export async function runSession(client: OpenAI, setup: Setup, who: string, run: number, today: string, log?: (line: string) => void): Promise<SessionResult> {
+export async function runSession(
+  client: OpenAI,
+  setup: Setup,
+  who: string,
+  run: number,
+  today: string,
+  log?: (line: string) => void,
+): Promise<SessionResult> {
   const student = STUDENTS[who]!;
   const system = planningPrompt();
   const board = student.board ?? [];
   let s: SessionState = startSession(student.energy, student.level);
-  const res: SessionResult = { setup: setup.label, student: who, run, level: s.level, mode: s.mode, turns: [], finalTurn: "", stickies: [], flags: [], fails: [], tokensIn: 0, tokensCached: 0, tokensOut: 0, cost: 0 };
+  const res: SessionResult = {
+    setup: setup.label,
+    student: who,
+    run,
+    level: s.level,
+    mode: s.mode,
+    turns: [],
+    finalTurn: "",
+    stickies: [],
+    flags: [],
+    fails: [],
+    tokensIn: 0,
+    tokensCached: 0,
+    tokensOut: 0,
+    cost: 0,
+  };
   const startPath = s.path;
   let last = "";
   let forced = false;
@@ -119,7 +155,13 @@ export async function runSession(client: OpenAI, setup: Setup, who: string, run:
       for await (const chunk of stream) {
         last += chunk.choices[0]?.delta?.content ?? "";
         if (!waitMs && last && readTurn(last, true).next) waitMs = Date.now() - t0;
-        const u = chunk.usage as (Record<string, unknown> & { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } }) | undefined;
+        const u = chunk.usage as
+          | (Record<string, unknown> & {
+              prompt_tokens?: number;
+              completion_tokens?: number;
+              prompt_tokens_details?: { cached_tokens?: number };
+            })
+          | undefined;
         if (u) {
           res.tokensIn += u.prompt_tokens ?? 0;
           res.tokensCached += u.prompt_tokens_details?.cached_tokens ?? 0;
@@ -160,7 +202,9 @@ export async function runSession(client: OpenAI, setup: Setup, who: string, run:
   if (res.turns.length > TURN_LIMIT[s.mode]) res.fails.push(`${res.turns.length} turns`);
   if (startPath === "short") {
     const firstCheck = res.turns.findIndex((t) => t.question === "check-today");
-    const asked = (firstCheck < 0 ? res.turns : res.turns.slice(0, firstCheck)).filter((t) => t.question !== "check-today" && t.question !== "done").length;
+    const asked = (firstCheck < 0 ? res.turns : res.turns.slice(0, firstCheck)).filter(
+      (t) => t.question !== "check-today" && t.question !== "done",
+    ).length;
     if (asked > 2) res.fails.push(`short path asked ${asked} questions`);
   }
   const t = todayOf(plan);
@@ -174,21 +218,41 @@ export async function runSession(client: OpenAI, setup: Setup, who: string, run:
   const settled = settleDates(plan, s, board, today);
   const all = settled.plan;
   const earlier = s.exchanges.map((e) => readTurn(e.turn).plan);
-  for (const p of buildSystem({ plan: all, level: s.level, today, lowDay: low, old: board, earlier, trimToday: trimmedToday(s), unsure: settled.unsure })) {
+  for (const p of buildSystem({
+    plan: all,
+    level: s.level,
+    today,
+    lowDay: low,
+    old: board,
+    earlier,
+    trimToday: trimmedToday(s),
+    unsure: settled.unsure,
+  })) {
     const x = p.sticky;
-    res.stickies.push(`--- ${x.plan?.part} (${p.zone})${x.kind === "countdown" ? ": " + (x.countdown?.events ?? []).map((e) => `${e.label} ${e.date || "(no date yet)"}`).join("; ") : x.kind === "timer" ? `: ${x.timer?.minutes} min` : ""}${x.kind === "study" ? "\n" + x.text : ""}`);
+    res.stickies.push(
+      `--- ${x.plan?.part} (${p.zone})${x.kind === "countdown" ? ": " + (x.countdown?.events ?? []).map((e) => `${e.label} ${e.date || "(no date yet)"}`).join("; ") : x.kind === "timer" ? `: ${x.timer?.minutes} min` : ""}${x.kind === "study" ? "\n" + x.text : ""}`,
+    );
   }
   return res;
 }
 
 export function summary(results: SessionResult[]): string {
-  const rows = ["| setup | sessions | pass (no fails, no flags) | hard fails | invented flags | median wait / turn | median turn total | median turns | input cached | $ / session | $ total |", "|---|---|---|---|---|---|---|---|---|---|---|"];
+  const rows = [
+    "| setup | sessions | pass (no fails, no flags) | hard fails | invented flags | median wait / turn | median turn total | median turns | input cached | $ / session | $ total |",
+    "|---|---|---|---|---|---|---|---|---|---|---|",
+  ];
   for (const label of [...new Set(results.map((r) => r.setup))]) {
     const rs = results.filter((r) => r.setup === label);
     const turns = rs.flatMap((r) => r.turns);
     const total = rs.reduce((s, r) => s + r.cost, 0);
     rows.push(
-      `| ${label} | ${rs.length} | ${rs.filter((r) => !r.fails.length && !r.flags.length).length} | ${rs.reduce((s, r) => s + r.fails.length, 0)} | ${rs.reduce((s, r) => s + r.flags.length, 0)} | ${(median(turns.map((t) => t.waitMs)) / 1000).toFixed(1)}s | ${(median(turns.map((t) => t.totalMs)) / 1000).toFixed(1)}s | ${median(rs.map((r) => r.turns.length))} | ${Math.round((100 * rs.reduce((s, r) => s + r.tokensCached, 0)) / Math.max(1, rs.reduce((s, r) => s + r.tokensIn, 0)))}% | $${(total / rs.length).toFixed(4)} | $${total.toFixed(3)} |`,
+      `| ${label} | ${rs.length} | ${rs.filter((r) => !r.fails.length && !r.flags.length).length} | ${rs.reduce((s, r) => s + r.fails.length, 0)} | ${rs.reduce((s, r) => s + r.flags.length, 0)} | ${(median(turns.map((t) => t.waitMs)) / 1000).toFixed(1)}s | ${(median(turns.map((t) => t.totalMs)) / 1000).toFixed(1)}s | ${median(rs.map((r) => r.turns.length))} | ${Math.round(
+        (100 * rs.reduce((s, r) => s + r.tokensCached, 0)) /
+          Math.max(
+            1,
+            rs.reduce((s, r) => s + r.tokensIn, 0),
+          ),
+      )}% | $${(total / rs.length).toFixed(4)} | $${total.toFixed(3)} |`,
     );
   }
   const issues = results
@@ -200,7 +264,10 @@ export function summary(results: SessionResult[]): string {
 export function transcript(r: SessionResult): string {
   return [
     `# ${r.setup} · ${r.student}#${r.run} · level ${r.level}, mode ${r.mode}`,
-    ...r.turns.map((t, i) => `${i + 1}. ${t.question} (${(t.waitMs / 1000).toFixed(1)}s / ${(t.totalMs / 1000).toFixed(1)}s)${t.answer ? `\n   → ${JSON.stringify(t.answer)}` : ""}${t.problems.length ? `\n   ! ${t.problems.join("; ")}` : ""}`),
+    ...r.turns.map(
+      (t, i) =>
+        `${i + 1}. ${t.question} (${(t.waitMs / 1000).toFixed(1)}s / ${(t.totalMs / 1000).toFixed(1)}s)${t.answer ? `\n   → ${JSON.stringify(t.answer)}` : ""}${t.problems.length ? `\n   ! ${t.problems.join("; ")}` : ""}`,
+    ),
     `\nfails: ${r.fails.join("; ") || "none"}\nflags: ${r.flags.join("; ") || "none"}`,
     "\n## Final turn\n" + r.finalTurn,
     "\n## Stickies\n" + r.stickies.join("\n"),

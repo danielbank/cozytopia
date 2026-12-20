@@ -57,11 +57,7 @@ export function BoardMarkdown({ text, onToggle }: { text: string; onToggle: (lin
   useFitMath(box, !!math, text);
   return (
     <div ref={box} className="sticky-md text-[13px] leading-snug">
-      <ReactMarkdown
-        remarkPlugins={math ? [remarkGfm, ...math.remark] : [remarkGfm]}
-        rehypePlugins={math?.rehype}
-        components={components}
-      >
+      <ReactMarkdown remarkPlugins={math ? [remarkGfm, ...math.remark] : [remarkGfm]} rehypePlugins={math?.rehype} components={components}>
         {text}
       </ReactMarkdown>
     </div>

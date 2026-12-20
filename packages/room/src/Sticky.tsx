@@ -9,7 +9,19 @@
 import type { ReactNode } from "react";
 import { PAPER, type PaperColor } from "./paper";
 
-export function Paper({ color, label, children, width = 230, minHeight = 200 }: { color: PaperColor; label?: string; children: ReactNode; width?: number; minHeight?: number }) {
+export function Paper({
+  color,
+  label,
+  children,
+  width = 230,
+  minHeight = 200,
+}: {
+  color: PaperColor;
+  label?: string;
+  children: ReactNode;
+  width?: number;
+  minHeight?: number;
+}) {
   // Mid-stream a colour can be half-typed ("mi" before "mint"): fall back
   // instead of crashing, so the paper never flickers.
   const p = PAPER[color] ?? PAPER.butter;

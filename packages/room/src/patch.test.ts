@@ -80,7 +80,9 @@ describe("patchNames: the settings a patch changes", () => {
 
   it("a lamp and a bed name only themselves", () => {
     expect(patchNames(BASE, 'lamp = Lamp("desk", "candle", 0.5)')).toEqual(["lamps.desk"]);
-    expect(patchNames(BASE, 'track = Track("autumn-leaves", 70, [keys], [fire])\nfire = Bed("fireplace", 0.5)')).toEqual(["beds.fireplace"]);
+    expect(patchNames(BASE, 'track = Track("autumn-leaves", 70, [keys], [fire])\nfire = Bed("fireplace", 0.5)')).toEqual([
+      "beds.fireplace",
+    ]);
   });
 
   it("the band's style statements name only their own settings", () => {
@@ -109,7 +111,8 @@ describe("patchNames: the settings a patch changes", () => {
   });
 
   it("an old room's retired Beat names only its kit; its Hit rows name nothing", () => {
-    const withBeat = 'track = Track("autumn-leaves", 70, [keys], [], [beat])\nbeat = Beat(2, [kick, snare])\nkick = Hit("kick", [0, 10])\nsnare = Hit("snare", [4, 12])';
+    const withBeat =
+      'track = Track("autumn-leaves", 70, [keys], [], [beat])\nbeat = Beat(2, [kick, snare])\nkick = Hit("kick", [0, 10])\nsnare = Hit("snare", [4, 12])';
     expect(patchNames(BASE, withBeat)).toEqual([]);
     expect(patchNames(BASE, 'beat = Beat(2, [kick, snare], "brushes")')).toEqual(["kit"]);
     const base = BASE.replace('track = Track("autumn-leaves", 70, [keys], [])', withBeat);
@@ -117,7 +120,10 @@ describe("patchNames: the settings a patch changes", () => {
   });
 
   it("dropping a style statement from the Track names what it set", () => {
-    const base = BASE.replace('track = Track("autumn-leaves", 70, [keys], [])', 'track = Track("autumn-leaves", 70, [keys], [], [energy])\nenergy = Intensity(0.8)');
+    const base = BASE.replace(
+      'track = Track("autumn-leaves", 70, [keys], [])',
+      'track = Track("autumn-leaves", 70, [keys], [], [energy])\nenergy = Intensity(0.8)',
+    );
     expect(patchNames(base, 'track = Track("autumn-leaves", 70, [keys], [], [])')).toEqual(["intensity"]);
   });
 
@@ -142,7 +148,9 @@ describe("holdPatchedHour: a time you ask for sticks", () => {
   const LIVE = 'scene = Scene("kyiv-study-alcove", 23, [lamp, rain], "Asia/Tokyo")';
 
   it("a Patch that moves the hour away from the place's time drops the time zone, so the clock can't pull it back", () => {
-    expect(holdPatchedHour(LIVE, 'scene = Scene("kyiv-study-alcove", 6, [lamp, rain], "Asia/Tokyo")', NOW)).toBe('scene = Scene("kyiv-study-alcove", 6, [lamp, rain])');
+    expect(holdPatchedHour(LIVE, 'scene = Scene("kyiv-study-alcove", 6, [lamp, rain], "Asia/Tokyo")', NOW)).toBe(
+      'scene = Scene("kyiv-study-alcove", 6, [lamp, rain])',
+    );
   });
 
   it("a Scene rewritten for its weather that restates about the current time stays live", () => {

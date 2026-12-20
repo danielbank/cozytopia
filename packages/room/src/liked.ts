@@ -52,7 +52,8 @@ function readLikedSong(raw: unknown): LikedSong | null {
   const seed = raw.seed;
   const focus = unit(raw.focus);
   const colour = unit(raw.colour);
-  if (!sheet || typeof seed !== "number" || !Number.isInteger(seed) || seed < 0 || seed > 0x7fffffff || focus === null || colour === null) return null;
+  if (!sheet || typeof seed !== "number" || !Number.isInteger(seed) || seed < 0 || seed > 0x7fffffff || focus === null || colour === null)
+    return null;
   const recolour = raw.recolour === undefined ? undefined : unit(raw.recolour);
   if (recolour === null) return null;
   const likedAt = typeof raw.likedAt === "number" && Number.isFinite(raw.likedAt) ? raw.likedAt : 0;
@@ -140,7 +141,12 @@ export const sheetKey = (s: SongSheet) => JSON.stringify([s.standard, s.hook.deg
  * The cache with `sheets` added to `style` (newest last). Past 50, the oldest
  * go, except any `keep` says to (a Liked Song's sheet is never evicted).
  */
-export function addToCache(cache: SheetCache, style: StyleKey, sheets: readonly SongSheet[], keep: (s: SongSheet) => boolean = () => false): SheetCache {
+export function addToCache(
+  cache: SheetCache,
+  style: StyleKey,
+  sheets: readonly SongSheet[],
+  keep: (s: SongSheet) => boolean = () => false,
+): SheetCache {
   const fresh = new Set(sheets.map(sheetKey));
   let list = [...(cache[style] ?? []).filter((s) => !fresh.has(sheetKey(s))), ...sheets];
   while (list.length > CACHE_PER_STYLE) {

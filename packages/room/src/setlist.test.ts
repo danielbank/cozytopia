@@ -14,7 +14,12 @@ const memory = () => {
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m };
 };
 
-const room: SetlistRoom = { mood: "minor", feel: "swing", pool: ["autumn-leaves", "misty", "solar", "blue-bossa"], centre: { bpm: 82, swing: 0.6, swingStyle: "16th", bounce: 2 } };
+const room: SetlistRoom = {
+  mood: "minor",
+  feel: "swing",
+  pool: ["autumn-leaves", "misty", "solar", "blue-bossa"],
+  centre: { bpm: 82, swing: 0.6, swingStyle: "16th", bounce: 2 },
+};
 let made = 0;
 const sheet = (over: Partial<SongSheet> = {}): SongSheet => ({
   standard: "autumn-leaves",

@@ -20,7 +20,7 @@ const none = () => null;
 
 export const Step = defineComponent({
   name: "Step",
-  description: "One concrete action: a verb and an object (\"Open the maths book to p. 42\"), with a rough length in minutes.",
+  description: 'One concrete action: a verb and an object ("Open the maths book to p. 42"), with a rough length in minutes.',
   props: z.object({
     label: z.string().describe("Verb + object, one short line"),
     minutes: z.number().describe("Rough length in minutes"),
@@ -76,19 +76,19 @@ export const Today = defineComponent({
   props: z.object({
     must: z.array(z.nullable(Step.ref)).describe("1–3 Steps you could start now"),
     ifTime: z.array(z.nullable(Step.ref)).describe("0–2 Steps"),
-    lowDay: z.string().describe("What's enough on a rough day, e.g. \"Only the first Must\""),
-    payoff: z.string().optional().describe("Something the student enjoys after the Musts, in their words, or \"\""),
-    tomorrow: z.string().optional().describe("Tomorrow's first step, or \"\""),
+    lowDay: z.string().describe('What\'s enough on a rough day, e.g. "Only the first Must"'),
+    payoff: z.string().optional().describe('Something the student enjoys after the Musts, in their words, or ""'),
+    tomorrow: z.string().optional().describe('Tomorrow\'s first step, or ""'),
   }),
   component: none,
 });
 
 export const Deadline = defineComponent({
   name: "Deadline",
-  description: "A thing that's due: a test, a project, an event. Dates are YYYY-MM-DD; \"\" when the student gave no date.",
+  description: 'A thing that\'s due: a test, a project, an event. Dates are YYYY-MM-DD; "" when the student gave no date.',
   props: z.object({
     label: z.string(),
-    due: z.string().describe("YYYY-MM-DD, or \"\" with no date given"),
+    due: z.string().describe('YYYY-MM-DD, or "" with no date given'),
     doDate: z.string().optional().describe("YYYY-MM-DD: when to start its next step, at least 2 days before due"),
   }),
   component: none,
@@ -96,7 +96,8 @@ export const Deadline = defineComponent({
 
 export const Breakdown = defineComponent({
   name: "Breakdown",
-  description: "A project split into 3–7 Steps. The first is an if-then starter (\"When I get home Monday, I open the doc and write the title\").",
+  description:
+    'A project split into 3–7 Steps. The first is an if-then starter ("When I get home Monday, I open the doc and write the title").',
   props: z.object({
     project: z.string(),
     steps: z.array(z.nullable(Step.ref)),
@@ -175,4 +176,3 @@ export const Turn = defineComponent({
   }),
   component: none,
 });
-

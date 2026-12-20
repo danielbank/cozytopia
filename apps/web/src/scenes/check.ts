@@ -36,7 +36,8 @@ function raster(polys: Poly[]): Uint8Array {
         if (yi > fy !== yj > fy) xs.push(xi + ((fy - yi) / (yj - yi)) * (xj - xi));
       }
       xs.sort((a, b) => a - b);
-      for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.max(0, Math.ceil(xs[k]! * RW - 0.5)); x < Math.min(RW, xs[k + 1]! * RW - 0.5); x++) m[y * RW + x] = 1;
+      for (let k = 0; k + 1 < xs.length; k += 2)
+        for (let x = Math.max(0, Math.ceil(xs[k]! * RW - 0.5)); x < Math.min(RW, xs[k + 1]! * RW - 0.5); x++) m[y * RW + x] = 1;
     }
   }
   return m;
@@ -64,13 +65,19 @@ export function geometry(a: Marking): Finding[] {
   for (let i = 0; i < masks.length; i++)
     for (let j = i + 1; j < masks.length; j++) {
       const v = iou(masks[i]!, masks[j]!);
-      if (v > 0.5) found.push({ kind: "duplicate-window", detail: `windows ${i + 1} and ${j + 1} overlap (IoU ${v.toFixed(2)})`, fix: "remark" });
+      if (v > 0.5)
+        found.push({ kind: "duplicate-window", detail: `windows ${i + 1} and ${j + 1} overlap (IoU ${v.toFixed(2)})`, fix: "remark" });
     }
   // Sky the model saw outside every window it marked: a missed window.
   const S = raster(a.sky ?? []);
   const outside = share(S.map((v, i) => v & (1 - all[i]!)));
   const winArea = share(all);
-  if (winArea && outside / winArea > 1) found.push({ kind: "sky-beyond-windows", detail: `Sky outside the windows is ${(outside / winArea).toFixed(1)}× their area`, fix: "remark" });
+  if (winArea && outside / winArea > 1)
+    found.push({
+      kind: "sky-beyond-windows",
+      detail: `Sky outside the windows is ${(outside / winArea).toFixed(1)}× their area`,
+      fix: "remark",
+    });
   return found;
 }
 
@@ -107,7 +114,8 @@ export async function overlay(buf: Buffer, a: Marking, w = MARK_W, h = MARK_H, l
   }
   for (const p of a.front ?? []) s += `<polygon points="${pts(p)}" fill="#ffff00" fill-opacity="0.35" stroke="#ffff00" stroke-width="2"/>`;
   if (Array.isArray(a.cup)) s += `<circle cx="${a.cup[0] * w}" cy="${a.cup[1] * h}" r="${h / 100}" fill="#ff0000"/>`;
-  if (label) s += `<text x="8" y="${h - 10}" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="18" font-family="sans-serif">${label.replace(/[<&]/g, " ")}</text>`;
+  if (label)
+    s += `<text x="8" y="${h - 10}" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="18" font-family="sans-serif">${label.replace(/[<&]/g, " ")}</text>`;
   s += "</svg>";
   return sharp(buf)
     .resize(w, h)
@@ -155,13 +163,21 @@ export interface Verdict {
   note?: string;
 }
 
-export async function verify(gw: Gateway, buf: Buffer, a: Marking): Promise<{ findings: Finding[]; verdict: Verdict; ms: number; cost: number }> {
+export async function verify(
+  gw: Gateway,
+  buf: Buffer,
+  a: Marking,
+): Promise<{ findings: Finding[]; verdict: Verdict; ms: number; cost: number }> {
   const img = await overlay(buf, a);
-  const r = await askJson<Verdict>(gw, MARK_MODEL, VERIFY_PROMPT + (a.front?.length ? FRONT_VERIFY : ""), { mime: "image/jpeg", data: img });
+  const r = await askJson<Verdict>(gw, MARK_MODEL, VERIFY_PROMPT + (a.front?.length ? FRONT_VERIFY : ""), {
+    mime: "image/jpeg",
+    data: img,
+  });
   const v = r.json,
     found: Finding[] = [];
   for (const u of v.uncoveredGlass ?? []) if (u.size === "big") found.push({ kind: "uncovered-glass", detail: u.where, fix: "remark" });
-  for (const c of v.cyanOffGlass ?? []) if (c.size === "big") found.push({ kind: "cyan-off-glass", detail: `window ${c.window}: ${c.where}`, fix: "remark" });
+  for (const c of v.cyanOffGlass ?? [])
+    if (c.size === "big") found.push({ kind: "cyan-off-glass", detail: `window ${c.window}: ${c.where}`, fix: "remark" });
   for (const n of v.curveMismatch ?? []) found.push({ kind: "curve-mismatch", detail: `window ${n}`, fix: "remark" });
   if (v.cupMissed) found.push({ kind: "cup-missed", fix: "remark" });
   if (v.lampMissed) found.push({ kind: "lamp-missed", fix: "remark" });

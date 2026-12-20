@@ -21,7 +21,12 @@ describe("a lone $$…$$ draws as display math", () => {
     const { default: remarkRehype } = await import("remark-rehype");
     const { default: rehypeKatex } = await import("rehype-katex");
     const { remarkLoneMathDisplays } = await import("./math");
-    const p = unified().use(remarkParse).use(remarkMath, { singleDollarTextMath: false }).use(remarkLoneMathDisplays).use(remarkRehype).use(rehypeKatex);
+    const p = unified()
+      .use(remarkParse)
+      .use(remarkMath, { singleDollarTextMath: false })
+      .use(remarkLoneMathDisplays)
+      .use(remarkRehype)
+      .use(rehypeKatex);
     return JSON.stringify(await p.run(p.parse(md)));
   };
   it("on its own line", async () => {

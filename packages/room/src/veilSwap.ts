@@ -13,7 +13,8 @@ export const VEIL = "blur(18px) saturate(0.55) brightness(0.62)";
 export const SWAP_MS = 900;
 
 export const reducedMotion = () => typeof matchMedia !== "undefined" && matchMedia(REDUCED_MOTION_QUERY).matches;
-export const roomCanvas = () => (typeof document === "undefined" ? null : document.querySelector<HTMLCanvasElement>("canvas[data-room-canvas]"));
+export const roomCanvas = () =>
+  typeof document === "undefined" ? null : document.querySelector<HTMLCanvasElement>("canvas[data-room-canvas]");
 
 /** The veiled room's last frame, over the painted room while it crossfades away. */
 export const useVeilFrame = create<{ src: string | null; going: boolean }>(() => ({ src: null, going: false }));

@@ -94,7 +94,9 @@ export function ShareTab({ title }: { title: string }) {
   const copyForAi = () => {
     // One Snapshot for both the link and the readable copy.
     const snapshot = currentSnapshot();
-    const text = linkFor(`${location.origin}${location.pathname}`, snapshot).then((link) => aiMessage({ link, snapshot, agents: `${location.origin}/agents` }));
+    const text = linkFor(`${location.origin}${location.pathname}`, snapshot).then((link) =>
+      aiMessage({ link, snapshot, agents: `${location.origin}/agents` }),
+    );
     copyLater(text).then(
       () => setAi({ state: "done" }),
       () => void text.then((t) => setAi({ state: "failed", text: t })),
@@ -119,7 +121,13 @@ export function ShareTab({ title }: { title: string }) {
     );
 
   return (
-    <section ref={note} data-keep-clear="hard" aria-label="Share" className={`${PINNED_NOTE} max-h-[calc(100dvh-5.5rem)] overflow-y-auto`} style={paperStyle("butter")}>
+    <section
+      ref={note}
+      data-keep-clear="hard"
+      aria-label="Share"
+      className={`${PINNED_NOTE} max-h-[calc(100dvh-5.5rem)] overflow-y-auto`}
+      style={paperStyle("butter")}
+    >
       <FoldButton label="Fold the share note" onFold={() => close(true)} />
       {ai.state === "done" ? (
         <>
@@ -154,7 +162,12 @@ export function ShareTab({ title }: { title: string }) {
 /** One of the AIs to paste into, opened in a new tab. */
 function AiLink({ href, children }: { href: string; children: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="underline decoration-1 underline-offset-2 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-stone-900">
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="underline decoration-1 underline-offset-2 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-stone-900"
+    >
       {children}
     </a>
   );

@@ -47,7 +47,8 @@ export function setRoughDay(on: boolean, now = new Date()): void {
   boardStore.setState((b) => ({
     stickies: b.stickies.map((s) => {
       const t = s.timer;
-      if (s.kind !== "timer" || s.plan?.part !== "focus" || !t || t.endsAt != null || t.leftMs != null || t.done || t.endedAt != null) return s;
+      if (s.kind !== "timer" || s.plan?.part !== "focus" || !t || t.endsAt != null || t.leftMs != null || t.done || t.endedAt != null)
+        return s;
       const minutes = on ? ROUGH_FOCUS_MINUTES : (s.plan.minutes ?? t.minutes);
       return minutes === t.minutes ? s : { ...s, timer: makeTimer(minutes) };
     }),

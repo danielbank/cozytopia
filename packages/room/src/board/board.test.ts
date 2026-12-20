@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { MAX_BYTES, MAX_CHARS, MAX_STICKIES, MAX_STORED, MIN_SIZE, STORAGE_KEY, makeSticky, makeVibe, nextTilt, parseBoard, roughDayLead, snapAngle, tickedCount, toggleTask, untickAll } from "./model";
+import {
+  MAX_BYTES,
+  MAX_CHARS,
+  MAX_STICKIES,
+  MAX_STORED,
+  MIN_SIZE,
+  STORAGE_KEY,
+  makeSticky,
+  makeVibe,
+  nextTilt,
+  parseBoard,
+  roughDayLead,
+  snapAngle,
+  tickedCount,
+  toggleTask,
+  untickAll,
+} from "./model";
 import { loadBoard, saveBoard, type StorageLike } from "./persist";
 import { createBoardStore } from "./store";
 
@@ -95,18 +111,40 @@ describe("sanitizing on load", () => {
     });
     const out = parseBoard(json)!;
     expect(out.map((s) => s.id)).toEqual(["vibe", "a"]); // a Vibe sticky is added when missing
-    expect(out[1]).toMatchObject({ text: "", color: "butter", x: 0, y: 95, w: MIN_SIZE, h: MAX_STORED, rotation: 90, kind: "study", origin: "user" });
+    expect(out[1]).toMatchObject({
+      text: "",
+      color: "butter",
+      x: 0,
+      y: 95,
+      w: MIN_SIZE,
+      h: MAX_STORED,
+      rotation: 90,
+      kind: "study",
+      origin: "user",
+    });
   });
 
   it("keeps a plan's level on its Weekly reset, and drops a level it doesn't know", () => {
-    const json = JSON.stringify({ stickies: [{ id: "r", text: "## Weekly reset", plan: { part: "reset", level: "Owned" } }, { id: "q", text: "x", plan: { part: "reset", level: "Boss" } }] });
+    const json = JSON.stringify({
+      stickies: [
+        { id: "r", text: "## Weekly reset", plan: { part: "reset", level: "Owned" } },
+        { id: "q", text: "x", plan: { part: "reset", level: "Boss" } },
+      ],
+    });
     const out = parseBoard(json)!;
     expect(out.find((s) => s.id === "r")?.plan).toEqual({ part: "reset", level: "Owned" });
     expect(out.find((s) => s.id === "q")?.plan).toEqual({ part: "reset" });
   });
 
   it("keeps exactly one Vibe sticky", () => {
-    const out = parseBoard(JSON.stringify({ stickies: [{ id: "v1", kind: "vibe" }, { id: "v2", kind: "vibe" }] }))!;
+    const out = parseBoard(
+      JSON.stringify({
+        stickies: [
+          { id: "v1", kind: "vibe" },
+          { id: "v2", kind: "vibe" },
+        ],
+      }),
+    )!;
     expect(out.filter((s) => s.kind === "vibe").map((s) => s.id)).toEqual(["v1"]);
     expect(out).toHaveLength(2);
   });
@@ -154,7 +192,7 @@ describe("checkbox write-back", () => {
 });
 
 describe("a rough day's lead", () => {
-  it("a generic \"only the first\" line leads with the first task itself, ticked or not", () => {
+  it('a generic "only the first" line leads with the first task itself, ticked or not', () => {
     const text = "## Today\n- [ ] Open the maths sheet · 10 min\n- [ ] Do questions 2 to 5 · 15 min";
     expect(roughDayLead(text, "Only the first Must")).toEqual({ task: { line: 1, text: "- [ ] Open the maths sheet · 10 min" } });
     expect(roughDayLead(text.replace("[ ] Open", "[x] Open"), "only the first step")).toMatchObject({ task: { line: 1 } });

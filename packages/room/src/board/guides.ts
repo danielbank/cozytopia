@@ -37,11 +37,23 @@ export function guidesFor(box: Box, others: readonly Box[], eps = 0.5): Guide[] 
   const out: Guide[] = [];
   for (const x of xs(box)) {
     const hits = others.filter((o) => xs(o).some((ox) => Math.abs(ox - x) <= eps));
-    if (hits.length) out.push({ axis: "v", at: x, from: Math.min(box.t, ...hits.map((o) => o.t)), to: Math.max(box.t + box.h, ...hits.map((o) => o.t + o.h)) });
+    if (hits.length)
+      out.push({
+        axis: "v",
+        at: x,
+        from: Math.min(box.t, ...hits.map((o) => o.t)),
+        to: Math.max(box.t + box.h, ...hits.map((o) => o.t + o.h)),
+      });
   }
   for (const y of ys(box)) {
     const hits = others.filter((o) => ys(o).some((oy) => Math.abs(oy - y) <= eps));
-    if (hits.length) out.push({ axis: "h", at: y, from: Math.min(box.l, ...hits.map((o) => o.l)), to: Math.max(box.l + box.w, ...hits.map((o) => o.l + o.w)) });
+    if (hits.length)
+      out.push({
+        axis: "h",
+        at: y,
+        from: Math.min(box.l, ...hits.map((o) => o.l)),
+        to: Math.max(box.l + box.w, ...hits.map((o) => o.l + o.w)),
+      });
   }
   return out;
 }
@@ -59,7 +71,13 @@ export function snapMove(box: Box, others: readonly Box[], tol = SNAP_PX): { box
  * A box being resized from one side (`ex` -1 left, 1 right; `ey` 1 bottom):
  * only the moving side snaps, the far side stays put, and it never goes under `min`.
  */
-export function snapResize(box: Box, edge: { ex: -1 | 0 | 1; ey: 0 | 1 }, others: readonly Box[], min: number, tol = SNAP_PX): { box: Box; guides: Guide[] } {
+export function snapResize(
+  box: Box,
+  edge: { ex: -1 | 0 | 1; ey: 0 | 1 },
+  others: readonly Box[],
+  min: number,
+  tol = SNAP_PX,
+): { box: Box; guides: Guide[] } {
   if (!others.length) return { box, guides: [] };
   const next = { ...box };
   if (edge.ex) {
@@ -76,7 +94,9 @@ export function snapResize(box: Box, edge: { ex: -1 | 0 | 1; ey: 0 | 1 }, others
   }
   // Only the lines the moving sides share are worth drawing.
   const moving = guidesFor(next, others).filter((g) =>
-    g.axis === "v" ? (edge.ex < 0 && Math.abs(g.at - next.l) < 0.5) || (edge.ex > 0 && Math.abs(g.at - (next.l + next.w)) < 0.5) : !!edge.ey && Math.abs(g.at - (next.t + next.h)) < 0.5,
+    g.axis === "v"
+      ? (edge.ex < 0 && Math.abs(g.at - next.l) < 0.5) || (edge.ex > 0 && Math.abs(g.at - (next.l + next.w)) < 0.5)
+      : !!edge.ey && Math.abs(g.at - (next.t + next.h)) < 0.5,
   );
   return { box: next, guides: moving };
 }

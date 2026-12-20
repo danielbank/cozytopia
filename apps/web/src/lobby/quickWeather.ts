@@ -113,21 +113,68 @@ export interface SceneCard {
  */
 export function sceneCard(s: RecordedScene, weather: LocalWeather | null | undefined, clock = true): SceneCard {
   const place = QUICK_PLACES[s.id];
-  if (!place) return { title: s.title, short: s.title, emoji: s.emoji, status: "designed", sky: null, weather: null, hour: null, mood: s.blurb, name: s.title };
+  if (!place)
+    return {
+      title: s.title,
+      short: s.title,
+      emoji: s.emoji,
+      status: "designed",
+      sky: null,
+      weather: null,
+      hour: null,
+      mood: s.blurb,
+      name: s.title,
+    };
   const short = placeName(s);
   const h = clock ? hourIn(s.id) : null;
   const hour = h === null ? null : fmtHour(h);
   const at = hour ? `, ${hour}` : "";
-  if (weather === undefined) return { title: `${place.city}, right now`, short, emoji: s.emoji, status: "loading", sky: null, weather: null, hour, mood: place.flavor, name: `${short}${at}` };
-  if (weather === null) return { title: s.title, short, emoji: s.emoji, status: "unavailable", sky: null, weather: null, hour, mood: place.flavor, name: `${short}${at}, weather unavailable` };
-  return { title: `${place.city}, right now`, short, emoji: s.emoji, status: "ready", sky: h === null ? null : skyEmoji(weather, h), weather: weather.label, hour, mood: place.flavor, name: `${short}, ${weather.label}${at}` };
+  if (weather === undefined)
+    return {
+      title: `${place.city}, right now`,
+      short,
+      emoji: s.emoji,
+      status: "loading",
+      sky: null,
+      weather: null,
+      hour,
+      mood: place.flavor,
+      name: `${short}${at}`,
+    };
+  if (weather === null)
+    return {
+      title: s.title,
+      short,
+      emoji: s.emoji,
+      status: "unavailable",
+      sky: null,
+      weather: null,
+      hour,
+      mood: place.flavor,
+      name: `${short}${at}, weather unavailable`,
+    };
+  return {
+    title: `${place.city}, right now`,
+    short,
+    emoji: s.emoji,
+    status: "ready",
+    sky: h === null ? null : skyEmoji(weather, h),
+    weather: weather.label,
+    hour,
+    mood: place.flavor,
+    name: `${short}, ${weather.label}${at}`,
+  };
 }
 
 /** `sceneCard`, kept current as each scene's weather comes in. */
 export function useSceneCard(): (s: RecordedScene) => ReturnType<typeof sceneCard> {
   const byId = useQuickWeather((q) => q.byId);
   // The clocks only once hydrated (see `sceneCard`).
-  const clock = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const clock = useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
   return (s) => sceneCard(s, byId[s.id]?.weather, clock);
 }
 

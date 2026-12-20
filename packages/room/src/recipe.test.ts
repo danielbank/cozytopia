@@ -1,20 +1,53 @@
 import { describe, expect, it } from "vitest";
 import { RAINY_TOKYO } from "./streams";
-import { FOLD, decode, foldLine, foldString, groupStatements, judgeFromSearch, lex, markPatch, readProgram, readRecipeOpen, RECIPE_KEY, writeRecipeOpen } from "./recipe";
+import {
+  FOLD,
+  decode,
+  foldLine,
+  foldString,
+  groupStatements,
+  judgeFromSearch,
+  lex,
+  markPatch,
+  readProgram,
+  readRecipeOpen,
+  RECIPE_KEY,
+  writeRecipeOpen,
+} from "./recipe";
 
-const shown = (src: string) => foldLine(src).map((t) => t.text).join(" ");
+const shown = (src: string) =>
+  foldLine(src)
+    .map((t) => t.text)
+    .join(" ");
 
 describe("lex", () => {
   it("tells a statement's name, component, strings, numbers and references apart", () => {
     const t = lex('scene = Scene("kachidoki-corner-desk", 2, [lamp, rain])');
-    expect(t.map((x) => x.kind)).toEqual(["name", "op", "comp", "punct", "str", "punct", "num", "punct", "punct", "ref", "punct", "ref", "punct", "punct"]);
+    expect(t.map((x) => x.kind)).toEqual([
+      "name",
+      "op",
+      "comp",
+      "punct",
+      "str",
+      "punct",
+      "num",
+      "punct",
+      "punct",
+      "ref",
+      "punct",
+      "ref",
+      "punct",
+      "punct",
+    ]);
     expect(t.find((x) => x.kind === "num")?.text).toBe("2");
   });
 
   it("reads negative and decimal numbers, and actions", () => {
-    const t = lex('x = Rain(0.3, -0.4)');
+    const t = lex("x = Rain(0.3, -0.4)");
     expect(t.filter((x) => x.kind === "num").map((x) => x.text)).toEqual(["0.3", "-0.4"]);
-    expect(lex('d = Suggest("dusk", @ToAssistant("Make it 8pm"))').some((x) => x.kind === "action" && x.text === "@ToAssistant")).toBe(true);
+    expect(lex('d = Suggest("dusk", @ToAssistant("Make it 8pm"))').some((x) => x.kind === "action" && x.text === "@ToAssistant")).toBe(
+      true,
+    );
   });
 
   it("lexes a half-written line as far as it goes", () => {
@@ -89,14 +122,29 @@ describe("readProgram and groupStatements", () => {
     expect(g.root.map((s) => s.name)).toEqual(["root"]);
     expect(g.groups.map((x) => x.label)).toEqual(["Scene", "Band", "Board", "Radio"]);
     expect(g.groups[0]!.statements.map((s) => s.name)).toEqual(["scene", "lamp", "tea", "rain"]);
-    expect(g.groups[1]!.statements.map((s) => s.name)).toEqual(["track", "feel", "soft", "keys", "bass", "vinyl", "drizzle", "drums", "lead"]);
+    expect(g.groups[1]!.statements.map((s) => s.name)).toEqual([
+      "track",
+      "feel",
+      "soft",
+      "keys",
+      "bass",
+      "vinyl",
+      "drizzle",
+      "drums",
+      "lead",
+    ]);
     expect(g.groups[2]!.statements.map((s) => s.name)).toEqual(["board", "plan", "words"]);
     expect(g.groups[3]!.statements.map((s) => s.name)).toEqual(["radio", "flute", "piano", "dawn"]);
     expect(g.pending).toEqual([]);
   });
 
   it("puts a painted room's Still under Scene", () => {
-    const g = groupStatements(readProgram('root = Room("A", scene)\nscene = Scene(still, 2, [])\nstill = Painted("a treehouse in the rain", "jiuzhaigou-tatami-parlor")', false));
+    const g = groupStatements(
+      readProgram(
+        'root = Room("A", scene)\nscene = Scene(still, 2, [])\nstill = Painted("a treehouse in the rain", "jiuzhaigou-tatami-parlor")',
+        false,
+      ),
+    );
     expect(g.groups[0]!.statements.map((s) => s.name)).toEqual(["scene", "still"]);
     expect(g.pending).toEqual([]);
   });

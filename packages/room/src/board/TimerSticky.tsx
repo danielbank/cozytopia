@@ -48,7 +48,17 @@ const RING_EVERY_MS = 7_500;
 const RING_FOR_MS = 5 * 60_000;
 
 const Icon = ({ d }: { d: string }) => (
-  <svg aria-hidden width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    aria-hidden
+    width="14"
+    height="14"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d={d} />
   </svg>
 );
@@ -65,7 +75,15 @@ const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
 /** The wall clock, read in event handlers and timers (never during render). */
 const clockNow = () => Date.now();
 
-function TmButton(props: { onClick: () => void; label: string; children: React.ReactNode; primary?: boolean; quiet?: boolean; pressed?: boolean; disabled?: boolean }) {
+function TmButton(props: {
+  onClick: () => void;
+  label: string;
+  children: React.ReactNode;
+  primary?: boolean;
+  quiet?: boolean;
+  pressed?: boolean;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -84,7 +102,13 @@ function TmButton(props: { onClick: () => void; label: string; children: React.R
 }
 
 /** How the clock reads to a screen reader after the time, per phase. */
-const CLOCK_SUFFIX: Record<TimerPhase, string> = { stopped: "", running: "left", paused: "left, paused", done: ", time's up", over: "past the end" };
+const CLOCK_SUFFIX: Record<TimerPhase, string> = {
+  stopped: "",
+  running: "left",
+  paused: "left, paused",
+  done: ", time's up",
+  over: "past the end",
+};
 
 /**
  * The buttons for where the timer is: pick a length and Start, Pause or Resume
@@ -95,7 +119,11 @@ function TimerControls({ t, phase, set }: { t: TimerState; phase: TimerPhase; se
     // The break is over: back to the focus block, or not yet.
     return (
       <div className="tm-row" role="group" aria-label="Break's over. Back to it?">
-        <TmButton onClick={() => set(backToFocus(t, clockNow()), `Back to it: ${t.breakFor} minutes.`)} label={`Back to it: start ${t.breakFor} minutes`} primary>
+        <TmButton
+          onClick={() => set(backToFocus(t, clockNow()), `Back to it: ${t.breakFor} minutes.`)}
+          label={`Back to it: start ${t.breakFor} minutes`}
+          primary
+        >
           <Icon d={PLAY} /> Back to it
         </TmButton>
         <TmButton onClick={() => set(resetTimer(t), "The timer is ready when you are.")} label="Not yet: set the timer back, stopped">
@@ -157,7 +185,11 @@ function TimerControls({ t, phase, set }: { t: TimerState; phase: TimerPhase; se
         ))}
       </div>
       <div className="tm-row tm-go">
-        <TmButton onClick={() => set(startTimer(t, clockNow()), `Timer started: ${t.minutes} minutes.`)} label={`Start ${t.minutes} minute timer`} primary>
+        <TmButton
+          onClick={() => set(startTimer(t, clockNow()), `Timer started: ${t.minutes} minutes.`)}
+          label={`Start ${t.minutes} minute timer`}
+          primary
+        >
           <Icon d={PLAY} /> Start
         </TmButton>
       </div>
@@ -247,7 +279,19 @@ function TimerNote({ phase, headsUp, onBreak }: { phase: TimerPhase; headsUp: bo
 }
 
 /** The clock: what's left (with minus and plus while stopped), what's past the end, or the words when it's done. */
-function TimerClock({ t, phase, now, label, set }: { t: TimerState; phase: TimerPhase; now: number; label: string; set: (next: TimerState, say?: string) => void }) {
+function TimerClock({
+  t,
+  phase,
+  now,
+  label,
+  set,
+}: {
+  t: TimerState;
+  phase: TimerPhase;
+  now: number;
+  label: string;
+  set: (next: TimerState, say?: string) => void;
+}) {
   let clock = formatClock(remainingMs(t, now));
   if (phase === "done") clock = "00:00";
   else if (phase === "over") clock = `+${formatClock(overMs(t, now))}`;

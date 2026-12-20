@@ -48,7 +48,14 @@ const HAT = "x.o.x.o.x.o.x.o.";
 const HAT_OPEN_END = "x.o.x.o.x.o.x.O.";
 
 export const GROOVES: readonly Groove[] = [
-  { id: "G0", bounce: 0, label: "straight", swing: 0.54, snareLateMs: 0, bars: [{ kick: "X.......X.......", snare: "....X.......X...", hat: HAT, keys: "X.......x......." }] },
+  {
+    id: "G0",
+    bounce: 0,
+    label: "straight",
+    swing: 0.54,
+    snareLateMs: 0,
+    bars: [{ kick: "X.......X.......", snare: "....X.......X...", hat: HAT, keys: "X.......x......." }],
+  },
   {
     id: "G1",
     bounce: 1,
@@ -231,7 +238,8 @@ export function grooveDrums(g: Groove, songBar: number, o: DrumOptions): BeatHit
   const bar = grooveBar(g, songBar);
   const up = lift(o.energy, 0.5);
   const hits: BeatHit[] = [];
-  const add = (step: number, voice: BeatVoice, v: number, lateMs = 0) => hits.push({ step, voice, velocity: clamp01((v + human(rng)) * up), ...(lateMs ? { lateMs } : {}) });
+  const add = (step: number, voice: BeatVoice, v: number, lateMs = 0) =>
+    hits.push({ step, voice, velocity: clamp01((v + human(rng)) * up), ...(lateMs ? { lateMs } : {}) });
 
   for (const { step, mark } of hitsOf(bar.kick)) add(step, "kick", VEL[mark] ?? 0.6);
   for (const { step, mark } of hitsOf(bar.hat)) {

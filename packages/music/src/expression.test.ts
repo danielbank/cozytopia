@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { COOKING } from "./theory";
-import { EXPRESSION_DEFAULTS, buildDepth, busLevelDb, byFocus, calmness, drumFill, laidBackMs, roomReturnDb, sectionIntensity, swingRatio, wobbleDepths, WOW } from "./expression";
+import {
+  EXPRESSION_DEFAULTS,
+  buildDepth,
+  busLevelDb,
+  byFocus,
+  calmness,
+  drumFill,
+  laidBackMs,
+  roomReturnDb,
+  sectionIntensity,
+  swingRatio,
+  wobbleDepths,
+  WOW,
+} from "./expression";
 import { sectionLift } from "./arrangement";
 
 describe("the intensity through a Song's Sections", () => {

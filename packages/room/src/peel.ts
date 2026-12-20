@@ -67,4 +67,6 @@ export function area(pts: readonly Point[]): number {
 
 /** A CSS `clip-path` polygon, optionally shifted. An empty shape clips everything away. */
 export const clipPath = (pts: readonly Point[], dx = 0, dy = 0): string =>
-  pts.length >= 3 ? `polygon(${pts.map(([x, y]) => `${(x + dx).toFixed(1)}px ${(y + dy).toFixed(1)}px`).join(", ")})` : "polygon(0 0, 0 0, 0 0)";
+  pts.length >= 3
+    ? `polygon(${pts.map(([x, y]) => `${(x + dx).toFixed(1)}px ${(y + dy).toFixed(1)}px`).join(", ")})`
+    : "polygon(0 0, 0 0, 0 0)";

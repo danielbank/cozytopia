@@ -60,16 +60,16 @@ const present = <T,>(xs: readonly (T | null | undefined)[] | null | undefined): 
 // --- Scene ------------------------------------------------------------------
 
 const rainProps = z.object({
-    intensity: z.number().min(0).max(1).describe("0 = none, 0.3 drizzle, 0.6 steady, 1 downpour"),
-    wind: z.number().min(-1).max(1).optional().describe("Slant of the rain"),
-  });
+  intensity: z.number().min(0).max(1).describe("0 = none, 0.3 drizzle, 0.6 steady, 1 downpour"),
+  wind: z.number().min(-1).max(1).optional().describe("Slant of the rain"),
+});
 
 function RainView({ props }: ComponentRenderProps<z.infer<typeof rainProps>>) {
-    useEffect(() => {
-      vibeStore.getState().setProgram({ rain: props.intensity, wind: props.wind ?? 0.2 });
-      return () => vibeStore.getState().setProgram({ rain: 0 });
-    }, [props.intensity, props.wind]);
-    return null;
+  useEffect(() => {
+    vibeStore.getState().setProgram({ rain: props.intensity, wind: props.wind ?? 0.2 });
+    return () => vibeStore.getState().setProgram({ rain: 0 });
+  }, [props.intensity, props.wind]);
+  return null;
 }
 
 const Rain = defineComponent({
@@ -80,15 +80,15 @@ const Rain = defineComponent({
 });
 
 const snowProps = z.object({
-    intensity: z.number().min(0).max(1).describe("0 = none, 0.3 flurries, 0.7 heavy"),
-  });
+  intensity: z.number().min(0).max(1).describe("0 = none, 0.3 flurries, 0.7 heavy"),
+});
 
 function SnowView({ props }: ComponentRenderProps<z.infer<typeof snowProps>>) {
-    useEffect(() => {
-      vibeStore.getState().setProgram({ snow: props.intensity });
-      return () => vibeStore.getState().setProgram({ snow: 0 });
-    }, [props.intensity]);
-    return null;
+  useEffect(() => {
+    vibeStore.getState().setProgram({ snow: props.intensity });
+    return () => vibeStore.getState().setProgram({ snow: 0 });
+  }, [props.intensity]);
+  return null;
 }
 
 const Snow = defineComponent({
@@ -99,15 +99,15 @@ const Snow = defineComponent({
 });
 
 const cloudsProps = z.object({
-    cover: z.number().min(0).max(1).describe("How much of the sky is covered: 0.2 a few clouds, 0.5 partly cloudy, 0.9 overcast"),
-  });
+  cover: z.number().min(0).max(1).describe("How much of the sky is covered: 0.2 a few clouds, 0.5 partly cloudy, 0.9 overcast"),
+});
 
 function CloudsView({ props }: ComponentRenderProps<z.infer<typeof cloudsProps>>) {
-    useEffect(() => {
-      vibeStore.getState().setProgram({ cloud: props.cover });
-      return () => vibeStore.getState().setProgram({ cloud: 0 });
-    }, [props.cover]);
-    return null;
+  useEffect(() => {
+    vibeStore.getState().setProgram({ cloud: props.cover });
+    return () => vibeStore.getState().setProgram({ cloud: 0 });
+  }, [props.cover]);
+  return null;
 }
 
 const Clouds = defineComponent({
@@ -118,104 +118,113 @@ const Clouds = defineComponent({
 });
 
 const lampProps = z.object({
-    name: z.string().describe("A lamp marked in the Still, e.g. \"desk\""),
-    // A string, not an enum, so an older program's "candle" still lights (as a flame).
-    bulb: z.string().optional().describe('The Bulb: "warm", "cool" or "flame" (flickers). Default: the lamp\'s own'),
-    level: z.number().min(0).max(1).optional().describe("Brightness, default 0.8"),
-  });
+  name: z.string().describe('A lamp marked in the Still, e.g. "desk"'),
+  // A string, not an enum, so an older program's "candle" still lights (as a flame).
+  bulb: z.string().optional().describe('The Bulb: "warm", "cool" or "flame" (flickers). Default: the lamp\'s own'),
+  level: z.number().min(0).max(1).optional().describe("Brightness, default 0.8"),
+});
 
 function LampView({ props }: ComponentRenderProps<z.infer<typeof lampProps>>) {
-    // The Still's mark gives the lamp's own Bulb and its Throw; the room places it.
-    const markBulb = useRoomStore((s) => s.scene?.marks[props.name]?.bulb);
-    useEffect(() => {
-      vibeStore.getState().setProgram({ lamps: { [props.name]: { bulb: bulbOf(props.bulb) ?? markBulb ?? "warm", level: props.level ?? 0.8 } } });
-      return () => vibeStore.getState().removeProgramLamp(props.name);
-    }, [markBulb, props.name, props.bulb, props.level]);
-    return null;
+  // The Still's mark gives the lamp's own Bulb and its Throw; the room places it.
+  const markBulb = useRoomStore((s) => s.scene?.marks[props.name]?.bulb);
+  useEffect(() => {
+    vibeStore
+      .getState()
+      .setProgram({ lamps: { [props.name]: { bulb: bulbOf(props.bulb) ?? markBulb ?? "warm", level: props.level ?? 0.8 } } });
+    return () => vibeStore.getState().removeProgramLamp(props.name);
+  }, [markBulb, props.name, props.bulb, props.level]);
+  return null;
 }
 
 const Lamp = defineComponent({
   name: "Lamp",
-  description: "Turns on a lamp marked in the Still, by name (e.g. \"lamp\", \"sconce\"). Its light falls the way the Still's lamp points; bulb sets its colour.",
+  description:
+    'Turns on a lamp marked in the Still, by name (e.g. "lamp", "sconce"). Its light falls the way the Still\'s lamp points; bulb sets its colour.',
   props: lampProps,
   component: LampView,
 });
 
 const steamProps = z.object({
-    name: z.string().describe("A steaming prop marked in the room, by the name the room lists"),
-    level: z.number().min(0).max(1).optional().describe("How much steam (0 stops it), default 0.7"),
-  });
+  name: z.string().describe("A steaming prop marked in the room, by the name the room lists"),
+  level: z.number().min(0).max(1).optional().describe("How much steam (0 stops it), default 0.7"),
+});
 
 function SteamView({ props }: ComponentRenderProps<z.infer<typeof steamProps>>) {
-    useEffect(() => {
-      // Mid-stream the name can be missing or half-typed; the Vibe drops a
-      // level that isn't a number yet, and the room ignores names it doesn't mark.
-      const name = props.name;
-      if (typeof name !== "string" || !name) return;
-      vibeStore.getState().setProgram({ steam: { [name]: props.level ?? DEFAULT_STEAM } });
-      return () => vibeStore.getState().removeProgramSteam(name);
-    }, [props.name, props.level]);
-    return null;
+  useEffect(() => {
+    // Mid-stream the name can be missing or half-typed; the Vibe drops a
+    // level that isn't a number yet, and the room ignores names it doesn't mark.
+    const name = props.name;
+    if (typeof name !== "string" || !name) return;
+    vibeStore.getState().setProgram({ steam: { [name]: props.level ?? DEFAULT_STEAM } });
+    return () => vibeStore.getState().removeProgramSteam(name);
+  }, [props.name, props.level]);
+  return null;
 }
 
 const Steam = defineComponent({
   name: "Steam",
-  description: "How much a cup marked in the room steams, by name. Marked cups steam by default; use this to change the level (0–1) or stop it (0).",
+  description:
+    "How much a cup marked in the room steams, by name. Marked cups steam by default; use this to change the level (0–1) or stop it (0).",
   props: steamProps,
   component: SteamView,
 });
 
 const paintedProps = z.object({
-    words: z.string().describe("The Scene words: a short description of the room to paint (the place, what's in it, the mood), not the whole request"),
-    fallback: z.string().describe("The closest room id the rules list: shown while it paints, and if it can't be"),
-    id: z.string().optional().describe("Written by the app once painted; never write one yourself"),
-  });
+  words: z
+    .string()
+    .describe("The Scene words: a short description of the room to paint (the place, what's in it, the mood), not the whole request"),
+  fallback: z.string().describe("The closest room id the rules list: shown while it paints, and if it can't be"),
+  id: z.string().optional().describe("Written by the app once painted; never write one yourself"),
+});
 
 /** Nothing of its own on screen: the Scene shows it (see usePaintedStill). */
 const Painted = defineComponent({
   name: "Painted",
-  description: "A room painted for this request from Scene words, with the closest listed room as its fallback. The Scene's still refers to it.",
+  description:
+    "A room painted for this request from Scene words, with the closest listed room as its fallback. The Scene's still refers to it.",
   props: paintedProps,
   component: () => null,
 });
 
 const sceneProps = z.object({
-    still: z
-      .union([z.string(), Painted.ref])
-      .nullable()
-      .describe("Which room: a Painted statement (a room painted from Scene words), or one of the room ids the rules list"),
-    hour: z.number().min(0).max(24).describe("Time of day, e.g. 2 = 2am (deep night blue), 18 = golden hour"),
-    overlays: z.array(z.union([Rain.ref, Snow.ref, Clouds.ref, Lamp.ref, Steam.ref]).nullable()).describe("Weather, lamps and steam"),
-    timezone: z
-      .string()
-      .optional()
-      .describe('The place\'s IANA time zone (e.g. "Asia/Tokyo"), or "local" for the user\'s own clock. Given, the light follows that place\'s current time, live, and `hour` is only the first guess. Omit it when the user names a time: then `hour` is fixed.'),
-  });
+  still: z
+    .union([z.string(), Painted.ref])
+    .nullable()
+    .describe("Which room: a Painted statement (a room painted from Scene words), or one of the room ids the rules list"),
+  hour: z.number().min(0).max(24).describe("Time of day, e.g. 2 = 2am (deep night blue), 18 = golden hour"),
+  overlays: z.array(z.union([Rain.ref, Snow.ref, Clouds.ref, Lamp.ref, Steam.ref]).nullable()).describe("Weather, lamps and steam"),
+  timezone: z
+    .string()
+    .optional()
+    .describe(
+      'The place\'s IANA time zone (e.g. "Asia/Tokyo"), or "local" for the user\'s own clock. Given, the light follows that place\'s current time, live, and `hour` is only the first guess. Omit it when the user names a time: then `hour` is fixed.',
+    ),
+});
 
 function SceneView({ props, renderNode }: ComponentRenderProps<z.infer<typeof sceneProps>>) {
-    const setScene = useRoomStore((s) => s.setScene);
-    const set = useRoomStore((s) => s.set);
-    const bundled = typeof props.still === "string" ? props.still : null;
-    useEffect(() => {
-      if (bundled === null) return;
-      setScene(sceneOf(loadStill(bundled)));
-    }, [bundled, setScene]);
-    useEffect(() => () => setScene(null), [setScene]);
-    usePaintedStill(paintedOf(props.still));
-    useEffect(() => {
-      set({ grain: 0.3, vignette: 0.55 });
-    }, [set]);
-    // A time zone makes the clock live: the place's own time, updated every
-    // half minute. Without one (or with an unknown one) the hour is fixed.
-    useEffect(() => {
-      const tz = props.timezone;
-      const tick = () => vibeStore.getState().setProgram({ hour: (tz ? localHour(tz) : null) ?? props.hour });
-      tick();
-      if (!tz || localHour(tz) === null) return;
-      const t = setInterval(tick, 30_000);
-      return () => clearInterval(t);
-    }, [props.hour, props.timezone]);
-    return <>{renderNode(present(props.overlays))}</>;
+  const setScene = useRoomStore((s) => s.setScene);
+  const set = useRoomStore((s) => s.set);
+  const bundled = typeof props.still === "string" ? props.still : null;
+  useEffect(() => {
+    if (bundled === null) return;
+    setScene(sceneOf(loadStill(bundled)));
+  }, [bundled, setScene]);
+  useEffect(() => () => setScene(null), [setScene]);
+  usePaintedStill(paintedOf(props.still));
+  useEffect(() => {
+    set({ grain: 0.3, vignette: 0.55 });
+  }, [set]);
+  // A time zone makes the clock live: the place's own time, updated every
+  // half minute. Without one (or with an unknown one) the hour is fixed.
+  useEffect(() => {
+    const tz = props.timezone;
+    const tick = () => vibeStore.getState().setProgram({ hour: (tz ? localHour(tz) : null) ?? props.hour });
+    tick();
+    if (!tz || localHour(tz) === null) return;
+    const t = setInterval(tick, 30_000);
+    return () => clearInterval(t);
+  }, [props.hour, props.timezone]);
+  return <>{renderNode(present(props.overlays))}</>;
 }
 
 /**
@@ -249,19 +258,19 @@ const Scene = defineComponent({
 // --- Track ------------------------------------------------------------------
 
 const playerProps = z.object({
-    part: z.enum(["keys", "bass", "drums", "lead"]),
-    // A plain string, so a room written before a sound was retired still reads; retired names map to the nearest sound.
-    voice: z
-      .string()
-      .optional()
-      .describe(
-        "lead: flute, vibes or harp. keys: piano (acoustic upright piano, the default), osiris (soft, hushed una-corda piano), rhodes (warm electric piano), jrhodes (sampled Rhodes, bell-like) or pad (warm synth pad). " +
-          "bass: synth (round synth bass, the default), electric (warm flatwound electric bass) or sneakybass (quiet plucked double bass). " +
-          "drums: brushes or beat (the lo-fi kit); leave it out to let the band pick",
-      ),
-    chatty: z.number().min(0).max(1).optional().describe("Only for the lead: 0 sparse (few notes, lots of space) … 1 chatty; default 0.5"),
-    wandering: z.number().min(0).max(1).optional().describe("Only for the lead: 0 close to the tune … 1 wandering far from it; default 0.3"),
-  });
+  part: z.enum(["keys", "bass", "drums", "lead"]),
+  // A plain string, so a room written before a sound was retired still reads; retired names map to the nearest sound.
+  voice: z
+    .string()
+    .optional()
+    .describe(
+      "lead: flute, vibes or harp. keys: piano (acoustic upright piano, the default), osiris (soft, hushed una-corda piano), rhodes (warm electric piano), jrhodes (sampled Rhodes, bell-like) or pad (warm synth pad). " +
+        "bass: synth (round synth bass, the default), electric (warm flatwound electric bass) or sneakybass (quiet plucked double bass). " +
+        "drums: brushes or beat (the lo-fi kit); leave it out to let the band pick",
+    ),
+  chatty: z.number().min(0).max(1).optional().describe("Only for the lead: 0 sparse (few notes, lots of space) … 1 chatty; default 0.5"),
+  wandering: z.number().min(0).max(1).optional().describe("Only for the lead: 0 close to the tune … 1 wandering far from it; default 0.3"),
+});
 
 /** A Player's voice as a setting: the part's sound (retired names mapped to the nearest), or the drums' kit. Unknown voices set nothing. */
 export function playerVoice(part: string, v: string | undefined) {
@@ -285,14 +294,17 @@ export function playerReset(part: string, v: string | undefined) {
 }
 
 function PlayerView({ props }: ComponentRenderProps<z.infer<typeof playerProps>>) {
-    useEffect(() => {
-      const voice = playerVoice(props.part, props.voice);
-      const style = props.part === "lead" ? { leadTalk: props.chatty ?? EXPRESSION_DEFAULTS.leadTalk, leadRoam: props.wandering ?? EXPRESSION_DEFAULTS.leadRoam } : {};
-      vibeStore.getState().setProgram({ parts: { [props.part]: true }, ...voice, ...style });
-      const reset = playerReset(props.part, props.voice);
-      return () => vibeStore.getState().setProgram({ parts: { [props.part]: false }, ...reset });
-    }, [props.part, props.voice, props.chatty, props.wandering]);
-    return null;
+  useEffect(() => {
+    const voice = playerVoice(props.part, props.voice);
+    const style =
+      props.part === "lead"
+        ? { leadTalk: props.chatty ?? EXPRESSION_DEFAULTS.leadTalk, leadRoam: props.wandering ?? EXPRESSION_DEFAULTS.leadRoam }
+        : {};
+    vibeStore.getState().setProgram({ parts: { [props.part]: true }, ...voice, ...style });
+    const reset = playerReset(props.part, props.voice);
+    return () => vibeStore.getState().setProgram({ parts: { [props.part]: false }, ...reset });
+  }, [props.part, props.voice, props.chatty, props.wandering]);
+  return null;
 }
 
 const Player = defineComponent({
@@ -306,16 +318,16 @@ const Player = defineComponent({
 });
 
 const bedProps = z.object({
-    name: z.enum(["rain", "crackle", "fireplace", "wind"]),
-    level: z.number().min(0).max(1),
-  });
+  name: z.enum(["rain", "crackle", "fireplace", "wind"]),
+  level: z.number().min(0).max(1),
+});
 
 function BedView({ props }: ComponentRenderProps<z.infer<typeof bedProps>>) {
-    useEffect(() => {
-      vibeStore.getState().setProgram({ beds: { [props.name]: props.level } });
-      return () => vibeStore.getState().setProgram({ beds: { [props.name]: 0 } });
-    }, [props.name, props.level]);
-    return null;
+  useEffect(() => {
+    vibeStore.getState().setProgram({ beds: { [props.name]: props.level } });
+    return () => vibeStore.getState().setProgram({ beds: { [props.name]: 0 } });
+  }, [props.name, props.level]);
+  return null;
 }
 
 const Bed = defineComponent({
@@ -336,8 +348,13 @@ const feelProps = z.object({
     .min(0)
     .max(MAX_BOUNCE)
     .optional()
-    .describe(`How syncopated the drums, keys and bass are together, a whole number: ${GROOVES.map((g) => `${g.bounce} ${g.label}`).join(", ")}; default ${DEFAULT_BOUNCE}`),
-  swingStyle: z.enum(SWING_STYLES as unknown as [string, ...string[]]).optional().describe(`"16th" (the lo-fi head-nod: only the sixteenths swing, the default) or "8th" (jazz swing: the offbeat eighths swing)`),
+    .describe(
+      `How syncopated the drums, keys and bass are together, a whole number: ${GROOVES.map((g) => `${g.bounce} ${g.label}`).join(", ")}; default ${DEFAULT_BOUNCE}`,
+    ),
+  swingStyle: z
+    .enum(SWING_STYLES as unknown as [string, ...string[]])
+    .optional()
+    .describe(`"16th" (the lo-fi head-nod: only the sixteenths swing, the default) or "8th" (jazz swing: the offbeat eighths swing)`),
 });
 
 function FeelView({ props }: ComponentRenderProps<z.infer<typeof feelProps>>) {
@@ -349,7 +366,12 @@ function FeelView({ props }: ComponentRenderProps<z.infer<typeof feelProps>>) {
       swingStyle: isSwingStyle(props.swingStyle) ? props.swingStyle : DEFAULT_SWING_STYLE,
     });
     return () =>
-      vibeStore.getState().setProgram({ swing: EXPRESSION_DEFAULTS.swing, laidBack: EXPRESSION_DEFAULTS.laidBack, bounce: DEFAULT_BOUNCE, swingStyle: DEFAULT_SWING_STYLE });
+      vibeStore.getState().setProgram({
+        swing: EXPRESSION_DEFAULTS.swing,
+        laidBack: EXPRESSION_DEFAULTS.laidBack,
+        bounce: DEFAULT_BOUNCE,
+        swingStyle: DEFAULT_SWING_STYLE,
+      });
   }, [props.swing, props.laidBack, props.bounce, props.swingStyle]);
   return null;
 }
@@ -363,8 +385,15 @@ const Feel = defineComponent({
 });
 
 const intensityProps = z.object({
-  level: z.number().min(0).max(1).describe("0 hushed (brushes, shells, long bass notes) … 0.5 easy … 1 cooking (sticks, full chords, walking bass)"),
-  steady: z.boolean().optional().describe("true holds it flat; by default the band starts soft, builds to a peak and settles through each song"),
+  level: z
+    .number()
+    .min(0)
+    .max(1)
+    .describe("0 hushed (brushes, shells, long bass notes) … 0.5 easy … 1 cooking (sticks, full chords, walking bass)"),
+  steady: z
+    .boolean()
+    .optional()
+    .describe("true holds it flat; by default the band starts soft, builds to a peak and settles through each song"),
 });
 
 function IntensityView({ props }: ComponentRenderProps<z.infer<typeof intensityProps>>) {
@@ -377,7 +406,8 @@ function IntensityView({ props }: ComponentRenderProps<z.infer<typeof intensityP
 
 const Intensity = defineComponent({
   name: "Intensity",
-  description: "How hard the band plays, 0 hushed … 1 cooking. Through each song it builds and settles around this; steady = true holds it flat.",
+  description:
+    "How hard the band plays, 0 hushed … 1 cooking. Through each song it builds and settles around this; steady = true holds it flat.",
   props: intensityProps,
   component: IntensityView,
 });
@@ -387,7 +417,9 @@ const focusProps = z.object({
     .number()
     .min(0)
     .max(1)
-    .describe("0 lively (fills, runs and fresh chords all the time) … 0.7 the default, focused … 1 deep focus (the band barely changes things up)"),
+    .describe(
+      "0 lively (fills, runs and fresh chords all the time) … 0.7 the default, focused … 1 deep focus (the band barely changes things up)",
+    ),
 });
 
 function FocusView({ props }: ComponentRenderProps<z.infer<typeof focusProps>>) {
@@ -400,7 +432,8 @@ function FocusView({ props }: ComponentRenderProps<z.infer<typeof focusProps>>) 
 
 const Focus = defineComponent({
   name: "Focus",
-  description: "How often the band does something new (drum fills, the lead coming in and out, fresh chords), 0 lively … 1 deep focus; default 0.7.",
+  description:
+    "How often the band does something new (drum fills, the lead coming in and out, fresh chords), 0 lively … 1 deep focus; default 0.7.",
   props: focusProps,
   component: FocusView,
 });
@@ -453,13 +486,18 @@ function BeatView({ props }: ComponentRenderProps<z.infer<typeof beatProps>>) {
 
 const Beat = defineComponent({
   name: "Beat",
-  description: "Retired: don't write it. Rooms from before the band's Grooves carry it; only its kit is kept. Name the kit on the drums Player instead.",
+  description:
+    "Retired: don't write it. Rooms from before the band's Grooves carry it; only its kit is kept. Name the kit on the drums Player instead.",
   props: beatProps,
   component: BeatView,
 });
 
 const momentProps = z.object({
-  kind: z.enum(["solo", "keys-only", "end"]).describe("solo: the lead (or the keys) stretches out over the next B section; keys-only: the others rest for a while; end: end this song gently and move on"),
+  kind: z
+    .enum(["solo", "keys-only", "end"])
+    .describe(
+      "solo: the lead (or the keys) stretches out over the next B section; keys-only: the others rest for a while; end: end this song gently and move on",
+    ),
 });
 
 /** Fires once, when the request streaming in wrote it; then it's history. */
@@ -480,28 +518,28 @@ const Moment = defineComponent({
 });
 
 const trackProps = z.object({
-    standard: z.enum(STANDARD_IDS).describe("Which Standard's changes to play"),
-    bpm: z.number().min(56).max(100).describe("Tempo"),
-    players: z.array(z.nullable(Player.ref)).describe("The lineup, in the order they should join"),
-    beds: z.array(z.nullable(Bed.ref)).optional().describe("Ambience loops"),
-    band: z
-      .array(z.union([Beat.ref, Feel.ref, Intensity.ref, Focus.ref, RoomSound.ref, Moment.ref]).nullable())
-      .optional()
-      .describe("How the band plays: any of Feel, Intensity, Focus, RoomSound (omit for the defaults), plus a Moment when asked for one"),
-  });
+  standard: z.enum(STANDARD_IDS).describe("Which Standard's changes to play"),
+  bpm: z.number().min(56).max(100).describe("Tempo"),
+  players: z.array(z.nullable(Player.ref)).describe("The lineup, in the order they should join"),
+  beds: z.array(z.nullable(Bed.ref)).optional().describe("Ambience loops"),
+  band: z
+    .array(z.union([Beat.ref, Feel.ref, Intensity.ref, Focus.ref, RoomSound.ref, Moment.ref]).nullable())
+    .optional()
+    .describe("How the band plays: any of Feel, Intensity, Focus, RoomSound (omit for the defaults), plus a Moment when asked for one"),
+});
 
 function TrackView({ props, renderNode }: ComponentRenderProps<z.infer<typeof trackProps>>) {
-    useEffect(() => {
-      const s = STANDARDS.find((x) => x.id === props.standard);
-      if (s) vibeStore.getState().setProgram({ standard: s.id, bpm: props.bpm });
-    }, [props.standard, props.bpm]);
-    return (
-      <>
-        {renderNode(present(props.players))}
-        {renderNode(present(props.beds))}
-        {renderNode(present(props.band))}
-      </>
-    );
+  useEffect(() => {
+    const s = STANDARDS.find((x) => x.id === props.standard);
+    if (s) vibeStore.getState().setProgram({ standard: s.id, bpm: props.bpm });
+  }, [props.standard, props.bpm]);
+  return (
+    <>
+      {renderNode(present(props.players))}
+      {renderNode(present(props.beds))}
+      {renderNode(present(props.band))}
+    </>
+  );
 }
 
 const Track = defineComponent({
@@ -523,12 +561,17 @@ const Track = defineComponent({
 const stickyProps = z.object({
   text: z.string().describe("Markdown"),
   color: z.enum(PAPER_COLORS).optional(),
-  replaces: z.string().optional().describe("Id of a sticky already on the board to rewrite in place (its text and color); omit to post a new one"),
+  replaces: z
+    .string()
+    .optional()
+    .describe("Id of a sticky already on the board to rewrite in place (its text and color); omit to post a new one"),
 });
 
 function StickyDeliveryView({ props, statementId }: ComponentRenderProps<z.infer<typeof stickyProps>>) {
   const generation = useDelivery((s) => s.generation?.id ?? null);
-  const done = useDelivery((s) => (statementId ? isDelivered(s, statementId, { text: props.text, color: props.color, replaces: props.replaces }) : true));
+  const done = useDelivery((s) =>
+    statementId ? isDelivered(s, statementId, { text: props.text, color: props.color, replaces: props.replaces }) : true,
+  );
   const complete = useDelivery((s) => (statementId ? s.complete.has(statementId) : false));
   const spot = useDelivery((s) => (statementId && s.generation ? (s.reservations[ledgerKey(s.generation.id, statementId)] ?? null) : null));
 
@@ -547,10 +590,20 @@ function StickyDeliveryView({ props, statementId }: ComponentRenderProps<z.infer
   return (
     <div
       className="sticky-arrive pointer-events-none absolute"
-      style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: DEFAULT_W, minHeight: DEFAULT_H, maxHeight: MAX_SIZE, transform: `rotate(${spot.rotation}deg)` }}
+      style={{
+        left: `${spot.x}%`,
+        top: `${spot.y}%`,
+        width: DEFAULT_W,
+        minHeight: DEFAULT_H,
+        maxHeight: MAX_SIZE,
+        transform: `rotate(${spot.rotation}deg)`,
+      }}
       aria-hidden
     >
-      <div className="sticky-paper relative flex flex-col overflow-hidden px-4 pb-4 pt-5" style={{ ...paperStyle(PAPER_COLORS.includes(props.color as never) ? props.color! : "butter"), minHeight: DEFAULT_H }}>
+      <div
+        className="sticky-paper relative flex flex-col overflow-hidden px-4 pb-4 pt-5"
+        style={{ ...paperStyle(PAPER_COLORS.includes(props.color as never) ? props.color! : "butter"), minHeight: DEFAULT_H }}
+      >
         <span className="sticky-kind">{stickyLabel({ kind: "study", origin: "model" })}</span>
         <Suspense fallback={<div className="sticky-md whitespace-pre-wrap text-[13px] leading-snug">{props.text ?? ""}</div>}>
           <BoardMarkdown text={props.text ?? ""} onToggle={() => {}} />
@@ -573,7 +626,7 @@ const Sticky = defineComponent({
 
 const timerProps = z.object({
   minutes: z.number().min(1).max(180).describe("Length in minutes, e.g. 25 for a study block, 5 for a break"),
-  label: z.string().optional().describe("A short label, e.g. \"Focus block\" or \"Tea\""),
+  label: z.string().optional().describe('A short label, e.g. "Focus block" or "Tea"'),
 });
 
 /** A Timer lands whole once its statement is complete (widgets don't type in). */
@@ -596,8 +649,8 @@ const Timer = defineComponent({
 });
 
 const eventProps = z.object({
-  label: z.string().describe("What's happening, e.g. \"Bio exam\" or \"Essay due\""),
-  date: z.string().describe("Its date as YYYY-MM-DD, e.g. \"2026-12-19\""),
+  label: z.string().describe('What\'s happening, e.g. "Bio exam" or "Essay due"'),
+  date: z.string().describe('Its date as YYYY-MM-DD, e.g. "2026-12-19"'),
 });
 
 const Event = defineComponent({
@@ -609,7 +662,7 @@ const Event = defineComponent({
 });
 
 const countdownProps = z.object({
-  title: z.string().describe("A short title, e.g. \"Finals\", or \"\" for none"),
+  title: z.string().describe('A short title, e.g. "Finals", or "" for none'),
   events: z.array(z.nullable(Event.ref)).describe("The dated events it counts down to (1–8)"),
   replaces: z.string().optional().describe("Id of the user's countdown this rewrites (from the board summary)"),
 });
@@ -624,9 +677,16 @@ function CountdownDeliveryView({ props, statementId }: ComponentRenderProps<z.in
   const nodes = present(props.events as unknown as (ChildNode | null)[]);
   const events = nodes.map((n) => ({ label: String(n.props?.label ?? ""), date: String(n.props?.date ?? "") }));
   const childIds = nodes.map((n) => n.statementId ?? "");
-  const ready = useDelivery((s) => !!statementId && s.complete.has(statementId) && nodes.every((n, i) => !n.partial && (!childIds[i] || s.complete.has(childIds[i]!))));
+  const ready = useDelivery(
+    (s) =>
+      !!statementId && s.complete.has(statementId) && nodes.every((n, i) => !n.partial && (!childIds[i] || s.complete.has(childIds[i]!))),
+  );
   const sig = JSON.stringify({ title: props.title, events, replaces: props.replaces });
-  const done = useDelivery((s) => (statementId ? isDelivered(s, statementId, { title: (props.title ?? "").trim(), events: cleanEvents(events), replaces: props.replaces }) : true));
+  const done = useDelivery((s) =>
+    statementId
+      ? isDelivered(s, statementId, { title: (props.title ?? "").trim(), events: cleanEvents(events), replaces: props.replaces })
+      : true,
+  );
   useEffect(() => {
     if (!statementId || !ready || done) return;
     const d = JSON.parse(sig) as { title?: string; events: { label: string; date: string }[]; replaces?: string };
@@ -661,20 +721,19 @@ const Remove = defineComponent({
   name: "Remove",
   description:
     "Deletes study stickies from the user's board by id (the user can Undo). Only when the user explicitly asks to remove or clear stickies; " +
-    "\"clear the board\" means every study sticky id. Never the Vibe sticky.",
+    '"clear the board" means every study sticky id. Never the Vibe sticky.',
   props: removeProps,
   component: RemoveDeliveryView,
 });
 
 const Board = defineComponent({
   name: "Board",
-  description: "What this answer does to the user's Board: new or rewritten Stickies, any Timers or Countdowns, and any Remove. The Board places stickies; it only ever adds unless told to Remove.",
+  description:
+    "What this answer does to the user's Board: new or rewritten Stickies, any Timers or Countdowns, and any Remove. The Board places stickies; it only ever adds unless told to Remove.",
   props: z.object({
     stickies: z.array(z.union([Sticky.ref, Timer.ref, Countdown.ref, Remove.ref]).nullable()),
   }),
-  component: ({ props, renderNode }) => (
-    <div className="pointer-events-none absolute inset-0">{renderNode(present(props.stickies))}</div>
-  ),
+  component: ({ props, renderNode }) => <div className="pointer-events-none absolute inset-0">{renderNode(present(props.stickies))}</div>,
 });
 
 // --- Room (root) ------------------------------------------------------------
@@ -682,8 +741,8 @@ const Board = defineComponent({
 // --- Radio ------------------------------------------------------------------
 
 const suggestProps = z.object({
-  label: z.string().describe("A short chip label, a few words, e.g. \"rain gets heavier\""),
-  action: action().describe("@ToAssistant(\"the request to send\"), e.g. @ToAssistant(\"Make the rain heavier\")"),
+  label: z.string().describe('A short chip label, a few words, e.g. "rain gets heavier"'),
+  action: action().describe('@ToAssistant("the request to send"), e.g. @ToAssistant("Make the rain heavier")'),
 });
 
 function SuggestView({ props, statementId }: ComponentRenderProps<z.infer<typeof suggestProps>>) {
@@ -701,7 +760,7 @@ function SuggestView({ props, statementId }: ComponentRenderProps<z.infer<typeof
 
 const Suggest = defineComponent({
   name: "Suggest",
-  description: "A suggestion chip on the Radio: a short label, and @ToAssistant(\"…\") with the request it sends when tapped.",
+  description: 'A suggestion chip on the Radio: a short label, and @ToAssistant("…") with the request it sends when tapped.',
   props: suggestProps,
   component: SuggestView,
 });
@@ -750,6 +809,33 @@ const Room = defineComponent({
 });
 
 export const roomLibrary = createLibrary({
-  components: [Room, Scene, Painted, Rain, Snow, Clouds, Lamp, Steam, Track, Player, Bed, Beat, Hit, Feel, Intensity, Focus, RoomSound, Moment, Board, Sticky, Timer, Countdown, Event, Remove, Radio, Suggest],
+  components: [
+    Room,
+    Scene,
+    Painted,
+    Rain,
+    Snow,
+    Clouds,
+    Lamp,
+    Steam,
+    Track,
+    Player,
+    Bed,
+    Beat,
+    Hit,
+    Feel,
+    Intensity,
+    Focus,
+    RoomSound,
+    Moment,
+    Board,
+    Sticky,
+    Timer,
+    Countdown,
+    Event,
+    Remove,
+    Radio,
+    Suggest,
+  ],
   root: "Room",
 });

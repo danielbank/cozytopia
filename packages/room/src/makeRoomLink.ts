@@ -75,7 +75,10 @@ function heightFor(text: string): number {
 const GREETING_SPOT = { x: 30, y: 25 };
 
 const overlaps = (a: Pick<BoardSticky, "x" | "y" | "w" | "h">, b: Pick<BoardSticky, "x" | "y" | "w" | "h">) =>
-  a.x < b.x + (b.w / BOARD_W) * 100 && b.x < a.x + (a.w / BOARD_W) * 100 && a.y < b.y + (b.h / BOARD_H) * 100 && b.y < a.y + (a.h / BOARD_H) * 100;
+  a.x < b.x + (b.w / BOARD_W) * 100 &&
+  b.x < a.x + (a.w / BOARD_W) * 100 &&
+  a.y < b.y + (b.h / BOARD_H) * 100 &&
+  b.y < a.y + (a.h / BOARD_H) * 100;
 
 /** New stickies placed clear of those already there, in order: the first at the greeting's spot if it's free. */
 function place(existing: readonly BoardSticky[], texts: readonly { text: string; color: PaperColor }[]): BoardSticky[] {
@@ -90,7 +93,10 @@ function place(existing: readonly BoardSticky[], texts: readonly { text: string;
   return out;
 }
 
-export async function makeRoomLink(input: MakeRoomLinkInput, { origin, now = Date.now() }: { origin: string; now?: number }): Promise<MakeRoomLinkResult> {
+export async function makeRoomLink(
+  input: MakeRoomLinkInput,
+  { origin, now = Date.now() }: { origin: string; now?: number },
+): Promise<MakeRoomLinkResult> {
   const greeting = input.greeting.trim();
   if (!greeting) return { ok: false, reason: "the greeting is empty" };
   const extras = (input.stickies ?? []).map((t) => t.trim()).filter(Boolean);
@@ -106,7 +112,12 @@ export async function makeRoomLink(input: MakeRoomLinkInput, { origin, now = Dat
   if (!read.ok) return { ok: false, reason: read.reason };
   const o = read.opened;
   if (o.fellBack) return { ok: false, reason: "its room couldn't be read" };
-  if (o.room.kind === "prompt") return { ok: false, reason: "a {prompt} room needs the model, which this tool doesn't call. Build the room on the site and pass its Room link, or use a quick scene" };
+  if (o.room.kind === "prompt")
+    return {
+      ok: false,
+      reason:
+        "a {prompt} room needs the model, which this tool doesn't call. Build the room on the site and pass its Room link, or use a quick scene",
+    };
 
   const carried = o.stickies ?? [];
   const added = place(carried, [{ text: greeting, color }, ...extras.map((text) => ({ text, color: "butter" as PaperColor }))]);

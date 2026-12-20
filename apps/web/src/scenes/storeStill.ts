@@ -15,7 +15,9 @@ export async function storeStill(plate: Buffer, marking: Marking, stars: number)
   const json = JSON.stringify(record);
   await put(recordPath(id), json, { ...opts, contentType: "application/json" });
   // The Still is written: a counter that loses a race twice only undercounts.
-  await count({ stills: 1, bytes: webp.length + json.length, ops: 2 * writeOps(TTL_DAYS) }).catch((e) => console.warn(`[stills] usage not counted: ${(e as Error).name}`));
+  await count({ stills: 1, bytes: webp.length + json.length, ops: 2 * writeOps(TTL_DAYS) }).catch((e) =>
+    console.warn(`[stills] usage not counted: ${(e as Error).name}`),
+  );
   return { id, record };
 }
 

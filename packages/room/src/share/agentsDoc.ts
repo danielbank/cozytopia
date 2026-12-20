@@ -72,7 +72,10 @@ const range = (k: keyof typeof RANGES) => `${RANGES[k][0]}–${RANGES[k][1]}`;
 
 /** The \`vibe\` fields an AI is likely to change, each with its range from the sanitizer. */
 const SETTINGS: [string, string][] = [
-  ["lamps", `\`{ "<lamp name>": { "bulb": ${BULBS.map((b) => `"${b}"`).join(" or ")}, "level": ${range("level")} } }\`. \`level\` 0 is off. Both fields are needed for each lamp`],
+  [
+    "lamps",
+    `\`{ "<lamp name>": { "bulb": ${BULBS.map((b) => `"${b}"`).join(" or ")}, "level": ${range("level")} } }\`. \`level\` 0 is off. Both fields are needed for each lamp`,
+  ],
   ["steam", `\`{ "<cup name>": ${range("level")} }\`: how much a marked cup steams; 0 is none`],
   ["hour", `${range("hour")}: time of day in the room (13 early afternoon, 21 night). Sets the light outside and how dark the room is`],
   ["rain", `${range("rain")}: rain outside the window`],
@@ -95,7 +98,9 @@ interface SchemaProp {
 
 /** \`Lamp(name, bulb?, level? 0–1)\`: what it does. Off the room schema, so it matches what the page reads. */
 function statement(name: (typeof STATEMENTS)[number]): string {
-  const d = (roomSchema as unknown as { $defs: Record<string, { properties: Record<string, SchemaProp>; required?: string[]; description: string }> }).$defs[name]!;
+  const d = (
+    roomSchema as unknown as { $defs: Record<string, { properties: Record<string, SchemaProp>; required?: string[]; description: string }> }
+  ).$defs[name]!;
   const required = new Set(d.required);
   const args = Object.entries(d.properties).map(([k, v]) => {
     const opt = required.has(k) ? "" : "?";

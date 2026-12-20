@@ -5,7 +5,9 @@ import { fillTail, kitFor, stepToSeconds, type BeatHit, type BeatVoice } from ".
 describe("swung steps", () => {
   it("straight: sixteenths are even quarters of the beat", () => {
     const beat = 60 / 90;
-    expect([0, 1, 2, 3, 4].map((s) => stepToSeconds(s, 90, 0.5))).toEqual([0, beat / 4, beat / 2, (3 * beat) / 4, beat].map((x) => expect.closeTo(x, 9)));
+    expect([0, 1, 2, 3, 4].map((s) => stepToSeconds(s, 90, 0.5))).toEqual(
+      [0, beat / 4, beat / 2, (3 * beat) / 4, beat].map((x) => expect.closeTo(x, 9)),
+    );
   });
 
   it("swung: the offbeat eighth lands with the band, the sixteenths in between stay in order", () => {
@@ -42,7 +44,11 @@ describe("the phrase-end fill", () => {
     ...[0, 2, 4, 6, 8, 10, 12, 14].map((step) => ({ step, voice: "hat" as const, velocity: 0.4 })),
   ];
   const voices = new Set<BeatVoice>(["kick", "snare", "hat"]);
-  const tail = (hits: BeatHit[]) => hits.filter((h) => h.step >= 12).map((h) => `${h.voice}@${h.step}`).sort();
+  const tail = (hits: BeatHit[]) =>
+    hits
+      .filter((h) => h.step >= 12)
+      .map((h) => `${h.voice}@${h.step}`)
+      .sort();
 
   it("changes only the end of the bar, keeping the head as it was", () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
@@ -62,7 +68,8 @@ describe("the phrase-end fill", () => {
   it("a calm band leans on the soft open-hat fill", () => {
     const breaths = (calm: number) => {
       let n = 0;
-      for (let seed = 1; seed <= 300; seed++) if (fillTail(bar, voices, createRng(seed), calm).some((h) => h.voice === "kick" && h.step === 14)) n++;
+      for (let seed = 1; seed <= 300; seed++)
+        if (fillTail(bar, voices, createRng(seed), calm).some((h) => h.voice === "kick" && h.step === 14)) n++;
       return n / 300;
     };
     expect(breaths(1)).toBeGreaterThan(breaths(0) + 0.3);

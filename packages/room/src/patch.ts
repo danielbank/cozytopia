@@ -118,7 +118,14 @@ const str = (a: string | undefined) => {
 };
 /** An argument that's actually given (not missing or null). */
 const has = (a: string | undefined) => a !== undefined && a !== "" && a !== "null";
-const refs = (a: string | undefined) => (a?.startsWith("[") ? a.slice(1, -1).split(",").map((x) => x.trim()).filter(Boolean) : []);
+const refs = (a: string | undefined) =>
+  a?.startsWith("[")
+    ? a
+        .slice(1, -1)
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean)
+    : [];
 
 /** The settings one leaf statement sets. */
 function pathsOf(s: Stmt | undefined): string[] {
@@ -133,12 +140,19 @@ function pathsOf(s: Stmt | undefined): string[] {
       return [`steam.${str(s.args[0])}`];
     case "Player": {
       const part = str(s.args[0]);
-      const voice = has(s.args[1]) ? [part === "keys" ? "keysTone" : part === "bass" ? "bassSound" : part === "drums" ? "kit" : "leadVoice"] : [];
+      const voice = has(s.args[1])
+        ? [part === "keys" ? "keysTone" : part === "bass" ? "bassSound" : part === "drums" ? "kit" : "leadVoice"]
+        : [];
       const style = part === "lead" ? [...(has(s.args[2]) ? ["leadTalk"] : []), ...(has(s.args[3]) ? ["leadRoam"] : [])] : [];
       return [`parts.${part}`, ...voice, ...style];
     }
     case "Feel":
-      return ["swing", ...(has(s.args[1]) ? ["laidBack"] : []), ...(has(s.args[2]) ? ["bounce"] : []), ...(has(s.args[3]) ? ["swingStyle"] : [])];
+      return [
+        "swing",
+        ...(has(s.args[1]) ? ["laidBack"] : []),
+        ...(has(s.args[2]) ? ["bounce"] : []),
+        ...(has(s.args[3]) ? ["swingStyle"] : []),
+      ];
     case "Intensity":
       return ["intensity", ...(has(s.args[1]) ? ["steady"] : [])];
     // Retired: an old room's Beat keeps only its kit; its Hit rows set nothing.

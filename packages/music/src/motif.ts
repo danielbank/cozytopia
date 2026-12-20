@@ -197,7 +197,8 @@ export interface LeadBar {
 }
 
 /** The pitch classes a strong note may land on in a bar's chord. */
-const strongTones = (chord: Bar[number], key: number, substituted: boolean) => (substituted ? guideTones(chord, key, true) : chordTones(chord, key));
+const strongTones = (chord: Bar[number], key: number, substituted: boolean) =>
+  substituted ? guideTones(chord, key, true) : chordTones(chord, key);
 
 /** A strong note: on a beat that carries the bar (1 or 3), or held. */
 export const isStrong = (slot: number, length: number) => slot === 0 || slot === 4 || length >= 1.85;
@@ -223,7 +224,7 @@ export function planLeadSection(
 
   // Units: the Hook's two bars, two-bar answers and variations, the Hook's first bar alone.
   const units: { start: number; length: number; role: Exclude<LeadRole, null>; solo: boolean }[] = [];
-  for (let i = 0; i < bars.length; ) {
+  for (let i = 0; i < bars.length;) {
     const role = plan[i]?.role ?? null;
     if (role === null) {
       i++;
@@ -260,7 +261,9 @@ export function planLeadSection(
     // A looser variation may rest a unit, but never every one in the Section.
     if (u.role === "free" && !u.solo) {
       const restChance = Math.max(0, 0.3 - dens * 0.3 + (0.5 - talk) * 0.6);
-      const othersPlay = playable.some((o) => o !== u && perBar.slice(o.start, o.start + o.length).some((evs) => evs.length > 0)) || playable.indexOf(u) < playable.length - 1;
+      const othersPlay =
+        playable.some((o) => o !== u && perBar.slice(o.start, o.start + o.length).some((evs) => evs.length > 0)) ||
+        playable.indexOf(u) < playable.length - 1;
       if (othersPlay && rng() < restChance) return;
     }
 
@@ -306,7 +309,9 @@ export function planLeadSection(
       const barIdx = u.start + Math.floor(n.slot / 8);
       const slotInBar = n.slot % 8;
       const length = Math.min(n.length, slots - n.slot) - 0.15;
-      const seg = barSegments(bars[barIdx]!).filter((x) => x.slot <= slotInBar).pop()!;
+      const seg = barSegments(bars[barIdx]!)
+        .filter((x) => x.slot <= slotInBar)
+        .pop()!;
       let pitch = fold(degreeToMidi(n.degree, key, mood));
       if (isStrong(slotInBar, length)) pitch = fold(nearestChordTone(pitch, strongTones(seg.chord, key, !!plan[barIdx]?.substituted)));
       perBar[barIdx]!.push({
@@ -329,7 +334,12 @@ export function planLeadSection(
   ) {
     const target = hook[0][0]?.notes[0] ?? fold(degreeToMidi(3, key, mood));
     for (let k = 0; k < 4; k++) {
-      perBar[last]!.push({ slot: 4 + k, notes: [fold(nearestScale(target - (4 - k) * 2, key, mood))], length: 0.9, velocity: 0.35 + k * 0.05 });
+      perBar[last]!.push({
+        slot: 4 + k,
+        notes: [fold(nearestScale(target - (4 - k) * 2, key, mood))],
+        length: 0.9,
+        velocity: 0.35 + k * 0.05,
+      });
     }
   }
   // Keep notes within a bar in order (monophonic lead).
@@ -349,14 +359,22 @@ function nearestScale(pitch: number, key: number, mood: Mood): number {
  * (`plan[i].role`), are left as planned; `plan[i].substituted` fits a bar's
  * strong notes to its guide tones and roots.
  */
-export function refitLead(perBar: readonly NoteEvent[][], bars: readonly Bar[], key: number, from: number, plan: readonly LeadBar[] = []): NoteEvent[][] {
+export function refitLead(
+  perBar: readonly NoteEvent[][],
+  bars: readonly Bar[],
+  key: number,
+  from: number,
+  plan: readonly LeadBar[] = [],
+): NoteEvent[][] {
   return perBar.map((events, i) => {
     const bar = bars[i];
     const role = plan[i]?.role;
     if (i < from || !bar || role === "hook" || role === "hook-start") return events;
     return events.map((e) => {
       if (!isStrong(e.slot, e.length)) return e;
-      const seg = barSegments(bar).filter((s) => s.slot <= e.slot).pop()!;
+      const seg = barSegments(bar)
+        .filter((s) => s.slot <= e.slot)
+        .pop()!;
       return { ...e, notes: e.notes.map((n) => fold(nearestChordTone(n, strongTones(seg.chord, key, !!plan[i]?.substituted)))) };
     });
   });

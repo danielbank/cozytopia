@@ -18,7 +18,8 @@ import { anotherPlace, placeGroups, searchPlaces, type PlaceGroup } from "./plac
 import type { RecordedScene } from "@cozytopia/room/scenes";
 
 /** The focus ring on paper: one colour everywhere on the stickies and the picker. */
-export const PAPER_FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-blue focus-visible:ring-offset-1 focus-visible:ring-offset-transparent";
+export const PAPER_FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-blue focus-visible:ring-offset-1 focus-visible:ring-offset-transparent";
 
 /** Controls on paper are a finger's size on a touch screen. */
 export const TOUCH = "pointer-coarse:min-h-11";
@@ -57,13 +58,23 @@ const FADE = "linear-gradient(to bottom, #000 78%, transparent)";
  * A scrolling box that, while there's more below, fades at the bottom and
  * says "more ↓". It never holds the scroll: past either end, the page scrolls.
  */
-export function ScrollFade({ children, className = "", boxRef, ...rest }: { children: ReactNode; className?: string; boxRef?: RefObject<HTMLDivElement | null> } & React.HTMLAttributes<HTMLDivElement>) {
+export function ScrollFade({
+  children,
+  className = "",
+  boxRef,
+  ...rest
+}: { children: ReactNode; className?: string; boxRef?: RefObject<HTMLDivElement | null> } & React.HTMLAttributes<HTMLDivElement>) {
   const own = useRef<HTMLDivElement>(null);
   const ref = boxRef ?? own;
   const more = useMoreBelow(ref);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={ref} {...rest} className={`min-h-0 overflow-y-auto ${className}`} style={more ? { maskImage: FADE, WebkitMaskImage: FADE } : undefined}>
+      <div
+        ref={ref}
+        {...rest}
+        className={`min-h-0 overflow-y-auto ${className}`}
+        style={more ? { maskImage: FADE, WebkitMaskImage: FADE } : undefined}
+      >
         {children}
       </div>
       {more ? (
@@ -195,7 +206,18 @@ function finderView(scenes: readonly RecordedScene[], q: string, currentId: stri
   return { results, groups, showIdle, rover, listShown: !showIdle && shown.length > 0 };
 }
 
-export function PlaceFinder({ scenes, currentId = null, busy = false, onPick, noMatch, onEscape, idle, autoFocus = false, listClassName = "", onSearching }: PlaceFinderProps) {
+export function PlaceFinder({
+  scenes,
+  currentId = null,
+  busy = false,
+  onPick,
+  noMatch,
+  onEscape,
+  idle,
+  autoFocus = false,
+  listClassName = "",
+  onSearching,
+}: PlaceFinderProps) {
   const [query, setQuery] = useState("");
   const [typing, setTyping] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -314,7 +336,11 @@ export function PlaceFinder({ scenes, currentId = null, busy = false, onPick, no
         <NoMatch q={q} busy={busy} noMatch={noMatch} />
       ) : (
         <ScrollFade boxRef={listRef} id={listId} role="listbox" aria-label="Places" className={`overscroll-auto ${listClassName}`}>
-          {results ? <div className="flex flex-col gap-1 pt-2">{results.map(option)}</div> : <RegionList groups={groups!} uid={uid} option={option} />}
+          {results ? (
+            <div className="flex flex-col gap-1 pt-2">{results.map(option)}</div>
+          ) : (
+            <RegionList groups={groups!} uid={uid} option={option} />
+          )}
         </ScrollFade>
       )}
     </div>
@@ -330,14 +356,24 @@ function announcement(q: string, results: readonly RecordedScene[] | null, enter
 }
 
 /** Jump to a region (the lobby's region links, in the picker). */
-function RegionJumps({ groups, uid, listRef }: { groups: readonly PlaceGroup<RecordedScene>[]; uid: string; listRef: RefObject<HTMLDivElement | null> }) {
+function RegionJumps({
+  groups,
+  uid,
+  listRef,
+}: {
+  groups: readonly PlaceGroup<RecordedScene>[];
+  uid: string;
+  listRef: RefObject<HTMLDivElement | null>;
+}) {
   return (
     <nav aria-label="Jump to a region" className="flex flex-wrap gap-1 pt-2">
       {groups.map((g) => (
         <button
           key={g.id}
           type="button"
-          onClick={() => listRef.current?.querySelector(`#${CSS.escape(`${uid}-${g.id}`)}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}
+          onClick={() =>
+            listRef.current?.querySelector(`#${CSS.escape(`${uid}-${g.id}`)}`)?.scrollIntoView({ block: "start", behavior: "smooth" })
+          }
           className={`rounded-full bg-black/5 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-black/10 transition hover:bg-black/10 ${PAPER_FOCUS} ${TOUCH}`}
         >
           {g.title}
@@ -367,11 +403,23 @@ function NoMatch({ q, busy, noMatch }: { q: string; busy: boolean; noMatch: Plac
 }
 
 /** Every place by region, each region's name a heading the jump links scroll to. */
-function RegionList({ groups, uid, option }: { groups: readonly PlaceGroup<RecordedScene>[]; uid: string; option: (s: RecordedScene) => ReactNode }) {
+function RegionList({
+  groups,
+  uid,
+  option,
+}: {
+  groups: readonly PlaceGroup<RecordedScene>[];
+  uid: string;
+  option: (s: RecordedScene) => ReactNode;
+}) {
   return groups.map((g) => (
     <div key={g.id} id={`${uid}-${g.id}`} role="group" aria-labelledby={`${uid}-${g.id}-name`} className="scroll-mt-0">
       {/* Each region's name stays in view while its places scroll under it. */}
-      <div id={`${uid}-${g.id}-name`} role="presentation" className="sticky top-0 z-10 bg-paper px-1 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+      <div
+        id={`${uid}-${g.id}-name`}
+        role="presentation"
+        className="sticky top-0 z-10 bg-paper px-1 pb-1.5 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-muted"
+      >
         {g.title}
       </div>
       <div className="flex flex-col gap-1">{g.scenes.map(option)}</div>
@@ -382,7 +430,18 @@ function RegionList({ groups, uid, option }: { groups: readonly PlaceGroup<Recor
 // --- The top bar's place pill ---
 
 const Caret = () => (
-  <svg aria-hidden width="10" height="10" viewBox="0 0 10 10" className="ml-1 inline-block align-[-1px]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    aria-hidden
+    width="10"
+    height="10"
+    viewBox="0 0 10 10"
+    className="ml-1 inline-block align-[-1px]"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d="M2 3.5 5 6.5 8 3.5" />
   </svg>
 );
@@ -451,7 +510,9 @@ export function PlacePicker({ scenes, currentId, changed, onPick, onToSlip, busy
 
   const name = current ? card(current).short : null;
   // The spoken name starts with the words on the pill.
-  const label = name ? `${name}${changed ? ", changed" : ""}${busy ? ", room building" : ""}, change place` : `Places${busy ? ", room building" : ""}`;
+  const label = name
+    ? `${name}${changed ? ", changed" : ""}${busy ? ", room building" : ""}, change place`
+    : `Places${busy ? ", room building" : ""}`;
 
   return (
     <div
@@ -477,11 +538,18 @@ export function PlacePicker({ scenes, currentId, changed, onPick, onToSlip, busy
           {current ? `${card(current).emoji} ${name}` : "🗺️ Places"}
           {changed && current ? <span className="opacity-[.92]"> · changed</span> : null}
         </span>
-        {busy ? <span aria-hidden className="ml-1.5 inline-block size-1.5 rounded-full bg-current align-middle motion-safe:animate-pulse" /> : null}
+        {busy ? (
+          <span aria-hidden className="ml-1.5 inline-block size-1.5 rounded-full bg-current align-middle motion-safe:animate-pulse" />
+        ) : null}
         <Caret />
       </button>
       {open ? (
-        <dialog ref={dialogRef} aria-label="Pick a place" tabIndex={-1} className="paper-menu add-menu absolute left-3 right-auto top-full z-[70] mt-1 flex w-[min(360px,calc(100vw-24px))] flex-col p-1.5 pt-[20px] outline-none">
+        <dialog
+          ref={dialogRef}
+          aria-label="Pick a place"
+          tabIndex={-1}
+          className="paper-menu add-menu absolute left-3 right-auto top-full z-[70] mt-1 flex w-[min(360px,calc(100vw-24px))] flex-col p-1.5 pt-[20px] outline-none"
+        >
           <PlaceFinder
             scenes={scenes}
             currentId={currentId}

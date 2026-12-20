@@ -99,12 +99,22 @@ export function starField(sky: Box, density: number, seed: string): Star[] {
  * screen; `sky` the Sky's bounds as fractions of the Still. Stars fade toward
  * the horizon and twinkle unless motion is reduced.
  */
-export function drawStars(g: CanvasRenderingContext2D, stars: readonly Star[], r: Box, sky: Box, alpha: number, t: number, reduced: boolean) {
+export function drawStars(
+  g: CanvasRenderingContext2D,
+  stars: readonly Star[],
+  r: Box,
+  sky: Box,
+  alpha: number,
+  t: number,
+  reduced: boolean,
+) {
   if (alpha < 0.01) return;
-  const top = r.y + sky.y * r.h, height = Math.max(1, sky.h * r.h);
+  const top = r.y + sky.y * r.h,
+    height = Math.max(1, sky.h * r.h);
   const unit = Math.max(0.7, r.h / 900);
   for (const s of stars) {
-    const x = r.x + s.x * r.w, y = r.y + s.y * r.h;
+    const x = r.x + s.x * r.w,
+      y = r.y + s.y * r.h;
     const high = 1 - (y - top) / height; // 1 at the top of the Sky
     const tw = reduced ? 1 : 0.65 + 0.35 * Math.sin(t * s.rate + s.phase);
     const a = alpha * tw * (0.25 + 0.75 * Math.pow(Math.max(0, high), 0.7));
@@ -180,6 +190,7 @@ export function drawVeil(
   const ox = (((o.t * speed) % size) + size) % size;
   g.globalAlpha = Math.min(0.7, o.veil * 0.6);
   const tex = o.tinted(mix(body, [0, 0, 0], 0.15));
-  for (let x = sb.x - size + ox; x < sb.x + sb.w; x += size) for (let y = sb.y; y < sb.y + sb.h; y += size) g.drawImage(tex, x, y, size, size);
+  for (let x = sb.x - size + ox; x < sb.x + sb.w; x += size)
+    for (let y = sb.y; y < sb.y + sb.h; y += size) g.drawImage(tex, x, y, size, size);
   g.restore();
 }

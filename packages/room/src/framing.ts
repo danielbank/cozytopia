@@ -135,13 +135,16 @@ export function frameStill(W: number, H: number, iw: number, ih: number, keep: r
   // until none is hidden; when no size clears them all, clear the first (a cup).
   let ys = narrow && clear ? fits.flatMap((s) => (s.y === undefined ? [] : [s.y])) : [];
   if (ys.length && rise(ys, ih * sc, H, clear!) === null) {
-    const found = [ys, ys.slice(0, 1)].map((set) => ({ set, s: shrinkToClear(set, sc, smallest, ih, H, clear!) })).find((f) => f.s !== null);
+    const found = [ys, ys.slice(0, 1)]
+      .map((set) => ({ set, s: shrinkToClear(set, sc, smallest, ih, H, clear!) }))
+      .find((f) => f.s !== null);
     if (found) {
       sc = found.s!;
       ys = found.set;
     } else ys = [];
   }
-  const w = iw * sc, h = ih * sc;
+  const w = iw * sc,
+    h = ih * sc;
   const shown = W / w;
   const { min, max, lean } = place(keep, shown);
   const left = Math.min(max, Math.max(min, lean ?? focusX - shown / 2));
@@ -168,7 +171,8 @@ function shrinkToClear(ys: readonly number[], from: number, to: number, ih: numb
  * when none does. It never opens a gap the Still could have covered.
  */
 function rise(ys: readonly number[], h: number, H: number, clear: Band, prefer = (H - h) / 2): number | null {
-  let lo = Math.min(0, H - h), hi = Math.max(0, H - h);
+  let lo = Math.min(0, H - h),
+    hi = Math.max(0, H - h);
   const pad = CLEARANCE * h;
   for (const y of ys) {
     lo = Math.max(lo, clear.top + pad - y * h);
@@ -186,11 +190,13 @@ function rise(ys: readonly number[], h: number, H: number, clear: Band, prefer =
  * `kept` is what was fitted, as it was fitted.
  */
 function place(keep: readonly Span[], shown: number) {
-  let min = 0, max = Math.max(0, 1 - shown);
+  let min = 0,
+    max = Math.max(0, 1 - shown);
   let lean: number | null = null;
   // Narrow [min, max] to keep [a, b] in view, if it can be.
   const fit = ([a, b]: readonly [number, number]) => {
-    const lo = Math.max(min, b - shown), hi = Math.min(max, a);
+    const lo = Math.max(min, b - shown),
+      hi = Math.min(max, a);
     // (A hair of slack: zoomed to fit exactly, rounding can leave lo a whisker past hi.)
     if (lo > hi + 1e-9) return false;
     min = Math.min(lo, hi);

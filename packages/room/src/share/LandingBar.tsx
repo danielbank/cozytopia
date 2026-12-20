@@ -117,7 +117,19 @@ function FromBefore({ lines }: { lines: string[] }) {
   );
 }
 
-function WhatChanged({ title, how, silent, onStartMusic, onClose }: { title: string; how: Bar["how"]; silent: boolean; onStartMusic: () => void; onClose: () => void }) {
+function WhatChanged({
+  title,
+  how,
+  silent,
+  onStartMusic,
+  onClose,
+}: {
+  title: string;
+  how: Bar["how"];
+  silent: boolean;
+  onStartMusic: () => void;
+  onClose: () => void;
+}) {
   const stickies = useStore(boardStore, (b) => b.stickies);
   // The Board before the link, as kept for Undo (read once: it doesn't change while this is open).
   const [pending] = useState(loadPending);
@@ -172,7 +184,11 @@ function WhatChanged({ title, how, silent, onStartMusic, onClose }: { title: str
               Start the music
             </button>
           ) : null}
-          <button ref={done} className={`${button} ${silent ? "bg-white/90 text-stone-900 hover:bg-white" : "bg-amber-300 text-stone-900 hover:bg-amber-200"}`} onClick={onClose}>
+          <button
+            ref={done}
+            className={`${button} ${silent ? "bg-white/90 text-stone-900 hover:bg-white" : "bg-amber-300 text-stone-900 hover:bg-amber-200"}`}
+            onClick={onClose}
+          >
             Done
           </button>
         </div>
@@ -181,7 +197,8 @@ function WhatChanged({ title, how, silent, onStartMusic, onClose }: { title: str
   );
 }
 
-const LINK = "underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 rounded pointer-coarse:min-h-11";
+const LINK =
+  "underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 rounded pointer-coarse:min-h-11";
 const START =
   "inline-flex items-center gap-1.5 rounded-full bg-amber-300 font-semibold text-stone-900 hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-50 pointer-coarse:min-h-11";
 
@@ -248,7 +265,11 @@ export function LandingBar({ title, onStartMusic }: { title: string; onStartMusi
               </button>
             </>
           ) : null}
-          <button className={`${LINK} ml-0.5 grid place-items-center px-1 opacity-80 pointer-coarse:min-w-11`} aria-label="Dismiss" onClick={dismissLanding}>
+          <button
+            className={`${LINK} ml-0.5 grid place-items-center px-1 opacity-80 pointer-coarse:min-w-11`}
+            aria-label="Dismiss"
+            onClick={dismissLanding}
+          >
             <CloseIcon />
           </button>
         </div>

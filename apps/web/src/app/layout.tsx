@@ -7,7 +7,8 @@ const script = Dancing_Script({ subsets: ["latin"], weight: ["700"], variable: "
 
 export const metadata: Metadata = {
   title: "Cozytopia",
-  description: "A cozy lo-fi study room that builds itself while you watch: the room, the weather, a jazz band and sticky notes, written live in OpenUI Lang.",
+  description:
+    "A cozy lo-fi study room that builds itself while you watch: the room, the weather, a jazz band and sticky notes, written live in OpenUI Lang.",
 };
 
 export default function RootLayout({

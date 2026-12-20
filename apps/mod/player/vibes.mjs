@@ -9,46 +9,78 @@ import { VIBE_NAMES } from "../plugin/hooks/vibe-names.mjs";
  */
 export const NAMED_VIBES = {
   rainy: {
-    standard: "autumn-leaves", mood: "minor", bpm: 85,
+    standard: "autumn-leaves",
+    mood: "minor",
+    bpm: 85,
     parts: { keys: true, bass: true, drums: true, lead: true },
-    keysTone: "piano", leadVoice: "vibes", kit: "auto",
+    keysTone: "piano",
+    leadVoice: "vibes",
+    kit: "auto",
     beds: { rain: 0.35, crackle: 0.3, fireplace: 0, wind: 0 },
-    colour: 0.4, warmth: 0.45,
+    colour: 0.4,
+    warmth: 0.45,
   },
   "late-night": {
-    standard: "round-midnight", mood: "minor", bpm: 74,
+    standard: "round-midnight",
+    mood: "minor",
+    bpm: 74,
     parts: { keys: true, bass: true, drums: true, lead: false },
-    keysTone: "rhodes", kit: "brushes",
+    keysTone: "rhodes",
+    kit: "brushes",
     beds: { rain: 0, crackle: 0.4, fireplace: 0, wind: 0 },
-    colour: 0.6, focus: 0.8, warmth: 0.3,
+    colour: 0.6,
+    focus: 0.8,
+    warmth: 0.3,
   },
   "deep-focus": {
-    standard: "blue-in-green", mood: "minor", bpm: 72,
+    standard: "blue-in-green",
+    mood: "minor",
+    bpm: 72,
     parts: { keys: true, bass: true, drums: true, lead: false },
-    keysTone: "pad", kit: "brushes",
+    keysTone: "pad",
+    kit: "brushes",
     beds: { rain: 0.25, crackle: 0, fireplace: 0, wind: 0 },
-    colour: 0.5, focus: 1, steady: true, warmth: 0.35,
+    colour: 0.5,
+    focus: 1,
+    steady: true,
+    warmth: 0.35,
   },
   bossa: {
-    standard: "corcovado", mood: "major", bpm: 84,
+    standard: "corcovado",
+    mood: "major",
+    bpm: 84,
     parts: { keys: true, bass: true, drums: true, lead: true },
-    keysTone: "rhodes", leadVoice: "flute", kit: "beat",
+    keysTone: "rhodes",
+    leadVoice: "flute",
+    kit: "beat",
     beds: { rain: 0, crackle: 0.2, fireplace: 0, wind: 0.15 },
-    colour: 0.45, warmth: 0.6,
+    colour: 0.45,
+    warmth: 0.6,
   },
   sunny: {
-    standard: "fly-me-to-the-moon", mood: "major", bpm: 88,
+    standard: "fly-me-to-the-moon",
+    mood: "major",
+    bpm: 88,
     parts: { keys: true, bass: true, drums: true, lead: true },
-    keysTone: "jrhodes", leadVoice: "flute", kit: "beat",
+    keysTone: "jrhodes",
+    leadVoice: "flute",
+    kit: "beat",
     beds: { rain: 0, crackle: 0.15, fireplace: 0, wind: 0 },
-    colour: 0.35, focus: 0.5, warmth: 0.7,
+    colour: 0.35,
+    focus: 0.5,
+    warmth: 0.7,
   },
   fireside: {
-    standard: "misty", mood: "major", bpm: 72,
+    standard: "misty",
+    mood: "major",
+    bpm: 72,
     parts: { keys: true, bass: true, drums: true, lead: true },
-    keysTone: "piano", leadVoice: "vibes", kit: "brushes",
+    keysTone: "piano",
+    leadVoice: "vibes",
+    kit: "brushes",
     beds: { rain: 0, crackle: 0.3, fireplace: 0.4, wind: 0 },
-    colour: 0.5, warmth: 0.4,
+    colour: 0.5,
+    warmth: 0.4,
   },
 };
 export const DEFAULT_NAME = VIBE_NAMES[0][0];
@@ -68,7 +100,10 @@ const group = (keys, item) => ({ kind: "group", keys, item });
  * and the Hook are left out: other commands own them.
  */
 export const SETTINGS = {
-  standard: { kind: "standard", what: "the Standard the radio is anchored on (it plays next); Songs then roam among Standards of the same mood" },
+  standard: {
+    kind: "standard",
+    what: "the Standard the radio is anchored on (it plays next); Songs then roam among Standards of the same mood",
+  },
   mood: oneOf(["major", "minor"], "which Standards the radio plays"),
   key: { kind: "key", what: "tonic pitch class 0–11 (0 = C) to play in, or null for each Standard's usual key" },
   bpm: num(70, 92, "tempo; each Song plays within ±8 of it"),
@@ -78,7 +113,10 @@ export const SETTINGS = {
   warmth: num(0, 1, "tone: 0 dark and muffled … 1 open and bright"),
   density: num(0, 1, "Busy-ness: how many notes each player plays in a bar"),
   colour: num(0, 1, "Colour: how rich the chords are, 0 plain … 1 jazzy (extensions, reharmonizing, tritone substitutions)"),
-  keysTone: oneOf(["piano", "osiris", "rhodes", "jrhodes", "pad"], "the keys' instrument (osiris: a dusty electric piano; jrhodes: a brighter Rhodes; pad: a soft synth pad)"),
+  keysTone: oneOf(
+    ["piano", "osiris", "rhodes", "jrhodes", "pad"],
+    "the keys' instrument (osiris: a dusty electric piano; jrhodes: a brighter Rhodes; pad: a soft synth pad)",
+  ),
   leadVoice: oneOf(["flute", "vibes", "harp"], "the Lead's instrument"),
   bassSound: oneOf(["synth", "electric", "sneakybass"], "the bass's instrument"),
   parts: group(["keys", "bass", "drums", "lead"], flag("whether this player plays (the Lineup)")),
@@ -146,7 +184,8 @@ export function changes(before, after) {
   const out = [];
   for (const [k, spec] of Object.entries(SETTINGS)) {
     if (spec.kind === "group") {
-      for (const g of spec.keys) if (before[k]?.[g] !== after[k]?.[g]) out.push({ key: `${k}.${g}`, from: before[k]?.[g], to: after[k]?.[g] });
+      for (const g of spec.keys)
+        if (before[k]?.[g] !== after[k]?.[g]) out.push({ key: `${k}.${g}`, from: before[k]?.[g], to: after[k]?.[g] });
     } else if (before[k] !== after[k]) out.push({ key: k, from: before[k], to: after[k] });
   }
   return out;

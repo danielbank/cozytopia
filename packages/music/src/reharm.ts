@@ -14,7 +14,7 @@
 
 import { isDominant, isMajorTonic, isMinor, mod12, type Bar, type Chord, type Quality } from "./chords";
 
-const pick = <T,>(rng: () => number, xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)]!;
+const pick = <T>(rng: () => number, xs: readonly T[]): T => xs[Math.floor(rng() * xs.length)]!;
 
 function colour(chord: Chord, next: Chord | undefined, rng: () => number, extend: number): Chord {
   // Below full colour some chords stay as written (the extra roll only then, so full colour plays as it always has).
@@ -54,7 +54,10 @@ const backdoorOf = (tonic: Chord): Bar => [
 ];
 
 /** The bar's chord, then the dominant of the next bar's root on beat 3. */
-const leadInOf = (chord: Chord, next: Chord): Bar => [chord, { degree: mod12(next.degree + 7), quality: isMinor(next.quality) ? "7b9" : "9" }];
+const leadInOf = (chord: Chord, next: Chord): Bar => [
+  chord,
+  { degree: mod12(next.degree + 7), quality: isMinor(next.quality) ? "7b9" : "9" },
+];
 
 /**
  * The Substitutions a listener can pin on bar `i` of a looping Vamp (one-chord
@@ -83,7 +86,13 @@ export function swapsFor(bars: readonly Bar[], i: number): { kind: SwapKind; bar
   return out;
 }
 
-export function reharmonize(bars: readonly Bar[], amount: number, rng: () => number, extend = 1, keep: (i: number) => boolean = () => false): Bar[] {
+export function reharmonize(
+  bars: readonly Bar[],
+  amount: number,
+  rng: () => number,
+  extend = 1,
+  keep: (i: number) => boolean = () => false,
+): Bar[] {
   const a = Math.min(1, Math.max(0, amount));
   const flat = (i: number): Chord | undefined => {
     const bar = bars[((i % bars.length) + bars.length) % bars.length];

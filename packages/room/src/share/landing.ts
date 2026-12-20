@@ -202,10 +202,16 @@ export interface LandingChange {
 }
 
 /** What a sticky says, apart from where it sits and how big it is (a running timer's clock isn't content either). */
-const content = (s: BoardSticky) => JSON.stringify([s.kind, s.text, s.color, s.countdown ?? null, s.plan ?? null, s.timer?.minutes ?? null]);
+const content = (s: BoardSticky) =>
+  JSON.stringify([s.kind, s.text, s.color, s.countdown ?? null, s.plan ?? null, s.timer?.minutes ?? null]);
 
 /** Pure: the difference between the Board before a link and the wall now. */
-export function landingChange(before: readonly BoardSticky[], now: readonly BoardSticky[], putAwayIds: readonly string[], how: "board" | "system"): LandingChange {
+export function landingChange(
+  before: readonly BoardSticky[],
+  now: readonly BoardSticky[],
+  putAwayIds: readonly string[],
+  how: "board" | "system",
+): LandingChange {
   const was = new Set(before.map((s) => s.id));
   const on = new Set(now.map((s) => s.id));
   const away = new Set(putAwayIds);

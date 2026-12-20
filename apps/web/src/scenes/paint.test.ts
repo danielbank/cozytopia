@@ -20,7 +20,24 @@ vi.mock("./marking", async (orig) => ({
   ...(await orig<typeof import("./marking")>()),
   mark: vi.fn(async (_gw: unknown, _buf: Buffer, extra: string) => {
     calls.push(extra ? `remark:${extra.includes("uncovered-glass")}` : "mark");
-    return { marking: { windows: [{ poly: [[0.4, 0.2], [0.6, 0.2], [0.6, 0.5]] }], lamps: [{ fixture: "desk", emitter: [0.5, 0.5] }], cup: [0.5, 0.6] }, ms: 1, cost: 0.01, tries: 1 };
+    return {
+      marking: {
+        windows: [
+          {
+            poly: [
+              [0.4, 0.2],
+              [0.6, 0.2],
+              [0.6, 0.5],
+            ],
+          },
+        ],
+        lamps: [{ fixture: "desk", emitter: [0.5, 0.5] }],
+        cup: [0.5, 0.6],
+      },
+      ms: 1,
+      cost: 0.01,
+      tries: 1,
+    };
   }),
 }));
 vi.mock("./snap", () => ({ snapWindows: vi.fn(async (_b: Buffer, m: { windows: unknown }) => m.windows) }));
