@@ -118,4 +118,23 @@ describe("What changed?", () => {
     expect(c.changed.map((s) => s.id)).toEqual(["todo"]);
     expect(c.added).toEqual([]);
   });
+
+  it("names a Jam sticky whose sound changed", async () => {
+    const { landingChange } = await import("./landing");
+    const jam = makeSticky({ id: "j", kind: "jam", jam: { voice: "rhodes", pedal: false, wobble: false, octave: 0, level: 0.75 } });
+    const c = landingChange([makeVibe(), jam], [makeVibe(), { ...jam, jam: { ...jam.jam!, voice: "harp" } }], [], "board");
+    expect(c.changed.map((s) => s.id)).toEqual(["j"]);
+  });
+});
+
+describe("a setup link's board with two Jam stickies", () => {
+  it("lands with the first only", () => {
+    landBoard([makeVibe(), makeSticky({ id: "j1", kind: "jam" }), makeSticky({ id: "j2", kind: "jam" })], false);
+    expect(
+      boardStore
+        .getState()
+        .stickies.filter((s) => s.kind === "jam")
+        .map((s) => s.id),
+    ).toEqual(["j1"]);
+  });
 });

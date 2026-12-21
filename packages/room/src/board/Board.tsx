@@ -59,7 +59,7 @@ import { RequestSlip, SLIP_CSS } from "./RequestSlip";
 import { countdownSummary, makeCountdown } from "./countdown";
 import { COUNTDOWN_CSS, CountdownEditor, CountdownFace, useLocalDate } from "./CountdownSticky";
 import { TIMER_CSS, TimerFace } from "./TimerSticky";
-import { JAM_CSS, JamFace } from "./JamSticky";
+import { JAM_CSS, JAM_PLAYS, JamElsewhere, JamFace } from "./JamSticky";
 import { boardStore, useBoard, type BoardState } from "./store";
 import { setRoughDay, useRoughDay } from "./roughDay";
 import { startBoardSync } from "./sync";
@@ -301,7 +301,7 @@ function PlanLevelLine({ level }: { level: PlanLevel }) {
 function StickyBody({ s }: { s: BoardSticky }) {
   if (s.kind === "timer") return <TimerFace s={s} />;
   if (s.kind === "countdown") return <CountdownFace s={s} />;
-  if (s.kind === "jam") return <JamFace />;
+  if (s.kind === "jam") return JAM_PLAYS ? <JamFace /> : <JamElsewhere />;
   if (!s.text.trim() && !s.plan) return <p className="text-[12px] italic opacity-80">Double-click to write</p>;
   return <NoteBody s={s} />;
 }

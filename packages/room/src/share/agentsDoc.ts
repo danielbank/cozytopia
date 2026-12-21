@@ -162,6 +162,7 @@ Each entry in \`board\` is one sticky. Its place on the wall:
 - \`rotation\`: its tilt in degrees, 0 straight.
 - Order: later entries are stacked on top of earlier ones.
 - The entry with \`"kind": "vibe"\` is the request slip's own record (the room's settings), not a sticky: it isn't drawn on the wall or counted. Keep it as it came.
+- The entry with \`"kind": "jam"\` is the student's Jam: keys to play along with the band, and how it sounds. Keep it as it came. You may add one as \`{ "id": "jam", "kind": "jam" }\` (with a place, like any sticky); a Board has at most one, so never add a second.
 
 To organize a board, let Cozytopia do the geometry: it knows the real size. In a chat app, use the connector's \`arrange_board\`, or \`open_room\` with \`"tidy": true\` (see "In a chat app"). In a link, put the stickies in the order you want them laid out and change \`x\` and \`y\`.
 

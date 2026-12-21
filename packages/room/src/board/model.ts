@@ -8,6 +8,7 @@ import { PAPER_COLORS, tiltFor, type PaperColor } from "../paper";
 import { isEmptyHand, sanitizeHand, sanitizeLook, type HandSettings } from "../vibeSettings";
 import { sanitizeCountdown, type CountdownState } from "./countdown";
 import { sanitizeTimer, type TimerState } from "./timer";
+import { sanitizeJam, type JamSound } from "./jam";
 
 export const STORAGE_KEY = "cozytopia.board.v1";
 export const MAX_STICKIES = 50;
@@ -108,6 +109,8 @@ export interface BoardSticky {
   timer?: TimerState;
   /** Countdown stickies only. */
   countdown?: CountdownState;
+  /** Jam stickies only: how it sounds. */
+  jam?: JamSound;
   /** Part of a System the Planning session built. */
   plan?: PlanMeta;
   /**
@@ -232,7 +235,7 @@ export function makeVibe(text = DEFAULT_VIBE_TEXT): BoardSticky {
 }
 
 /** Exactly one Vibe sticky, first. Extra ones become study stickies (nothing is lost). */
-export function ensureOneVibe(list: BoardSticky[]): BoardSticky[] {
+function ensureOneVibe(list: BoardSticky[]): BoardSticky[] {
   let seen = false;
   const out = list.map((s) => {
     if (s.kind !== "vibe") return s;
@@ -243,13 +246,22 @@ export function ensureOneVibe(list: BoardSticky[]): BoardSticky[] {
   return seen ? out : [makeVibe(), ...out];
 }
 
+/** At most one Jam sticky: the first is kept, any other dropped (a Jam has nothing to lose). */
+function dropExtraJams(list: BoardSticky[]): BoardSticky[] {
+  const first = list.find((s) => s.kind === "jam");
+  return first ? list.filter((s) => s.kind !== "jam" || s === first) : list;
+}
+
+/** A Board's shape rules in one place: one Vibe sticky, first, and at most one Jam. */
+export const normalizeBoard = (list: BoardSticky[]): BoardSticky[] => ensureOneVibe(dropExtraJams(list));
+
 /** One stored sticky, or null when it can't be trusted. Numbers are clamped. */
 export function sanitizeSticky(raw: unknown): BoardSticky | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== "string" || r.id.length === 0 || r.id.length > 64) return null;
   const kind: StickyKind = r.kind === "vibe" || r.kind === "timer" || r.kind === "countdown" || r.kind === "jam" ? r.kind : "study";
-  const text = truncate(typeof r.text === "string" ? r.text : "");
+  const text = kind === "jam" ? "" : truncate(typeof r.text === "string" ? r.text : "");
   return {
     id: r.id,
     kind,
@@ -265,6 +277,7 @@ export function sanitizeSticky(raw: unknown): BoardSticky | null {
     ...vibeLookOf(kind, r.look),
     ...(kind === "timer" ? { timer: sanitizeTimer(r.timer) } : {}),
     ...(kind === "countdown" ? { countdown: sanitizeCountdown(r.countdown) } : {}),
+    ...(kind === "jam" ? { jam: sanitizeJam(r.jam) } : {}),
     ...planOf(r.plan),
     ...(typeof r.room === "string" && r.room && r.room.length <= MAX_ROOM_KEY ? { room: r.room } : {}),
     ...(r.fromLink === true ? { fromLink: true as const } : {}),
@@ -328,7 +341,7 @@ export function parseBoard(json: string | null): BoardSticky[] | null {
     out.push(s);
     if (out.length >= MAX_STICKIES) break;
   }
-  return ensureOneVibe(out);
+  return normalizeBoard(out);
 }
 
 /** Temporary stickies are left out: they never reach storage. */

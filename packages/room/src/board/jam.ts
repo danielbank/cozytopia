@@ -22,7 +22,22 @@ export interface JamSound {
   level: number;
 }
 
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
 export const JAM_DEFAULTS: JamSound = { voice: "rhodes", pedal: false, wobble: false, octave: 0, level: 0.75 };
+
+/** A stored Jam's sound: anything missing or unreadable takes the default, so `{"kind":"jam"}` alone is a Jam. */
+export function sanitizeJam(raw: unknown): JamSound {
+  const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const n = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+  return {
+    voice: JAM_VOICES.includes(r.voice as JamVoice) ? (r.voice as JamVoice) : JAM_DEFAULTS.voice,
+    pedal: typeof r.pedal === "boolean" ? r.pedal : JAM_DEFAULTS.pedal,
+    wobble: typeof r.wobble === "boolean" ? r.wobble : JAM_DEFAULTS.wobble,
+    octave: n(r.octave) ? clamp(Math.round(r.octave as number), -2, 2) : JAM_DEFAULTS.octave,
+    level: n(r.level) ? Math.round(clamp(r.level as number, 0, 1) * 100) / 100 : JAM_DEFAULTS.level,
+  };
+}
 
 export type JamControl = "voice" | "pedal" | "wobble" | "octave-down" | "octave-up" | "quieter" | "louder";
 
@@ -71,8 +86,6 @@ export function keysDrawn(width: number): Pick<typeof JAM_LAYOUT, "white" | "bla
   const white = JAM_LAYOUT.white.slice(0, fit);
   return { white, black: JAM_LAYOUT.black.filter(([, , left]) => left < white.length - 1) };
 }
-
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 /** A control applied to how the Jam sounds. */
 export function stepJam(s: JamSound, control: JamControl): JamSound {

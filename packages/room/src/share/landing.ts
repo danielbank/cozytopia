@@ -13,7 +13,7 @@
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { boardStore } from "../board/store";
-import { ensureOneVibe, parseBoard, serializeBoard, type BoardSticky, type PlanLevel } from "../board/model";
+import { parseBoard, serializeBoard, type BoardSticky, type PlanLevel } from "../board/model";
 import { browserStorage, type StorageLike } from "../board/persist";
 import { putAwayStore, takeOff } from "../board/putAway";
 import { asOneMove } from "../board/trash";
@@ -137,7 +137,7 @@ export function landBoard(list: readonly BoardSticky[], rough: boolean): number 
   const before = keepForUndo([], turnOn, "board");
   cancelLater();
   stopLanding();
-  asOneMove(REPLACED, () => boardStore.setState({ stickies: ensureOneVibe([...list]), editing: null, notice: null }));
+  asOneMove(REPLACED, () => boardStore.setState({ stickies: [...list], editing: null, notice: null }));
   if (turnOn) setRoughDay(true);
   return before;
 }
@@ -203,7 +203,7 @@ export interface LandingChange {
 
 /** What a sticky says, apart from where it sits and how big it is (a running timer's clock isn't content either). */
 const content = (s: BoardSticky) =>
-  JSON.stringify([s.kind, s.text, s.color, s.countdown ?? null, s.plan ?? null, s.timer?.minutes ?? null]);
+  JSON.stringify([s.kind, s.text, s.color, s.countdown ?? null, s.plan ?? null, s.timer?.minutes ?? null, s.jam ?? null]);
 
 /** Pure: the difference between the Board before a link and the wall now. */
 export function landingChange(
