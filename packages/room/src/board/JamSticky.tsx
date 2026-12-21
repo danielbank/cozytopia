@@ -18,7 +18,15 @@
  * dock. How it sounds is kept for this visit only.
  */
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as RPointerEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type PointerEvent as RPointerEvent,
+} from "react";
 import { createPortal } from "react-dom";
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
@@ -291,19 +299,32 @@ function Listener({ band, keysShown, autoFocus = false }: { band: EngineState | 
   );
 }
 
+const noSubscribe = () => () => {};
+/** The page's body to portal into; none while rendering on the server. */
+const useBody = () =>
+  useSyncExternalStore(
+    noSubscribe,
+    () => document.body,
+    () => null,
+  );
+
+/**
+ * The phone's keys, docked along the bottom. A non-modal dialog: the Board
+ * stays usable behind it, and Done or Esc closes it. Portalled to the body,
+ * since a rotated sticky would carry a `position: fixed` dock with it.
+ */
 function Dock({ band }: { band: EngineState | null }) {
+  const body = useBody();
+  const ref = useRef<HTMLDialogElement>(null);
+  // Before paint, and before the Listener's effect focuses the keys inside.
+  useLayoutEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.show();
+  }, [body]);
+  if (!body) return null;
   return createPortal(
-    // A portal's events still bubble through the sticky: keep them here (no drag, no reopening).
-    <div
-      className="jam-dock"
-      data-keep-clear
-      role="dialog"
-      aria-label="Jam"
-      onPointerDown={stop}
-      onClick={stop}
-      onDoubleClick={stop}
-      onWheel={stop}
-    >
+    // A portal's events still bubble through the sticky: keep them here (no drag, no rotating).
+    <dialog ref={ref} className="jam-dock" data-keep-clear aria-label="Jam" onPointerDown={stop} onDoubleClick={stop} onWheel={stop}>
       <div className="jam-dock-bar">
         <BandLine band={band} />
         <button type="button" onClick={stopJam}>
@@ -311,8 +332,8 @@ function Dock({ band }: { band: EngineState | null }) {
         </button>
       </div>
       <Listener band={band} keysShown={false} autoFocus />
-    </div>,
-    document.body,
+    </dialog>,
+    body,
   );
 }
 
@@ -330,19 +351,25 @@ export function JamFace() {
 
   if (phone) {
     return (
-      <div
-        className="jam-sticky is-phone"
-        onPointerDown={(e) => (from.current = { x: e.clientX, y: e.clientY })}
-        onClick={(e) => {
-          const f = from.current;
-          if (f && Math.hypot(e.clientX - f.x, e.clientY - f.y) > TAP_SLOP) return;
-          startJam(); // in the tap, so the audio unlocks
-          jam.setState({ dock: true });
-        }}
-      >
+      <div className="jam-sticky is-phone">
         <BandLine band={band} />
         <Piano band={band} playable={false} />
-        <div className="jam-hint">{dock ? "Playing in the keys below" : "Tap to play"}</div>
+        {/* A real button, stretched over the whole sticky: a tap anywhere opens the dock, and so do Enter and Space. */}
+        <button
+          type="button"
+          className="jam-hint jam-open"
+          onPointerDown={(e) => (from.current = { x: e.clientX, y: e.clientY })}
+          onClick={(e) => {
+            const f = from.current;
+            // A drag of the sticky isn't a tap. A key press has no pointer (detail is 0), so it always opens.
+            if (e.detail > 0 && f && Math.hypot(e.clientX - f.x, e.clientY - f.y) > TAP_SLOP) return;
+            startJam(); // in the tap, so the audio unlocks
+            jam.setState({ dock: true });
+          }}
+        >
+          {dock ? "Playing in the keys below" : "Tap to play"}
+        </button>
+        {/* Beside the button, not in it: the dock's own taps don't reach the button and reopen it. */}
         {dock ? <Dock band={band} /> : null}
       </div>
     );
@@ -369,6 +396,10 @@ export const JAM_CSS = `
 .jam-sticky button[aria-pressed=true], .jam-dock button[aria-pressed=true] { background: rgba(58,45,87,.85); color: #fff; }
 .jam-piano { position: relative; display: flex; height: 96px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .jam-sticky.is-phone .jam-piano { pointer-events: none; }
+.jam-sticky.is-phone { position: relative; }
+.jam-sticky.is-phone .jam-open { all: unset; font-size: 10.5px; opacity: .7; }
+.jam-sticky.is-phone .jam-open::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }
+.jam-sticky.is-phone .jam-open:focus-visible::after { box-shadow: 0 0 0 2px #e07a3f; }
 .jam-white { flex: 1; margin-right: 2px; border-radius: 0 0 5px 5px; background: #fffdf6; color: #3a2d57; box-shadow: inset 0 -3px 0 rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.15);
   display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 4px; gap: 2px; }
 .jam-black { position: absolute; top: 0; height: 58%; border-radius: 0 0 4px 4px; background: #3b3445; color: #eee;
@@ -382,8 +413,9 @@ export const JAM_CSS = `
 .jam-controls { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .jam-controls input[type=range] { width: 70px; accent-color: #3a2d57; }
 .jam-oct { display: inline-flex; gap: 3px; align-items: center; }
-.jam-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: #e1d6f3; color: #3a2d57; font-size: 12px;
-  padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 12px); box-shadow: 0 -6px 24px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 8px; }
+.jam-dock { position: fixed; inset: auto 0 0 0; z-index: 60; width: auto; max-width: none; margin: 0; border: 0; background: #e1d6f3; color: #3a2d57; font-size: 12px;
+  padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 12px); box-shadow: 0 -6px 24px rgba(0,0,0,.25); flex-direction: column; gap: 8px; }
+.jam-dock[open] { display: flex; }
 .jam-dock .jam-piano { height: 150px; }
 .jam-dock .jam-controls button { padding: 6px 10px; }
 .jam-dock-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

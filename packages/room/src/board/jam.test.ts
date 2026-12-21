@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { JAM_LAYOUT } from "@cozytopia/music/jam-keys";
 import { JAM_DEFAULTS, jamKey, keysDrawn, onlyJam, stepJam } from "./jam";
-import { makeSticky, makeVibe, sanitizeSticky } from "./model";
+import { makeSticky, makeVibe, parseBoard, serializeBoard } from "./model";
 import { createBoardStore } from "./store";
 
 const press = (code: string, more: Partial<Parameters<typeof jamKey>[0]> = {}) =>
@@ -111,7 +111,8 @@ describe("a Jam sticky on the Board", () => {
     const r = st.getState().add({ kind: "jam", x: 10, y: 10 });
     expect(r.ok).toBe(true);
     expect(st.getState().stickies.find((s) => s.kind === "jam")).toBeDefined();
-    expect(sanitizeSticky(JSON.parse(JSON.stringify(makeSticky({ id: "j", kind: "jam" }))))?.kind).toBe("jam");
+    const reloaded = parseBoard(serializeBoard([makeSticky({ id: "j", kind: "jam" })]));
+    expect(reloaded?.find((s) => s.id === "j")?.kind).toBe("jam");
   });
 
   it("onlyJam finds the one already there", () => {

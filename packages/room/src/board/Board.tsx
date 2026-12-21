@@ -538,6 +538,48 @@ const HandleIcon = ({ d }: { d: string }) => (
 const HANDLE =
   "sticky-handle absolute z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white text-stone-700 opacity-0 shadow ring-1 ring-black/10 transition-opacity focus:opacity-100 group-hover:opacity-100";
 
+/** What ✎ says on each kind of sticky; anything not listed is written on. */
+const EDIT_HANDLE_TEXT: Partial<Record<BoardSticky["kind"], { label: string; title: string }>> = {
+  timer: { label: "Edit timer label", title: "Edit the label (or double-click)" },
+  countdown: { label: "Edit countdown dates", title: "Edit the dates (or double-click)" },
+  jam: { label: "Change the Jam sticky's paper", title: "Paper colour" },
+};
+const EDIT_HANDLE_WRITTEN = { label: "Edit sticky", title: "Edit (or double-click)" };
+
+/** ✎ starts editing; while editing it's ✓, which finishes and hands focus back to the sticky. */
+function EditHandle({ s, editing }: { s: BoardSticky; editing: boolean }) {
+  const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
+  if (editing) {
+    return (
+      <button
+        aria-label="Done editing"
+        title="Done (or Escape)"
+        onPointerDown={stop}
+        onClick={(e) => {
+          const el = e.currentTarget.closest<HTMLElement>(".board-sticky");
+          boardStore.getState().setEditing(null);
+          el?.focus();
+        }}
+        className={`${HANDLE} sticky-handle-edit -top-3 right-5 opacity-100`}
+      >
+        <HandleIcon d={HANDLE_ICONS.done} />
+      </button>
+    );
+  }
+  const text = EDIT_HANDLE_TEXT[s.kind] ?? EDIT_HANDLE_WRITTEN;
+  return (
+    <button
+      aria-label={text.label}
+      title={text.title}
+      onPointerDown={stop}
+      onClick={() => boardStore.getState().setEditing(s.id)}
+      className={`${HANDLE} sticky-handle-edit -top-3 right-5`}
+    >
+      <HandleIcon d={HANDLE_ICONS.edit} />
+    </button>
+  );
+}
+
 /** The hover handles: × delete (not on the vibe sticky), ✎ edit (✓ done while editing), ↻ rotate, and the resize grip. */
 function StickyHandles({
   s,
@@ -568,47 +610,7 @@ function StickyHandles({
           <HandleIcon d={HANDLE_ICONS.remove} />
         </button>
       ) : null}
-      {editing ? (
-        <button
-          aria-label="Done editing"
-          title="Done (or Escape)"
-          onPointerDown={stop}
-          onClick={(e) => {
-            const el = e.currentTarget.closest<HTMLElement>(".board-sticky");
-            st.setEditing(null);
-            el?.focus();
-          }}
-          className={`${HANDLE} sticky-handle-edit -top-3 right-5 opacity-100`}
-        >
-          <HandleIcon d={HANDLE_ICONS.done} />
-        </button>
-      ) : (
-        <button
-          aria-label={
-            s.kind === "timer"
-              ? "Edit timer label"
-              : s.kind === "countdown"
-                ? "Edit countdown dates"
-                : s.kind === "jam"
-                  ? "Change the Jam sticky's paper"
-                  : "Edit sticky"
-          }
-          title={
-            s.kind === "timer"
-              ? "Edit the label (or double-click)"
-              : s.kind === "countdown"
-                ? "Edit the dates (or double-click)"
-                : s.kind === "jam"
-                  ? "Paper colour"
-                  : "Edit (or double-click)"
-          }
-          onPointerDown={stop}
-          onClick={() => st.setEditing(s.id)}
-          className={`${HANDLE} sticky-handle-edit -top-3 right-5`}
-        >
-          <HandleIcon d={HANDLE_ICONS.edit} />
-        </button>
-      )}
+      <EditHandle s={s} editing={editing} />
       <button
         aria-label={`Rotate ${noun}, ${Math.round(s.rotation)} degrees`}
         title="Drag to rotate (or ⌥ + scroll; arrow keys when focused)"
