@@ -1080,21 +1080,29 @@ export function createTrackEngine(initial: Partial<Vibe> = {}, { lite = false }:
     if (raw.state === "running") void raw.suspend?.().catch(() => {});
   };
   // Waking outside a tap (a new room, an agent's Play, a timer) can be refused
-  // by the browser: then the next tap anywhere on the page wakes it.
+  // by the browser: then the next tap anywhere on the page wakes it. A touch
+  // only unlocks audio when the finger lifts (pointerup), so it keeps
+  // listening until the audio is running or nothing wants sound any more.
   let onTap: (() => void) | null = null;
+  const TAP_EVENTS = ["pointerdown", "pointerup", "keydown"] as const;
   const wake = () => {
     if (Tone.getContext().state === "running") return;
     void Tone.start().catch(() => {});
     if (onTap || typeof window === "undefined") return;
-    const tap = () => {
-      window.removeEventListener("pointerdown", tap, true);
-      window.removeEventListener("keydown", tap, true);
+    const stop = () => {
+      for (const e of TAP_EVENTS) window.removeEventListener(e, tap, true);
       onTap = null;
-      if (Tone.getContext().state !== "running" && (!paused || jamming || holds > 0)) void Tone.start().catch(() => {});
+    };
+    const tap = () => {
+      if (Tone.getContext().state === "running" || (paused && !jamming && holds <= 0)) return stop();
+      void Tone.start()
+        .then(() => {
+          if (Tone.getContext().state === "running") stop();
+        })
+        .catch(() => {});
     };
     onTap = tap;
-    window.addEventListener("pointerdown", tap, true);
-    window.addEventListener("keydown", tap, true);
+    for (const e of TAP_EVENTS) window.addEventListener(e, tap, true);
   };
 
   return {
