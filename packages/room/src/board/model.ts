@@ -235,7 +235,7 @@ export function makeVibe(text = DEFAULT_VIBE_TEXT): BoardSticky {
 }
 
 /** Exactly one Vibe sticky, first. Extra ones become study stickies (nothing is lost). */
-export function ensureOneVibe(list: BoardSticky[]): BoardSticky[] {
+function ensureOneVibe(list: BoardSticky[]): BoardSticky[] {
   let seen = false;
   const out = list.map((s) => {
     if (s.kind !== "vibe") return s;
@@ -247,7 +247,7 @@ export function ensureOneVibe(list: BoardSticky[]): BoardSticky[] {
 }
 
 /** At most one Jam sticky: the first is kept, any other dropped (a Jam has nothing to lose). */
-export function dropExtraJams(list: BoardSticky[]): BoardSticky[] {
+function dropExtraJams(list: BoardSticky[]): BoardSticky[] {
   const first = list.find((s) => s.kind === "jam");
   return first ? list.filter((s) => s.kind !== "jam" || s === first) : list;
 }
