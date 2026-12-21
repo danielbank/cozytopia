@@ -15,7 +15,7 @@ import { MAX_BYTES, MAX_STICKIES, byteLength, freeSpot, sanitizeSticky, stickyHe
 import { browserStorage, type StorageLike } from "./persist";
 import { placementAvoid } from "./delivery";
 import { putAwayStore } from "./putAway";
-import { boardStore } from "./store";
+import { boardStore, jamInTheWay } from "./store";
 
 const KEY = "cozytopia.trash.v1";
 /** How long a deleted sticky waits before it goes for good. */
@@ -129,6 +129,8 @@ export function restoreTrashed(ids: readonly string[], size = { w: window.innerW
       boardStore.getState().notify(`The board is full (${MAX_STICKIES} stickies). Delete one to bring more back.`);
       break;
     }
+    // It stays in Recently deleted for later.
+    if (jamInTheWay(t.sticky, on, boardStore.getState().notify)) continue;
     const spot = freeSpot(on, size.w, size.h, { avoid: placementAvoid(size) });
     // Coming back is the watcher's cue to take it out of the trash.
     boardStore.setState({ stickies: [...on, { ...t.sticky, x: spot.x, y: spot.y }] });

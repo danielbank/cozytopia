@@ -26,12 +26,6 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 
 export const JAM_DEFAULTS: JamSound = { voice: "rhodes", pedal: false, wobble: false, octave: 0, level: 0.75 };
 
-/**
- * What a Jam sticky's record carries as its `text`. Readers that know the
- * kind ignore it; an older one shows it in place of an empty Note.
- */
-export const JAM_TEXT = "🎹 Jam: play along with the band on cozytopia.app";
-
 /** A stored Jam's sound: anything missing or unreadable takes the default, so `{"kind":"jam"}` alone is a Jam. */
 export function sanitizeJam(raw: unknown): JamSound {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};

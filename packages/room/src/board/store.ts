@@ -4,7 +4,7 @@
  * Only `stickies` is persisted.
  */
 
-import { createStore, type StoreApi } from "zustand/vanilla";
+import { createStore, type StateCreator, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { isEmptyHand, type HandSettings, type Look } from "../vibeSettings";
 import {
@@ -12,12 +12,11 @@ import {
   MAX_STICKIES,
   MIN_SIZE,
   clamp,
-  dropExtraJams,
-  ensureOneVibe,
   makeSticky,
   makeVibe,
   newId,
   normalizeAngle,
+  normalizeBoard,
   sceneOf,
   tickedCount,
   toggleTask,
@@ -28,7 +27,7 @@ import {
 } from "./model";
 import { makeCountdown, type CountdownState } from "./countdown";
 import { makeTimer, type TimerState } from "./timer";
-import { JAM_TEXT, sanitizeJam } from "./jam";
+import { sanitizeJam } from "./jam";
 
 interface Notice {
   id: number;
@@ -122,9 +121,40 @@ function withFirstTask(text: string, task: string): string {
   return lines.join("\n");
 }
 
+/**
+ * Every write to `stickies`, from inside the store or a `setState` outside it
+ * (restoring from the trash, a delivery, a link), keeps the Board's shape: one
+ * Vibe sticky and at most one Jam. See `normalizeBoard`.
+ */
+const keepingShape =
+  (init: StateCreator<BoardState>): StateCreator<BoardState> =>
+  (_set, get, api) =>
+    init(keepsShape(api), get, api);
+
+function keepsShape(api: StoreApi<BoardState>): StoreApi<BoardState>["setState"] {
+  const raw = api.setState;
+  const shaped = ((partial: Parameters<typeof raw>[0], replace?: boolean) =>
+    raw(
+      (st) => {
+        const next = typeof partial === "function" ? partial(st) : partial;
+        return next.stickies && next.stickies !== st.stickies ? { ...next, stickies: normalizeBoard(next.stickies) } : next;
+      },
+      replace as false | undefined,
+    )) as StoreApi<BoardState>["setState"];
+  api.setState = shaped;
+  return shaped;
+}
+
+/** There's a Jam on the Board already, so `s` (a Jam coming back) can't: say so. */
+export function jamInTheWay(s: BoardSticky, now: readonly BoardSticky[], notify: BoardState["notify"]): boolean {
+  if (s.kind !== "jam" || !now.some((x) => x.kind === "jam")) return false;
+  notify("The board already has a Jam, and a board keeps just one.");
+  return true;
+}
+
 export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreApi<BoardState> {
-  return createStore<BoardState>((set, get) => ({
-    stickies: ensureOneVibe(dropExtraJams(initial)),
+  const board: StateCreator<BoardState> = (set, get) => ({
+    stickies: normalizeBoard(initial),
     editing: null,
     notice: null,
     fitting: [],
@@ -168,7 +198,7 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
       set((st) => {
         const ids = new Set(list.map((s) => s.id));
         const temps = st.stickies.filter((s) => s.temporary && !ids.has(s.id));
-        return { stickies: ensureOneVibe(dropExtraJams([...list.map(tidy), ...temps])) };
+        return { stickies: [...list.map(tidy), ...temps] };
       }),
 
     add: (patch = {}) => {
@@ -185,7 +215,7 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
           kind,
           ...(kind === "timer" ? { timer: patch.timer ?? makeTimer() } : {}),
           ...(kind === "countdown" ? { countdown: patch.countdown ?? makeCountdown() } : {}),
-          ...(kind === "jam" ? { text: JAM_TEXT, jam: sanitizeJam(patch.jam) } : {}),
+          ...(kind === "jam" ? { text: "", jam: sanitizeJam(patch.jam) } : {}),
         }),
       );
       set((st) => ({ stickies: [...st.stickies, s] }));
@@ -203,7 +233,7 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
       set({ stickies: list.filter((x) => x.id !== id), editing: get().editing === id ? null : get().editing });
       get().notify("Sticky deleted.", () => {
         const now = get().stickies;
-        if (now.some((x) => x.id === id) || now.length >= MAX_STICKIES) return;
+        if (now.some((x) => x.id === id) || now.length >= MAX_STICKIES || jamInTheWay(s, now, get().notify)) return;
         const at = Math.min(index, now.length);
         set({ stickies: [...now.slice(0, at), s, ...now.slice(at)] });
       });
@@ -221,7 +251,7 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
       get().notify(msg(gone.length), () => {
         let now = get().stickies;
         for (const { s, index } of gone) {
-          if (now.some((x) => x.id === s.id) || now.length >= MAX_STICKIES) continue;
+          if (now.some((x) => x.id === s.id) || now.length >= MAX_STICKIES || jamInTheWay(s, now, get().notify)) continue;
           const at = Math.min(index, now.length);
           now = [...now.slice(0, at), s, ...now.slice(at)];
         }
@@ -300,7 +330,8 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
 
     notify: (msg, undo, ms) => set({ notice: { id: ++noticeSeq, msg, undo, ...(ms ? { ms } : {}) } }),
     dismiss: (id) => set((st) => (st.notice?.id === id ? { notice: null } : st)),
-  }));
+  });
+  return createStore<BoardState>(keepingShape(board));
 }
 
 /** The app's one Board. */

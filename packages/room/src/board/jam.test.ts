@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { JAM_LAYOUT } from "@cozytopia/music/jam-keys";
 import { JAM_DEFAULTS, jamKey, keysDrawn, onlyJam, stepJam } from "./jam";
-import { makeSticky, makeVibe, parseBoard, sanitizeSticky, serializeBoard } from "./model";
+import { makeSticky, makeVibe, parseBoard, sanitizeSticky, serializeBoard, stickyHeadline } from "./model";
 import { createBoardStore } from "./store";
 
 const press = (code: string, more: Partial<Parameters<typeof jamKey>[0]> = {}) =>
@@ -150,11 +150,11 @@ describe("how a Jam sticky sounds, on its record", () => {
     expect(sanitizeSticky({ id: "n", kind: "study", jam: { voice: "harp" } })?.jam).toBeUndefined();
   });
 
-  it("is written with the fixed text an older reader shows", () => {
-    expect(read({ text: "anything" })?.text).toBe("🎹 Jam: play along with the band on cozytopia.app");
+  it("carries no text, whatever a record says", () => {
+    expect(read({ text: "anything" })?.text).toBe("");
     const st = createBoardStore([makeVibe()]);
-    st.getState().add({ kind: "jam" });
-    expect(onlyJam(st.getState().stickies)?.text).toBe("🎹 Jam: play along with the band on cozytopia.app");
+    st.getState().add({ kind: "jam", text: "anything" });
+    expect(onlyJam(st.getState().stickies)?.text).toBe("");
   });
 
   it("travels through a save and reload", () => {
@@ -198,5 +198,39 @@ describe("one Jam sticky per Board, on every path", () => {
     const landed = st.getState().stickies.filter((s) => s.kind === "jam");
     expect(landed).toHaveLength(1);
     expect(landed[0]).toMatchObject({ id: "b", fromLink: true });
+  });
+
+  it("a direct write to the store can't add a second", () => {
+    const st = createBoardStore([makeVibe(), jamA]);
+    st.setState({ stickies: [...st.getState().stickies, jamB] });
+    expect(jams(st.getState().stickies)).toEqual(["a"]);
+  });
+
+  it("undoing a Jam's delete is refused when a new Jam is there, and says why", () => {
+    const st = createBoardStore([makeVibe(), jamA]);
+    st.getState().remove("a");
+    const undo = st.getState().notice!.undo!;
+    st.getState().add({ kind: "jam" });
+    undo();
+    expect(jams(st.getState().stickies)).toHaveLength(1);
+    expect(jams(st.getState().stickies)).not.toContain("a");
+    expect(st.getState().notice?.msg).toMatch(/already has a Jam/);
+  });
+
+  it("undoing a removal of several brings back the rest, not a second Jam", () => {
+    const st = createBoardStore([makeVibe(), jamA, note]);
+    st.getState().removeMany(["a", "n"]);
+    const undo = st.getState().notice!.undo!;
+    st.getState().add({ kind: "jam" });
+    undo();
+    const after = st.getState().stickies;
+    expect(jams(after)).toHaveLength(1);
+    expect(after.some((s) => s.id === "n")).toBe(true);
+  });
+});
+
+describe("a Jam sticky's headline", () => {
+  it("is its label", () => {
+    expect(stickyHeadline(sanitizeSticky(makeSticky({ id: "j", kind: "jam", text: "anything" }))!)).toBe("jam");
   });
 });

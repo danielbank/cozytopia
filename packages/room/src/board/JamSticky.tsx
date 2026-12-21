@@ -107,7 +107,9 @@ function playKey(key: string, shift: boolean): void {
 /** Written on the sticky; the engine follows (see `useEngineFollows`). */
 function setSound(sound: JamSound): void {
   const there = onlyJam(boardStore.getState().stickies);
-  if (there) boardStore.getState().update(there.id, { jam: sound });
+  if (!there) return;
+  // Not an edit of what the sticky says: a recorded scene's Jam stays temporary.
+  boardStore.setState((b) => ({ stickies: b.stickies.map((x) => (x.id === there.id ? { ...x, jam: sound } : x)) }));
 }
 const control = (c: JamControl) => setSound(stepJam(soundNow(), c));
 
@@ -248,16 +250,44 @@ function Controls({ keysShown = true }: { keysShown?: boolean }) {
           +
         </button>
       </span>
-      <input
-        type="range"
-        min={0}
-        max={1}
-        step={0.05}
-        value={s.level}
-        aria-label="Jam level"
-        onChange={(e) => setSound({ ...soundNow(), level: Number(e.target.value) })}
-      />
+      <LevelSlider level={s.level} />
     </div>
+  );
+}
+
+/**
+ * While it's dragged the level is heard straight away but kept here; the
+ * sticky gets it once, on the input's own `change` (a release, or a key step),
+ * so a drag isn't dozens of Board writes and saves.
+ */
+function LevelSlider({ level }: { level: number }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<number | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const commit = () => {
+      setSound({ ...soundNow(), level: Number(el.value) });
+      setDraft(null);
+    };
+    el.addEventListener("change", commit);
+    return () => el.removeEventListener("change", commit);
+  }, []);
+  const hear = (v: number) => {
+    setDraft(v);
+    if (jam.getState().phase === "on") getEngine()?.jamSet(engineSettings({ ...soundNow(), level: v }));
+  };
+  return (
+    <input
+      ref={ref}
+      type="range"
+      min={0}
+      max={1}
+      step={0.05}
+      value={draft ?? level}
+      aria-label="Jam level"
+      onChange={(e) => hear(Number(e.target.value))}
+    />
   );
 }
 

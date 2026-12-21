@@ -14,6 +14,7 @@ import { tidyBoard } from "./actions";
 import { placementAvoid } from "./delivery";
 import { boardStore } from "./store";
 import { addSticky } from "./addSticky";
+import { JAM_PLAYS } from "./JamSticky";
 import { TABLE_MAX_COLS, TABLE_MAX_ROWS } from "./timer";
 
 const ICONS = {
@@ -43,7 +44,7 @@ const Icon = ({ d }: { d: string }) => (
   </svg>
 );
 
-const ITEMS = [
+const ALL_ITEMS = [
   { id: "note", label: "Note", hint: "Write anything" },
   { id: "checklist", label: "Checklist", hint: "Tick things off" },
   { id: "timer", label: "Timer", hint: "Count down a study block" },
@@ -51,6 +52,9 @@ const ITEMS = [
   { id: "jam", label: "Jam", hint: "Play along with the band" },
   { id: "table", label: "Table", hint: "Pick a size" },
 ] as const;
+
+/** The Embedded Room can't play a Jam (see `JAM_PLAYS`), so it doesn't offer one. */
+const ITEMS = ALL_ITEMS.filter((it) => JAM_PLAYS || it.id !== "jam");
 
 export function AddStickyMenu({ className }: { className: string }) {
   const [open, setOpen] = useState(false);
