@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { JAM_LAYOUT } from "@cozytopia/music/jam-keys";
 import { JAM_DEFAULTS, jamKey, keysDrawn, onlyJam, stepJam } from "./jam";
-import { makeSticky, makeVibe, parseBoard, serializeBoard } from "./model";
+import { makeSticky, makeVibe, parseBoard, sanitizeSticky, serializeBoard } from "./model";
 import { createBoardStore } from "./store";
 
 const press = (code: string, more: Partial<Parameters<typeof jamKey>[0]> = {}) =>
@@ -119,5 +119,84 @@ describe("a Jam sticky on the Board", () => {
     const jam = makeSticky({ id: "j", kind: "jam" });
     expect(onlyJam([makeVibe(), makeSticky({ id: "n" })])).toBeUndefined();
     expect(onlyJam([makeVibe(), jam])?.id).toBe("j");
+  });
+});
+
+describe("how a Jam sticky sounds, on its record", () => {
+  const read = (raw: object) => sanitizeSticky({ id: "j", kind: "jam", ...raw });
+
+  it("a bare Jam sticky sounds as the defaults", () => {
+    expect(read({})?.jam).toEqual({ voice: "rhodes", pedal: false, wobble: false, octave: 0, level: 0.75 });
+  });
+
+  it("keeps the settings it carries", () => {
+    const jam = { voice: "harp", pedal: true, wobble: true, octave: -1, level: 0.4 };
+    expect(read({ jam })?.jam).toEqual(jam);
+  });
+
+  it("takes the default for anything missing or unreadable", () => {
+    expect(read({ jam: { voice: "tuba", pedal: "yes", octave: 7, level: 3 } })?.jam).toEqual({
+      voice: "rhodes",
+      pedal: false,
+      wobble: false,
+      octave: 2,
+      level: 1,
+    });
+    expect(read({ jam: { octave: 1.6, level: Number.NaN } })?.jam).toMatchObject({ octave: 2, level: 0.75 });
+    expect(read({ jam: "loud" })?.jam).toEqual({ voice: "rhodes", pedal: false, wobble: false, octave: 0, level: 0.75 });
+  });
+
+  it("only a Jam sticky carries them", () => {
+    expect(sanitizeSticky({ id: "n", kind: "study", jam: { voice: "harp" } })?.jam).toBeUndefined();
+  });
+
+  it("is written with the fixed text an older reader shows", () => {
+    expect(read({ text: "anything" })?.text).toBe("🎹 Jam: play along with the band on cozytopia.app");
+    const st = createBoardStore([makeVibe()]);
+    st.getState().add({ kind: "jam" });
+    expect(onlyJam(st.getState().stickies)?.text).toBe("🎹 Jam: play along with the band on cozytopia.app");
+  });
+
+  it("travels through a save and reload", () => {
+    const jam = { voice: "vibes", pedal: true, wobble: false, octave: 1, level: 0.5 } as const;
+    const back = parseBoard(serializeBoard([makeVibe(), makeSticky({ id: "j", kind: "jam", jam })]));
+    expect(onlyJam(back ?? [])?.jam).toEqual(jam);
+  });
+});
+
+describe("one Jam sticky per Board, on every path", () => {
+  const jamA = makeSticky({ id: "a", kind: "jam", jam: { voice: "harp", pedal: false, wobble: false, octave: 0, level: 0.75 } });
+  const jamB = makeSticky({ id: "b", kind: "jam" });
+  const note = makeSticky({ id: "n", text: "hi" });
+  const jams = (list: readonly { kind: string; id: string }[]) => list.filter((s) => s.kind === "jam").map((s) => s.id);
+
+  it("loading a Board keeps the first and drops the rest", () => {
+    const back = parseBoard(serializeBoard([makeVibe(), jamA, note, jamB]))!;
+    expect(jams(back)).toEqual(["a"]);
+    expect(back.map((s) => s.id)).toEqual(["vibe", "a", "n"]);
+  });
+
+  it("hydrating the store keeps the first", () => {
+    const st = createBoardStore([makeVibe()]);
+    st.getState().hydrate([makeVibe(), jamA, jamB]);
+    expect(jams(st.getState().stickies)).toEqual(["a"]);
+    expect(jams(createBoardStore([makeVibe(), jamB, jamA]).getState().stickies)).toEqual(["b"]);
+  });
+
+  it("a Room link's Jam sticky is skipped when the Board has one, settings untouched", () => {
+    const st = createBoardStore([makeVibe(), jamA]);
+    st.getState().arrive([{ ...jamB, jam: { voice: "piano", pedal: true, wobble: true, octave: 2, level: 0.1 } }, note]);
+    const after = st.getState().stickies;
+    expect(jams(after)).toEqual(["a"]);
+    expect(onlyJam(after)?.jam?.voice).toBe("harp");
+    expect(after.some((s) => s.text === "hi")).toBe(true);
+  });
+
+  it("a Room link's Jam sticky lands from a friend when the Board has none, and only one of two", () => {
+    const st = createBoardStore([makeVibe()]);
+    st.getState().arrive([jamB, { ...jamA, id: "a2" }]);
+    const landed = st.getState().stickies.filter((s) => s.kind === "jam");
+    expect(landed).toHaveLength(1);
+    expect(landed[0]).toMatchObject({ id: "b", fromLink: true });
   });
 });

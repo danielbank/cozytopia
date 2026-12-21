@@ -119,3 +119,15 @@ describe("What changed?", () => {
     expect(c.added).toEqual([]);
   });
 });
+
+describe("a setup link's board with two Jam stickies", () => {
+  it("lands with the first only", () => {
+    landBoard([makeVibe(), makeSticky({ id: "j1", kind: "jam" }), makeSticky({ id: "j2", kind: "jam" })], false);
+    expect(
+      boardStore
+        .getState()
+        .stickies.filter((s) => s.kind === "jam")
+        .map((s) => s.id),
+    ).toEqual(["j1"]);
+  });
+});

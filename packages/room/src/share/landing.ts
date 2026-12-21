@@ -13,7 +13,7 @@
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { boardStore } from "../board/store";
-import { ensureOneVibe, parseBoard, serializeBoard, type BoardSticky, type PlanLevel } from "../board/model";
+import { dropExtraJams, ensureOneVibe, parseBoard, serializeBoard, type BoardSticky, type PlanLevel } from "../board/model";
 import { browserStorage, type StorageLike } from "../board/persist";
 import { putAwayStore, takeOff } from "../board/putAway";
 import { asOneMove } from "../board/trash";
@@ -137,7 +137,7 @@ export function landBoard(list: readonly BoardSticky[], rough: boolean): number 
   const before = keepForUndo([], turnOn, "board");
   cancelLater();
   stopLanding();
-  asOneMove(REPLACED, () => boardStore.setState({ stickies: ensureOneVibe([...list]), editing: null, notice: null }));
+  asOneMove(REPLACED, () => boardStore.setState({ stickies: ensureOneVibe(dropExtraJams([...list])), editing: null, notice: null }));
   if (turnOn) setRoughDay(true);
   return before;
 }

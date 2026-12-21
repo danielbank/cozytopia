@@ -12,6 +12,7 @@ import {
   MAX_STICKIES,
   MIN_SIZE,
   clamp,
+  dropExtraJams,
   ensureOneVibe,
   makeSticky,
   makeVibe,
@@ -27,6 +28,7 @@ import {
 } from "./model";
 import { makeCountdown, type CountdownState } from "./countdown";
 import { makeTimer, type TimerState } from "./timer";
+import { JAM_TEXT, sanitizeJam } from "./jam";
 
 interface Notice {
   id: number;
@@ -122,7 +124,7 @@ function withFirstTask(text: string, task: string): string {
 
 export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreApi<BoardState> {
   return createStore<BoardState>((set, get) => ({
-    stickies: ensureOneVibe(initial),
+    stickies: ensureOneVibe(dropExtraJams(initial)),
     editing: null,
     notice: null,
     fitting: [],
@@ -135,7 +137,14 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
       const here = get().stickies;
       const ids = new Set(here.map((s) => s.id));
       const already = (s: BoardSticky) => here.some((x) => (x.id === s.id || x.fromLink) && x.kind === s.kind && x.text === s.text);
-      const fresh = list.filter((s) => s.kind !== "vibe" && !already(s));
+      // A Board has one Jam: a friend's lands only when there's none here, and only the first.
+      let jamHere = here.some((s) => s.kind === "jam");
+      const fresh = list.filter((s) => {
+        if (s.kind === "vibe" || already(s)) return false;
+        if (s.kind !== "jam") return true;
+        if (jamHere) return false;
+        return (jamHere = true);
+      });
       const space = Math.max(0, MAX_STICKIES - here.length);
       const landing = fresh.slice(0, space).map((s) => {
         const id = ids.has(s.id) || sceneOf(s.id) !== null ? newId() : s.id;
@@ -159,7 +168,7 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
       set((st) => {
         const ids = new Set(list.map((s) => s.id));
         const temps = st.stickies.filter((s) => s.temporary && !ids.has(s.id));
-        return { stickies: ensureOneVibe([...list.map(tidy), ...temps]) };
+        return { stickies: ensureOneVibe(dropExtraJams([...list.map(tidy), ...temps])) };
       }),
 
     add: (patch = {}) => {
@@ -176,6 +185,7 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
           kind,
           ...(kind === "timer" ? { timer: patch.timer ?? makeTimer() } : {}),
           ...(kind === "countdown" ? { countdown: patch.countdown ?? makeCountdown() } : {}),
+          ...(kind === "jam" ? { text: JAM_TEXT, jam: sanitizeJam(patch.jam) } : {}),
         }),
       );
       set((st) => ({ stickies: [...st.stickies, s] }));

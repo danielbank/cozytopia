@@ -15,7 +15,8 @@
  * a full-width dock along the bottom, with Done to close it.
  *
  * One Jam at a time, so its state is one store, shared by the sticky and the
- * dock. How it sounds is kept for this visit only.
+ * dock. How it sounds lives on the sticky's record, so it stays between visits
+ * and travels in Snapshots and Room links.
  */
 
 import {
@@ -34,22 +35,26 @@ import { jamLights, keyToMidi, type JamLight } from "@cozytopia/music/jam-keys";
 import type { EngineState } from "@cozytopia/music/engine";
 import { getEngine, startAudio } from "../audio";
 import { useBand } from "../RadioPanel";
-import { JAM_DEFAULTS, jamKey, keysDrawn, stepJam, type JamControl, type JamSound } from "./jam";
+import { JAM_DEFAULTS, jamKey, keysDrawn, onlyJam, stepJam, type JamControl, type JamSound } from "./jam";
+import { boardStore, useBoard } from "./store";
 
 // --- The Jam: one at a time ---------------------------------------------------
 
 type Phase = "off" | "warming" | "on";
 interface JamSession {
   phase: Phase;
-  sound: JamSound;
   /** Layout key → when it was struck, for the flash. */
   down: Record<string, number>;
   /** The phone's dock is open. */
   dock: boolean;
 }
 
-const jam = createStore<JamSession>(() => ({ phase: "off", sound: JAM_DEFAULTS, down: {}, dock: false }));
+const jam = createStore<JamSession>(() => ({ phase: "off", down: {}, dock: false }));
 const useJam = <T,>(pick: (s: JamSession) => T) => useStore(jam, pick);
+
+/** How the Board's Jam sticky sounds now. */
+const soundNow = (): JamSound => onlyJam(boardStore.getState().stickies)?.jam ?? JAM_DEFAULTS;
+const useSound = (): JamSound => useBoard((s) => onlyJam(s.stickies)?.jam) ?? JAM_DEFAULTS;
 
 const engineSettings = ({ voice, pedal, wobble, level }: JamSound) => ({ voice, pedal, wobble, level });
 
@@ -68,7 +73,7 @@ function startJam(): void {
     .then(async (e) => {
       if (jam.getState().phase === "off") return;
       e.jam(true);
-      e.jamSet(engineSettings(jam.getState().sound));
+      e.jamSet(engineSettings(soundNow()));
       const t0 = performance.now();
       while (!e.jamReady() && performance.now() - t0 < 4000) await new Promise((r) => setTimeout(r, 50));
       if (jam.getState().phase === "warming") jam.setState({ phase: "on" });
@@ -86,7 +91,7 @@ function playKey(key: string, shift: boolean): void {
   const e = getEngine();
   if (jam.getState().phase === "off") startJam();
   if (e) {
-    const midi = keyToMidi(key, shift, e.getState().keyPc, jam.getState().sound.octave);
+    const midi = keyToMidi(key, shift, e.getState().keyPc, soundNow().octave);
     if (midi !== null) e.jamPlay([midi]);
   }
   const at = performance.now();
@@ -99,11 +104,21 @@ function playKey(key: string, shift: boolean): void {
   }, 220);
 }
 
+/** Written on the sticky; the engine follows (see `useEngineFollows`). */
 function setSound(sound: JamSound): void {
-  jam.setState({ sound });
-  getEngine()?.jamSet(engineSettings(sound));
+  const there = onlyJam(boardStore.getState().stickies);
+  if (there) boardStore.getState().update(there.id, { jam: sound });
 }
-const control = (c: JamControl) => setSound(stepJam(jam.getState().sound, c));
+const control = (c: JamControl) => setSound(stepJam(soundNow(), c));
+
+/** The engine plays the sticky's sound, however it changed (a control, Undo, a link landing). */
+function useEngineFollows(): void {
+  const sound = useSound();
+  const phase = useJam((s) => s.phase);
+  useEffect(() => {
+    if (phase === "on") getEngine()?.jamSet(engineSettings(sound));
+  }, [sound, phase]);
+}
 
 /** A key press for the Jam. Takes it from everything else when it's the Jam's. */
 function onJamKey(e: React.KeyboardEvent): void {
@@ -210,7 +225,7 @@ function Piano({ band, playable = true }: { band: EngineState | null; playable?:
 const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
 
 function Controls({ keysShown = true }: { keysShown?: boolean }) {
-  const s = useJam((j) => j.sound);
+  const s = useSound();
   const kbd = (k: string) => (keysShown ? <kbd>{k}</kbd> : null);
   return (
     <div className="jam-controls" onPointerDown={stop}>
@@ -240,7 +255,7 @@ function Controls({ keysShown = true }: { keysShown?: boolean }) {
         step={0.05}
         value={s.level}
         aria-label="Jam level"
-        onChange={(e) => setSound({ ...jam.getState().sound, level: Number(e.target.value) })}
+        onChange={(e) => setSound({ ...soundNow(), level: Number(e.target.value) })}
       />
     </div>
   );
@@ -337,6 +352,19 @@ function Dock({ band }: { band: EngineState | null }) {
   );
 }
 
+/** Whether this build plays a Jam: the site does; the Embedded Room (its build defines COZY_EMBED) points to the site. */
+export const JAM_PLAYS = process.env.COZY_EMBED !== "1";
+
+/** The Embedded Room's Jam sticky: no keys and no Jam, as a chat host's keyboard and focus rules aren't ours. */
+export function JamElsewhere() {
+  return (
+    <div className="jam-sticky jam-elsewhere">
+      <p className="jam-elsewhere-title">🎹 Jam</p>
+      <p className="jam-hint">Open this room on cozytopia.app to play</p>
+    </div>
+  );
+}
+
 /** How far a touch may move and still be a tap that opens the dock, not a drag of the sticky. */
 const TAP_SLOP = 10;
 
@@ -346,6 +374,7 @@ export function JamFace() {
   const phase = useJam((s) => s.phase);
   const dock = useJam((s) => s.dock);
   const from = useRef<{ x: number; y: number } | null>(null);
+  useEngineFollows();
   // The sticky going (deleted, or ✎ for its paper) ends a Jam it started.
   useEffect(() => stopJam, []);
 
@@ -390,6 +419,8 @@ export const JAM_CSS = `
 .jam-band em { opacity: .65; }
 .jam-chord { font-weight: 700; }
 .jam-hint { font-size: 10.5px; opacity: .7; }
+.jam-elsewhere { justify-content: center; align-items: center; text-align: center; }
+.jam-elsewhere-title { font-size: 20px; font-weight: 700; }
 .jam-listen { display: flex; flex-direction: column; gap: 6px; outline: none; border-radius: 6px; padding: 3px; margin: -3px; }
 .jam-listen.is-listening { box-shadow: 0 0 0 2px #e07a3f, 0 0 14px rgba(224,122,63,.5); }
 .jam-sticky button, .jam-dock button { border-radius: 6px; padding: 2px 6px; background: rgba(255,255,255,.45); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); display: inline-flex; gap: 4px; align-items: center; }

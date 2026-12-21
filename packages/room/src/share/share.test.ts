@@ -48,6 +48,21 @@ describe("the page for AIs", () => {
     expect(doc).toContain("`must` ([Step, …])");
   });
 
+  it("tells an agent how to keep or add the one Jam sticky, and its example reads as a bare Jam", () => {
+    const line = doc.split("\n").find((l) => l.includes('`"kind": "jam"`'))!;
+    expect(line).toMatch(/Keep it as it came/);
+    expect(line).toMatch(/at most one/);
+    const example = /`(\{ "id": [^`]+\})`/.exec(line)![1]!;
+    const r = readSnapshot({ v: 1, room: { scene: RECORDED_SCENES[0]!.id }, board: [JSON.parse(example)] }, OPTS);
+    expect(r.ok && r.opened.board?.find((s) => s.kind === "jam")?.jam).toEqual({
+      voice: "rhodes",
+      pedal: false,
+      wobble: false,
+      octave: 0,
+      level: 0.75,
+    });
+  });
+
   it("lists every quick scene id", () => {
     for (const s of RECORDED_SCENES) expect(doc).toContain(`\`${s.id}\``);
   });
