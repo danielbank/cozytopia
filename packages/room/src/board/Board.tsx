@@ -59,6 +59,7 @@ import { RequestSlip, SLIP_CSS } from "./RequestSlip";
 import { countdownSummary, makeCountdown } from "./countdown";
 import { COUNTDOWN_CSS, CountdownEditor, CountdownFace, useLocalDate } from "./CountdownSticky";
 import { TIMER_CSS, TimerFace } from "./TimerSticky";
+import { JAM_CSS, JamFace } from "./JamSticky";
 import { boardStore, useBoard, type BoardState } from "./store";
 import { setRoughDay, useRoughDay } from "./roughDay";
 import { startBoardSync } from "./sync";
@@ -118,10 +119,14 @@ type Gesture =
   | ({ kind: "resize"; id: string; px: number; py: number } & EdgeStart)
   | { kind: "rotate"; id: string; cx: number; cy: number; a0: number; r0: number };
 
+/** What the handles call a sticky. */
+const nounOf = (s: BoardSticky) => (s.kind === "timer" || s.kind === "countdown" ? s.kind : s.kind === "jam" ? "Jam sticky" : "sticky");
+
 /** What a screen reader hears for a sticky: its kind and the start of its text. */
 function stickyAria(s: BoardSticky, day: string): string {
   if (s.kind === "timer") return `Timer: ${s.text.trim() || "untitled"}, ${s.timer?.minutes ?? 25} minutes`;
   if (s.kind === "countdown") return countdownSummary(s.countdown ?? makeCountdown(), s.text, day);
+  if (s.kind === "jam") return "Jam sticky: play along with the band";
   const first = s.text.split("\n").find((l) => l.trim()) ?? "";
   return `${stickyLabel(s)}: ${
     first
@@ -296,6 +301,7 @@ function PlanLevelLine({ level }: { level: PlanLevel }) {
 function StickyBody({ s }: { s: BoardSticky }) {
   if (s.kind === "timer") return <TimerFace s={s} />;
   if (s.kind === "countdown") return <CountdownFace s={s} />;
+  if (s.kind === "jam") return <JamFace />;
   if (!s.text.trim() && !s.plan) return <p className="text-[12px] italic opacity-80">Double-click to write</p>;
   return <NoteBody s={s} />;
 }
@@ -403,7 +409,7 @@ function PaperPicker({ s }: { s: BoardSticky }) {
           />
         </button>
       ))}
-      {s.kind === "countdown" ? null : (
+      {s.kind === "countdown" || s.kind === "jam" ? null : (
         <span className={`ml-auto font-mono text-[10px] ${s.text.length >= MAX_CHARS ? "font-bold" : "opacity-50"}`}>
           {s.text.length}/{MAX_CHARS}
         </span>
@@ -443,7 +449,7 @@ function swallowNextClick() {
  */
 function TapHandles({ s, nudge }: { s: BoardSticky; nudge: (patch: Partial<BoardSticky>) => void }) {
   const [moving, setMoving] = useState(false);
-  const noun = s.kind === "timer" ? "timer" : s.kind === "countdown" ? "countdown" : "sticky";
+  const noun = nounOf(s);
   const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -532,6 +538,48 @@ const HandleIcon = ({ d }: { d: string }) => (
 const HANDLE =
   "sticky-handle absolute z-10 flex h-6 w-6 items-center justify-center rounded-full bg-white text-stone-700 opacity-0 shadow ring-1 ring-black/10 transition-opacity focus:opacity-100 group-hover:opacity-100";
 
+/** What ✎ says on each kind of sticky; anything not listed is written on. */
+const EDIT_HANDLE_TEXT: Partial<Record<BoardSticky["kind"], { label: string; title: string }>> = {
+  timer: { label: "Edit timer label", title: "Edit the label (or double-click)" },
+  countdown: { label: "Edit countdown dates", title: "Edit the dates (or double-click)" },
+  jam: { label: "Change the Jam sticky's paper", title: "Paper colour" },
+};
+const EDIT_HANDLE_WRITTEN = { label: "Edit sticky", title: "Edit (or double-click)" };
+
+/** ✎ starts editing; while editing it's ✓, which finishes and hands focus back to the sticky. */
+function EditHandle({ s, editing }: { s: BoardSticky; editing: boolean }) {
+  const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
+  if (editing) {
+    return (
+      <button
+        aria-label="Done editing"
+        title="Done (or Escape)"
+        onPointerDown={stop}
+        onClick={(e) => {
+          const el = e.currentTarget.closest<HTMLElement>(".board-sticky");
+          boardStore.getState().setEditing(null);
+          el?.focus();
+        }}
+        className={`${HANDLE} sticky-handle-edit -top-3 right-5 opacity-100`}
+      >
+        <HandleIcon d={HANDLE_ICONS.done} />
+      </button>
+    );
+  }
+  const text = EDIT_HANDLE_TEXT[s.kind] ?? EDIT_HANDLE_WRITTEN;
+  return (
+    <button
+      aria-label={text.label}
+      title={text.title}
+      onPointerDown={stop}
+      onClick={() => boardStore.getState().setEditing(s.id)}
+      className={`${HANDLE} sticky-handle-edit -top-3 right-5`}
+    >
+      <HandleIcon d={HANDLE_ICONS.edit} />
+    </button>
+  );
+}
+
 /** The hover handles: × delete (not on the vibe sticky), ✎ edit (✓ done while editing), ↻ rotate, and the resize grip. */
 function StickyHandles({
   s,
@@ -547,7 +595,7 @@ function StickyHandles({
   onGesture: (g: Gesture, e: ReactPointerEvent) => void;
 }) {
   const st = boardStore.getState();
-  const noun = s.kind === "timer" ? "timer" : s.kind === "countdown" ? "countdown" : "sticky";
+  const noun = nounOf(s);
   const stop = (e: { stopPropagation(): void }) => e.stopPropagation();
   return (
     <>
@@ -562,37 +610,7 @@ function StickyHandles({
           <HandleIcon d={HANDLE_ICONS.remove} />
         </button>
       ) : null}
-      {editing ? (
-        <button
-          aria-label="Done editing"
-          title="Done (or Escape)"
-          onPointerDown={stop}
-          onClick={(e) => {
-            const el = e.currentTarget.closest<HTMLElement>(".board-sticky");
-            st.setEditing(null);
-            el?.focus();
-          }}
-          className={`${HANDLE} sticky-handle-edit -top-3 right-5 opacity-100`}
-        >
-          <HandleIcon d={HANDLE_ICONS.done} />
-        </button>
-      ) : (
-        <button
-          aria-label={s.kind === "timer" ? "Edit timer label" : s.kind === "countdown" ? "Edit countdown dates" : "Edit sticky"}
-          title={
-            s.kind === "timer"
-              ? "Edit the label (or double-click)"
-              : s.kind === "countdown"
-                ? "Edit the dates (or double-click)"
-                : "Edit (or double-click)"
-          }
-          onPointerDown={stop}
-          onClick={() => st.setEditing(s.id)}
-          className={`${HANDLE} sticky-handle-edit -top-3 right-5`}
-        >
-          <HandleIcon d={HANDLE_ICONS.edit} />
-        </button>
-      )}
+      <EditHandle s={s} editing={editing} />
       <button
         aria-label={`Rotate ${noun}, ${Math.round(s.rotation)} degrees`}
         title="Drag to rotate (or ⌥ + scroll; arrow keys when focused)"
@@ -639,6 +657,29 @@ function StickyHandles({
   );
 }
 
+/** A Jam sticky has nothing to write: ✎ shows only its paper colours. Escape or a click outside finishes. */
+function JamPaperEditor({ s, onDone }: { s: BoardSticky; onDone: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => box.current?.querySelector<HTMLElement>("button")?.focus(), []);
+  return (
+    <div
+      ref={box}
+      onBlur={(e) => (blurStaysInSticky(e) ? undefined : onDone())}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        const el = e.currentTarget.closest<HTMLElement>(".board-sticky");
+        onDone();
+        el?.focus();
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <p className="text-[12px] italic opacity-80">The Jam sticky&apos;s paper</p>
+      <PaperPicker s={s} />
+    </div>
+  );
+}
+
 /** Edit mode: a countdown's dates, or the markdown (a timer's label), plus the paper colours. */
 /** The widest a sticky grows to fit its table. */
 const TABLE_MAX_W = 640;
@@ -662,6 +703,7 @@ function StickyEditor({ s, onDone, maxW }: { s: BoardSticky; onDone: () => void;
     commit: (text) => st.update(s.id, { text }),
     onLink: openLink,
   });
+  if (s.kind === "jam") return <JamPaperEditor s={s} onDone={onDone} />;
   if (s.kind === "countdown") {
     return (
       <CountdownEditor s={s} onDone={onDone}>
@@ -796,7 +838,7 @@ function StickyViewImpl({
         if (editing || e.target !== e.currentTarget) return;
         if (e.key === "Enter") {
           e.preventDefault();
-          st.setEditing(s.id);
+          if (s.kind !== "jam") st.setEditing(s.id); // a Jam sticky has nothing to write
         } else if ((e.key === "Delete" || e.key === "Backspace") && s.kind !== "vibe") {
           e.preventDefault();
           st.remove(s.id);
@@ -880,7 +922,7 @@ function StickyPaper({
   const ringing = s.kind === "timer" && s.timer?.done;
   return (
     <div
-      onDoubleClick={() => boardStore.getState().setEditing(s.id)}
+      onDoubleClick={() => s.kind !== "jam" && boardStore.getState().setEditing(s.id)}
       className={`sticky-paper ${lifted ? "is-lifted" : ""} ${ringing ? "timer-done" : ""} relative flex h-full cursor-grab flex-col px-4 pb-4 pt-5 active:cursor-grabbing`}
       style={paperStyle(s.color)}
     >
@@ -1140,12 +1182,16 @@ export const Board = memo(function Board() {
   const begin = (g: Gesture, e: ReactPointerEvent) => {
     e.preventDefault(); // no text selection; also keeps focus, so close any open editor by hand
     const st = boardStore.getState();
-    if (st.editing && st.editing !== g.id) (document.activeElement as HTMLElement | null)?.blur();
+    // Focus left inside another sticky (its editor, or a Jam listening) lets go of it.
+    const focused = document.activeElement as HTMLElement | null;
+    const focusedIn = focused?.closest<HTMLElement>(".board-sticky")?.dataset.stickyId;
+    if ((st.editing && st.editing !== g.id) || (focusedIn && focusedIn !== g.id)) focused?.blur();
     st.toFront(g.id);
     setActive(g.id);
     // Touch: the first tap selects; a tap on the Selected sticky starts editing.
     const touch = e.pointerType === "touch";
     const wasSelected = selected === g.id;
+    const isJam = (id: string) => st.stickies.find((o) => o.id === id)?.kind === "jam";
     if (touch) setSelected(g.id);
     const x0 = e.clientX,
       y0 = e.clientY;
@@ -1255,7 +1301,8 @@ export const Board = memo(function Board() {
       if (pinch) setReadout(null);
       setActive(null);
       setGuides([]);
-      if (touch && wasSelected && g.kind === "drag" && ev.type === "pointerup" && travel < TAP_SLOP) st.setEditing(g.id);
+      // A tap on a Jam sticky opens its keys instead (its own tap handler).
+      if (touch && wasSelected && g.kind === "drag" && ev.type === "pointerup" && travel < TAP_SLOP && !isJam(g.id)) st.setEditing(g.id);
       if (g.kind === "rotate") setReadout(null);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
@@ -1285,7 +1332,7 @@ export const Board = memo(function Board() {
 
   return (
     <div ref={boardRef} className="pointer-events-none absolute inset-0 z-40">
-      <style>{STICKY_CSS + BOARD_CSS + SLIP_CSS + TIMER_CSS + COUNTDOWN_CSS}</style>
+      <style>{STICKY_CSS + BOARD_CSS + SLIP_CSS + TIMER_CSS + COUNTDOWN_CSS + JAM_CSS}</style>
       {stickies
         .filter((s) => s.kind !== "vibe")
         .map((s) => (

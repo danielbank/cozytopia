@@ -167,7 +167,7 @@ export function createBoardStore(initial: BoardSticky[] = [makeVibe()]): StoreAp
         get().notify(`The board is full (${MAX_STICKIES} stickies). Delete one to add another.`);
         return { ok: false, reason: "full" };
       }
-      const kind = patch.kind === "timer" || patch.kind === "countdown" ? patch.kind : "study";
+      const kind = patch.kind === "timer" || patch.kind === "countdown" || patch.kind === "jam" ? patch.kind : "study";
       const room = get().room;
       const s = tidy(
         makeSticky({

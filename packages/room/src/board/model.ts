@@ -29,9 +29,10 @@ const SNAP_DEG = 4;
 /**
  * `vibe`: the one permanent sticky holding the scene prompt. `timer`: counts
  * down minutes for a study block (its label is `text`). `countdown`: counts
- * days to dated events (its title is `text`). `study`: everything else (markdown).
+ * days to dated events (its title is `text`). `jam`: the listener's Jam (keys,
+ * no text; at most one on a Board). `study`: everything else (markdown).
  */
-type StickyKind = "vibe" | "study" | "timer" | "countdown";
+type StickyKind = "vibe" | "study" | "timer" | "countdown" | "jam";
 /** Who wrote it. Model-written stickies arrive from the streamed program. */
 type StickyOrigin = "user" | "model";
 
@@ -247,7 +248,7 @@ export function sanitizeSticky(raw: unknown): BoardSticky | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== "string" || r.id.length === 0 || r.id.length > 64) return null;
-  const kind: StickyKind = r.kind === "vibe" || r.kind === "timer" || r.kind === "countdown" ? r.kind : "study";
+  const kind: StickyKind = r.kind === "vibe" || r.kind === "timer" || r.kind === "countdown" || r.kind === "jam" ? r.kind : "study";
   const text = truncate(typeof r.text === "string" ? r.text : "");
   return {
     id: r.id,
@@ -483,7 +484,7 @@ export function stickyLabel(
 ): string {
   if (s.plan) return PART_LABEL[s.plan.part];
   if (s.kind === "vibe") return "vibe";
-  if (s.kind === "timer" || s.kind === "countdown") return s.kind;
+  if (s.kind === "timer" || s.kind === "countdown" || s.kind === "jam") return s.kind;
   if (s.fromLink) return "from a friend";
   if (s.origin === "user") return "my sticky";
   return s.temporary ? "scene sticky" : "study sticky";

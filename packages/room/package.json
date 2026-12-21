@@ -21,6 +21,7 @@
     "./board/Board": "./src/board/Board.tsx",
     "./board/BoardMarkdown": "./src/board/BoardMarkdown.tsx",
     "./board/CountdownSticky": "./src/board/CountdownSticky.tsx",
+    "./board/JamSticky": "./src/board/JamSticky.tsx",
     "./board/NoteEditing": "./src/board/NoteEditing.tsx",
     "./board/RequestSlip": "./src/board/RequestSlip.tsx",
     "./board/SlipBack": "./src/board/SlipBack.tsx",
